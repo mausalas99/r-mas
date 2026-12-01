@@ -1,5 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { buildRevisionBroadcastMessage } from './room-sync-hub-message.js';
+import { SnapshotCoalescer } from './room-snapshot-cache.js';
+import { loadRoomState } from './sync.js';
 
 /**
  * Per-room WebSocket hub — fans out revision hints (now optionally carrying the
@@ -8,6 +10,28 @@ import { buildRevisionBroadcastMessage } from './room-sync-hub-message.js';
 export class RoomSyncHub extends DurableObject {
   /** @type {number} */
   lastRevision = 0;
+
+  /** @type {SnapshotCoalescer | null} */
+  snapshots = null;
+
+  /**
+   * RPC: full room snapshot, shared by concurrent / back-to-back pulls (see room-snapshot-cache.js).
+   * @param {string} roomId @param {number} roomRevision
+   */
+  async fullSnapshot(roomId, roomRevision) {
+    if (!this.snapshots) {
+      const env = this.env;
+      this.snapshots = new SnapshotCoalescer({
+        load: async (id) => {
+          // Revision first: the state read after it is at least that new.
+          const row = await env.DB.prepare('SELECT revision FROM rooms WHERE id = ?').bind(id).first();
+          const { state } = await loadRoomState(env, env.DB, id);
+          return { revision: Number(row?.revision) || 0, state };
+        },
+      });
+    }
+    return this.snapshots.get(String(roomId), Number(roomRevision) || 0);
+  }
 
   /**
    * @param {{ revision: number, at?: string, ops?: unknown[] }} payload

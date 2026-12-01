@@ -124,7 +124,7 @@ function fakeDb({ revision = 0 } = {}) {
                 return { meta: { changes: 1 } };
               }
               if (sql.includes('INSERT OR REPLACE INTO room_state_patients')) {
-                const [, patientId, ciphertext, iv, , , clientMutationId, nextRevision] = args;
+                const [, patientId, ciphertext, iv, , , , clientMutationId, nextRevision] = args;
                 if (!mutationRows.has(`${clientMutationId}:${nextRevision}`)) {
                   return { meta: { changes: 0 } };
                 }
@@ -928,8 +928,10 @@ describe('loadRoomState labsSince + labsHave (catch-up snapshot)', () => {
       return { bind: (...args) => (seen.push({ sql, args }), stmt.bind(...args)) };
     };
     await loadRoomState(TEST_KEY, db, ROOM_ID, { labsSince: 40, labsHave: new Set(['p1']) });
-    assert.equal(seen.length, 1);
-    assert.match(seen[0].sql, /AND \(revision > \? OR revision = 0\)$/);
+    // Paged read: sizes, then one key range per page; every statement keeps the filter.
+    assert.ok(seen.length >= 1);
+    assert.ok(seen.every((q) => q.sql.includes('room_state_lab_sets')), 'no legacy read');
+    assert.ok(seen.every((q) => /AND \(revision > \? OR revision = 0\)/.test(q.sql)));
     assert.deepEqual(seen[0].args, [ROOM_ID, 40]);
   });
 

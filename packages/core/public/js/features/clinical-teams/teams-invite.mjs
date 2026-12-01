@@ -28,10 +28,30 @@ function resolveTeamIdFromLocalTeams(raw) {
   return resolveTeamIdFromInviteCode(raw, clinicalSessionContext.teams || []);
 }
 
+/** Why the last directory pull failed: '' (it worked), 'overloaded' or 'failed'. */
+let lastDirectoryPullFailure = '';
+
+/** @returns {Promise<'' | 'overloaded' | 'failed'>} */
+async function lastPullFailure() {
+  const { getLastCloudClinicalOpsPullError } = await import('./teams-guardia-bridge.mjs');
+  const err = getLastCloudClinicalOpsPullError();
+  if (!err) return '';
+  const { isCloudOverloadError } = await import('../cloud-sync/cloud-sync-timing.mjs');
+  return isCloudOverloadError(err) ? 'overloaded' : 'failed';
+}
+
 async function resolveTeamIdFromDirectory(raw) {
+  lastDirectoryPullFailure = '';
   try {
     const { pullClinicalOpsFromCloudRoom } = await import('./teams-guardia-bridge.mjs');
     await pullClinicalOpsFromCloudRoom({ timeoutMs: 8000, force: true });
+    lastDirectoryPullFailure = await lastPullFailure();
+    if (lastDirectoryPullFailure === 'overloaded') {
+      // D1 overload is a burst: one more try after a pause before giving up.
+      await new Promise((r) => setTimeout(r, 2500));
+      await pullClinicalOpsFromCloudRoom({ timeoutMs: 8000, force: true });
+      lastDirectoryPullFailure = await lastPullFailure();
+    }
     const { fetchClinicalTeamsFromDb: fetchTeams } = await import('../../clinical-access-runtime.mjs');
     await fetchTeams();
     return resolveTeamIdFromInviteCode(raw, clinicalSessionContext.teams || []);
@@ -155,6 +175,16 @@ export async function handleJoinWithCodeSubmit(ev) {
   if (!teamId) {
     await fetchClinicalTeamsFromDb();
     const diag = diagnoseInviteCodeFailure(code, clinicalSessionContext.teams || []);
+    if (diag.reason === 'not_in_db' && lastDirectoryPullFailure) {
+      // The team may well exist — Nube just couldn't send the directory.
+      toast(
+        lastDirectoryPullFailure === 'overloaded'
+          ? 'La Nube está saturada y no se pudo descargar el directorio de equipos. Espera unos segundos y pulsa Unirme de nuevo.'
+          : 'No se pudo descargar el directorio de equipos de la Nube. Revisa la conexión y pulsa Unirme de nuevo.',
+        'warn'
+      );
+      return;
+    }
     toast(inviteCodeFailureMessage(diag), 'error');
     return;
   }

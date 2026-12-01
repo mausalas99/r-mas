@@ -21,7 +21,7 @@ import {
   tryNoopMutationAck,
   validateMutationRequest,
 } from './mutation-guard.mjs';
-import { joinCoreState, planShardWrites } from './room-state-shard.js';
+import { joinCoreState, joinCoreStatePartial, planShardWrites } from './room-state-shard.js';
 import { notifyRoomRevision } from './room-sync-notify.js';
 import { sha256Hex } from './session.js';
 import {
@@ -149,6 +149,9 @@ const LAB_FILTER_MAX_IDS = 90;
  *   (if any) was embedded in the core blob, not the full sharded set.
  */
 export async function loadRoomState(env, db, roomId, opts = {}) {
+  if (opts.patientsDelta && opts.labsHave instanceof Set && Number(opts.labsSince) > 0) {
+    return loadRoomStateCatchUp(env, db, roomId, opts);
+  }
   const skipLabShards = !!opts.skipLabShards;
   // Core row and patient rows in ONE statement = one snapshot. Two separate
   // reads let a commit land between them (old core listing a patient whose row
@@ -228,14 +231,20 @@ export async function loadRoomState(env, db, roomId, opts = {}) {
   const { results: legacyRows } =
     labIds && !labIds.length
       ? { results: [] }
-      : await db
-          .prepare(
-            bytesOnly
-              ? `SELECT patient_id, length(ciphertext) AS n FROM room_state_labs WHERE room_id = ?${patientFilter}`
-              : `SELECT patient_id, ciphertext, iv FROM room_state_labs WHERE room_id = ?${patientFilter}`
-          )
-          .bind(...labBinds)
-          .all();
+      : bytesOnly
+        ? await db
+            .prepare(`SELECT patient_id, length(ciphertext) AS n FROM room_state_labs WHERE room_id = ?${patientFilter}`)
+            .bind(...labBinds)
+            .all()
+        : {
+            results: await selectLabRowsPaged(db, {
+              table: 'room_state_labs',
+              keyCols: ['patient_id'],
+              cols: 'patient_id, ciphertext, iv',
+              where: `room_id = ?${patientFilter}`,
+              binds: labBinds,
+            }),
+          };
   for (const shardRow of legacyRows ?? []) {
     if (bytesOnly) {
       legacyShardBytes.set(shardRow.patient_id, Number(shardRow.n));
@@ -252,14 +261,20 @@ export async function loadRoomState(env, db, roomId, opts = {}) {
   // Per-set shard rows (schema 010). One row per lab set — always bounded by
   // labMutationMaxBytes, never approaches the D1 row cap regardless of how
   // long a patient's history grows. Overrides legacy values for the same set.
-  const { results: setRows } = await db
-    .prepare(
-      `SELECT patient_id, set_id, ${
-        bytesOnly ? 'length(ciphertext) AS n' : 'ciphertext, iv'
-      } FROM room_state_lab_sets WHERE room_id = ?${setFilter}`
-    )
-    .bind(...setBinds)
-    .all();
+  const { results: setRows } = bytesOnly
+    ? await db
+        .prepare(`SELECT patient_id, set_id, length(ciphertext) AS n FROM room_state_lab_sets WHERE room_id = ?${setFilter}`)
+        .bind(...setBinds)
+        .all()
+    : {
+        results: await selectLabRowsPaged(db, {
+          table: 'room_state_lab_sets',
+          keyCols: ['patient_id', 'set_id'],
+          cols: 'patient_id, set_id, ciphertext, iv',
+          where: `room_id = ?${setFilter}`,
+          binds: setBinds,
+        }),
+      };
   for (const setRow of setRows ?? []) {
     const pid = setRow.patient_id;
     const sid = setRow.set_id;
@@ -277,6 +292,186 @@ export async function loadRoomState(env, db, roomId, opts = {}) {
   }
 
   return { state, legacyShardBytes, labSetBytes, coreBytesAtLoad, labsSkipped: !!labIds, shardBaseline };
+}
+
+/** @param {string[]} ids @param {number} size */
+function chunkIds(ids, size) {
+  const out = [];
+  for (let i = 0; i < ids.length; i += size) out.push(ids.slice(i, i + size));
+  return out;
+}
+
+/**
+ * Catch-up snapshot for a client more than PULL_REVISION_GAP behind that
+ * already holds the patients in `labsHave` (read-only: never feeds a commit).
+ * Sends the core row, patient rows written after `labsSince` (0 = written
+ * before schema 016 went live, always sent) plus every patient it lacks, and
+ * the lab sets by the same rule. The full read (every patient + every lab set,
+ * decrypted) on each device that came back after a quiet night is what piled
+ * up on D1 when a whole team opened the app at once.
+ * The client applies snapshots additively and never drops a patient that is
+ * absent from `entries`, so the omitted ones stay as they are.
+ * @param {{ WORKER_DATA_KEY?: string }} env @param {import('@cloudflare/workers-types').D1Database} db @param {string} roomId
+ * @param {{ labsSince?: number, labsHave?: Set<string> }} opts
+ */
+async function loadRoomStateCatchUp(env, db, roomId, opts) {
+  const since = Number(opts.labsSince);
+  const have = /** @type {Set<string>} */ (opts.labsHave);
+  const { results: stateRows } = await db
+    .prepare(
+      `SELECT 'core' AS kind, '' AS patient_id, ciphertext, iv FROM room_state WHERE room_id = ?
+       UNION ALL
+       SELECT 'patient', patient_id, ciphertext, iv FROM room_state_patients
+         WHERE room_id = ? AND (revision > ? OR revision = 0)`
+    )
+    .bind(roomId, roomId, since)
+    .all();
+  const row = (stateRows ?? []).find((r) => r.kind === 'core');
+  if (!row) throw new SyncError('not_found', 'Estado de sala no encontrado.');
+  const core = await decodeRoomState(env, row.ciphertext, row.iv);
+  if (!core?.patientsSharded) {
+    // Legacy fat core: entries live in the core row already; only labs can be trimmed.
+    return loadRoomState(env, db, roomId, { ...opts, patientsDelta: false });
+  }
+
+  /** @type {Map<string, object>} */
+  const shards = new Map();
+  for (const r of stateRows ?? []) {
+    if (r.kind === 'patient') shards.set(r.patient_id, await decodeRoomState(env, r.ciphertext, r.iv));
+  }
+  const entryOrder = Array.isArray(core.entryOrder) ? core.entryOrder.map(String) : [];
+  const missing = entryOrder.filter((pid) => pid && !have.has(pid));
+  const toFetch = missing.filter((pid) => !shards.has(pid));
+  if (toFetch.length) {
+    const stmts = chunkIds(toFetch, LAB_FILTER_MAX_IDS).map((ids) =>
+      db
+        .prepare(
+          `SELECT patient_id, ciphertext, iv FROM room_state_patients
+           WHERE room_id = ? AND patient_id IN (${ids.map(() => '?').join(',')})`
+        )
+        .bind(roomId, ...ids)
+    );
+    for (const res of await db.batch(stmts)) {
+      for (const r of res?.results ?? []) shards.set(r.patient_id, await decodeRoomState(env, r.ciphertext, r.iv));
+    }
+  }
+
+  const state = joinCoreStatePartial(core, shards);
+  const legacyLabSidecars =
+    core.labSidecars && typeof core.labSidecars === 'object' ? core.labSidecars : {};
+  state.labSidecars = { ...legacyLabSidecars };
+
+  // Labs: sets written after `since` (or 0) for everyone, all sets + legacy
+  // rows for the patients it lacks. Chunked so a long `missing` list never
+  // falls back to reading every set of the room.
+  const labStmts = [
+    db
+      .prepare(
+        `SELECT patient_id, set_id, ciphertext, iv FROM room_state_lab_sets
+         WHERE room_id = ? AND (revision > ? OR revision = 0)`
+      )
+      .bind(roomId, since),
+  ];
+  for (const ids of chunkIds(missing, LAB_FILTER_MAX_IDS)) {
+    const inList = ids.map(() => '?').join(',');
+    labStmts.push(
+      db
+        .prepare(
+          `SELECT patient_id, ciphertext, iv FROM room_state_labs WHERE room_id = ? AND patient_id IN (${inList})`
+        )
+        .bind(roomId, ...ids),
+      db
+        .prepare(
+          `SELECT patient_id, set_id, ciphertext, iv FROM room_state_lab_sets
+           WHERE room_id = ? AND revision <= ? AND revision != 0 AND patient_id IN (${inList})`
+        )
+        .bind(roomId, since, ...ids)
+    );
+  }
+  const labResults = await db.batch(labStmts);
+  // Legacy whole-patient rows first (base layer), then per-set rows override.
+  for (const res of labResults) {
+    for (const r of res?.results ?? []) {
+      if (r.set_id !== undefined) continue;
+      state.labSidecars[r.patient_id] = await decodeRoomState(env, r.ciphertext, r.iv);
+    }
+  }
+  for (const res of labResults) {
+    for (const r of res?.results ?? []) {
+      if (r.set_id === undefined) continue;
+      const pid = r.patient_id;
+      if (!state.labSidecars[pid] || typeof state.labSidecars[pid] !== 'object') state.labSidecars[pid] = {};
+      state.labSidecars[pid][r.set_id] = await decodeRoomState(env, r.ciphertext, r.iv);
+    }
+  }
+  return {
+    state,
+    legacyShardBytes: new Map(),
+    labSetBytes: new Map(),
+    coreBytesAtLoad: 0,
+    labsSkipped: true,
+    shardBaseline: null,
+  };
+}
+
+/**
+ * Raw ciphertext bytes per read. D1 sends BLOBs as JSON digit lists (~4x) and
+ * caps one query result at 50 MB, so one SELECT of every lab set of a big room
+ * failed outright ("exceeded the maximum response size limit of 50 MB",
+ * 2026-12-01) and the device behind it retried forever.
+ */
+const LAB_READ_PAGE_BYTES = 8 * 1024 * 1024;
+
+/**
+ * SELECT `cols` from a lab table in pages of at most LAB_READ_PAGE_BYTES raw
+ * bytes: sizes first (cheap), then key ranges (row-value BETWEEN on the
+ * primary key) that each stay under the cap.
+ * @param {import('@cloudflare/workers-types').D1Database} db
+ * @param {{ table: string, keyCols: string[], cols: string, where: string, binds: unknown[] }} q
+ *   `where` starts with `room_id = ?` and may add the caller's filters.
+ */
+async function selectLabRowsPaged(db, { table, keyCols, cols, where, binds }) {
+  const keyList = keyCols.join(', ');
+  const { results: sizes } = await db
+    .prepare(`SELECT ${keyList}, length(ciphertext) AS n FROM ${table} WHERE ${where} ORDER BY ${keyList}`)
+    .bind(...binds)
+    .all();
+  const rows = sizes ?? [];
+  if (!rows.length) return [];
+  /** @type {Array<{ first: object, last: object }>} */
+  const pages = [];
+  let page = null;
+  let pageBytes = 0;
+  for (const r of rows) {
+    const n = Number(r.n) || 0;
+    if (page && pageBytes + n > LAB_READ_PAGE_BYTES) {
+      pages.push(page);
+      page = null;
+    }
+    if (!page) {
+      page = { first: r, last: r };
+      pageBytes = 0;
+    }
+    page.last = r;
+    pageBytes += n;
+  }
+  if (page) pages.push(page);
+
+  const tuple = `(${keyList})`;
+  const marks = `(${keyCols.map(() => '?').join(', ')})`;
+  const out = [];
+  for (const { first, last } of pages) {
+    const { results } = await db
+      .prepare(
+        `SELECT ${cols} FROM ${table} WHERE ${where}
+           AND ${tuple} >= ${marks} AND ${tuple} <= ${marks}
+         ORDER BY ${keyList}`
+      )
+      .bind(...binds, ...keyCols.map((k) => first[k]), ...keyCols.map((k) => last[k]))
+      .all();
+    for (const r of results ?? []) out.push(r);
+  }
+  return out;
 }
 
 /** @param {unknown[]} ops @returns {Array<{ patientId: string, setId: string }>} lab-sidecar ops */
@@ -489,11 +684,11 @@ export async function commitMutationBatch(env, db, opts) {
       statements.push(
         db
           .prepare(
-            `INSERT OR REPLACE INTO room_state_patients (room_id, patient_id, ciphertext, iv, updated_at)
-             SELECT ?, ?, ?, ?, ?
+            `INSERT OR REPLACE INTO room_state_patients (room_id, patient_id, ciphertext, iv, updated_at, revision)
+             SELECT ?, ?, ?, ?, ?, ?
              FROM mutations WHERE room_id = ? AND client_mutation_id = ? AND revision = ?`
           )
-          .bind(roomId, w.patientId, w.ciphertext, w.iv, now, roomId, clientMutationId, nextRevision)
+          .bind(roomId, w.patientId, w.ciphertext, w.iv, now, nextRevision, roomId, clientMutationId, nextRevision)
       );
     }
     for (const patientId of plan?.removed ?? []) {
@@ -872,9 +1067,36 @@ function filterPullOpsForMobileLabWindow(ops, now) {
   });
 }
 
+/**
+ * Snapshot for a pull past the revision gap. A full snapshot (no per-client
+ * `labsHave` trim) is the same for every member, so it comes from the room's
+ * Durable Object, which shares one D1 read among all pulls that need it.
+ * Falls back to a direct read when the hub is missing or fails.
+ * @returns {Promise<{ state: object, atRevision?: number }>}
+ */
+async function loadGapSnapshot(env, db, roomId, revision, since, snapshotOpts) {
+  const hub = env?.ROOM_SYNC_HUB;
+  if (hub && !(snapshotOpts?.labsHave instanceof Set)) {
+    try {
+      const stub = hub.get(hub.idFromName(roomId));
+      const shared = await stub.fullSnapshot(roomId, revision);
+      // Never send a client back in time.
+      if (shared?.state && Number(shared.revision) > since) {
+        return { state: shared.state, atRevision: Number(shared.revision) };
+      }
+    } catch (err) {
+      console.warn('[rplus-sync] shared snapshot failed, reading directly:', err?.message || err);
+    }
+  }
+  return loadRoomState(env, db, roomId, snapshotOpts);
+}
+
 /** @param {Request} request @param {{ WORKER_DATA_KEY?: string }} env @param {import('@cloudflare/workers-types').D1Database} db @param {string} roomId */
 async function handlePull(request, env, db, roomId) {
   const url = new URL(request.url);
+  if (url.searchParams.get('scope') === 'clinicalOps') {
+    return handleClinicalOpsPull(request, env, db, roomId);
+  }
   const since = Number(url.searchParams.get('since') ?? 0);
   const mobileLabWindow = isMobileLabPullRequest(url);
   // Newer clients list the patient ids they hold; a catch-up snapshot then
@@ -883,7 +1105,13 @@ async function handlePull(request, env, db, roomId) {
   const labsHaveParam = url.searchParams.get('labsHave');
   const snapshotOpts =
     labsHaveParam !== null && since > 0
-      ? { labsSince: since, labsHave: new Set(labsHaveParam.split(',').filter(Boolean)) }
+      ? {
+          labsSince: since,
+          labsHave: new Set(labsHaveParam.split(',').filter(Boolean)),
+          // Opt-in: only clients that apply a snapshot additively get one
+          // without the patients they already hold unchanged.
+          patientsDelta: url.searchParams.get('patientsDelta') === '1',
+        }
       : {};
   const authStmt = await memberStatement(db, request, roomId);
   if (!authStmt) memberFromRow(null);
@@ -917,10 +1145,12 @@ async function handlePull(request, env, db, roomId) {
 
   // Snapshot body. Other members' `settings/{id}` never leave the Worker: the
   // caller gets only its own value, as `userSettings: { [callerId]: value }`.
-  const snapshotResponse = ({ state }) => {
+  // `atRevision`: a shared snapshot may be a few revisions behind the room;
+  // the client then pulls the ops after it.
+  const snapshotResponse = ({ state, atRevision = revision }) => {
     const payload = mobileLabWindow ? filterRoomStateLabSidecarsForMobile(state) : state;
     return Response.json({
-      revision,
+      revision: atRevision,
       needSnapshot: true,
       state: stateWithoutUserSettings(payload),
       userSettings: ownUserSettingsFromState(state, user.id),
@@ -931,7 +1161,7 @@ async function handlePull(request, env, db, roomId) {
   // CRITICAL: check gap BEFORE selecting mutations. Loading 1000+ ops_json rows
   // (tens of MB) into the D1 isolate exceeds memory and resets the DB.
   if (shouldReturnSnapshotPull(gap)) {
-    return snapshotResponse(await loadRoomState(env, db, roomId, snapshotOpts));
+    return snapshotResponse(await loadGapSnapshot(env, db, roomId, revision, since, snapshotOpts));
   }
 
   const rows = mutationsRes?.results ?? [];
@@ -943,7 +1173,7 @@ async function handlePull(request, env, db, roomId) {
       ? toUint8Array(row.ciphertext).length
       : new TextEncoder().encode(String(row.ops_json || '[]')).length;
     if (shouldReturnSnapshotPull(gap, cumulativeBytes)) {
-      return snapshotResponse(await loadRoomState(env, db, roomId, snapshotOpts));
+      return snapshotResponse(await loadGapSnapshot(env, db, roomId, revision, since, snapshotOpts));
     }
     const parsed = await decodeMutationOps(env, row);
     if (Array.isArray(parsed)) ops.push(...parsed);
@@ -956,4 +1186,32 @@ async function handlePull(request, env, db, roomId) {
   const shareOps = stripUserSettingsOps(ops);
   const outOps = mobileLabWindow ? filterPullOpsForMobileLabWindow(shareOps) : shareOps;
   return Response.json({ revision, ops: outOps, userSettings: ownUserSettingsFromOps(ops, user.id) });
+}
+
+/**
+ * Team directory only (`?scope=clinicalOps`): Mi rotación's join-by-code and
+ * team refresh used a full `since=0` snapshot just to read `clinicalOps`, which
+ * read and decrypted every patient row and every lab set of the room. A burst
+ * of joins overloaded D1 ("Too many resources consumed within a 10 second
+ * window", 2026-12-01). clinicalOps lives in the core row for both sharded and
+ * legacy rooms, so auth + that one row in a single batch is enough.
+ * @param {Request} request @param {{ WORKER_DATA_KEY?: string }} env
+ * @param {import('@cloudflare/workers-types').D1Database} db @param {string} roomId
+ */
+async function handleClinicalOpsPull(request, env, db, roomId) {
+  const authStmt = await memberStatement(db, request, roomId);
+  if (!authStmt) memberFromRow(null);
+  const [authRes, coreRes] = await db.batch([
+    authStmt,
+    db.prepare('SELECT ciphertext, iv FROM room_state WHERE room_id = ?').bind(roomId),
+  ]);
+  const { room } = memberFromRow(authRes?.results?.[0] ?? null);
+  const row = coreRes?.results?.[0];
+  if (!row) throw new SyncError('not_found', 'Estado de sala no encontrado.');
+  const core = await decodeRoomState(env, row.ciphertext, row.iv);
+  return Response.json({
+    revision: Number(room.revision),
+    scope: 'clinicalOps',
+    state: { clinicalOps: core?.clinicalOps ?? null },
+  });
 }

@@ -6,6 +6,7 @@ import { joinRoomByCode } from './panel-conexion-handlers.mjs';
 import { resolveCloudActorId } from './mutate-bridge.mjs';
 import { buildCloudTombstoneOp } from './outbox-tombstones.mjs';
 import { cloudSyncNowIso } from './cloud-sync-clock.mjs';
+import { isCloudOverloadError } from './cloud-sync-timing.mjs';
 import { setSessionAdminKey } from './panel-admin-helpers.mjs';
 import { showRecoveryCodeModal } from './recovery-modal.mjs';
 import { showAdminPromptModal } from './admin-prompt-modal.mjs';
@@ -349,16 +350,13 @@ async function handleBulkArchiveNetwork(deps) {
   applyNetworkPatientChange(deps.root, done, { archived: true });
 }
 
-const OVERLOAD_RE = /overloaded|queued for too long|SQLITE_BUSY/i;
-
 /** Retries a push up to 5 times (1s, 2s, 4s, 8s) only when D1 reports overload. */
 async function pushWithOverloadRetry(api, roomId, body) {
   for (let attempt = 0; ; attempt += 1) {
     try {
       return await api.push(roomId, body);
     } catch (err) {
-      const msg = String(err?.data?.message || err?.message || '');
-      if (attempt >= 4 || !OVERLOAD_RE.test(msg)) throw err;
+      if (attempt >= 4 || !isCloudOverloadError(err)) throw err;
       await new Promise((r) => setTimeout(r, 1000 * 2 ** attempt));
     }
   }
