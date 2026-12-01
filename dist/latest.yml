@@ -1,22 +1,30 @@
-version: 8.5.8
+version: 8.5.9
 files:
-  - url: R+-8.5.8-x64.exe
-    sha512: qgXXz6wCXTvj0ixAY979FVT9Lq8g4M8XIFC3flVx0ebJtGCjCq0XQ8K7gWd9zlop3yPQORz+m5Z02Bq3LzS6OQ==
-    size: 139295152
-path: R+-8.5.8-x64.exe
-sha512: qgXXz6wCXTvj0ixAY979FVT9Lq8g4M8XIFC3flVx0ebJtGCjCq0XQ8K7gWd9zlop3yPQORz+m5Z02Bq3LzS6OQ==
-releaseDate: '2026-11-22T20:02:03.000Z'
+  - url: R+-8.5.9-x64.exe
+    sha512: NnFjwrSnNf//oy8xEbImB42rhHcccd+TgHvEDQyKu7V3N4pra7f34KFxHgXmWX/kbd5GKnLkYXKKRvIE0KGFEQ==
+    size: 139306062
+path: R+-8.5.9-x64.exe
+sha512: NnFjwrSnNf//oy8xEbImB42rhHcccd+TgHvEDQyKu7V3N4pra7f34KFxHgXmWX/kbd5GKnLkYXKKRvIE0KGFEQ==
+releaseDate: '2026-12-01T21:18:38.000Z'
 releaseNotes: |
-  Los labs muestran el valor de la toma previa. Los cultivos se ven en tarjetas con sus antibióticos. Puedes elegir si el texto copiado lleva los cálculos.
+  La Torre HU agrupa a los pacientes por equipo. Nube vuelve a entrar sola a la sala del mes cuando la sala ya no existe.
   
-  Nuevo (Labs): cada valor muestra el de la toma previa antes de la flecha.
+  Nuevo (Torre HU): la barra lateral agrupa a los pacientes por equipo. Un toque entrega los pacientes del equipo postguardia.
   
-  Nuevo (Labs): el interruptor «Copiar cálculos» pone o quita eTFG, cCa, BUN/CR, RetC y AG del texto copiado. Viene apagado.
+  Mejorado (Equipos): los usuarios con más permisos ven todos los equipos activos.
   
-  Mejorado (Labs): los cultivos van al final del día bajo un encabezado con el conteo de positivos y negativos. ATB y Cuenta quedan dentro de su tarjeta.
+  Corrección (Nube): si la sala se borra o sales de ella en otro equipo, R+ vuelve a entrar a la sala del mes. Los cambios en espera llegan a la sala nueva. Ya no se queda en «Reconectando».
   
-  Mejorado (Resumen): los cultivos muestran sitio, fecha, estado y antibióticos como etiquetas.
+  Corrección (Nube): si la nube está saturada, R+ reintenta y lo dice en español. Ya no muestra errores «D1_ERROR».
   
-  Corrección (Labs): se lee mejor el reporte de cultivos pegado.
+  Corrección (Equipos): unirse con código ya no dice «Este equipo aún no está en tu base» cuando la nube falla.
   
-  Corrección (Labs): se reparan más fechas dañadas en sets guardados.
+  Mejorado (Nube): unirse a un equipo y ponerse al día piden solo lo que cambió. Varios equipos que se ponen al día a la vez comparten una sola copia de la sala, y los labs se leen por partes. La nube aguanta mejor cuando todo el equipo abre R+ a la vez.
+  
+  Corrección (Medicamentos): el campo se vacía al cambiar de paciente. Mejoras al pegar y al formato de la receta.
+  
+  Corrección (Labs): en la vista por día, quitar una línea la quita de todos los sets del día.
+  
+  Corrección (Tendencias): la pestaña «Gráficas» de la Tabla dinámica ya dibuja las gráficas. Antes decía «No se pudo dibujar este panel».
+  
+  Mejorado (Pacientes): ajustes a la lista, al modal y al filtro clínico.
