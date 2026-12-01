@@ -72,6 +72,8 @@ function assertCloudBaseUrl(baseUrl) {
 function pullQuery(since, opts) {
   const q = new URLSearchParams({ since: String(since ?? 0) });
   if (opts?.mobile) q.set('mobile', '1');
+  // Team directory only: the Worker reads one core row instead of every patient + lab set.
+  if (opts?.scope === 'clinicalOps') q.set('scope', 'clinicalOps');
   if (Array.isArray(opts?.labsHave)) q.set('labsHave', opts.labsHave.join(','));
   return q;
 }

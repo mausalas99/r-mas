@@ -349,7 +349,9 @@ export async function pullClinicalOpsForSala(sala, opts = {}) {
 
   const cached = getSalaRoomCache(normalized);
   const since = opts.since != null ? Number(opts.since) || 0 : cached.revision;
-  const pull = await createApi().pull(String(room.id), since);
+  // Only clinicalOps is applied here, so ask for just that. A Worker without
+  // `scope` support ignores it and answers with the usual ops/snapshot.
+  const pull = await createApi().pull(String(room.id), since, { scope: 'clinicalOps' });
   if (pull?.revision != null) {
     // Sala cursor only: this pull applies clinicalOps alone, so the main cursor
     // must stay behind for the entry ops in the same range.

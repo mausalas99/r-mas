@@ -875,6 +875,9 @@ function filterPullOpsForMobileLabWindow(ops, now) {
 /** @param {Request} request @param {{ WORKER_DATA_KEY?: string }} env @param {import('@cloudflare/workers-types').D1Database} db @param {string} roomId */
 async function handlePull(request, env, db, roomId) {
   const url = new URL(request.url);
+  if (url.searchParams.get('scope') === 'clinicalOps') {
+    return handleClinicalOpsPull(request, env, db, roomId);
+  }
   const since = Number(url.searchParams.get('since') ?? 0);
   const mobileLabWindow = isMobileLabPullRequest(url);
   // Newer clients list the patient ids they hold; a catch-up snapshot then
@@ -956,4 +959,32 @@ async function handlePull(request, env, db, roomId) {
   const shareOps = stripUserSettingsOps(ops);
   const outOps = mobileLabWindow ? filterPullOpsForMobileLabWindow(shareOps) : shareOps;
   return Response.json({ revision, ops: outOps, userSettings: ownUserSettingsFromOps(ops, user.id) });
+}
+
+/**
+ * Team directory only (`?scope=clinicalOps`): Mi rotación's join-by-code and
+ * team refresh used a full `since=0` snapshot just to read `clinicalOps`, which
+ * read and decrypted every patient row and every lab set of the room. A burst
+ * of joins overloaded D1 ("Too many resources consumed within a 10 second
+ * window", 2026-12-01). clinicalOps lives in the core row for both sharded and
+ * legacy rooms, so auth + that one row in a single batch is enough.
+ * @param {Request} request @param {{ WORKER_DATA_KEY?: string }} env
+ * @param {import('@cloudflare/workers-types').D1Database} db @param {string} roomId
+ */
+async function handleClinicalOpsPull(request, env, db, roomId) {
+  const authStmt = await memberStatement(db, request, roomId);
+  if (!authStmt) memberFromRow(null);
+  const [authRes, coreRes] = await db.batch([
+    authStmt,
+    db.prepare('SELECT ciphertext, iv FROM room_state WHERE room_id = ?').bind(roomId),
+  ]);
+  const { room } = memberFromRow(authRes?.results?.[0] ?? null);
+  const row = coreRes?.results?.[0];
+  if (!row) throw new SyncError('not_found', 'Estado de sala no encontrado.');
+  const core = await decodeRoomState(env, row.ciphertext, row.iv);
+  return Response.json({
+    revision: Number(room.revision),
+    scope: 'clinicalOps',
+    state: { clinicalOps: core?.clinicalOps ?? null },
+  });
 }
