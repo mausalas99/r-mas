@@ -28,26 +28,29 @@ function resolveTeamIdFromLocalTeams(raw) {
   return resolveTeamIdFromInviteCode(raw, clinicalSessionContext.teams || []);
 }
 
-/** True when the last directory pull failed because Nube/D1 was overloaded. */
-let lastDirectoryPullOverloaded = false;
+/** Why the last directory pull failed: '' (it worked), 'overloaded' or 'failed'. */
+let lastDirectoryPullFailure = '';
 
-async function lastPullWasOverload() {
+/** @returns {Promise<'' | 'overloaded' | 'failed'>} */
+async function lastPullFailure() {
   const { getLastCloudClinicalOpsPullError } = await import('./teams-guardia-bridge.mjs');
-  const { isCloudOverloadError } = await import('../cloud-sync/cloud-sync-timing.mjs');
   const err = getLastCloudClinicalOpsPullError();
-  return !!err && isCloudOverloadError(err);
+  if (!err) return '';
+  const { isCloudOverloadError } = await import('../cloud-sync/cloud-sync-timing.mjs');
+  return isCloudOverloadError(err) ? 'overloaded' : 'failed';
 }
 
 async function resolveTeamIdFromDirectory(raw) {
-  lastDirectoryPullOverloaded = false;
+  lastDirectoryPullFailure = '';
   try {
     const { pullClinicalOpsFromCloudRoom } = await import('./teams-guardia-bridge.mjs');
     await pullClinicalOpsFromCloudRoom({ timeoutMs: 8000, force: true });
-    if (await lastPullWasOverload()) {
+    lastDirectoryPullFailure = await lastPullFailure();
+    if (lastDirectoryPullFailure === 'overloaded') {
       // D1 overload is a burst: one more try after a pause before giving up.
       await new Promise((r) => setTimeout(r, 2500));
       await pullClinicalOpsFromCloudRoom({ timeoutMs: 8000, force: true });
-      lastDirectoryPullOverloaded = await lastPullWasOverload();
+      lastDirectoryPullFailure = await lastPullFailure();
     }
     const { fetchClinicalTeamsFromDb: fetchTeams } = await import('../../clinical-access-runtime.mjs');
     await fetchTeams();
@@ -172,10 +175,12 @@ export async function handleJoinWithCodeSubmit(ev) {
   if (!teamId) {
     await fetchClinicalTeamsFromDb();
     const diag = diagnoseInviteCodeFailure(code, clinicalSessionContext.teams || []);
-    if (diag.reason === 'not_in_db' && lastDirectoryPullOverloaded) {
+    if (diag.reason === 'not_in_db' && lastDirectoryPullFailure) {
       // The team may well exist — Nube just couldn't send the directory.
       toast(
-        'La Nube está saturada y no se pudo descargar el directorio de equipos. Espera unos segundos y pulsa Unirme de nuevo.',
+        lastDirectoryPullFailure === 'overloaded'
+          ? 'La Nube está saturada y no se pudo descargar el directorio de equipos. Espera unos segundos y pulsa Unirme de nuevo.'
+          : 'No se pudo descargar el directorio de equipos de la Nube. Revisa la conexión y pulsa Unirme de nuevo.',
         'warn'
       );
       return;
