@@ -65,6 +65,14 @@ function resolveCloudDirectorySalas(options = {}) {
 }
 
 /** Pull clinicalOps from Nube sala room(s) into this Mac's SQLCipher. */
+/** Error from the latest cloud clinicalOps pull (null when it succeeded or never ran). */
+let lastCloudClinicalOpsPullError = null;
+
+/** @returns {unknown} */
+export function getLastCloudClinicalOpsPullError() {
+  return lastCloudClinicalOpsPullError;
+}
+
 export async function pullClinicalOpsFromCloudRoom(options = {}) {
   const force = !!options.force;
   const now = Date.now();
@@ -74,6 +82,7 @@ export async function pullClinicalOpsFromCloudRoom(options = {}) {
   if (cloudClinicalOpsPullInFlight) return cloudClinicalOpsPullInFlight;
 
   cloudClinicalOpsPullInFlight = (async () => {
+    lastCloudClinicalOpsPullError = null;
     try {
       const { isCloudSala } = await import('../cloud-sync/sala-allowlist.mjs');
       const { clinicalSessionContext } = await import('../../clinical-access-runtime.mjs');
@@ -100,10 +109,18 @@ export async function pullClinicalOpsFromCloudRoom(options = {}) {
       // force → full snapshot once; otherwise incremental since cached sala revision
       const pullOpts = force ? { since: 0 } : {};
       const results = await Promise.all(
-        salas.map((sala) => pullClinicalOpsForSala(sala, pullOpts).catch(() => null))
+        salas.map((sala) =>
+          pullClinicalOpsForSala(sala, pullOpts).catch((err) => {
+            lastCloudClinicalOpsPullError = err;
+            return null;
+          })
+        )
       );
-      return results.some((res) => res?.ok);
-    } catch {
+      const ok = results.some((res) => res?.ok);
+      if (ok) lastCloudClinicalOpsPullError = null;
+      return ok;
+    } catch (err) {
+      lastCloudClinicalOpsPullError = err;
       return false;
     } finally {
       cloudClinicalOpsPullLastAt = Date.now();

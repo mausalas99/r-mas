@@ -114,16 +114,30 @@ export function isCloudUnreachableError(err) {
 /** D1 overload, matched on the Worker's 500/503 message body. */
 const D1_OVERLOAD_MESSAGE_RE = /overloaded|queued for too long|SQLITE_BUSY/i;
 
+/** What the user sees instead of «D1_ERROR: D1 DB is overloaded…». */
+export const CLOUD_OVERLOAD_USER_MESSAGE =
+  'La Nube está saturada en este momento. Espera unos segundos e inténtalo de nuevo.';
+
+/**
+ * D1 overload from the Worker: `error: 'overloaded'` (503) or the raw D1 text
+ * in a 500 body / thrown message.
+ * @param {unknown} err
+ */
+export function isCloudOverloadError(err) {
+  if (!err || typeof err !== 'object') {
+    return D1_OVERLOAD_MESSAGE_RE.test(String(err || ''));
+  }
+  const e = /** @type {{ data?: Record<string, unknown>, message?: unknown }} */ (err);
+  if (e.data?.error === 'overloaded') return true;
+  const msg = [e.data?.rawMessage, e.data?.message, e.message].map((v) => String(v || '')).join(' ');
+  return D1_OVERLOAD_MESSAGE_RE.test(msg) || /D1_ERROR/i.test(msg);
+}
+
 /** @param {unknown} err */
 export function isCloudTransientServerError(err) {
   const status = Number(err && typeof err === 'object' ? err.status : 0);
   if (status === 502 || status === 503 || status === 504) return true;
-  if (status === 500) {
-    const msg = String(
-      (err && typeof err === 'object' && (err.data?.message || err.message)) || ''
-    );
-    return D1_OVERLOAD_MESSAGE_RE.test(msg);
-  }
+  if (status === 500) return isCloudOverloadError(err);
   return false;
 }
 

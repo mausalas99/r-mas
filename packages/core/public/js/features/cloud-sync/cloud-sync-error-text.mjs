@@ -43,6 +43,9 @@ export function humanizeCloudSyncErrorMessage(raw) {
 export function humanizeTechnicalSyncMessage(raw) {
   const s = String(raw || '').trim();
   if (!s) return '';
+  if (/D1_ERROR|overloaded|queued for too long|SQLITE_BUSY/i.test(s)) {
+    return 'La Nube está saturada en este momento. Espera unos segundos e inténtalo de nuevo.';
+  }
   if (/cliente nube no configurado/i.test(s)) {
     return CLOUD_SYNC_CLIENT_NOT_READY;
   }

@@ -28,10 +28,27 @@ function resolveTeamIdFromLocalTeams(raw) {
   return resolveTeamIdFromInviteCode(raw, clinicalSessionContext.teams || []);
 }
 
+/** True when the last directory pull failed because Nube/D1 was overloaded. */
+let lastDirectoryPullOverloaded = false;
+
+async function lastPullWasOverload() {
+  const { getLastCloudClinicalOpsPullError } = await import('./teams-guardia-bridge.mjs');
+  const { isCloudOverloadError } = await import('../cloud-sync/cloud-sync-timing.mjs');
+  const err = getLastCloudClinicalOpsPullError();
+  return !!err && isCloudOverloadError(err);
+}
+
 async function resolveTeamIdFromDirectory(raw) {
+  lastDirectoryPullOverloaded = false;
   try {
     const { pullClinicalOpsFromCloudRoom } = await import('./teams-guardia-bridge.mjs');
     await pullClinicalOpsFromCloudRoom({ timeoutMs: 8000, force: true });
+    if (await lastPullWasOverload()) {
+      // D1 overload is a burst: one more try after a pause before giving up.
+      await new Promise((r) => setTimeout(r, 2500));
+      await pullClinicalOpsFromCloudRoom({ timeoutMs: 8000, force: true });
+      lastDirectoryPullOverloaded = await lastPullWasOverload();
+    }
     const { fetchClinicalTeamsFromDb: fetchTeams } = await import('../../clinical-access-runtime.mjs');
     await fetchTeams();
     return resolveTeamIdFromInviteCode(raw, clinicalSessionContext.teams || []);
@@ -155,6 +172,14 @@ export async function handleJoinWithCodeSubmit(ev) {
   if (!teamId) {
     await fetchClinicalTeamsFromDb();
     const diag = diagnoseInviteCodeFailure(code, clinicalSessionContext.teams || []);
+    if (diag.reason === 'not_in_db' && lastDirectoryPullOverloaded) {
+      // The team may well exist — Nube just couldn't send the directory.
+      toast(
+        'La Nube está saturada y no se pudo descargar el directorio de equipos. Espera unos segundos y pulsa Unirme de nuevo.',
+        'warn'
+      );
+      return;
+    }
     toast(inviteCodeFailureMessage(diag), 'error');
     return;
   }

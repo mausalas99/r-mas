@@ -270,7 +270,19 @@ function wireSwipeDismiss(el) {
  * @param {'success'|'error'|'warn'|'info'|'ok'|''} [type]
  * @param {{ action?: { label: string, onClick: () => void }, durationMs?: number, onClick?: () => void }} [opts]
  */
+/** Raw Cloudflare D1 text must never reach a toast (any code path). */
+const D1_RAW_ERROR_RE = /D1_ERROR|D1 DB is overloaded|queued for too long|SQLITE_BUSY/i;
+const D1_OVERLOAD_TOAST =
+  'La Nube está saturada en este momento. Espera unos segundos e inténtalo de nuevo.';
+
+/** @param {unknown} msg */
+function sanitizeToastMessage(msg) {
+  if (typeof msg === 'string' && D1_RAW_ERROR_RE.test(msg)) return D1_OVERLOAD_TOAST;
+  return msg;
+}
+
 export function showToast(msg, type, opts) {
+  msg = sanitizeToastMessage(msg);
   if (type && typeof type === 'object' && !Array.isArray(type)) {
     opts = type;
     type = '';

@@ -15,6 +15,10 @@ import {
 } from './cloud-sync-crypto-wire.mjs';
 import { noteServerDate } from './cloud-sync-clock.mjs';
 import { noteNubeAuthResponse } from './session-expired-prompt.mjs';
+import { CLOUD_OVERLOAD_USER_MESSAGE, isCloudOverloadError } from './cloud-sync-timing.mjs';
+
+/** GET retries on D1 overload before surfacing an error (ms between attempts). */
+const OVERLOAD_GET_RETRY_DELAYS_MS = [800, 2000];
 
 /** @param {Response} res @param {Record<string, unknown>} data */
 function httpErrorFromResponse(res, data) {
@@ -25,6 +29,16 @@ function httpErrorFromResponse(res, data) {
   const err = new Error(message);
   err.status = res.status;
   err.data = data;
+  // «D1_ERROR: D1 DB is overloaded…» is Cloudflare jargon — never toast it raw.
+  if (isCloudOverloadError(err)) {
+    err.message = CLOUD_OVERLOAD_USER_MESSAGE;
+    err.data = {
+      ...data,
+      error: 'overloaded',
+      message: CLOUD_OVERLOAD_USER_MESSAGE,
+      rawMessage: String(data.message || data.error || res.statusText || ''),
+    };
+  }
   if (res.status === 429 || res.status === 503) {
     const sec = Number(res.headers.get('Retry-After'));
     if (Number.isFinite(sec) && sec >= 0) {
@@ -67,7 +81,27 @@ export function createCloudSyncApi({ getBaseUrl, getToken, getAdminKey, getRoomD
    * @param {string} path
    * @param {{ method?: string, body?: unknown }} [opts]
    */
-  async function req(path, { method = 'GET', body } = {}) {
+  async function req(path, opts = {}) {
+    const method = opts.method || 'GET';
+    // Reads are idempotent: absorb short D1 overload bursts instead of failing the UI action.
+    const delays = method === 'GET' ? OVERLOAD_GET_RETRY_DELAYS_MS : [];
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        return await reqOnce(path, opts);
+      } catch (err) {
+        if (attempt >= delays.length || !isCloudOverloadError(err)) throw err;
+        const hinted = Number(err?.retryAfterMs);
+        const wait = Number.isFinite(hinted) && hinted > 0 ? Math.min(hinted, 3000) : delays[attempt];
+        await new Promise((r) => setTimeout(r, wait));
+      }
+    }
+  }
+
+  /**
+   * @param {string} path
+   * @param {{ method?: string, body?: unknown }} [opts]
+   */
+  async function reqOnce(path, { method = 'GET', body } = {}) {
     const baseUrl = String(getBaseUrl() || '').replace(/\/$/, '');
     assertCloudBaseUrl(baseUrl);
     const headers = { Accept: 'application/json' };
