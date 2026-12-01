@@ -4,27 +4,27 @@
  * not an archive, it exists to be overwritten wholesale on every bump.
  */
 
-var RELEASE_NOTES_858 = [
+var RELEASE_NOTES_859 = [
   {
-    title: 'Toma previa a la vista',
-    body: 'Cada lab muestra <strong>el valor anterior</strong> antes de la flecha.',
+    title: 'Torre HU por equipo',
+    body: 'La barra lateral agrupa a los pacientes <strong>por equipo</strong>. Entrega en un toque los pacientes del equipo postguardia.',
   },
   {
-    title: 'Copiar cálculos',
-    body: 'Nuevo interruptor para incluir <strong>eTFG, cCa, BUN/CR, RetC y AG</strong> al copiar. Viene apagado.',
+    title: 'Nube se recupera sola',
+    body: 'Si la sala se borra o sales de ella en otro equipo, R+ <strong>vuelve a entrar</strong> a la sala del mes. Ya no se queda en «Reconectando». Si la nube está saturada, reintenta y te avisa en español.',
   },
   {
-    title: 'Cultivos en tarjetas',
-    body: 'Sitio, fecha, estado y <strong>antibióticos</strong> en etiquetas, en Labs y en Resumen.',
+    title: 'Medicamentos más limpios',
+    body: 'El campo de medicamentos <strong>se vacía al cambiar de paciente</strong>. Mejoras al pegar y al formato de la receta.',
   },
   {
-    title: 'Cultivos mejor leídos',
-    body: 'El reporte pegado <strong>se interpreta mejor</strong>. ATB y Cuenta quedan en su tarjeta.',
+    title: 'Historial de labs',
+    body: 'En la vista por día, <strong>quitar una línea</strong> la quita de todos los sets del día.',
   },
 ];
 
-export var RELEASE_NOTES_HIGHLIGHTS_DEFAULT = RELEASE_NOTES_858;
+export var RELEASE_NOTES_HIGHLIGHTS_DEFAULT = RELEASE_NOTES_859;
 
 export var RELEASE_NOTES_HIGHLIGHTS = {
-  '8.5.8': RELEASE_NOTES_858,
+  '8.5.9': RELEASE_NOTES_859,
 };

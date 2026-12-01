@@ -51,9 +51,17 @@ Instalación silenciosa (`/S`) y códigos de salida del instalador NSIS: [`docs/
 
 ---
 
-**Versión estable actual:** [8.5.8](https://github.com/mausalas99/r-mas/releases/tag/v8.5.8) — en *Releases* verás siempre el instalador más reciente con el número de versión en el nombre del archivo.
+**Versión estable actual:** [8.5.9](https://github.com/mausalas99/r-mas/releases/tag/v8.5.9) — en *Releases* verás siempre el instalador más reciente con el número de versión en el nombre del archivo.
 
 ---
+
+## R+ 8.5.9 (estable — release 8.5.9)
+
+- **Torre HU:** pacientes agrupados por equipo, entrega en un toque.
+- **Nube:** vuelve a entrar sola a la sala del mes.
+- **Medicamentos:** el campo se vacía al cambiar de paciente.
+
+Notas: `docs/RELEASE_NOTES_8.5.9.txt`.
 
 ## R+ 8.5.8 (estable — release 8.5.8)
 
