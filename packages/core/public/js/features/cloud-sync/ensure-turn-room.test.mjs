@@ -117,3 +117,36 @@ describe('cachedTurnRoomSalas', () => {
     assert.deepEqual(cachedTurnRoomSalas(), ['Sala 2']);
   });
 });
+
+describe('rejoin after not_member', () => {
+  it('asks the server once per dead room id, then moves to the room it returns', async () => {
+    localStorage.clear();
+    sessionStorage.clear();
+    const settings = await import('./settings.mjs');
+    const { clinicalSessionContext } = await import('../../clinical-access-runtime.mjs');
+    clinicalSessionContext.user = { sala: SALA };
+    settings.setCloudSyncUrl('https://sync.invalid');
+    settings.setCloudSyncToken('tok-synthetic');
+    settings.setCloudSyncRoomId('room-deleted');
+    const urls = [];
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = async (url) => {
+      urls.push(String(url));
+      const room = { id: 'room-new', code: 'NEW123', sala: SALA, turnKey: currentTurnKey() };
+      return new Response(JSON.stringify(String(url).includes('ensure-turn') ? { room } : {}), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    };
+    try {
+      const { rejoinTurnRoomAfterNotMember } = await import('./ensure-turn-room.mjs');
+      const room = await rejoinTurnRoomAfterNotMember('room-deleted', () => {});
+      assert.equal(room?.id, 'room-new');
+      assert.equal(settings.getCloudSyncRoomId(), 'room-new');
+      assert.equal(await rejoinTurnRoomAfterNotMember('room-deleted', () => {}), null);
+      assert.equal(urls.filter((u) => u.includes('ensure-turn')).length, 1);
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
+});

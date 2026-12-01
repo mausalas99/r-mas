@@ -115,7 +115,8 @@ export async function ensureTurnRoom(deps) {
     if (!room?.id) throw new Error('Respuesta inválida del servidor.');
     // Moving to another room (new sala or new month): edits still queued for
     // the old room must reach it first, or they would drain into the new one.
-    if (String(room.id) !== String(getCloudSyncRoomId() || '')) {
+    // A room the server no longer has us in cannot take them: they go to the new one.
+    if (!deps.oldRoomGone && String(room.id) !== String(getCloudSyncRoomId() || '')) {
       const { flushOutboxBeforeRoomSwitch } = await import('./panel-conexion-handlers.mjs');
       await flushOutboxBeforeRoomSwitch(deps);
     }
@@ -130,7 +131,8 @@ export async function ensureTurnRoom(deps) {
   }
 }
 
-export async function ensureTurnRoomAfterTeamJoin(toast) {
+/** ensureTurnRoom wired to the stored Nube settings. @param {Function} toast @param {object} extra */
+async function ensureTurnRoomFromSettings(toast, extra) {
   const [settings, { createCloudSyncApi }] = await Promise.all([
     import('./settings.mjs'),
     import('./api-client.mjs'),
@@ -140,7 +142,7 @@ export async function ensureTurnRoomAfterTeamJoin(toast) {
     getToken: settings.getCloudSyncToken,
   });
   const { getUserSala } = await import('./panel-clinical-context.mjs');
-  const room = await ensureTurnRoom({
+  return ensureTurnRoom({
     api,
     getSala: getUserSala,
     getToken: settings.getCloudSyncToken,
@@ -148,8 +150,33 @@ export async function ensureTurnRoomAfterTeamJoin(toast) {
     setCloudSyncRoomSnapshot: settings.setCloudSyncRoomSnapshot,
     setCloudSyncRevision: settings.setCloudSyncRevision,
     toast,
-    explicit: true,
+    ...extra,
   });
+}
+
+const rejoinTriedRoomIds = new Set();
+
+/**
+ * The server answered `not_member` for this device's room: the room was deleted
+ * (admin) or this account left it on another device. Without this the runtime
+ * retries the dead room forever («Reconectando»). Ask once per room id for this
+ * month's sala room — the Worker re-adds us or makes a new one.
+ * @param {string} roomId @param {Function} toast
+ */
+export async function rejoinTurnRoomAfterNotMember(roomId, toast) {
+  const id = String(roomId || '');
+  if (!id || rejoinTriedRoomIds.has(id)) return null;
+  rejoinTriedRoomIds.add(id);
+  const room = await ensureTurnRoomFromSettings(toast, { oldRoomGone: true });
+  if (room) {
+    const { nudgeCloudSyncRuntime } = await import('./sync-runtime.mjs');
+    nudgeCloudSyncRuntime();
+  }
+  return room;
+}
+
+export async function ensureTurnRoomAfterTeamJoin(toast) {
+  const room = await ensureTurnRoomFromSettings(toast, { explicit: true });
   // A device whose sala was unset at boot (new rotation) never autostarted sync:
   // start it now, so the first join (the room owner, who holds the DEK) syncs at once.
   const { getSharedNubeRuntime } = await import('./panel-conexion-runtime.mjs');

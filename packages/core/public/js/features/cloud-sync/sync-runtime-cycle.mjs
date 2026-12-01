@@ -236,7 +236,7 @@ function attachSyncRuntimeListeners(ctx, opts = {}) {
  * @param {() => ReturnType<typeof createCloudPollScheduler>} getScheduler
  * @param {(status: CloudSyncStatus, detail?: string) => void} setStatus
  */
-export function createSyncFailCycle(getScheduler, setStatus, pendingCount) {
+export function createSyncFailCycle(getScheduler, setStatus, pendingCount, getRoomId) {
   return function failCycle(err) {
     const scheduler = getScheduler();
     const transient = isCloudTransientServerError(err);
@@ -272,7 +272,16 @@ export function createSyncFailCycle(getScheduler, setStatus, pendingCount) {
     }
     scheduler.noteFailure(err);
     noteCloudSyncCycle(false);
+    if (getRoomId) rejoinIfNotMember(err, getRoomId());
   };
+}
+
+/** Room deleted or left elsewhere: ask once for this month's room (ensure-turn-room.mjs). */
+function rejoinIfNotMember(err, roomId) {
+  if (cloudSyncErrorCode(err) !== 'not_member') return;
+  void import('./ensure-turn-room.mjs')
+    .then(async (m) => m.rejoinTurnRoomAfterNotMember(roomId, (await import('../../ui-toast.mjs')).showToast))
+    .catch(() => {});
 }
 
 /**
@@ -435,7 +444,8 @@ export function createSyncRuntimeCycle(deps) {
   const failCycle = createSyncFailCycle(
     () => scheduler,
     setStatus,
-    outboxSync.pendingCount
+    outboxSync.pendingCount,
+    getRoomId
   );
 
   const cycleController = createSyncCycleController({
