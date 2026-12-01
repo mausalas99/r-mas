@@ -51,3 +51,16 @@ test('overload error never exposes raw D1 text', async () => {
 test('humanizer maps raw D1 overload text', () => {
   assert.equal(humanizeCloudSyncErrorMessage(RAW), CLOUD_OVERLOAD_USER_MESSAGE);
 });
+
+test('pull with labsHave asks for a patient-delta catch-up snapshot', async () => {
+  let url = '';
+  await withFetch(async (u) => {
+    url = String(u);
+    return new Response(JSON.stringify({ revision: 5, ops: [] }), { status: 200 });
+  }, async () => {
+    await api().pull('room-1', 3, { labsHave: ['p1', 'p2'] });
+  });
+  const q = new URL(url).searchParams;
+  assert.equal(q.get('labsHave'), 'p1,p2');
+  assert.equal(q.get('patientsDelta'), '1');
+});

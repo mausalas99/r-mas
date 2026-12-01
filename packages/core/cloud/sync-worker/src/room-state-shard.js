@@ -113,3 +113,28 @@ export function joinCoreState(core, shards) {
   }
   return { ...rest, entries, entityVersions: versions, tombstones };
 }
+
+/**
+ * Like joinCoreState, for a read that loaded only some patient rows (catch-up
+ * pull): entries in `entryOrder` order for the shards present, the rest left
+ * out instead of failing. Never feed the result to a commit.
+ * @param {object} core
+ * @param {Map<string, {entry?: object, tombstone?: object, versions?: Record<string, unknown>}>} shards
+ */
+export function joinCoreStatePartial(core, shards) {
+  // eslint-disable-next-line no-unused-vars
+  const { entryOrder, patientsSharded: _marker, looseEntries, entityVersions, ...rest } = core;
+  const entries = [];
+  for (const pid of entryOrder || []) {
+    const entry = shards.get(pid)?.entry;
+    if (entry) entries.push(entry);
+  }
+  for (const entry of looseEntries || []) entries.push(entry);
+  const tombstones = {};
+  const versions = { ...(entityVersions || {}) };
+  for (const [pid, shard] of shards) {
+    if (shard.tombstone) tombstones[pid] = shard.tombstone;
+    Object.assign(versions, shard.versions || {});
+  }
+  return { ...rest, entries, entityVersions: versions, tombstones };
+}

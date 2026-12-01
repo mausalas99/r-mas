@@ -21,7 +21,7 @@ import {
   tryNoopMutationAck,
   validateMutationRequest,
 } from './mutation-guard.mjs';
-import { joinCoreState, planShardWrites } from './room-state-shard.js';
+import { joinCoreState, joinCoreStatePartial, planShardWrites } from './room-state-shard.js';
 import { notifyRoomRevision } from './room-sync-notify.js';
 import { sha256Hex } from './session.js';
 import {
@@ -149,6 +149,9 @@ const LAB_FILTER_MAX_IDS = 90;
  *   (if any) was embedded in the core blob, not the full sharded set.
  */
 export async function loadRoomState(env, db, roomId, opts = {}) {
+  if (opts.patientsDelta && opts.labsHave instanceof Set && Number(opts.labsSince) > 0) {
+    return loadRoomStateCatchUp(env, db, roomId, opts);
+  }
   const skipLabShards = !!opts.skipLabShards;
   // Core row and patient rows in ONE statement = one snapshot. Two separate
   // reads let a commit land between them (old core listing a patient whose row
@@ -277,6 +280,126 @@ export async function loadRoomState(env, db, roomId, opts = {}) {
   }
 
   return { state, legacyShardBytes, labSetBytes, coreBytesAtLoad, labsSkipped: !!labIds, shardBaseline };
+}
+
+/** @param {string[]} ids @param {number} size */
+function chunkIds(ids, size) {
+  const out = [];
+  for (let i = 0; i < ids.length; i += size) out.push(ids.slice(i, i + size));
+  return out;
+}
+
+/**
+ * Catch-up snapshot for a client more than PULL_REVISION_GAP behind that
+ * already holds the patients in `labsHave` (read-only: never feeds a commit).
+ * Sends the core row, patient rows written after `labsSince` (0 = written
+ * before schema 016 went live, always sent) plus every patient it lacks, and
+ * the lab sets by the same rule. The full read (every patient + every lab set,
+ * decrypted) on each device that came back after a quiet night is what piled
+ * up on D1 when a whole team opened the app at once.
+ * The client applies snapshots additively and never drops a patient that is
+ * absent from `entries`, so the omitted ones stay as they are.
+ * @param {{ WORKER_DATA_KEY?: string }} env @param {import('@cloudflare/workers-types').D1Database} db @param {string} roomId
+ * @param {{ labsSince?: number, labsHave?: Set<string> }} opts
+ */
+async function loadRoomStateCatchUp(env, db, roomId, opts) {
+  const since = Number(opts.labsSince);
+  const have = /** @type {Set<string>} */ (opts.labsHave);
+  const { results: stateRows } = await db
+    .prepare(
+      `SELECT 'core' AS kind, '' AS patient_id, ciphertext, iv FROM room_state WHERE room_id = ?
+       UNION ALL
+       SELECT 'patient', patient_id, ciphertext, iv FROM room_state_patients
+         WHERE room_id = ? AND (revision > ? OR revision = 0)`
+    )
+    .bind(roomId, roomId, since)
+    .all();
+  const row = (stateRows ?? []).find((r) => r.kind === 'core');
+  if (!row) throw new SyncError('not_found', 'Estado de sala no encontrado.');
+  const core = await decodeRoomState(env, row.ciphertext, row.iv);
+  if (!core?.patientsSharded) {
+    // Legacy fat core: entries live in the core row already; only labs can be trimmed.
+    return loadRoomState(env, db, roomId, { ...opts, patientsDelta: false });
+  }
+
+  /** @type {Map<string, object>} */
+  const shards = new Map();
+  for (const r of stateRows ?? []) {
+    if (r.kind === 'patient') shards.set(r.patient_id, await decodeRoomState(env, r.ciphertext, r.iv));
+  }
+  const entryOrder = Array.isArray(core.entryOrder) ? core.entryOrder.map(String) : [];
+  const missing = entryOrder.filter((pid) => pid && !have.has(pid));
+  const toFetch = missing.filter((pid) => !shards.has(pid));
+  if (toFetch.length) {
+    const stmts = chunkIds(toFetch, LAB_FILTER_MAX_IDS).map((ids) =>
+      db
+        .prepare(
+          `SELECT patient_id, ciphertext, iv FROM room_state_patients
+           WHERE room_id = ? AND patient_id IN (${ids.map(() => '?').join(',')})`
+        )
+        .bind(roomId, ...ids)
+    );
+    for (const res of await db.batch(stmts)) {
+      for (const r of res?.results ?? []) shards.set(r.patient_id, await decodeRoomState(env, r.ciphertext, r.iv));
+    }
+  }
+
+  const state = joinCoreStatePartial(core, shards);
+  const legacyLabSidecars =
+    core.labSidecars && typeof core.labSidecars === 'object' ? core.labSidecars : {};
+  state.labSidecars = { ...legacyLabSidecars };
+
+  // Labs: sets written after `since` (or 0) for everyone, all sets + legacy
+  // rows for the patients it lacks. Chunked so a long `missing` list never
+  // falls back to reading every set of the room.
+  const labStmts = [
+    db
+      .prepare(
+        `SELECT patient_id, set_id, ciphertext, iv FROM room_state_lab_sets
+         WHERE room_id = ? AND (revision > ? OR revision = 0)`
+      )
+      .bind(roomId, since),
+  ];
+  for (const ids of chunkIds(missing, LAB_FILTER_MAX_IDS)) {
+    const inList = ids.map(() => '?').join(',');
+    labStmts.push(
+      db
+        .prepare(
+          `SELECT patient_id, ciphertext, iv FROM room_state_labs WHERE room_id = ? AND patient_id IN (${inList})`
+        )
+        .bind(roomId, ...ids),
+      db
+        .prepare(
+          `SELECT patient_id, set_id, ciphertext, iv FROM room_state_lab_sets
+           WHERE room_id = ? AND revision <= ? AND revision != 0 AND patient_id IN (${inList})`
+        )
+        .bind(roomId, since, ...ids)
+    );
+  }
+  const labResults = await db.batch(labStmts);
+  // Legacy whole-patient rows first (base layer), then per-set rows override.
+  for (const res of labResults) {
+    for (const r of res?.results ?? []) {
+      if (r.set_id !== undefined) continue;
+      state.labSidecars[r.patient_id] = await decodeRoomState(env, r.ciphertext, r.iv);
+    }
+  }
+  for (const res of labResults) {
+    for (const r of res?.results ?? []) {
+      if (r.set_id === undefined) continue;
+      const pid = r.patient_id;
+      if (!state.labSidecars[pid] || typeof state.labSidecars[pid] !== 'object') state.labSidecars[pid] = {};
+      state.labSidecars[pid][r.set_id] = await decodeRoomState(env, r.ciphertext, r.iv);
+    }
+  }
+  return {
+    state,
+    legacyShardBytes: new Map(),
+    labSetBytes: new Map(),
+    coreBytesAtLoad: 0,
+    labsSkipped: true,
+    shardBaseline: null,
+  };
 }
 
 /** @param {unknown[]} ops @returns {Array<{ patientId: string, setId: string }>} lab-sidecar ops */
@@ -489,11 +612,11 @@ export async function commitMutationBatch(env, db, opts) {
       statements.push(
         db
           .prepare(
-            `INSERT OR REPLACE INTO room_state_patients (room_id, patient_id, ciphertext, iv, updated_at)
-             SELECT ?, ?, ?, ?, ?
+            `INSERT OR REPLACE INTO room_state_patients (room_id, patient_id, ciphertext, iv, updated_at, revision)
+             SELECT ?, ?, ?, ?, ?, ?
              FROM mutations WHERE room_id = ? AND client_mutation_id = ? AND revision = ?`
           )
-          .bind(roomId, w.patientId, w.ciphertext, w.iv, now, roomId, clientMutationId, nextRevision)
+          .bind(roomId, w.patientId, w.ciphertext, w.iv, now, nextRevision, roomId, clientMutationId, nextRevision)
       );
     }
     for (const patientId of plan?.removed ?? []) {
@@ -886,7 +1009,13 @@ async function handlePull(request, env, db, roomId) {
   const labsHaveParam = url.searchParams.get('labsHave');
   const snapshotOpts =
     labsHaveParam !== null && since > 0
-      ? { labsSince: since, labsHave: new Set(labsHaveParam.split(',').filter(Boolean)) }
+      ? {
+          labsSince: since,
+          labsHave: new Set(labsHaveParam.split(',').filter(Boolean)),
+          // Opt-in: only clients that apply a snapshot additively get one
+          // without the patients they already hold unchanged.
+          patientsDelta: url.searchParams.get('patientsDelta') === '1',
+        }
       : {};
   const authStmt = await memberStatement(db, request, roomId);
   if (!authStmt) memberFromRow(null);

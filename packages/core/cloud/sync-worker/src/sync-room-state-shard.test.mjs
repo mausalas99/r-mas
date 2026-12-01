@@ -124,7 +124,7 @@ function fakeDb({ revision = 0 } = {}) {
                 return { meta: { changes: 1 } };
               }
               if (sql.includes('INSERT OR REPLACE INTO room_state_patients')) {
-                const [, patientId, ciphertext, iv, , , clientMutationId, nextRevision] = args;
+                const [, patientId, ciphertext, iv, , , , clientMutationId, nextRevision] = args;
                 if (!mutationRows.has(`${clientMutationId}:${nextRevision}`)) {
                   return { meta: { changes: 0 } };
                 }

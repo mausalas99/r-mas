@@ -74,7 +74,12 @@ function pullQuery(since, opts) {
   if (opts?.mobile) q.set('mobile', '1');
   // Team directory only: the Worker reads one core row instead of every patient + lab set.
   if (opts?.scope === 'clinicalOps') q.set('scope', 'clinicalOps');
-  if (Array.isArray(opts?.labsHave)) q.set('labsHave', opts.labsHave.join(','));
+  if (Array.isArray(opts?.labsHave)) {
+    q.set('labsHave', opts.labsHave.join(','));
+    // Snapshot apply is additive (pull-apply.mjs never drops a patient absent
+    // from `entries`), so a catch-up snapshot may skip the unchanged ones we hold.
+    q.set('patientsDelta', '1');
+  }
   return q;
 }
 
