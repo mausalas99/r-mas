@@ -318,6 +318,20 @@ await r.finish('Guardia handoff: R2 → on-call R1 over Nube, both ways, restart
   await ownClose(m);
   await r.shot(A.page, 'r2-census-after-handoffs');
 
+  // «Ventilación» on P2 (no support before): a saved support reopens «Soporte · Signos vitales»; unticking closes it again
+  m = await openHandoff(A.page, P2, p2Info);
+  await m.locator('label.entrega-check-pill', { hasText: 'Ventilación' }).click();
+  await m.locator('#btn-entrega-save').click();
+  await m.waitFor({ state: 'hidden', timeout: 10000 });
+  m = await openHandoff(A.page, P2, p2Info);
+  check('R2 reopens P2 (saved Ventilación): «Soporte · Signos vitales» is open', p2Info.soporteOpen === true);
+  await m.locator('label.entrega-check-pill', { hasText: 'Ventilación' }).click();
+  await m.locator('#btn-entrega-save').click();
+  await m.waitFor({ state: 'hidden', timeout: 10000 });
+  m = await openHandoff(A.page, P2, p2Info);
+  check('R2 reopens P2 after unticking Ventilación: «Soporte · Signos vitales» closed again', p2Info.soporteOpen === false);
+  await ownClose(m);
+
   // ── The R1 receives both ──────────────────────────────────────────────
   const r1Id = (await myMember(B.page, R1.username))?.user_id;
   check('R1 device holds both handoffs, both covered by the R1',
@@ -433,7 +447,7 @@ await r.finish('Guardia handoff: R2 → on-call R1 over Nube, both ways, restart
     (await savedSala()) === otherSala && /No hay pacientes visibles/.test(await emptyCard.textContent()) &&
     (await B2.page.locator('#btn-guardia-census-show-all').count()) === 0,
     { saved: await savedSala(), text: await emptyCard.textContent() });
-  // ponytail: the «Censo: solo entregados» filter has no rendered control (#btn-guardia-mode-toggle is never in the DOM), so the filter-on empty state and «Ver censo completo» cannot be reached.
+  // ponytail: the «Censo: solo entregados» filter (guardiaMode) has no rendered toggle (#btn-guardia-mode-toggle is never in the DOM), so it cannot be clicked; its hint (#guardia-census-filter-hint) is not observable in this view either.
 
   // The picked sala survives a restart (23 h old is still valid) and expires after 24 h
   const ageSala = (page, hours) => page.evaluate((ms) => {

@@ -215,10 +215,19 @@ const CLINICAL_OPS_REPUSH_COOLDOWN_MS = 60_000;
 const lastClinicalOpsRepushAt = new Map();
 const deferredClinicalOpsRepush = new Map();
 
+/** @param {unknown} snapshot @param {string} table @returns {any[]} */
+function tableRows(snapshot, table) {
+  return Array.isArray(snapshot?.[table]) ? snapshot[table] : [];
+}
+
+/** @param {any} row @param {string} field */
+function trimmedField(row, field) {
+  return String(row?.[field] || '').trim();
+}
+
 /** @param {unknown} snapshot @param {string} table @param {string[]} fields */
 function clinicalOpsRowKeys(snapshot, table, fields) {
-  const rows = Array.isArray(snapshot?.[table]) ? snapshot[table] : [];
-  return new Set(rows.map((row) => fields.map((f) => String(row?.[f] || '').trim()).join('\0')));
+  return new Set(tableRows(snapshot, table).map((row) => fields.map((f) => trimmedField(row, f)).join('\0')));
 }
 
 /**
@@ -227,12 +236,12 @@ function clinicalOpsRowKeys(snapshot, table, fields) {
  * @param {unknown} snapshot @param {string} table @param {string} stampField
  */
 function membershipStampsByHandle(snapshot, table, stampField) {
-  const users = Array.isArray(snapshot?.clinical_users) ? snapshot.clinical_users : [];
-  const handles = new Map(users.map((u) => [String(u?.user_id || '').trim(), normalizeUsername(u?.username)]));
+  const users = tableRows(snapshot, 'clinical_users');
+  const handles = new Map(users.map((u) => [trimmedField(u, 'user_id'), normalizeUsername(u?.username)]));
   const stamps = new Map();
-  for (const row of Array.isArray(snapshot?.[table]) ? snapshot[table] : []) {
-    const teamId = String(row?.team_id || '').trim();
-    const userId = String(row?.user_id || '').trim();
+  for (const row of tableRows(snapshot, table)) {
+    const teamId = trimmedField(row, 'team_id');
+    const userId = trimmedField(row, 'user_id');
     const stamp = String(row?.[stampField] || '');
     if (!teamId || !userId || !stamp) continue;
     const key = `${teamId}\0${handles.get(userId) || userId}`;

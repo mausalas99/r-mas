@@ -14,6 +14,7 @@ import { drawDynScaffold, clearTendHost } from './tend-group-analyte-picker-view
 import { mountRpcDateInput } from './rpc-date-picker.mjs';
 import { closeOverlayAnimated, cancelOverlayClose } from './ui-motion.mjs';
 import { showTendPane, hideTendPane } from './tend-pane.mjs';
+import { loadChartJs } from './vendor-loader.mjs';
 
 /** Clave de sección reservada: no coincide con ningún código real (tendEligibleSectionKey), así que
  *  las funciones de tend-prefs.mjs (que ya guardan por patientId+sectionKey) persisten esta tabla
@@ -75,6 +76,19 @@ export function createTendDynamicTableModal(deps) {
       renderTable: renderTable,
     });
     if (!state.tableExtraSpecs.length) return;
+    // The shell builds these deps without Chart.js; load it on first chart draw, then draw again.
+    if (!deps.Chart) {
+      loadChartJs()
+        .then(function (Chart) {
+          deps.Chart = Chart;
+          if (dynTab === 'charts') renderDynCharts();
+        })
+        .catch(function (err) {
+          console.error('[R+ Tendencias] tabla dinámica Chart.js', err);
+          deps.showToast('Gráfica no disponible (Chart.js no cargó). Recarga la app.', 'error');
+        });
+      return;
+    }
     var secs = wrap.querySelectorAll('#tend-dynamic-charts-body .tend-dynamic-charts-section');
     sectionKeys.forEach(function (sk, secIndex) {
       var view = Object.create(state);

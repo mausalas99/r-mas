@@ -1036,6 +1036,17 @@ await r.finish('Lab trend arrows + Tendencias', async () => {
   await dynModal.waitFor({ state: 'visible' });
   await page.waitForTimeout(400);
   check('«Agregar a tabla dinámica» adds the open analyte to the pivot table', (await pivotRows()).includes('BH|Plt') && (await tick('BH|Plt').isChecked()));
+  // Gráficas tab of the pivot pane draws a real Chart.js chart, not «No se pudo dibujar este panel».
+  await page.locator('[data-dyn-tab="charts"]').click();
+  await page.locator('#tend-dynamic-charts-wrap canvas').first().waitFor({ state: 'attached', timeout: 5000 }).catch(() => {});
+  await page.waitForTimeout(400);
+  const dynChart = await page.locator('#tend-dynamic-charts-wrap').evaluate((w) => ({
+    charts: [...w.querySelectorAll('canvas')].filter((cv) => Chart.getChart(cv)).length,
+    error: /No se pudo dibujar/.test(w.textContent),
+  }));
+  await r.shot(page, 'pivot-charts');
+  check('pivot «Gráficas» draws the chart (no «No se pudo dibujar este panel»)', dynChart.charts > 0 && !dynChart.error, dynChart);
+  await page.locator('[data-dyn-tab="tabla"]').click();
   await closePane();
   await dynModal.waitFor({ state: 'hidden' }).catch(() => {});
 

@@ -83,6 +83,37 @@ function pullQuery(since, opts) {
   return q;
 }
 
+/**
+ * Decrypt a pull's ops, state and own user settings in place with the room DEK.
+ * @returns {Promise<boolean>} true when ciphertext is left (the cursor must hold back)
+ */
+async function decryptPulledPayload(dek, data) {
+  let locked = false;
+  if (Array.isArray(data?.ops)) {
+    data.ops = await decryptOpsFromPull(dek, data.ops);
+    if (hasLockedOpValue(data.ops)) {
+      locked = true;
+      data.lockedOps = [{ hasKey: !!dek }, ...describeLockedOps(data.ops)];
+    }
+  }
+  if (data?.state) {
+    data.state = await decryptRoomStateFromPull(dek, data.state);
+    const lockedEntries = listContentFieldEntries(data.state).filter((e) => isEncryptedEnvelope(e.value));
+    if (lockedEntries.length) {
+      locked = true;
+      // Paths only, never values: names what pins the cursor in the diagnostics trace.
+      data.lockedOps = [
+        ...(data.lockedOps || []),
+        { count: lockedEntries.length, hasKey: !!dek },
+        ...lockedEntries.slice(0, 5).map((e) => ({ path: String(e.path || '') })),
+      ];
+    }
+  }
+  // Own per-user settings only (the Worker sends nobody else's). Sealed with the room DEK.
+  if (data?.userSettings) data.userSettings = await decryptUserSettingsMap(dek, data.userSettings);
+  return locked;
+}
+
 export function createCloudSyncApi({ getBaseUrl, getToken, getAdminKey, getRoomDek = getCachedRoomDek }) {
   /**
    * @param {string} path
@@ -169,29 +200,7 @@ export function createCloudSyncApi({ getBaseUrl, getToken, getAdminKey, getRoomD
       // `locked` rides back on the result so the runtime can hold the local
       // revision back. Anything still ciphertext here is dropped by pull-apply;
       // advancing past it would make the next `since` pull skip it forever.
-      let locked = false;
-      if (Array.isArray(data?.ops)) {
-        data.ops = await decryptOpsFromPull(dek, data.ops);
-        if (hasLockedOpValue(data.ops)) {
-          locked = true;
-          data.lockedOps = [{ hasKey: !!dek }, ...describeLockedOps(data.ops)];
-        }
-      }
-      if (data?.state) {
-        data.state = await decryptRoomStateFromPull(dek, data.state);
-        const lockedEntries = listContentFieldEntries(data.state).filter((e) => isEncryptedEnvelope(e.value));
-        if (lockedEntries.length) {
-          locked = true;
-          // Paths only, never values: names what pins the cursor in the diagnostics trace.
-          data.lockedOps = [
-            ...(data.lockedOps || []),
-            { count: lockedEntries.length, hasKey: !!dek },
-            ...lockedEntries.slice(0, 5).map((e) => ({ path: String(e.path || '') })),
-          ];
-        }
-      }
-      // Own per-user settings only (the Worker sends nobody else's). Sealed with the room DEK.
-      if (data?.userSettings) data.userSettings = await decryptUserSettingsMap(dek, data.userSettings);
+      const locked = await decryptPulledPayload(dek, data);
       // Ciphertext that survives a loaded key is a wrong-key envelope: a retry gives the
       // same bytes, and holding the cursor back re-pulls the whole state forever.
       if (locked && !dek) {
