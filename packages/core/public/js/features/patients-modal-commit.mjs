@@ -15,7 +15,6 @@ import {
 } from '../tour-demo-patient.mjs';
 import {
   assignPatientToTeamClinical,
-  defaultPatientRegistrationTeamId,
   readPatientRegistrationTeamId,
 } from '../patient-team-assign-ui.mjs';
 import { readPatientRegistrationSala } from '../patient-sala-ui.mjs';
@@ -279,16 +278,8 @@ export function commitPatientFromModal(nombre, registro, edad, sexo, area, servi
  * @param {{ teamId?: string }} [opts]
  * @returns {object | null}
  */
-function resolveStubPatientTeamId(opts) {
-  var teamId = opts && opts.teamId ? String(opts.teamId).trim() : '';
-  if (teamId) return teamId;
-  teamId = readPatientRegistrationTeamId();
-  if (teamId) return teamId;
-  return defaultPatientRegistrationTeamId(clinicalSessionContext.user);
-}
-
 function finalizeStubPatientSidebar(patient, teamId) {
-  var tid = resolveStubPatientTeamId({ teamId: teamId });
+  var tid = String(teamId || '').trim();
   if (!tid) {
     patientsBridge.selectPatient(patient.id, { bypassIncomingBlock: true });
     return;
@@ -323,13 +314,17 @@ function buildStubPatientDraft(labPatient, registro) {
   return buildPatientDraft(nombre, registro, edad, sexo, '', '', '', '', true);
 }
 
-function stampStubPatientTeamAndSala(patient) {
+/**
+ * A stub (incompleto) patient joins only the team its caller chose. Never the hidden
+ * registration select or the user's own team: 9 Torre patients landed on the wrong
+ * team that way (2026-12-01).
+ */
+function stampStubPatientTeamAndSala(patient, teamId) {
   stampPatientClinicalSala(patient, clinicalSessionContext.user, {
-    teamId: readPatientRegistrationTeamId(),
+    teamId: teamId,
     teams: clinicalSessionContext.teams || [],
   });
-  var stubTeamId = readPatientRegistrationTeamId();
-  if (!stubTeamId) {
+  if (!teamId) {
     var registrationSala = readPatientRegistrationSala();
     if (registrationSala) patient.sala = registrationSala;
   }
@@ -352,7 +347,8 @@ export function commitStubPatientFromLab(labPatient, opts) {
     }) || null;
   }
 
-  stampStubPatientTeamAndSala(patient);
+  var stubTeamId = String((opts && opts.teamId) || '').trim();
+  stampStubPatientTeamAndSala(patient, stubTeamId);
   stampPatientRegistrationMeta(patient, clinicalSessionContext.user);
   enqueueCloudPatientAdmit(patient);
   initPatientNotesAndIndicaciones(patient.id, ts.fecha, ts.hora);
@@ -361,7 +357,7 @@ export function commitStubPatientFromLab(labPatient, opts) {
   getPatients().push(patient);
   persistClinicalState();
   patientsBridge.renderPatientList();
-  finalizeStubPatientSidebar(patient, opts && opts.teamId);
+  finalizeStubPatientSidebar(patient, stubTeamId);
   return patient;
 }
 

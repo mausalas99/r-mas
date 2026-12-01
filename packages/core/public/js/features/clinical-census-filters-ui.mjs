@@ -130,6 +130,8 @@ export function resolveCensusTeamFilterId(user, teamsForCatalog, priorTeamId = '
   const pref = readElevatedTeamFilterPreference(storage);
   if (pref.pinned) return pref.teamId;
   if (prior) return prior;
+  // Torre HU hands patients between teams from the sidebar: start on all, Filtros narrows.
+  if (String(user?.sala || '').trim() === 'Torre HU') return '';
   // R1–R3: default Equipo to joined team. Admin/R4: Todos (narrow via dropdown).
   if (!hasElevatedTeamPrivileges(user)) {
     return resolveActiveTeamFilterId(user, teamsForCatalog);

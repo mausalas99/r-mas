@@ -566,11 +566,7 @@ await r.finish('Nota de evolución + Indicaciones: profile, census dx, rows, Wor
 
   // ── IC teams made through Nube (local Worker, same pattern as nube-sync) ─
   // One R2 in Interconsultas makes the guardia team, then a second IC team.
-  // The second one is staged for next month (resolveRotationActiveForNewTeam:
-  // the sala already has an active team) and only R4/Admin can move it into
-  // this rotation; self-changing the rank to R4 in ⇄ Cuenta does not stick.
-  // So the 2-team, 5-team and unknown-team boards cannot be built from one
-  // device: UNREACHABLE, checked below as the staged team missing from the board.
+  // New teams start in this rotation, so the second one shows on the board.
   const { startWorker, nubeDevices, onboardNube, openNubeView, flat } = await import('./nube-worker.mjs');
   check('local Worker answers /ping', await startWorker());
   const { page: ic } = await nubeDevices(r)('ic', 3793);
@@ -614,8 +610,8 @@ await r.finish('Nota de evolución + Indicaciones: profile, census dx, rows, Wor
     role('guardia')[0]?.title === T_G && !!role('guardia')[0]?.drop, role('guardia'));
   check('no postguardia team: the lane says «Sin equipo.» and is not a drop target',
     role('postguardia')[0]?.empty === 'Sin equipo.' && role('postguardia')[0]?.drop === null, role('postguardia'));
-  check('UNREACHABLE — 2/5 IC teams and an unknown team id: a 2nd IC team made while one is active is staged for next month and stays off the board (both activo slots empty)',
-    !icL.some((l) => (l.title || '').includes(T_2)) && role('activo').every((l) => l.empty === 'Sin equipo asignado.'), icL);
+  check('a 2nd IC team made while one is active starts in this rotation and shows on the board',
+    icL.some((l) => (l.title || '').includes(T_2)), icL);
 
   // ── ⇄ Cuenta rank: an R2 moves freely among R1–R3, never to R4 ──────────
   // Only an R4 or Admin grants R4. A Nube pull used to put the room's old rank

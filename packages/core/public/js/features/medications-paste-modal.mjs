@@ -4,7 +4,7 @@ import {
   medRecetaPasteModalWired,
   markMedRecetaPasteModalWired,
 } from "./medications-runtime-state.mjs";
-import { restoreMedInputForPatient, stashMedInputForPatient } from "./medications-input.mjs";
+import { clearMedInput } from "./medications-input.mjs";
 import { closeMedPharmModals } from "./med-pharm-profile-panel.mjs";
 
 function isMedRecetaPasteModalOpen() {
@@ -41,7 +41,7 @@ export function openMedRecetaPasteModal() {
   }
   wireMedRecetaPasteModalOnce();
   closeMedPharmModals();
-  restoreMedInputForPatient(activeId);
+  clearMedInput();
   var bd = document.getElementById("med-receta-paste-modal");
   if (!bd) return;
   bd.removeAttribute("hidden");
@@ -58,8 +58,6 @@ export function openMedRecetaPasteModal() {
 
 export function closeMedRecetaPasteModal() {
   if (typeof document === 'undefined') return;
-  var activeId = rt.getActiveId();
-  if (activeId) stashMedInputForPatient(activeId);
   var bd = document.getElementById("med-receta-paste-modal");
   if (!bd) return;
   bd.classList.remove("open");

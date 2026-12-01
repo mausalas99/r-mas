@@ -512,6 +512,33 @@ aside.patient-sidebar .btn-delete-card::after {
 .patient-card-body {
   min-width: 0;
 }
+/* Torre HU handout buttons sit above the card-wide open button. */
+.patient-torre-teams {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+.patient-torre-team,
+.patient-torre-undo {
+  position: relative;
+  z-index: 1;
+  min-height: 28px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-elevated);
+  color: var(--text);
+  font: 600 calc(11px * var(--density-font)) var(--font-ui);
+  cursor: pointer;
+}
+.patient-torre-team {
+  flex: 1;
+}
+.patient-torre-undo {
+  margin-top: 6px;
+  padding: 0 10px;
+}
 .patient-card-body--round {
   flex: 1;
   min-width: 0;

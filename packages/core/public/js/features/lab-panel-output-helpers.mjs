@@ -14,7 +14,6 @@ import {
   setLabHistorySelectedSetId,
 } from './lab-panel-history.mjs';
 import { findDisplayLabHistorySetId } from './lab-panel-history-dedupe.mjs';
-import { syncLabResultsCardChrome } from './lab-results-card.mjs';
 import { buildLabTrendLookup } from './lab-trend-arrows.mjs';
 import { reprocessSelectedLabHistorySet, removeLabHistoryLine } from './lab-panel-history.mjs';
 import {
@@ -177,7 +176,7 @@ function appendCitoquimicoTipoEditControl_(div, text) {
 }
 
 /** ✕ at the row's right edge. Shows only while the pointer is in that zone (CSS). Confirms in the row. */
-function appendLabLineRemoveControl_(div, text) {
+function appendLabLineRemoveControl_(div, text, groupSets) {
   var label = String(text || '').split(/[\t\s]/)[0].replace(/:$/, '') || 'línea';
   var zone = document.createElement('span');
   zone.className = 'lab-line-remove-zone';
@@ -199,17 +198,7 @@ function appendLabLineRemoveControl_(div, text) {
     ok.className = 'lab-line-remove-ok';
     ok.textContent = 'Quitar';
     ok.addEventListener('click', function () {
-      var box = div.parentNode;
-      var last = box.querySelectorAll('.out-line:not(.lab-bh-extended-line)').length <= 1;
-      if (!removeLabHistoryLine(text, last) || last) return;
-      var next = div.nextElementSibling;
-      while (next && next.matches('.out-indent, .lab-bh-extended-line')) {
-        var gone = next;
-        next = next.nextElementSibling;
-        gone.remove();
-      }
-      div.remove();
-      syncLabResultsCardChrome();
+      removeLabHistoryLine(text, groupSets);
     });
     var no = document.createElement('button');
     no.type = 'button';
@@ -223,14 +212,14 @@ function appendLabLineRemoveControl_(div, text) {
   div.appendChild(zone);
 }
 
-function appendStandardResLabChunk(box, text, trendLookup, priorLookup) {
+function appendStandardResLabChunk(box, text, trendLookup, priorLookup, groupSets) {
   renderEntryNodes(text, trendLookup, priorLookup).forEach(function (nodes, idx) {
     var div = document.createElement('div');
     div.className = idx === 0 || isLabSectionHeaderNodes(nodes) ? 'out-line' : 'out-indent';
     nodesView.drawNodes(div, nodes);
     box.appendChild(div);
     if (idx === 0 && isCitoquimicoTipoLine_(text)) appendCitoquimicoTipoEditControl_(div, text);
-    if (idx === 0) appendLabLineRemoveControl_(div, text);
+    if (idx === 0) appendLabLineRemoveControl_(div, text, groupSets);
   });
 }
 
@@ -321,7 +310,7 @@ export function appendResLabChunksToBox(box, resLabs, src, result, labDisp, rt, 
       appendCultivoRow_(box, cultTexts, text, src, rt);
       return;
     }
-    appendStandardResLabChunk(box, text, trendLookup, priorLookup);
+    appendStandardResLabChunk(box, text, trendLookup, priorLookup, group && group.sets);
     appendBhExtendedLines(box, text, result, labDisp, rt);
   });
   fillCultivoCount_(box);

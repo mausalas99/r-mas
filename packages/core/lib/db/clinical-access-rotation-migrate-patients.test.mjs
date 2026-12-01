@@ -39,6 +39,7 @@ describe('migrateLinkedTeamPatients', () => {
         onCallDayIndex: 0,
         sala: 'Sala 2',
         createdBy: admin,
+        rotationActive: 0,
       });
       updateTeam(db, newTeam.team_id, { succeedsTeamId: oldTeam.team_id, callerUserId: admin });
 
@@ -74,13 +75,13 @@ describe('migrateLinkedTeamPatients', () => {
         sala: 'Sala 2',
         createdBy: admin,
       });
-      db.prepare('UPDATE teams SET rotation_active = 1 WHERE team_id = ?').run(oldTeamB.team_id);
       const newTeam = createTeam(db, {
         name: 'Equipo C',
         service: 'Sala',
         onCallDayIndex: 2,
         sala: 'Sala 2',
         createdBy: admin,
+        rotationActive: 0,
       });
       updateTeam(db, newTeam.team_id, { succeedsTeamId: oldTeamA.team_id, callerUserId: admin });
 

@@ -661,7 +661,7 @@ test('formatMedicationSoapShort — indicación compacta', () => {
       frecuenciaRaw: 'CADA 8 HORAS',
       suspendido: false,
     }),
-    'PARACETAMOL 1 G VO C/8H'
+    'PARACETAMOL 1 G IV C/8H'
   );
   assert.equal(
     formatMedicationSoapShort({
@@ -1092,4 +1092,38 @@ test('parseMedicationPaste — infusión SOME en dos filas Pn se fusiona (bupren
   assert.equal(items.length, 2);
   assert.equal(formatMedicationSoapShort(items[1]), 'BOMBA DE BUPRENORFINA 4.1 MCG/HORA IV C/24H');
   assert.match(formatMedicationSoapShort(items[0]), /^NOREPINEFRINA /);
+});
+
+test('formatMedicationSoapShort — Medicamentos del turno keeps the IV route (Torre 2026-12-01)', () => {
+  // Synthetic SOME rows; before the fix these all showed "VO".
+  var cases = [
+    ['OMEPRAZOL 40 MG SOL INY 10 ML (*)', '40 MG //', 'CADA 24 HORAS', 'OMEPRAZOL 40MG IV C/24H'],
+    ['ONDANSETRON 8 MG SOL INY', '8 MG //', 'CADA 8 HORAS', 'ONDANSETRÓN 8MG IV C/8H'],
+    ['METOCLOPRAMIDA 10 MG SOL INY', '10 MG //', 'CADA 8 HORAS', 'METOCLOPRAMIDA 10MG IV C/8H'],
+    ['LINEZOLID 600 MG SOL INY 300 ML', '600 MG //', 'CADA 12 HORAS', 'LINEZOLID 600MG IV C/12H'],
+    ['METRONIDAZOL 500 MG SOL INY 100 ML (*)', '500 MG //', 'CADA 8 HORAS', 'METRONIDAZOL 500MG IV C/8H'],
+  ];
+  cases.forEach(function (c) {
+    var item = { nombreRaw: c[0], viaRaw: 'VIA INTRAVENOSA', dosisRaw: c[1], frecuenciaRaw: c[2], suspendido: false };
+    assert.equal(formatMedicationSoapShort(item), c[3]);
+  });
+});
+
+test('formatMedicationSoapShort — PRN keeps the written criterion and route', () => {
+  var bup = {
+    nombreRaw: 'BUPRENORFINA 0.3 MG SOL INY 1 ML',
+    viaRaw: 'VIA INTRAVENOSA',
+    dosisRaw: '75 MCG // CRITERIO PRN: EN CASO DE DOLOR SEVERO/INTENSO CADA 8 HORAS',
+    frecuenciaRaw: 'PRN',
+    suspendido: false,
+  };
+  assert.equal(formatMedicationSoapShort(bup), 'BUPRENORFINA 75MCG IV C/8H EN CASO DE DOLOR SEVERO/INTENSO');
+  var but = {
+    nombreRaw: 'BUTILHIOSCINA 20 MG SOL INY',
+    viaRaw: 'VIA INTRAVENOSA',
+    dosisRaw: '20 MG // CRITERIO PRN: DOLOR ABDOMINAL SEVERO',
+    frecuenciaRaw: 'PRN',
+    suspendido: false,
+  };
+  assert.equal(formatMedicationSoapShort(but), 'BUTILHIOSCINA 20MG IV PRN EN CASO DE DOLOR ABDOMINAL SEVERO');
 });

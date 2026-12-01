@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { clusterDayLabSets } from './lab-history-day-view.mjs';
+import { clusterDayLabSets, dropLabLine } from './lab-history-day-view.mjs';
 
 const rows = ['BH: Hb 8.45 ↓', 'QS: Glu 97'];
 const set = (hora) => ({ fecha: '13/11/2026', hora, resLabs: rows, sourceText: 'x' });
@@ -84,4 +84,19 @@ test('a merged group remembers the older value of each changed field only', () =
   const bh = { id: 'b', fecha: '21/11/2026', hora: '03:50', resLabs: ['BH\tHb 7.6* Hto 25 Leu 10.2'], sourceText: 'b' };
   const [g] = clusterDayLabSets([am, bh]);
   assert.deepEqual({ ...g.priorByKey }, { 'BH|Hb': '8.1' });
+});
+
+const draw = (id, hora, ...resLabs) => ({ id, fecha: '13/11/2026', hora, resLabs });
+
+test('removing a merged line drops its fragments in that toma only', () => {
+  const sets = [draw('a', '06:38', 'BH: Hb 6'), draw('b', '13:22', 'BH: Hb 4'), draw('c', '13:30', 'BH: Plt 263', 'QS: Glu 85')];
+  assert.equal(dropLabLine(sets, 'BH: Hb 4 Plt 263', [sets[1], sets[2]]), 2);
+  assert.deepEqual(sets.map((s) => s.resLabs), [['BH: Hb 6'], [], ['QS: Glu 85']]);
+});
+
+test('removing a rewritten gasometry line works; an exact one keeps the other gasometry', () => {
+  const sets = [draw('a', '13:00', 'GASES: pH 7.4'), draw('b', '13:20', 'GASES: pH 7.2')];
+  assert.equal(dropLabLine(sets, 'GASES: pH 7.4', sets), 1);
+  assert.equal(dropLabLine(sets, 'GASES: pH 7.2 AG 8', sets), 1);
+  assert.deepEqual(sets.map((s) => s.resLabs), [[], []]);
 });

@@ -415,8 +415,10 @@ function commitProcessedReceta(activeId, raw, parsed) {
   invalidateEaPanelCache();
   invalidateInnerTabRenderCache("estadoActual");
   renderMedRecetaPanel();
+  // Returned so callers wait: a late dialog popped over the next patient and caught
+  // text typed for another field (Torre census 2026-12-01).
   if (untrackedAbx.length) {
-    promptAbxDias(
+    return promptAbxDias(
       activeId,
       untrackedAbx,
       "Días de antibiótico sin registro",
@@ -442,7 +444,7 @@ export async function procesarRecetaMed() {
     var parsed = parseIndicacionesPaste(raw || "");
     if (toastParseRecetaFailure(raw, parsed)) return;
     await reviewAguaInyectableAlerts(parsed.aguaInyectableAlerts || []);
-    commitProcessedReceta(activeId, raw, parsed);
+    await commitProcessedReceta(activeId, raw, parsed);
     medToast(buildRecetaProcessToast(parsed), "success");
     closeMedRecetaPasteModal();
   } catch (err) {
@@ -464,7 +466,7 @@ export async function procesarRecetaFromText(raw) {
     var parsed = parseIndicacionesPaste(raw || "");
     if (toastParseRecetaFailure(raw, parsed)) return false;
     await reviewAguaInyectableAlerts(parsed.aguaInyectableAlerts || []);
-    commitProcessedReceta(activeId, raw, parsed);
+    await commitProcessedReceta(activeId, raw, parsed);
     medToast(buildRecetaProcessToast(parsed), "success");
     return true;
   } catch (err) {

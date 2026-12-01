@@ -459,11 +459,22 @@ function formatSoapPrnNausea_(nombre, dosisCompact, via, critRaw) {
   return parts.join(' ');
 }
 
-function formatSoapPrnPain_(nombre, dosisCompact, critRaw, freqNorm) {
+/** Criterio PRN tal como lo escribió el médico, sin el «CADA N HORAS» (ya va en la frecuencia). */
+function prnCriterionText_(critRaw) {
+  var c = String(critRaw || '')
+    .toUpperCase()
+    .replace(/CADA\s+\d+\s*H(?:RS|ORAS)?\.?/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/^[\s,.;:-]+|[\s,.;:-]+$/g, '');
+  return /^(?:EN CASO|SI\b|POR\b|PARA\b)/.test(c) ? c : 'EN CASO DE ' + c;
+}
+
+function formatSoapPrnPain_(nombre, dosisCompact, via, critRaw, freqNorm) {
   var parts = [nombre];
   if (dosisCompact) parts.push(dosisCompact);
+  if (via) parts.push(soapViaShort(via));
   parts.push(soapFreqShort(extractCadaHorasFromCrit(critRaw) || freqNorm));
-  parts.push('EN CASO DE DOLOR LEVE O FIEBRE');
+  parts.push(prnCriterionText_(critRaw));
   return parts.join(' ');
 }
 
@@ -475,7 +486,7 @@ function formatSoapPrnLine_(nombre, dosisCompact, via, critRaw, freqNorm, prnSuf
     return formatSoapPrnNausea_(nombre, dosisCompact, via, critRaw) + prnSuffix;
   }
   if (/(DOLOR|FIEBRE)/i.test(critRaw)) {
-    return formatSoapPrnPain_(nombre, dosisCompact, critRaw, freqNorm) + prnSuffix;
+    return formatSoapPrnPain_(nombre, dosisCompact, via, critRaw, freqNorm) + prnSuffix;
   }
   return '';
 }
@@ -497,7 +508,8 @@ function buildSoapStandardLine_(nombre, dosisCompact, via, freqNorm, equivSuffix
 
 export function formatMedicationSoapShort(item, opts) {
   if (!item) return '';
-  item = applyIvToOralForEgreso(item, opts);
+  // Vía hospitalaria por defecto: el cambio IV→VO es solo para receta de egreso (opt-in).
+  if (opts && opts.ivOral === true) item = applyIvToOralForEgreso(item, opts);
   if (isRhzeComboMedicationItem(item)) return formatRhzeComboSoapShort(item, opts);
   var nombre = compactSoapDrugName(applyNombreAccents(expandNombrePresentacion(item.nombreRaw)));
   if (nombre === 'BUPRENORFINA' && extractVelInfSegment(dosisForInfusionParse(item.dosisRaw))) {
@@ -535,7 +547,7 @@ export function buildMedRecetaNameOnlyText(items, opts) {
   var list = all.filter(function (it) {
     return it && !it.suspendido && !isInsulinPumpCarrierMedicationItem(it, all);
   });
-  var soapOpts = Object.assign({}, opts, { includeOralEquiv: true });
+  var soapOpts = Object.assign({ ivOral: true }, opts, { includeOralEquiv: true });
   var lines = list.map(function (it) {
     var alg = insulinPumpAlgorithmForMedicationItem(all, it);
     if (alg != null) return formatInsulinPumpAlgoritmoLabel(alg);

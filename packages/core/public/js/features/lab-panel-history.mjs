@@ -13,7 +13,7 @@ import { rt } from './lab-panel-runtime-state.mjs';
 import { labPanelBridge } from './lab-panel-bridge.mjs';
 import { groupLabHistoryByDay, findLabHistoryDayIndexForSet, stepLabHistoryDayIndex, latestSetIdInLabHistoryDay, labHistoryDayArrowDelta, canHandleLabHistoryDayArrow, findLabDaysWithStudy } from '../lab-history-day-nav.mjs';
 import { setLabSearchQuery } from './lab-results-card.mjs';
-import { buildDayOutputPayload, daySelectValue, findDayForHistoryRef, resolveSelectedDayKey, filterOutDaySets } from '../lab-history-day-view.mjs';
+import { dropLabLine, buildDayOutputPayload, daySelectValue, findDayForHistoryRef, resolveSelectedDayKey, filterOutDaySets } from '../lab-history-day-view.mjs';
 import { drawLabHistoryDayOptions, drawLabMobileEmptyHint, clearLabHost } from './lab-panel-history-view.jsx';
 import { openConfirm } from './workbench/confirm.mjs';
 
@@ -747,28 +747,27 @@ async function deleteLabHistorySet(setId) {
   rt.showToast('Eliminado del historial', 'success');
 }
 
-/** Removes one result line (a resLabs chunk) from every saved set of the selected day. */
-function removeLabHistoryLine(text, fullRender) {
+/** Removes one shown result line from the selected day's saved sets. */
+function removeLabHistoryLine(text, groupSets) {
   var pid = rt.getActiveId();
   var ids = selectedDaySetIds();
   if (!pid || !ids.length) return false;
   var sets = normalizeLabHistoryPatientSets(getLabHistory()[pid]);
-  var touched = 0;
-  ids.forEach(function (id) {
-    var set = findLabHistorySetByRef(sets, id);
-    if (!set || !set.resLabs) return;
-    var next = set.resLabs.filter(function (t) { return t !== text; });
-    if (next.length === set.resLabs.length) return;
-    touched++;
-    set.resLabs = next;
-    set.parsed = rt.extractParsedValues(next);
-    set.parsedBySection = rt.buildParsedBySectionFromResLabs(next, set.bhExtras);
-    delete set._parseFingerprint;
-  });
+  var daySets = ids
+    .map(function (id) { return findLabHistorySetByRef(sets, id); })
+    .filter(function (set) { return set && set.resLabs; });
+  var before = daySets.map(function (set) { return set.resLabs; });
+  var touched = dropLabLine(daySets, text, groupSets);
   if (!touched) {
     rt.showToast('No se encontró esa línea', 'error');
     return false;
   }
+  daySets.forEach(function (set, i) {
+    if (set.resLabs === before[i]) return;
+    set.parsed = rt.extractParsedValues(set.resLabs);
+    set.parsedBySection = rt.buildParsedBySectionFromResLabs(set.resLabs, set.bhExtras);
+    delete set._parseFingerprint;
+  });
   sets = sets.filter(function (s) { return s.resLabs && s.resLabs.length; });
   if (sets.length) getLabHistory()[pid] = sets;
   else delete getLabHistory()[pid];
@@ -776,18 +775,9 @@ function removeLabHistoryLine(text, fullRender) {
   persistClinicalState({ immediate: true });
   rt.addAuditEntry('lab-history-delete-line', 'ok', touched, String(text).split(/[\t\s]/)[0]);
   rt.rebuildEstudiosFromLabHistory(pid);
-  if (fullRender) {
-    labPanelBridge.setActiveLab(null);
-    clearLabHistoryDateSelectCache();
-    renderLabHistoryPanel();
-  } else {
-    var lab = labPanelBridge.getActiveLab();
-    var drop = function (o) {
-      if (o && o.resLabs) o.resLabs = o.resLabs.filter(function (t) { return t !== text; });
-    };
-    drop(lab);
-    if (lab && lab.dayGroups) lab.dayGroups.forEach(drop);
-  }
+  labPanelBridge.setActiveLab(null);
+  clearLabHistoryDateSelectCache();
+  renderLabHistoryPanel();
   rt.refreshTendenciasOrCultivosPanel();
   rt.showToast('Línea quitada', 'success');
   return true;

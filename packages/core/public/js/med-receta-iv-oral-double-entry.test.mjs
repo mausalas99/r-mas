@@ -77,7 +77,8 @@ describe('Estado Actual never shows a converted route', () => {
   it('IV paracetamol stays IV in the Estado Actual fragment, VO in receta', () => {
     const item = mk('PARACETAMOL 1 G SOL INY 100 ML', '1 G //');
     assert.equal(medInstructionFragmentForSoap(item), 'PARACETAMOL 1 G IV C/8H');
-    assert.equal(formatMedicationSoapShort(item), 'PARACETAMOL 1 G VO C/8H');
+    assert.equal(formatMedicationSoapShort(item), 'PARACETAMOL 1 G IV C/8H');
+    assert.equal(formatMedicationSoapShort(item, { ivOral: true }), 'PARACETAMOL 1 G VO C/8H');
   });
 });
 

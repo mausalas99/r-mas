@@ -88,10 +88,44 @@ export class PatientCard extends Component {
               {c.svc ? <span class="patient-card-svc">{c.svc}</span> : null}
             </div>
           ) : null}
+          {c.torre ? <TorreActions c={c} /> : null}
         </div>
       </div>
     );
   }
+}
+
+/** Torre HU handout: one button per receiving team, or the undo of the last move. */
+function TorreActions({ c }) {
+  const move = (teamId) => ({
+    'data-onclick': 'movePatientToTorreTeam',
+    'data-onclick-args': JSON.stringify([c.id, teamId]),
+  });
+  const { to, undo } = c.torre;
+  if (undo) return <button type="button" class="patient-torre-undo" {...move(undo.teamId)}>{undo.label}</button>;
+  return (
+    <div class="patient-torre-teams">
+      {to.map((t) => (
+        <button key={t.teamId} type="button" class="patient-torre-team" aria-label={'Pasar ' + c.openLabel + ' al equipo ' + t.letter} {...move(t.teamId)}>{t.letter}</button>
+      ))}
+    </div>
+  );
+}
+
+/** The active zone split by team (no drag order here: the team decides the place). */
+function TorreZones({ groups, cards }) {
+  return groups.map((g) => {
+    const mine = cards.filter((c) => g.ids.includes(String(c.id)));
+    if (!mine.length) return null;
+    return (
+      <div key={g.key} role="group" aria-label={g.title}>
+        <div class="patient-list-section-label">{g.title} <span class="patient-list-section-count">{mine.length}</span></div>
+        <div class="patient-sort-zone patient-torre-zone">
+          {mine.map((c) => <PatientCard key={c.id} c={c} />)}
+        </div>
+      </div>
+    );
+  });
 }
 
 function PinnedLabel({ count }) {
@@ -146,6 +180,20 @@ function WindowedZone({ cards, win, h }) {
 
 const MESSAGE_COLOR = { muted: 'var(--text-muted)', slate: '#94a3b8' };
 
+/** The not-pinned, not-archived patients: by team in Torre HU, else one list (windowed when long). */
+function ActiveSection({ state, h }) {
+  if (state.groups) return <TorreZones groups={state.groups} cards={state.active} />;
+  if (!state.active.length) return null;
+  return (
+    <>
+      <ActiveLabel key="active-label" count={state.active.length} />
+      {state.virtual
+        ? <WindowedZone key="active" cards={state.active} win={state.win} h={h} />
+        : <Zone key="active" name="active" cards={state.active} />}
+    </>
+  );
+}
+
 /** @param {{ state: ReturnType<typeof emptyPatientListState>, h?: { onScroll?: (top: number) => void } }} props */
 export function PatientListView({ state, h }) {
   if (state.kind === 'message') {
@@ -158,9 +206,7 @@ export function PatientListView({ state, h }) {
     <>
       {state.pinned.length ? <PinnedLabel key="pinned-label" count={state.pinned.length} /> : null}
       {state.pinned.length ? <Zone key="pinned" name="pinned" cards={state.pinned} /> : null}
-      {state.active.length ? <ActiveLabel key="active-label" count={state.active.length} /> : null}
-      {state.active.length && state.virtual ? <WindowedZone key="active" cards={state.active} win={state.win} h={h} /> : null}
-      {state.active.length && !state.virtual ? <Zone key="active" name="active" cards={state.active} /> : null}
+      <ActiveSection key="active-section" state={state} h={h} />
       {state.archived.length ? <ArchivedToggle key="archived-toggle" collapsed={state.archivedCollapsed} count={state.archived.length} /> : null}
       {state.archived.length && !state.archivedCollapsed ? <Zone key="archived" name="archived" cards={state.archived} /> : null}
     </>

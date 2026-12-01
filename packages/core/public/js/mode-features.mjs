@@ -13,16 +13,6 @@ export function getDefaultServicio(settings) {
   return String(settings.defaultServicio || '').trim();
 }
 
-export function getDefaultCuarto(settings) {
-  if (!settings) return '';
-  return String(settings.defaultCuarto || '').trim();
-}
-
-export function getDefaultCama(settings) {
-  if (!settings) return '';
-  return String(settings.defaultCama || '').trim();
-}
-
 /**
  * Migración suave a 3.0.0. Idempotente.
  * Muta el settings recibido y retorna true si aplicó la migración, false si ya estaba migrado.

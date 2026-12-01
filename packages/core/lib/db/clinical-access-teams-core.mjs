@@ -1,36 +1,8 @@
 import crypto from 'node:crypto';
-import { canManageTeamRoster } from './clinical-privileges.mjs';
+import { canManageTeamRoster, hasElevatedTeamPrivileges } from './clinical-privileges.mjs';
 import { getClinicalProfile } from './clinical-access-users.mjs';
 import { recordTeamArchive } from './clinical-access-directory.mjs';
 import { releaseArchivedTeamPatients } from './clinical-access-rotation-migrate-patients.mjs';
-
-/**
- * True when the current rotation still has live teams (pre–nueva rotación).
- * Each sala rotates independently, so this is scoped per sala — otherwise the
- * first sala to get an active team would force every other sala's next new
- * team into staged mode too.
- * @param {import('better-sqlite3').Database} db
- * @param {string|null} [sala] omit for a hospital-wide check (rarely correct — prefer passing sala)
- */
-export function hasCurrentRotationTeams(db, sala) {
-  if (sala == null) {
-    return !!db
-      .prepare(
-        `SELECT 1 AS ok FROM teams WHERE archived_at IS NULL AND rotation_active = 1 LIMIT 1`
-      )
-      .get();
-  }
-  return !!db
-    .prepare(
-      `SELECT 1 AS ok FROM teams WHERE archived_at IS NULL AND rotation_active = 1 AND sala = ? LIMIT 1`
-    )
-    .get(sala);
-}
-
-/** New teams staged as incoming (rotation_active=0) while the month is still active. */
-export function resolveRotationActiveForNewTeam(db, sala) {
-  return hasCurrentRotationTeams(db, sala) ? 0 : 1;
-}
 
 function normalizeTeamInput(teamInput) {
   const input = teamInput && typeof teamInput === 'object' ? teamInput : {};
@@ -43,13 +15,16 @@ function normalizeTeamInput(teamInput) {
     teamLeaderName: input.teamLeaderName ?? null,
     createdBy: input.createdBy ?? null,
     leaderUserId: input.leaderUserId ?? input.createdBy ?? null,
+    // New teams start in the current rotation. Staging for next month is an
+    // explicit choice (rotationActive: 0 here, or updateTeam later).
+    rotationActive: input.rotationActive === 0 ? 0 : 1,
   };
 }
 
 export function createTeam(db, teamInput) {
   const n = normalizeTeamInput(teamInput);
   const teamId = crypto.randomUUID();
-  const rotationActive = resolveRotationActiveForNewTeam(db, n.sala);
+  const rotationActive = n.rotationActive;
   db.prepare(
     `INSERT INTO teams (team_id, name, service, sub_area_fraction, on_call_day_index, sala, team_leader_name, created_by, leader_user_id, rotation_active)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
@@ -111,8 +86,12 @@ export function listRotationVisibleTeams(db) {
  * @param {string} [userId]
  */
 export function listTeamsForRenderer(db, userId) {
-  const visible = listRotationVisibleTeams(db);
   const uid = String(userId || '').trim();
+  // R4/Admin see every active team, staged ones too — same list as getClinicalScopeContext,
+  // so the patient Equipo picker never loses a team that Mi perfil shows.
+  const actor = uid ? db.prepare('SELECT rank, is_program_admin FROM users WHERE user_id = ?').get(uid) : null;
+  if (hasElevatedTeamPrivileges(actor)) return listActiveTeams(db);
+  const visible = listRotationVisibleTeams(db);
   if (!uid) return visible;
   const staged = db
     .prepare(
@@ -292,11 +271,8 @@ function resolveNextSucceedsTeamId(db, tid, team, succeedsTeamId) {
 }
 
 /**
- * Manual override for the auto-inferred `rotation_active` (see
- * `resolveRotationActiveForNewTeam`) — an admin moves a team between "esta
- * rotación" and "próxima rotación" by hand, since the auto rule (sala already
- * has an active team → new team stages next) doesn't hold for every real
- * case (late joiners, teams created for the current cycle after others).
+ * Manual override for `rotation_active` — an admin moves a team between
+ * "esta rotación" and "próxima rotación" by hand.
  * @param {number|undefined} rotationActive
  * @param {{rotation_active: number}} team
  */

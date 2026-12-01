@@ -23,7 +23,7 @@ import {
   cancelPatientBulkSelect,
   togglePatientBulkSelect,
 } from './patients-bulk-bar.mjs';
-import { setArchivedSectionCollapsed } from './patients-list.mjs';
+import { setArchivedSectionCollapsed, movePatientToTorreTeam } from './patients-list.mjs';
 import {
   onPatientSearchInput,
   advanceRondaPatient,
@@ -328,6 +328,7 @@ export const windowHandlers = {
   togglePatientArchived,
   movePatientByOffset,
   toggleArchivedSection,
+  movePatientToTorreTeam,
   toggleSidebarAutoHide,
   openAddModal,
   openAddModalFromLab,

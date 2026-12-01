@@ -2,7 +2,7 @@
  * Panel Receta MED (procesamiento, SOAP, copia) — barrel.
  */
 import { registerMedicationsRuntime } from "./medications-runtime-state.mjs";
-import { stashMedInputForPatient } from "./medications-input.mjs";
+import { clearMedInput } from "./medications-input.mjs";
 import { openMedRecetaPasteModal, closeMedRecetaPasteModal } from "./medications-paste-modal.mjs";
 import { renderMedRecetaPanel } from "./medications-panel-render.mjs";
 import {
@@ -40,7 +40,7 @@ import {
 } from "./medications-egreso-modal.mjs";
 
 export { registerMedicationsRuntime, registerMedPharmProfileRuntime };
-export { stashMedInputForPatient };
+export { clearMedInput };
 export { openMedRecetaPasteModal, closeMedRecetaPasteModal };
 export { renderMedRecetaPanel };
 export { openMedEgresoModal, closeMedEgresoModal, setMedEgresoModalTab, copiarMedEgresoModalTexto };

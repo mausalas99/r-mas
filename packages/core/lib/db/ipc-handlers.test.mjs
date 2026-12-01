@@ -365,3 +365,29 @@ describe('db IPC handlers — rotation and audit', () => {
     assert.equal(check, null);
   });
 });
+
+describe('db IPC handlers — teams list for elevated users', () => {
+  const harness = createIpcHarness();
+  beforeEach(() => harness.init());
+  afterEach(() => harness.teardown());
+
+  it('db:clinical-teams-list returns staged (rotation_active=0) empty teams to an R4', async () => {
+    const boot = await harness.ipc.invoke('db:clinical-access-bootstrap', {
+      clientId: 'ipc-test-client',
+      rank: 'R4',
+      preferredUsername: 'lead_staged',
+    });
+    const created = await harness.ipc.invoke('db:clinical-teams-create', {
+      name: 'Equipo vacio staged',
+      service: 'Sala',
+      onCallDayIndex: 0,
+      sala: 'Torre HU',
+      createdBy: boot.user.userId,
+    });
+    await harness.mgr.withTransaction((db) =>
+      db.prepare('UPDATE teams SET rotation_active = 0 WHERE team_id = ?').run(created.team.team_id)
+    );
+    const listed = await harness.ipc.invoke('db:clinical-teams-list', { userId: boot.user.userId });
+    assert.ok(listed.teams.some((t) => t.team_id === created.team.team_id));
+  });
+});

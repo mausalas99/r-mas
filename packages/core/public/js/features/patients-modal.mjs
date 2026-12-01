@@ -1,5 +1,4 @@
 import { getPatients, persistClinicalState } from '../app-state.mjs';
-import { storage } from '../storage.js';
 import { validatePatientForSave } from '../patient-validation.mjs';
 import {
   closeModalAnimated,
@@ -8,11 +7,10 @@ import {
 import {
   isModeSala,
   getDefaultServicio,
-  getDefaultCuarto,
-  getDefaultCama,
 } from '../mode-features.mjs';
 import { getTourDemoAdmitDefaults } from '../tour-demo-patient.mjs';
 import {
+  activePatientTeamId,
   assignPatientToTeamClinical,
   readPatientRegistrationTeamId,
   syncPatientRegistrationTeamSelect,
@@ -53,47 +51,18 @@ function _prefillServicioForSala() {
   if (srv && isModeSala(rt.getSettings()) && !srv.value) srv.value = getDefaultServicio(rt.getSettings());
 }
 
-function _lastAdmissionLocationFromPatients() {
-  for (var i = getPatients().length - 1; i >= 0; i--) {
-    var p = getPatients()[i];
-    if (!p || p.isDemo) continue;
-    var cuarto = String(p.cuarto || '').trim();
-    var cama = String(p.cama || '').trim();
-    if (cuarto && cama) return { cuarto: cuarto, cama: cama };
-  }
-  return { cuarto: '', cama: '' };
-}
-
-function _resolveAdmissionLocationDefaults(registro) {
-  var tour = getTourDemoAdmitDefaults(registro);
-  if (tour && tour.cuarto && tour.cama) return tour;
-  var st = rt.getSettings();
-  var cuarto = getDefaultCuarto(st);
-  var cama = getDefaultCama(st);
-  if (cuarto && cama) return { cuarto: cuarto, cama: cama };
-  return _lastAdmissionLocationFromPatients();
-}
-
+/**
+ * Only the tour demo gets a prefilled cuarto/cama. A remembered «4 / 11» looked real on
+ * imported patients (Torre census 2026-12-01), so real admissions start empty.
+ */
 function _prefillCuartoCamaForSala(registro) {
   if (!isModeSala(rt.getSettings())) return;
-  var loc = _resolveAdmissionLocationDefaults(registro);
+  var loc = getTourDemoAdmitDefaults(registro);
+  if (!loc) return;
   var cuartoEl = document.getElementById('m-cuarto');
   var camaEl = document.getElementById('m-cama');
   if (cuartoEl && !String(cuartoEl.value || '').trim() && loc.cuarto) cuartoEl.value = loc.cuarto;
   if (camaEl && !String(camaEl.value || '').trim() && loc.cama) camaEl.value = loc.cama;
-}
-
-function _rememberAdmissionLocation(cuarto, cama) {
-  if (!isModeSala(rt.getSettings())) return;
-  var st = rt.getSettings();
-  if (!st) return;
-  st.defaultCuarto = cuarto;
-  st.defaultCama = cama;
-  try {
-    storage.saveSettings(st);
-  } catch (e) {
-    console.error('_rememberAdmissionLocation:', e && e.message);
-  }
 }
 
 function _focusPatientAdmissionField(isFromLab) {
@@ -320,6 +289,10 @@ export function openCompleteAdmissionModal(patientId, onSaved) {
   document.getElementById('modal-title').textContent = 'Completar ingreso';
   setModalCompleteAdmissionMode(true, patient);
   syncRegistrationTeam();
+  // Keep the patient's own team (or none). The preselected default put 9 incompleto
+  // Torre patients on a team nobody chose (2026-12-01).
+  var teamSelect = document.getElementById('m-team');
+  if (teamSelect) teamSelect.value = activePatientTeamId(patient.id);
   syncPatientRegistrationSalaSelect();
   wirePatientRegistrationSalaControls();
   setElementDisplay(document.getElementById('m-sala-group'), false);
@@ -531,7 +504,6 @@ function saveCompleteAdmissionModal() {
   }
   var loc = readPatientLocationFields(rt.getSettings());
   if (!validatePatientLocationFields(loc, true)) return false;
-  _rememberAdmissionLocation(loc.cuarto, loc.cama);
   patient.area = loc.area;
   patient.servicio = loc.servicio;
   patient.cuarto = loc.cuarto;
@@ -589,7 +561,6 @@ export function savePatient() {
   var edad = ageStr + (fields.edadUnit && fields.edadUnit !== 'años' ? ' ' + fields.edadUnit : '');
   var loc = readPatientLocationFields(rt.getSettings());
   if (!validatePatientLocationFields(loc, isFromLab)) return;
-  _rememberAdmissionLocation(loc.cuarto, loc.cama);
 
   var commit = function () {
     var dup = findDuplicatePatient(fields.nombre, fields.registro);

@@ -1,7 +1,7 @@
 import { getPatients, persistClinicalState } from '../app-state.mjs';
 import { syncSalaView } from './sala-view-variants.mjs';
 import { syncHeaderContext } from './header-context.mjs';
-import { stashMedInputForPatient } from './medications.mjs';
+import { clearMedInput } from './medications.mjs';
 import { stashMedPharmPasteForPatient } from './med-pharm-profile-panel.mjs';
 import { stashVpoForPatient } from './vpo.mjs';
 import { cancelDeferredIdleWork, scheduleTrailing } from '../deferred-work.mjs';
@@ -104,7 +104,7 @@ export function selectPatient(id, opts) {
 
 function stashPatientDraftsOnChange(prevId) {
   if (prevId == null || prevId === '') return;
-  stashMedInputForPatient(prevId);
+  clearMedInput();
   stashMedPharmPasteForPatient(prevId);
   stashVpoForPatient(prevId);
 }

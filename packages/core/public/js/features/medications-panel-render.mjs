@@ -7,7 +7,6 @@ import {
   closeMedPharmModals,
 } from "./med-pharm-profile-panel.mjs";
 import { wireMedRecetaPasteModalOnce, closeMedRecetaPasteModal } from "./medications-paste-modal.mjs";
-import { restoreMedInputForPatient } from "./medications-input.mjs";
 import { buildMedPanelCacheKey } from "./medications-panel-cache.mjs";
 import {
   buildMedDietChip,
@@ -156,7 +155,6 @@ function shouldSkipMedPanelCacheHit(activeId, cacheKey, els) {
 }
 
 function renderMedPanelForActivePatient(activeId, cacheKey, els) {
-  restoreMedInputForPatient(activeId);
   var block = getMedRecetaByPatient()[activeId];
   var hasRecetaContent =
     block && ((block.items && block.items.length) || (block.dietas && block.dietas.length));

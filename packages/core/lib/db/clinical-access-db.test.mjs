@@ -898,10 +898,9 @@ describe('clinical-access-db', () => {
 
   it('updateTeam lets an admin manually override rotation_active', () => {
     const r4 = ensureClinicalUser(db, { clientId: 'r4-rotation', rank: 'R4' });
-    // Second team in the same sala auto-stages (resolveRotationActiveForNewTeam).
     createTeam(db, { name: 'A', service: 'Sala', onCallDayIndex: 0, sala: 'Sala 1', createdBy: r4.userId });
-    const staged = createTeam(db, { name: 'B', service: 'Sala', onCallDayIndex: 0, sala: 'Sala 1', createdBy: r4.userId });
-    assert.equal(staged.rotation_active, 0, 'auto-inferred as next rotation since Sala 1 already has an active team');
+    const staged = createTeam(db, { name: 'B', service: 'Sala', onCallDayIndex: 0, sala: 'Sala 1', createdBy: r4.userId, rotationActive: 0 });
+    assert.equal(staged.rotation_active, 0, 'staged only when asked');
 
     const movedToThisRotation = updateTeam(db, staged.team_id, { rotationActive: 1, callerUserId: r4.userId });
     assert.equal(movedToThisRotation.rotation_active, 1);
@@ -1142,7 +1141,7 @@ describe('clinical-access-db', () => {
     );
   });
 
-  it('stages new teams while current rotation is active and promotes them on nueva rotación', () => {
+  it('promotes explicitly staged teams on nueva rotación', () => {
     const leader = ensureClinicalUser(db, { clientId: 'lead-rot-stage', rank: 'R4' });
     const r1 = ensureClinicalUser(db, { clientId: 'r1-rot-stage', rank: 'R1' });
     const current = createTeam(db, {
@@ -1159,6 +1158,7 @@ describe('clinical-access-db', () => {
       onCallDayIndex: 0,
       sala: 'Sala 2',
       createdBy: leader.userId,
+      rotationActive: 0,
     });
     assert.equal(incoming.rotation_active, 0);
 
@@ -1177,26 +1177,10 @@ describe('clinical-access-db', () => {
     assert.equal(getTeamById(db, incoming.team_id).archived_at, null);
   });
 
-  it('staging is scoped per sala — another sala\'s first team is still active', () => {
-    const leader = ensureClinicalUser(db, { clientId: 'lead-rot-scope', rank: 'R4' });
-    const salaOneTeam = createTeam(db, {
-      name: 'Sala 1 team',
-      service: 'Sala',
-      onCallDayIndex: 0,
-      sala: 'Sala 1',
-      createdBy: leader.userId,
-    });
-    assert.equal(salaOneTeam.rotation_active, 1);
-
-    // Sala 1 already has an active team, but Sala E has none yet — its first
-    // team must still come in active, not staged.
-    const salaETeam = createTeam(db, {
-      name: 'Sala E team',
-      service: 'Sala',
-      onCallDayIndex: 0,
-      sala: 'Sala E',
-      createdBy: leader.userId,
-    });
-    assert.equal(salaETeam.rotation_active, 1);
+  it('a new team in a sala that already has an active team starts active', () => {
+    const leader = ensureClinicalUser(db, { clientId: 'lead-rot-new', rank: 'R4' });
+    const base = { service: 'Sala', onCallDayIndex: 0, sala: 'Sala 1', createdBy: leader.userId };
+    assert.equal(createTeam(db, { ...base, name: 'Primero' }).rotation_active, 1);
+    assert.equal(createTeam(db, { ...base, name: 'Segundo' }).rotation_active, 1);
   });
 });

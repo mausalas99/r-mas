@@ -73,8 +73,6 @@ export {
   listActiveTeams,
   listRotationVisibleTeams,
   listTeamsForRenderer,
-  hasCurrentRotationTeams,
-  resolveRotationActiveForNewTeam,
   listArchivedTeams,
   clearTeamGuardiaToday,
   effectiveTeamSala,

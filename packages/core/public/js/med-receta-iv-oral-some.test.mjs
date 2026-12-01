@@ -56,7 +56,7 @@ describe('applyIvToOralForEgreso — equivalencias SOME', () => {
         viaRaw: 'VIA INTRAVENOSA',
         dosisRaw: '8 MG //',
         frecuenciaRaw: 'CADA 24 HORAS',
-      }),
+      }, { ivOral: true }),
       'DEXAMETASONA 8MG VO C/24H'
     );
   });

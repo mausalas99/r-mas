@@ -120,6 +120,8 @@ export function buildCardModel(p, env) {
     bed,
     svc: servicio,
   };
+  const torre = env.bulkMode || p.archived ? null : env.torreActions?.get(String(p.id));
+  if (torre) card.torre = torre;
   card.key = JSON.stringify(card);
   return card;
 }
@@ -156,7 +158,7 @@ export function messagePatientListState(prev, message, tone) {
  * @param {{ pinned: object[], active: object[], archived: object[] }} zones
  * @param {CardEnv} env @param {boolean} archivedCollapsed
  */
-export function nextPatientListState(prev, zones, env, archivedCollapsed) {
+export function nextPatientListState(prev, zones, env, archivedCollapsed, torre) {
   const old = new Map();
   [prev.pinned, prev.active, prev.archived].forEach((cards) => cards.forEach((c) => old.set(String(c.id), c)));
   return {
@@ -166,8 +168,9 @@ export function nextPatientListState(prev, zones, env, archivedCollapsed) {
     pinned: cardsFor(zones.pinned, env, old),
     active: cardsFor(zones.active, env, old),
     archived: cardsFor(zones.archived, env, old),
+    groups: torre ? torre.groups : null,
     archivedCollapsed: !!archivedCollapsed,
-    virtual: shouldVirtualizeActiveZone(zones.active.length),
+    virtual: !torre && shouldVirtualizeActiveZone(zones.active.length),
     win: prev.win,
   };
 }

@@ -100,12 +100,12 @@ export function resolvePatientCensusTeamId(patient, teams, assignments, now, opt
   if ((assignments || []).some((r) => String(r?.patient_id || '') === patientId && !r.team_id && new Date(r.effective_at).getTime() <= nowMs)) return '';
   if (opts?.structural === false) return '';
   const mapped = patientForScopeEvaluate(patient);
-  for (const team of teams || []) {
-    if (patientMatchesTeam(mapped, team)) {
-      return String(team.team_id || '');
-    }
-  }
-  return '';
+  // Guess only when one team fits (a lettered match beats a team with no letter).
+  // Taking the first of several put 9 incompleto Torre patients on a team nobody chose.
+  const matches = (teams || []).filter((team) => patientMatchesTeam(mapped, team));
+  const lettered = matches.filter((team) => String(team.sub_area_fraction || '').trim());
+  const pick = lettered.length ? lettered : matches;
+  return pick.length === 1 ? String(pick[0].team_id || '') : '';
 }
 
 /**

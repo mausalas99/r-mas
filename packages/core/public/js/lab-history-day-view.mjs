@@ -368,6 +368,30 @@ export function clusterDayLabSets(sets) {
 }
 
 /**
+ * Removes the shown line from the day's saved sets. A shown line can be merged or rewritten
+ * (BH from two fragments, GASES with a backfilled AG), so it may match no saved row by text:
+ * then every row of that section in the shown toma goes.
+ * @returns {number} sets changed
+ */
+export function dropLabLine(daySets, text, groupSets) {
+  var key = labRowSectionKey(text);
+  var ids = groupSets && groupSets.map(function (s) { return String(s.id); });
+  var inGroup = function (set) { return !ids || ids.indexOf(String(set.id)) >= 0; };
+  var exact = daySets.some(function (set) { return inGroup(set) && set.resLabs.indexOf(text) >= 0; });
+  var bySection = isMergeAcrossOccurrencesSectionKey(key) || (!exact && isRepeatablePerDaySectionKey_(key));
+  var touched = 0;
+  daySets.forEach(function (set) {
+    var next = set.resLabs.filter(function (row) {
+      return row !== text && !(bySection && inGroup(set) && labRowSectionKey(row) === key);
+    });
+    if (next.length === set.resLabs.length) return;
+    set.resLabs = next;
+    touched++;
+  });
+  return touched;
+}
+
+/**
  * @param {{ rows: Array<{ set: object }> }} day
  * @returns {{ view: ReturnType<typeof buildDayLabView>, newest: object, result: object } | null}
  */

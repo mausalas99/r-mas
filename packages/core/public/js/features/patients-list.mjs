@@ -4,6 +4,8 @@ import {
   renderGuardiaCensusGrid,
   syncGuardiaCensusPanelVisibility,
   isClinicalScopeReadyForPatientApply,
+  clinicalSessionContext,
+  getClinicalScopeContextForEvaluate,
 } from '../clinical-access-runtime.mjs';
 import { shouldEnforceTeamPatientMirror } from '../clinical-privileges.mjs';
 import { isCloudMobileClient } from './cloud-mobile/origin.mjs';
@@ -35,6 +37,9 @@ import { syncPatientListIndicator } from '../patient-list-indicator.mjs';
 import { setLastRondaNavIds } from './patients-round.mjs';
 import { patientCardIdFromEvent, shouldHandleTouchPointerUp } from './patients-list-click.mjs';
 import { syncSalaView } from './sala-view-variants.mjs';
+import { buildTorreGroups } from './patients-torre-groups.mjs';
+import { resolvePatientCensusTeamId } from './patients-clinical-filter.mjs';
+import { assignPatientToTeamClinical } from '../patient-team-assign-ui.mjs';
 
 var ARCHIVED_SECTION_COLLAPSED_LS = 'rpc-archived-section-collapsed';
 
@@ -240,7 +245,7 @@ function ensurePatientListSortables(list) {
     SortableCtor &&
     typeof SortableCtor.create === 'function';
   var zones = wanted
-    ? Array.prototype.slice.call(list.querySelectorAll('.patient-sort-zone:not(.patient-sort-zone--virtual-active)'))
+    ? Array.prototype.slice.call(list.querySelectorAll('.patient-sort-zone:not(.patient-sort-zone--virtual-active):not(.patient-torre-zone)'))
     : [];
   var same =
     zones.length === _sortableZones.length &&
@@ -384,6 +389,38 @@ function renderPatientListMessage(msg, opts, tone) {
   );
 }
 
+/** Moves made from the sidebar this session, so each one can be undone. */
+var torreMoves = new Map();
+
+function torreGroupsFor(zones) {
+  var scope = getClinicalScopeContextForEvaluate() || {};
+  return buildTorreGroups({
+    userSala: clinicalSessionContext.user && clinicalSessionContext.user.sala,
+    patients: zones.pinned.concat(zones.active),
+    teams: clinicalSessionContext.teams,
+    assignments: scope.assignments,
+    now: scope.now || new Date(),
+    moved: torreMoves,
+  });
+}
+
+export async function movePatientToTorreTeam(patientId, teamId) {
+  var id = String(patientId);
+  var patient = getPatients().find(function (p) { return String(p.id) === id; });
+  if (!patient) return;
+  var scope = getClinicalScopeContextForEvaluate() || {};
+  var from = resolvePatientCensusTeamId(patient, clinicalSessionContext.teams, scope.assignments, scope.now);
+  var undoing = torreMoves.get(id) && torreMoves.get(id).from === teamId;
+  var res = await assignPatientToTeamClinical(patientId, teamId, { allowClear: true });
+  if (!res.ok) {
+    if (typeof rt.showToast === 'function') rt.showToast('No se pudo cambiar el equipo', 'error');
+    return;
+  }
+  if (undoing) torreMoves.delete(id);
+  else torreMoves.set(id, { from: from, to: teamId });
+  renderPatientListNow({ silent: true });
+}
+
 /** The cards for `filtered` patients, drawn from the page's current inputs. */
 function paintCards(opts, filtered, andThen) {
   paintList(
@@ -391,8 +428,11 @@ function paintCards(opts, filtered, andThen) {
     function (prev) {
       var zones = buildPatientListZones(filtered, { sortByBed: isMobileWeb() });
       var collapsed = isArchivedSectionCollapsed();
+      var torre = torreGroupsFor(zones);
+      if (torre) zones = { ...zones, active: torre.patients.filter(function (p) { return !p.pinned; }) };
+      var env = { ...buildPatientCardEnv(), torreActions: torre && torre.actions };
       setLastRondaNavIds(navIds(zones, collapsed));
-      return nextPatientListState(prev, zones, buildPatientCardEnv(), collapsed);
+      return nextPatientListState(prev, zones, env, collapsed, torre);
     },
     function (list) {
       ensurePatientListSortables(list);
