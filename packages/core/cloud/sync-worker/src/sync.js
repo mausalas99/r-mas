@@ -231,14 +231,20 @@ export async function loadRoomState(env, db, roomId, opts = {}) {
   const { results: legacyRows } =
     labIds && !labIds.length
       ? { results: [] }
-      : await db
-          .prepare(
-            bytesOnly
-              ? `SELECT patient_id, length(ciphertext) AS n FROM room_state_labs WHERE room_id = ?${patientFilter}`
-              : `SELECT patient_id, ciphertext, iv FROM room_state_labs WHERE room_id = ?${patientFilter}`
-          )
-          .bind(...labBinds)
-          .all();
+      : bytesOnly
+        ? await db
+            .prepare(`SELECT patient_id, length(ciphertext) AS n FROM room_state_labs WHERE room_id = ?${patientFilter}`)
+            .bind(...labBinds)
+            .all()
+        : {
+            results: await selectLabRowsPaged(db, {
+              table: 'room_state_labs',
+              keyCols: ['patient_id'],
+              cols: 'patient_id, ciphertext, iv',
+              where: `room_id = ?${patientFilter}`,
+              binds: labBinds,
+            }),
+          };
   for (const shardRow of legacyRows ?? []) {
     if (bytesOnly) {
       legacyShardBytes.set(shardRow.patient_id, Number(shardRow.n));
@@ -255,14 +261,20 @@ export async function loadRoomState(env, db, roomId, opts = {}) {
   // Per-set shard rows (schema 010). One row per lab set — always bounded by
   // labMutationMaxBytes, never approaches the D1 row cap regardless of how
   // long a patient's history grows. Overrides legacy values for the same set.
-  const { results: setRows } = await db
-    .prepare(
-      `SELECT patient_id, set_id, ${
-        bytesOnly ? 'length(ciphertext) AS n' : 'ciphertext, iv'
-      } FROM room_state_lab_sets WHERE room_id = ?${setFilter}`
-    )
-    .bind(...setBinds)
-    .all();
+  const { results: setRows } = bytesOnly
+    ? await db
+        .prepare(`SELECT patient_id, set_id, length(ciphertext) AS n FROM room_state_lab_sets WHERE room_id = ?${setFilter}`)
+        .bind(...setBinds)
+        .all()
+    : {
+        results: await selectLabRowsPaged(db, {
+          table: 'room_state_lab_sets',
+          keyCols: ['patient_id', 'set_id'],
+          cols: 'patient_id, set_id, ciphertext, iv',
+          where: `room_id = ?${setFilter}`,
+          binds: setBinds,
+        }),
+      };
   for (const setRow of setRows ?? []) {
     const pid = setRow.patient_id;
     const sid = setRow.set_id;
@@ -400,6 +412,66 @@ async function loadRoomStateCatchUp(env, db, roomId, opts) {
     labsSkipped: true,
     shardBaseline: null,
   };
+}
+
+/**
+ * Raw ciphertext bytes per read. D1 sends BLOBs as JSON digit lists (~4x) and
+ * caps one query result at 50 MB, so one SELECT of every lab set of a big room
+ * failed outright ("exceeded the maximum response size limit of 50 MB",
+ * 2026-12-01) and the device behind it retried forever.
+ */
+const LAB_READ_PAGE_BYTES = 8 * 1024 * 1024;
+
+/**
+ * SELECT `cols` from a lab table in pages of at most LAB_READ_PAGE_BYTES raw
+ * bytes: sizes first (cheap), then key ranges (row-value BETWEEN on the
+ * primary key) that each stay under the cap.
+ * @param {import('@cloudflare/workers-types').D1Database} db
+ * @param {{ table: string, keyCols: string[], cols: string, where: string, binds: unknown[] }} q
+ *   `where` starts with `room_id = ?` and may add the caller's filters.
+ */
+async function selectLabRowsPaged(db, { table, keyCols, cols, where, binds }) {
+  const keyList = keyCols.join(', ');
+  const { results: sizes } = await db
+    .prepare(`SELECT ${keyList}, length(ciphertext) AS n FROM ${table} WHERE ${where} ORDER BY ${keyList}`)
+    .bind(...binds)
+    .all();
+  const rows = sizes ?? [];
+  if (!rows.length) return [];
+  /** @type {Array<{ first: object, last: object }>} */
+  const pages = [];
+  let page = null;
+  let pageBytes = 0;
+  for (const r of rows) {
+    const n = Number(r.n) || 0;
+    if (page && pageBytes + n > LAB_READ_PAGE_BYTES) {
+      pages.push(page);
+      page = null;
+    }
+    if (!page) {
+      page = { first: r, last: r };
+      pageBytes = 0;
+    }
+    page.last = r;
+    pageBytes += n;
+  }
+  if (page) pages.push(page);
+
+  const tuple = `(${keyList})`;
+  const marks = `(${keyCols.map(() => '?').join(', ')})`;
+  const out = [];
+  for (const { first, last } of pages) {
+    const { results } = await db
+      .prepare(
+        `SELECT ${cols} FROM ${table} WHERE ${where}
+           AND ${tuple} >= ${marks} AND ${tuple} <= ${marks}
+         ORDER BY ${keyList}`
+      )
+      .bind(...binds, ...keyCols.map((k) => first[k]), ...keyCols.map((k) => last[k]))
+      .all();
+    for (const r of results ?? []) out.push(r);
+  }
+  return out;
 }
 
 /** @param {unknown[]} ops @returns {Array<{ patientId: string, setId: string }>} lab-sidecar ops */
@@ -995,6 +1067,30 @@ function filterPullOpsForMobileLabWindow(ops, now) {
   });
 }
 
+/**
+ * Snapshot for a pull past the revision gap. A full snapshot (no per-client
+ * `labsHave` trim) is the same for every member, so it comes from the room's
+ * Durable Object, which shares one D1 read among all pulls that need it.
+ * Falls back to a direct read when the hub is missing or fails.
+ * @returns {Promise<{ state: object, atRevision?: number }>}
+ */
+async function loadGapSnapshot(env, db, roomId, revision, since, snapshotOpts) {
+  const hub = env?.ROOM_SYNC_HUB;
+  if (hub && !(snapshotOpts?.labsHave instanceof Set)) {
+    try {
+      const stub = hub.get(hub.idFromName(roomId));
+      const shared = await stub.fullSnapshot(roomId, revision);
+      // Never send a client back in time.
+      if (shared?.state && Number(shared.revision) > since) {
+        return { state: shared.state, atRevision: Number(shared.revision) };
+      }
+    } catch (err) {
+      console.warn('[rplus-sync] shared snapshot failed, reading directly:', err?.message || err);
+    }
+  }
+  return loadRoomState(env, db, roomId, snapshotOpts);
+}
+
 /** @param {Request} request @param {{ WORKER_DATA_KEY?: string }} env @param {import('@cloudflare/workers-types').D1Database} db @param {string} roomId */
 async function handlePull(request, env, db, roomId) {
   const url = new URL(request.url);
@@ -1049,10 +1145,12 @@ async function handlePull(request, env, db, roomId) {
 
   // Snapshot body. Other members' `settings/{id}` never leave the Worker: the
   // caller gets only its own value, as `userSettings: { [callerId]: value }`.
-  const snapshotResponse = ({ state }) => {
+  // `atRevision`: a shared snapshot may be a few revisions behind the room;
+  // the client then pulls the ops after it.
+  const snapshotResponse = ({ state, atRevision = revision }) => {
     const payload = mobileLabWindow ? filterRoomStateLabSidecarsForMobile(state) : state;
     return Response.json({
-      revision,
+      revision: atRevision,
       needSnapshot: true,
       state: stateWithoutUserSettings(payload),
       userSettings: ownUserSettingsFromState(state, user.id),
@@ -1063,7 +1161,7 @@ async function handlePull(request, env, db, roomId) {
   // CRITICAL: check gap BEFORE selecting mutations. Loading 1000+ ops_json rows
   // (tens of MB) into the D1 isolate exceeds memory and resets the DB.
   if (shouldReturnSnapshotPull(gap)) {
-    return snapshotResponse(await loadRoomState(env, db, roomId, snapshotOpts));
+    return snapshotResponse(await loadGapSnapshot(env, db, roomId, revision, since, snapshotOpts));
   }
 
   const rows = mutationsRes?.results ?? [];
@@ -1075,7 +1173,7 @@ async function handlePull(request, env, db, roomId) {
       ? toUint8Array(row.ciphertext).length
       : new TextEncoder().encode(String(row.ops_json || '[]')).length;
     if (shouldReturnSnapshotPull(gap, cumulativeBytes)) {
-      return snapshotResponse(await loadRoomState(env, db, roomId, snapshotOpts));
+      return snapshotResponse(await loadGapSnapshot(env, db, roomId, revision, since, snapshotOpts));
     }
     const parsed = await decodeMutationOps(env, row);
     if (Array.isArray(parsed)) ops.push(...parsed);
