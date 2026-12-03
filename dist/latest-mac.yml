@@ -1,39 +1,21 @@
-version: 8.5.9
+version: 8.6.0
 files:
-  - url: R+-8.5.9-autoupdate-mac-arm64.zip
-    sha512: KMqybuOlvV7d1eCfd2TNsGzwspDrE/xtX00JkYTCEDLeP2Sa/x659Q2gO3y/jj2LIhEn4IMF9Ht3GubSUzFDMw==
-    size: 156343361
-  - url: R+-8.5.9-arm64.dmg
-    sha512: QneLwC9fYPaJeQFGByn7qHfZ72UTPgaqJRwqUeUkcIO+nHhY5QZYv+ASGetZntXT5eROkHE1Fb0/QqMrrVuhGQ==
-    size: 157058209
-  - url: R+-8.5.9-autoupdate-mac-x64.zip
-    sha512: k7UWXdXVx9C+zJx98Na0OvXSNQ1BIIuFyBJAtLcNUQ3OivF8AwnFV5rDGKbMZ7TPJOqdCHO6FCkXvnl7mqu8jA==
-    size: 163014840
-  - url: R+-8.5.9-x64.dmg
-    sha512: vobpQcg0MiLk9iZqOpGk+vgBSmjBe+nGHWycTvuLL9yZnGZVeq8yUbz9EFEsrqCJReG5gf+3mzdb+bW8i7AkNw==
-    size: 163674582
-path: R+-8.5.9-autoupdate-mac-arm64.zip
-sha512: KMqybuOlvV7d1eCfd2TNsGzwspDrE/xtX00JkYTCEDLeP2Sa/x659Q2gO3y/jj2LIhEn4IMF9Ht3GubSUzFDMw==
-releaseDate: '2026-12-01T21:18:38.000Z'
+  - url: R+-8.6.0-autoupdate-mac-arm64.zip
+    sha512: yNkBqS/kkEwyHKLdmWxhsT06fb/bpNrj0yiGrN1xb5X2QIGWNJAj+3l013Onhh+r2aLHXL3TZLRRqi9R2g/iaw==
+    size: 156346778
+  - url: R+-8.6.0-arm64.dmg
+    sha512: HffYEg80jmxbPqDViE2MYZRtQ0AbMuPZZ00s/kBKEw6lGBO5R4t98RXn4Fk36ma3UXlvx4AKjdD9OSC3mUDN2g==
+    size: 157066911
+  - url: R+-8.6.0-autoupdate-mac-x64.zip
+    sha512: BNr4C5XZgI21dlw4vLQPnnbVZgs3vOLYfiW4zIlhTtrfn4Sk4INne5i7nN0FFP6OMlsmRiPRVEFCcxPz4GbK8A==
+    size: 163018251
+  - url: R+-8.6.0-x64.dmg
+    sha512: 6KN6kHoYFCcM0PzQ45sLrISwyAjdIvpJOpXzm+7SalRGlbp7F7Gkj6sODu2oriVXISEREyyPYP7hnuJ1PsD5TA==
+    size: 163670966
+path: R+-8.6.0-autoupdate-mac-arm64.zip
+sha512: yNkBqS/kkEwyHKLdmWxhsT06fb/bpNrj0yiGrN1xb5X2QIGWNJAj+3l013Onhh+r2aLHXL3TZLRRqi9R2g/iaw==
+releaseDate: '2026-12-03T15:25:40.000Z'
 releaseNotes: |
-  La Torre HU agrupa a los pacientes por equipo. Nube vuelve a entrar sola a la sala del mes cuando la sala ya no existe.
+  El cloro en orina ya no se confunde con el cloro sérico.
   
-  Nuevo (Torre HU): la barra lateral agrupa a los pacientes por equipo. Un toque entrega los pacientes del equipo postguardia.
-  
-  Mejorado (Equipos): los usuarios con más permisos ven todos los equipos activos.
-  
-  Corrección (Nube): si la sala se borra o sales de ella en otro equipo, R+ vuelve a entrar a la sala del mes. Los cambios en espera llegan a la sala nueva. Ya no se queda en «Reconectando».
-  
-  Corrección (Nube): si la nube está saturada, R+ reintenta y lo dice en español. Ya no muestra errores «D1_ERROR».
-  
-  Corrección (Equipos): unirse con código ya no dice «Este equipo aún no está en tu base» cuando la nube falla.
-  
-  Mejorado (Nube): unirse a un equipo y ponerse al día piden solo lo que cambió. Varios equipos que se ponen al día a la vez comparten una sola copia de la sala, y los labs se leen por partes. La nube aguanta mejor cuando todo el equipo abre R+ a la vez.
-  
-  Corrección (Medicamentos): el campo se vacía al cambiar de paciente. Mejoras al pegar y al formato de la receta.
-  
-  Corrección (Labs): en la vista por día, quitar una línea la quita de todos los sets del día.
-  
-  Corrección (Tendencias): la pestaña «Gráficas» de la Tabla dinámica ya dibuja las gráficas. Antes decía «No se pudo dibujar este panel».
-  
-  Mejorado (Pacientes): ajustes a la lista, al modal y al filtro clínico.
+  Corrección (Labs): si el SOME reporta el cloro urinario como comentario de muestra («CLORO= 60.5»), R+ lo pone en EU. Antes lo ponía como Cl sérico en ESC.

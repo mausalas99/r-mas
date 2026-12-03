@@ -1,30 +1,12 @@
-version: 8.5.9
+version: 8.6.0
 files:
-  - url: R+-8.5.9-x64.exe
-    sha512: NnFjwrSnNf//oy8xEbImB42rhHcccd+TgHvEDQyKu7V3N4pra7f34KFxHgXmWX/kbd5GKnLkYXKKRvIE0KGFEQ==
-    size: 139306062
-path: R+-8.5.9-x64.exe
-sha512: NnFjwrSnNf//oy8xEbImB42rhHcccd+TgHvEDQyKu7V3N4pra7f34KFxHgXmWX/kbd5GKnLkYXKKRvIE0KGFEQ==
-releaseDate: '2026-12-01T21:18:38.000Z'
+  - url: R+-8.6.0-x64.exe
+    sha512: 0G8KJcpTZgOc40YF7F8bZEzaK40VzBXxhvPmdOonZa4lpUD+d0cDGDXDx40MleiefIErRExzcnNW3iPjQn5dfg==
+    size: 139307452
+path: R+-8.6.0-x64.exe
+sha512: 0G8KJcpTZgOc40YF7F8bZEzaK40VzBXxhvPmdOonZa4lpUD+d0cDGDXDx40MleiefIErRExzcnNW3iPjQn5dfg==
+releaseDate: '2026-12-03T15:25:40.000Z'
 releaseNotes: |
-  La Torre HU agrupa a los pacientes por equipo. Nube vuelve a entrar sola a la sala del mes cuando la sala ya no existe.
+  El cloro en orina ya no se confunde con el cloro sérico.
   
-  Nuevo (Torre HU): la barra lateral agrupa a los pacientes por equipo. Un toque entrega los pacientes del equipo postguardia.
-  
-  Mejorado (Equipos): los usuarios con más permisos ven todos los equipos activos.
-  
-  Corrección (Nube): si la sala se borra o sales de ella en otro equipo, R+ vuelve a entrar a la sala del mes. Los cambios en espera llegan a la sala nueva. Ya no se queda en «Reconectando».
-  
-  Corrección (Nube): si la nube está saturada, R+ reintenta y lo dice en español. Ya no muestra errores «D1_ERROR».
-  
-  Corrección (Equipos): unirse con código ya no dice «Este equipo aún no está en tu base» cuando la nube falla.
-  
-  Mejorado (Nube): unirse a un equipo y ponerse al día piden solo lo que cambió. Varios equipos que se ponen al día a la vez comparten una sola copia de la sala, y los labs se leen por partes. La nube aguanta mejor cuando todo el equipo abre R+ a la vez.
-  
-  Corrección (Medicamentos): el campo se vacía al cambiar de paciente. Mejoras al pegar y al formato de la receta.
-  
-  Corrección (Labs): en la vista por día, quitar una línea la quita de todos los sets del día.
-  
-  Corrección (Tendencias): la pestaña «Gráficas» de la Tabla dinámica ya dibuja las gráficas. Antes decía «No se pudo dibujar este panel».
-  
-  Mejorado (Pacientes): ajustes a la lista, al modal y al filtro clínico.
+  Corrección (Labs): si el SOME reporta el cloro urinario como comentario de muestra («CLORO= 60.5»), R+ lo pone en EU. Antes lo ponía como Cl sérico en ESC.
