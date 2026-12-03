@@ -113,6 +113,16 @@ describe('mutation-guard', () => {
     );
   });
 
+  it('sizes a sealed op by its plaintext, not its base64 envelope', () => {
+    const sealed = (n) => ({ enc: 1, iv: 'x', ct: Buffer.alloc(n + 16).toString('base64') });
+    // 220KB plaintext → ~293KB envelope: fits the 256KB client cap, must pass (prod 413s, 2026-12-01).
+    assert.doesNotThrow(() => validateOpsSize([{ path: 'clinicalOps', value: sealed(220 * 1024) }]));
+    assert.throws(
+      () => validateOpsSize([{ path: 'clinicalOps', value: sealed(QUOTAS.noteMaxBytes + 1024) }]),
+      (err) => err instanceof SyncError && err.code === 'payload_too_large'
+    );
+  });
+
   it('summarizeMutationOpsJson reports largest op path', () => {
     const summary = summarizeMutationOpsJson(
       JSON.stringify([

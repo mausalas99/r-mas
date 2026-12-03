@@ -84,7 +84,10 @@ export async function handleApiRoute(request, env, ctx) {
       const headers = err.retryAfterSeconds
         ? { 'Retry-After': String(err.retryAfterSeconds) }
         : undefined;
-      return Response.json(jsonSyncError(err), { status: syncErrorStatus(err), headers });
+      const status = syncErrorStatus(err);
+      // Tail redacts URLs and never shows bodies: name the 403 reason and room here.
+      if (status === 403) console.warn('rplus-sync 403', err.code, subpath.slice(0, 48));
+      return Response.json(jsonSyncError(err), { status, headers });
     }
     throw err;
   }

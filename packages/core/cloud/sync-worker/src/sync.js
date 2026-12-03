@@ -101,7 +101,14 @@ export function validateOpsSize(ops) {
     const path = String(op?.path || '');
     const isSidecar = isInternoAccessUpsertOp(op);
     const payload = isSidecar ? JSON.stringify(op) : JSON.stringify(op?.value ?? null);
-    const bytes = new TextEncoder().encode(payload).length;
+    // A sealed value ({enc:1, iv, ct}) is base64 AES-GCM: ~4/3 of the plaintext
+    // the client sized against these same caps (cloud-op-slim.mjs). Measure the
+    // plaintext, or a 200KB note passes the client and is refused here forever.
+    const ct = !isSidecar && op?.value?.enc === 1 ? op.value.ct : null;
+    const bytes =
+      typeof ct === 'string'
+        ? Math.floor((ct.length * 3) / 4) - 16
+        : new TextEncoder().encode(payload).length;
     const isLab = path.startsWith('labSidecars/');
     const max = isLab ? QUOTAS.labMutationMaxBytes : QUOTAS.noteMaxBytes;
     if (bytes > max) {
