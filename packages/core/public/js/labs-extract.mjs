@@ -85,7 +85,16 @@ function esContextoUrinario_(texto, idxNombre, nombreLen) {
   // el mismo reporte traía electrolitos de orina a continuación.
   var after = texto.substring(idxNombre + nombreLen, idxNombre + nombreLen + 48).toUpperCase();
   if (/^\s*(EN\s+ORINA|URINARIO|URINARIA)\b/.test(after)) return true;
+  if (esCloroEnComentarioMuestra_(texto, idxNombre)) return true;
   return esCloroDeOrina_(texto.substring(idxNombre, idxNombre + 300));
+}
+
+/** «CLORO= 60.5» escrito en el COMENTARIO DE MUESTRA de un panel de orina: urinario. */
+export var RE_CLORO_COMENTARIO_ = /COMENTARIO\s+DE\s+(?:LA\s+)?MUESTRA[\s*]*CLORO\s*[=:]\s*(\d+[.,]?\d*)/i;
+
+function esCloroEnComentarioMuestra_(texto, idxNombre) {
+  var m = texto.substring(Math.max(0, idxNombre - 40), idxNombre + 24).match(RE_CLORO_COMENTARIO_);
+  return !!m;
 }
 
 /** «CLORO» a secas es urinario si su COMENTARIO DE LA MUESTRA dice ORINA (el SOME no lo rotula). `desde` empieza en la palabra CLORO. */

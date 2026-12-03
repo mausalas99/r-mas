@@ -45,3 +45,23 @@ test('CLORO sérico sin comentario de orina no va a EU', () => {
   const suero = 'CLORO\nEstudio\tResultado\nCLORO\t\n98\nmmol/L\t98.0 - 110.0';
   assert.equal(parseElectrolitosOrina_(suero), '');
 });
+
+test('«CLORO= n» en COMENTARIO DE MUESTRA va a EU, no a Cl sérico', () => {
+  const r = `POTASIO EN ORINA\t
+B
+30
+mmol/L\t40 - 80
+SODIO EN ORINA\t
+B
+59
+mmol/L\t80 - 180
+CREATININA EN ORINA\t
+A
+106.53
+mg/dL\t0.00 - 0.00
+COMENTARIO DE MUESTRA\t
+*
+CLORO= 60.5`;
+  assert.equal(parseElectrolitosOrina_(r), 'EU\tNa 59 K 30 Cl 60.5 Cr 106.53');
+  assert.equal(parseESC_(r, {}), '');
+});

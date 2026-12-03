@@ -1,4 +1,4 @@
-import { extraerConRango, fmtLabRanged_, esCloroDeOrina_ } from './labs-extract.mjs';
+import { extraerConRango, fmtLabRanged_, esCloroDeOrina_, RE_CLORO_COMENTARIO_ } from './labs-extract.mjs';
 import { valorTrasEtiqueta } from './labs-ego-parse-helpers.mjs';
 
 var HECES_ROW_DEFS = [
@@ -411,7 +411,7 @@ export function parseElectrolitosOrina_(textoBruto) {
     textoBruto.toUpperCase().indexOf('DEPURACION DE CREATININA') === -1
       ? valorTrasEtiqueta(lineas, ['CREATININA EN ORINA'])
       : null;
-  var mCl = textoBruto.match(/CLORO\s+EN\s+ORINA\s*:?\s*(\d+[.,]?\d*)/i);
+  var mCl = textoBruto.match(/CLORO\s+EN\s+ORINA\s*:?\s*(\d+[.,]?\d*)/i) || textoBruto.match(RE_CLORO_COMENTARIO_);
   var cl = mCl ? mCl[1].replace(',', '.') : null;
   // «CLORO» sin rótulo de orina: urinario si su comentario de muestra dice ORINA.
   for (var i = 0; i < lineas.length && !cl; i++) {
