@@ -51,9 +51,15 @@ Instalación silenciosa (`/S`) y códigos de salida del instalador NSIS: [`docs/
 
 ---
 
-**Versión estable actual:** [8.5.9](https://github.com/mausalas99/r-mas/releases/tag/v8.5.9) — en *Releases* verás siempre el instalador más reciente con el número de versión en el nombre del archivo.
+**Versión estable actual:** [8.6.0](https://github.com/mausalas99/r-mas/releases/tag/v8.6.0) — en *Releases* verás siempre el instalador más reciente con el número de versión en el nombre del archivo.
 
 ---
+
+## R+ 8.6.0 (estable — release 8.6.0)
+
+- **Labs:** el cloro en orina del comentario de muestra va a EU, no a ESC.
+
+Notas: `docs/RELEASE_NOTES_8.6.0.txt`.
 
 ## R+ 8.5.9 (estable — release 8.5.9)
 

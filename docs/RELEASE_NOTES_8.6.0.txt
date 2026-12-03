@@ -1,0 +1,22 @@
+R+ 8.6.0 (estable — release 8.6.0)
+======================================
+
+Fecha: 2026-12-03
+
+## Resumen
+
+El cloro en orina ya no se confunde con el cloro sérico.
+
+## Nuevo / mejorado
+
+- **Corrección (Labs):** si el SOME reporta el cloro urinario como comentario de muestra («CLORO= 60.5»), R+ lo pone en EU. Antes lo ponía como Cl sérico en ESC.
+
+## Instalación
+
+El bloque **Descargar** al inicio de las notas en GitHub tiene los tres instaladores con nombres legibles.
+
+- Mac Apple Silicon (M1–M4): `R+-8.6.0-Mac-Apple-Silicon.dmg`
+- Mac Intel: `R+-8.6.0-Mac-Intel.dmg`
+- Windows: `Instalar-R+-8.6.0-Windows.exe`
+
+Tras el build local: `npm run build:mac` / `npm run build:win` (incluye write-release-yml.js).
