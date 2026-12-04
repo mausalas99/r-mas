@@ -1,21 +1,23 @@
-version: 8.6.0
+version: 8.6.1
 files:
-  - url: R+-8.6.0-autoupdate-mac-arm64.zip
-    sha512: yNkBqS/kkEwyHKLdmWxhsT06fb/bpNrj0yiGrN1xb5X2QIGWNJAj+3l013Onhh+r2aLHXL3TZLRRqi9R2g/iaw==
-    size: 156346778
-  - url: R+-8.6.0-arm64.dmg
-    sha512: HffYEg80jmxbPqDViE2MYZRtQ0AbMuPZZ00s/kBKEw6lGBO5R4t98RXn4Fk36ma3UXlvx4AKjdD9OSC3mUDN2g==
-    size: 157066911
-  - url: R+-8.6.0-autoupdate-mac-x64.zip
-    sha512: BNr4C5XZgI21dlw4vLQPnnbVZgs3vOLYfiW4zIlhTtrfn4Sk4INne5i7nN0FFP6OMlsmRiPRVEFCcxPz4GbK8A==
-    size: 163018251
-  - url: R+-8.6.0-x64.dmg
-    sha512: 6KN6kHoYFCcM0PzQ45sLrISwyAjdIvpJOpXzm+7SalRGlbp7F7Gkj6sODu2oriVXISEREyyPYP7hnuJ1PsD5TA==
-    size: 163670966
-path: R+-8.6.0-autoupdate-mac-arm64.zip
-sha512: yNkBqS/kkEwyHKLdmWxhsT06fb/bpNrj0yiGrN1xb5X2QIGWNJAj+3l013Onhh+r2aLHXL3TZLRRqi9R2g/iaw==
-releaseDate: '2026-12-03T15:25:40.000Z'
+  - url: R+-8.6.1-autoupdate-mac-arm64.zip
+    sha512: /0Xm+S5xGIkUl3EdWHZRi0Szm3RJXf2cRtx0kyy/OEpaTWapf9vZ88nbqj5914+Wf3D7CPQ61mMkEbaWJ/neIg==
+    size: 156334504
+  - url: R+-8.6.1-arm64.dmg
+    sha512: gMhnJLCefhuQVRQDNxIheKeZ8X8u9uY/YNIJwMJ6RLm/KkG8AZHgMxckr7wYld8pEzNNq1xGSc1CKn+E2FflaQ==
+    size: 157038959
+  - url: R+-8.6.1-autoupdate-mac-x64.zip
+    sha512: IuLlXBsqsQ5TMdkyGfH3Qmbz51mdvZKNKB0Ef9ggOBhmMEqRk44jlPJmM+sljZUf++AUQGye/j9wQHObk/Eg6g==
+    size: 163005968
+  - url: R+-8.6.1-x64.dmg
+    sha512: 4Z35t1iQsDc/Af0WCwNgY+Q9pLSPagAGdtqdw1K54HGul+Yt0wVqVxXAFsYgkZahjeVepkO0xO2ybE+P19KotA==
+    size: 163670486
+path: R+-8.6.1-autoupdate-mac-arm64.zip
+sha512: /0Xm+S5xGIkUl3EdWHZRi0Szm3RJXf2cRtx0kyy/OEpaTWapf9vZ88nbqj5914+Wf3D7CPQ61mMkEbaWJ/neIg==
+releaseDate: '2026-12-04T17:00:25.000Z'
 releaseNotes: |
-  El cloro en orina ya no se confunde con el cloro sérico.
+  Los pacientes pegados desde labs entran al equipo que estás viendo. Un usuario puede estar en varios equipos.
   
-  Corrección (Labs): si el SOME reporta el cloro urinario como comentario de muestra («CLORO= 60.5»), R+ lo pone en EU. Antes lo ponía como Cl sérico en ESC.
+  Labs: si la barra lateral está filtrada a un Equipo, el paciente nuevo que sale de un pegado de labs entra a ese Equipo. Así no desaparece de la lista. Sin filtro de un solo Equipo, queda «Por asignar».
+  
+  Equipos: ya no hay límite de equipos por grado (antes un R2 cubría máximo 2). Asignar a un usuario a otro equipo ya no lo saca de los demás.

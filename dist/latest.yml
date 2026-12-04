@@ -1,12 +1,14 @@
-version: 8.6.0
+version: 8.6.1
 files:
-  - url: R+-8.6.0-x64.exe
-    sha512: 0G8KJcpTZgOc40YF7F8bZEzaK40VzBXxhvPmdOonZa4lpUD+d0cDGDXDx40MleiefIErRExzcnNW3iPjQn5dfg==
-    size: 139307452
-path: R+-8.6.0-x64.exe
-sha512: 0G8KJcpTZgOc40YF7F8bZEzaK40VzBXxhvPmdOonZa4lpUD+d0cDGDXDx40MleiefIErRExzcnNW3iPjQn5dfg==
-releaseDate: '2026-12-03T15:25:40.000Z'
+  - url: R+-8.6.1-x64.exe
+    sha512: Rm+xGKvFQQA/CPpzbGVd+PFQOYgrgDm4IzL0pnQm4pjQwIr6Q+obEhDGMXKsInZOKO7lpmea7qiJozF1k5W66w==
+    size: 139299223
+path: R+-8.6.1-x64.exe
+sha512: Rm+xGKvFQQA/CPpzbGVd+PFQOYgrgDm4IzL0pnQm4pjQwIr6Q+obEhDGMXKsInZOKO7lpmea7qiJozF1k5W66w==
+releaseDate: '2026-12-04T17:00:25.000Z'
 releaseNotes: |
-  El cloro en orina ya no se confunde con el cloro sérico.
+  Los pacientes pegados desde labs entran al equipo que estás viendo. Un usuario puede estar en varios equipos.
   
-  Corrección (Labs): si el SOME reporta el cloro urinario como comentario de muestra («CLORO= 60.5»), R+ lo pone en EU. Antes lo ponía como Cl sérico en ESC.
+  Labs: si la barra lateral está filtrada a un Equipo, el paciente nuevo que sale de un pegado de labs entra a ese Equipo. Así no desaparece de la lista. Sin filtro de un solo Equipo, queda «Por asignar».
+  
+  Equipos: ya no hay límite de equipos por grado (antes un R2 cubría máximo 2). Asignar a un usuario a otro equipo ya no lo saca de los demás.
