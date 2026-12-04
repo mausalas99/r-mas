@@ -24,15 +24,6 @@ export function loadLabPanelOverlays() {
   return memory.slice();
 }
 
-export function saveLabPanelOverlays(arr) {
-  memory = (arr || []).slice();
-  try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(LS_KEY, JSON.stringify({ overlays: memory }));
-    }
-  } catch (e) { console.warn('[labs-panel-overlay-store] failed to write ' + LS_KEY, e); }
-}
-
 export function getEffectivePanelDefs() {
   return applyOverlayToBuiltins(LAB_EXTENDED_PANEL_DEFS, loadLabPanelOverlays());
 }

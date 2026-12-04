@@ -11,17 +11,6 @@ import { notify } from '../toast-notify.mjs';
 /** @type {((ok: boolean) => void)|null} */
 let pendingResolve = null;
 
-/** @param {Record<string, unknown>|null|undefined} settings */
-export function needsClinicalRegistration(settings) {
-  if (!isDbMode()) return false;
-  const s = settings || readRpcSettings();
-  if (isClinicalLocalOnlyMode(s)) {
-    return s.clinicalRegistered !== true;
-  }
-  if (needsClinicalLanProfileGate(s)) return true;
-  return !s || s.clinicalRegistered !== true;
-}
-
 function applyPrefillPair(regId, onboardId, value) {
   if (!value) return;
   const regEl = document.getElementById(regId);

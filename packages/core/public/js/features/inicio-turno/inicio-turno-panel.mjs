@@ -131,7 +131,3 @@ export function closeInicioTurnoPanel() {
   dom.scrim.hidden = true;
   document.removeEventListener('keydown', onKeydown);
 }
-
-export function isInicioTurnoPanelOpen() {
-  return !!dom && !dom.scrim.hidden;
-}

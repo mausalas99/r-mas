@@ -18,18 +18,3 @@ export function isPatientAdmissionIncomplete(patient, settings) {
   if (!isModeSala(settings) && !area) return true;
   return false;
 }
-
-/**
- * @param {object | null | undefined} patient
- * @param {object | null | undefined} [settings]
- * @returns {string[]}
- */
-export function patientAdmissionMissingFields(patient, settings) {
-  if (!patient) return [];
-  var missing = [];
-  if (!String(patient.cuarto || '').trim()) missing.push('cuarto');
-  if (!String(patient.cama || '').trim()) missing.push('cama');
-  if (!String(patient.servicio || '').trim()) missing.push('servicio');
-  if (!isModeSala(settings) && !String(patient.area || '').trim()) missing.push('area');
-  return missing;
-}

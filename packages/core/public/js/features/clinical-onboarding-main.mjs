@@ -58,10 +58,6 @@ export function getClinicalOnboardingMainHost() {
   return document.getElementById(CLINICAL_ONBOARDING_MAIN_ID);
 }
 
-export function isMainClinicalOnboardingActive() {
-  return document.documentElement.classList.contains(CLINICAL_ONBOARDING_ACTIVE_CLASS);
-}
-
 function wireTeamsChangedListenerOnce() {
   if (teamsChangedListenerWired || typeof document === 'undefined') return;
   teamsChangedListenerWired = true;

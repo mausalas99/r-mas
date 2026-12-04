@@ -161,28 +161,3 @@ async function confirmAndAssignBringablePatients(tid, teamName, list, deps) {
   toastBringPatientsResult(claimed, errors);
   return { offered: true, claimed, errors };
 }
-
-/**
- * @param {string} teamId
- * @param {string} [teamName]
- * @param {{ confirm?: (msg: string) => boolean, assign?: Function, skipFetch?: boolean, useModal?: boolean }} [deps]
- */
-export async function offerBringPatientsAfterTeamJoin(teamId, teamName, deps = {}) {
-  const tid = String(teamId || '').trim();
-  if (!tid) return { offered: false, claimed: 0 };
-
-  await fetchScopeForBringPatients(deps.skipFetch);
-
-  const list = listBringableLocalPatients(tid);
-  if (!list.length) return { offered: false, claimed: 0 };
-
-  if (shouldUseInheritModal(deps)) {
-    try {
-      return await tryOpenInheritPatientsModal(tid, teamName);
-    } catch {
-      /* fall through to confirm */
-    }
-  }
-
-  return confirmAndAssignBringablePatients(tid, teamName, list, deps);
-}

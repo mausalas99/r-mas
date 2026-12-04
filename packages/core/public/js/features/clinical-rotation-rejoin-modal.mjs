@@ -98,17 +98,6 @@ export function closeRotationRejoinModal() {
   bd.setAttribute('aria-hidden', 'true');
 }
 
-export async function openRotationRejoinModal() {
-  const bd = backdropEl();
-  if (!bd) return;
-  await fillLeadAndSala();
-  updateRotationRejoinOpenButton();
-  bd.classList.add('open');
-  bd.setAttribute('aria-hidden', 'false');
-  const select = document.getElementById('rotation-rejoin-sala');
-  if (select instanceof HTMLSelectElement) select.focus();
-}
-
 /** Show modal only when R4/Admin (or peer sync) set the pending flag. */
 export async function maybeShowRotationRejoinModal() {
   if (typeof document === 'undefined') return false;

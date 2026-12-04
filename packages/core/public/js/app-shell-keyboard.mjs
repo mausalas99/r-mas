@@ -323,16 +323,6 @@ export function initShellKeyboardShortcuts(showToast) {
   }
 }
 
-/** @internal Tests only */
-export function runShellModifierKeydownForTests(e, showToast) {
-  onShellModifierKeydown(e, showToast);
-}
-
-/** @internal Tests only */
-export function isShellSlashShortcutForTests(e, key) {
-  return isShellSlashShortcut(e, key);
-}
-
 /**
  * While a modal panel is open, the app behind it (the top header and .app)
  * is inert: out of the tab order, hidden from screen readers, and no longer

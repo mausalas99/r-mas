@@ -46,31 +46,3 @@ export function buildPitchDemoPatientExport(opts) {
     medReceta: snap.medReceta || null,
   };
 }
-
-/** Misma forma que buildPatientEntry (import por rango / herramientas). */
-export function buildPitchDemoPatientEntry(opts) {
-  const ref = opts && opts.refDate instanceof Date ? opts.refDate : PITCH_DEMO_EXPORT_REF;
-  const { fecha, hora } = formatFechaHora(ref);
-  const payload = buildPitchDemoPatientExport(opts);
-  return {
-    patient: payload.patient,
-    note: payload.note || {},
-    indicaciones: payload.indicaciones || {},
-    labHistory: payload.labHistory || [],
-    medReceta: payload.medReceta || null,
-    listadoProblemas: buildTourDemoListadoProblemas(fecha, hora),
-    todos: buildPitchDemoTodosForPatient(PITCH_DEMO_PATIENT_ID),
-  };
-}
-
-export function buildPitchDemoBundleExport(opts) {
-  const ref = opts && opts.refDate instanceof Date ? opts.refDate : PITCH_DEMO_EXPORT_REF;
-  const payload = buildPitchDemoPatientExport(opts);
-  return {
-    format: 'r-plus-pitch-demo-bundle',
-    version: 1,
-    exportedAt: ref.toISOString(),
-    appVersion: opts && opts.appVersion != null ? opts.appVersion : null,
-    patients: [payload],
-  };
-}

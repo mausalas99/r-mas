@@ -96,20 +96,6 @@ export function startOnboardingBootProgress(root) {
   return () => stopOnboardingBootProgress(scope);
 }
 
-/** @param {ParentNode|null|undefined} root @param {string} [message] */
-export function finishOnboardingBootProgress(root, message = 'Listo') {
-  const scope = resolveBootProgressScope(root);
-  if (!scope) return;
-  stopOnboardingBootProgress(scope);
-  const bar = scope.querySelector('.clinical-onboard-boot-progress-bar');
-  const label = scope.querySelector('.clinical-onboard-boot-progress-label');
-  if (bar) {
-    bar.classList.remove('is-indeterminate');
-    bar.style.width = '100%';
-  }
-  if (label) label.textContent = message;
-}
-
 /**
  * Animate bar to 100% before swapping onboarding content.
  * @param {ParentNode|null|undefined} root

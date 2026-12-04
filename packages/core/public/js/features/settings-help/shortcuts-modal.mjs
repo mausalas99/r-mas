@@ -52,26 +52,7 @@ export function closeShortcutsModal() {
   syncPeekChrome();
 }
 
-export function closeShortcutsPeek() {
-  if (peekMode) closeShortcutsModal();
-}
-
-export function isShortcutsModalOpen() {
-  var el = document.getElementById('shortcuts-backdrop');
-  return el && el.classList.contains('open');
-}
-
-export function isShortcutsPeekMode() {
-  return peekMode;
-}
-
 export function openShortcutsHelpCenter() {
   closeShortcutsModal();
   openQuickHelp('atajos');
-}
-
-/** @internal tests */
-export function resetShortcutsModalStateForTests() {
-  peekMode = false;
-  bodyRendered = false;
 }

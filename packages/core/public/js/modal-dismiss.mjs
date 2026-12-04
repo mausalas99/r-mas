@@ -39,16 +39,6 @@ export function getDismissPanel(backdrop, panelSelector) {
   );
 }
 
-/** @param {HTMLElement} backdrop @param {string|undefined} panelSelector @param {EventTarget|null} target */
-export function isBackdropOutsideClick(backdrop, panelSelector, target) {
-  if (target == null || typeof target !== 'object') return false;
-  if (typeof backdrop.contains !== 'function' || !backdrop.contains(target)) return false;
-  if (target === backdrop) return true;
-  var panel = getDismissPanel(backdrop, panelSelector);
-  if (!panel) return target === backdrop;
-  return !panel.contains(target);
-}
-
 export function bindBackdropDismiss(backdropEl, requestClose, panelSelector) {
   if (!backdropEl || backdropEl.dataset.rpcBackdropDismiss === '2') return;
   backdropEl.dataset.rpcBackdropDismiss = '2';

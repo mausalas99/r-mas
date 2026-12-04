@@ -15,10 +15,6 @@ import { rescheduleAllTodos } from '../../todos-reminder-scheduler.mjs';
  * }} */
 let deleteDeps = {};
 
-export function configurePatientDeleteLocal(deps) {
-  if (deps && typeof deps === 'object') Object.assign(deleteDeps, deps);
-}
-
 export function removePatientLocally(patientId) {
   var pid = String(patientId || '').trim();
   if (!pid || pid.indexOf('demo-') === 0) return false;

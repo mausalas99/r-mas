@@ -130,19 +130,3 @@ export function insulinPumpAlgorithmForMedicationItem(items, item) {
   if (!isInsulinIvMedicationItem(item)) return null;
   return detectInsulinPumpAlgorithmFromRecetaItems(items);
 }
-
-/**
- * @param {number} algorithmNumber
- * @param {string} escFn HTML escaper
- * @returns {string}
- */
-export function insulinPumpMedLabelHtml(algorithmNumber, escFn) {
-  var pill = formatInsulinPumpAlgorithmPill(algorithmNumber);
-  if (!pill) return escFn('BOMBA DE INSULINA');
-  return (
-    escFn('BOMBA DE INSULINA') +
-    ' <span class="med-insulin-pump-alg-pill">' +
-    escFn(pill) +
-    '</span>'
-  );
-}

@@ -294,31 +294,6 @@ export function isToxicCloudOutboxEntry(row) {
 }
 
 /**
- * @param {Array<{ clientMutationId?: string, enqueuedAt?: number, baseRevision?: number, ops?: unknown[] }>} entries
- */
-export function findWorstCloudOutboxEntry(entries) {
-  const summary = summarizeCloudOutbox(entries);
-  let worst = null;
-  for (let i = 0; i < summary.entries.length; i += 1) {
-    const row = summary.entries[i];
-    if (!worst || Number(row.totalBytes) > Number(worst.totalBytes)) worst = row;
-  }
-  return worst;
-}
-
-/**
- * @param {Array<{ clientMutationId?: string, enqueuedAt?: number, baseRevision?: number, ops?: unknown[] }>} entries
- */
-export function listToxicCloudOutboxEntries(entries) {
-  const summary = summarizeCloudOutbox(entries);
-  return summary.entries
-    .filter(isToxicCloudOutboxEntry)
-    .sort(function (a, b) {
-      return Number(b.totalBytes) - Number(a.totalBytes);
-    });
-}
-
-/**
  * @param {string} text
  */
 export function redactCloudSecrets(text) {

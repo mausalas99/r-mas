@@ -71,23 +71,7 @@ export function migrateTeamMemberships(db, { fromUserId, toUserId }) {
   return { moved };
 }
 
-const MAX_R2_TEAMS = 2;
-
-function userRank(db, userId) {
-  return String(db.prepare(`SELECT rank FROM users WHERE user_id = ?`).get(userId)?.rank || '');
-}
-
-/** Active-rotation teams the user already belongs to, excluding `exceptTeamId`. */
-function r2ActiveTeamCount(db, userId, exceptTeamId) {
-  return db
-    .prepare(
-      `SELECT COUNT(*) AS n FROM team_membership tm JOIN teams t ON t.team_id = tm.team_id
-       WHERE tm.user_id = ? AND tm.team_id != ? AND t.rotation_active = 1 AND t.archived_at IS NULL`
-    )
-    .get(userId, exceptTeamId).n;
-}
-
-export function validateSalaTeamMembership(db, { userId, teamId, teamSala: _teamSala }) {
+export function validateSalaTeamMembership(_db, { userId, teamId, teamSala: _teamSala }) {
   const errors = [];
 
   if (!userId || !teamId) {
@@ -95,10 +79,7 @@ export function validateSalaTeamMembership(db, { userId, teamId, teamSala: _team
     return errors;
   }
 
-  // No per-rank caps on a team. One R2 covers up to 2 teams (see MAX_R2_TEAMS).
-  if (userRank(db, userId) === 'R2' && r2ActiveTeamCount(db, userId, teamId) >= MAX_R2_TEAMS) {
-    errors.push(`Un R2 cubre máximo ${MAX_R2_TEAMS} equipos.`);
-  }
+  // No team-count limit for any rank: a user may be in any number of teams.
   return errors;
 }
 
@@ -152,62 +133,10 @@ function insertTeamMemberRow(db, teamId, userId, fraction) {
 }
 
 /**
- * Leave every other team so admin reassignment is a move, not a second membership.
- * @param {import('better-sqlite3').Database} db
- * @param {string} userId
- * @param {string} keepTeamId
- * @param {{ onlyRotationActive?: 0|1 }} [opts] Restrict to teams with this
- *   rotation_active value — used when pre-staffing next month's teams so it
- *   doesn't also remove the user from this month's still-active team.
- * @returns {number} removed count
- */
-function moveOffOtherTeams(db, uid, team) {
-  const scoped = Number(team.rotation_active) === 0 ? { onlyRotationActive: 0 } : {};
-  return userRank(db, uid) === 'R2'
-    ? removeOtherSalaMemberships(db, uid, team.team_id, team.sala, scoped)
-    : removeOtherTeamMemberships(db, uid, team.team_id, scoped);
-}
-
-/** R2 covers 2 teams in one sala: a move only leaves teams of OTHER salas. */
-function removeOtherSalaMemberships(db, userId, keepTeamId, sala, opts) {
-  const rows = db
-    .prepare(
-      `SELECT tm.team_id FROM team_membership tm JOIN teams t ON t.team_id = tm.team_id
-       WHERE tm.user_id = ? AND tm.team_id != ? AND COALESCE(t.sala, '') != COALESCE(?, '')
-       ${opts.onlyRotationActive == null ? '' : 'AND t.rotation_active = ' + Number(opts.onlyRotationActive)}`
-    )
-    .all(userId, keepTeamId, sala ?? null);
-  for (const row of rows) removeTeamMember(db, String(row.team_id), userId);
-  return rows.length;
-}
-
-export function removeOtherTeamMemberships(db, userId, keepTeamId, opts = {}) {
-  const uid = String(userId || '');
-  const keep = String(keepTeamId || '');
-  if (!uid) return 0;
-  const rows =
-    opts.onlyRotationActive == null
-      ? db
-          .prepare(`SELECT team_id FROM team_membership WHERE user_id = ? AND team_id != ?`)
-          .all(uid, keep)
-      : db
-          .prepare(
-            `SELECT tm.team_id FROM team_membership tm
-             JOIN teams t ON t.team_id = tm.team_id
-             WHERE tm.user_id = ? AND tm.team_id != ? AND t.rotation_active = ?`
-          )
-          .all(uid, keep, opts.onlyRotationActive);
-  for (const row of rows) {
-    removeTeamMember(db, String(row.team_id || ''), uid);
-  }
-  return rows.length;
-}
-
-/**
  * @param {import('better-sqlite3').Database} db
  * @param {string} teamId
  * @param {string} userId
- * @param {{ subAreaFraction?: string|null, exclusive?: boolean }} [opts]
+ * @param {{ subAreaFraction?: string|null }} [opts]
  */
 export function addTeamMember(db, teamId, userId, opts = {}) {
   const tid = String(teamId || '');
@@ -219,20 +148,13 @@ export function addTeamMember(db, teamId, userId, opts = {}) {
     .get(tid);
   if (!team) throw new Error('Equipo no encontrado.');
 
-  // Default: one team per user — leave others so R1 can be moved/reassigned. R2 covers 2 teams, never auto-moved.
-  // Staged (rotation_active=0) target: only bump other STAGED memberships —
-  // never remove the user from this month's still-active team ahead of time.
-  let movedFrom = 0;
-  if (opts.exclusive !== false) movedFrom = moveOffOtherTeams(db, uid, team);
-
   const existing = db
     .prepare(`SELECT 1 AS ok FROM team_membership WHERE team_id = ? AND user_id = ?`)
     .get(tid, uid);
   if (existing) {
     const fraction = opts.subAreaFraction ? String(opts.subAreaFraction).trim() : '';
     if (fraction) {
-      const updated = updateExistingTeamMemberFraction(db, tid, uid, fraction);
-      return { ...updated, movedFrom };
+      return updateExistingTeamMemberFraction(db, tid, uid, fraction);
     }
     throw new Error('Ya es integrante de este equipo.');
   }
@@ -248,7 +170,7 @@ export function addTeamMember(db, teamId, userId, opts = {}) {
     db.prepare(`UPDATE teams SET sub_area_fraction = ? WHERE team_id = ?`).run(fraction, tid);
   }
 
-  return { warnings, movedFrom };
+  return { warnings };
 }
 
 /**
@@ -306,7 +228,6 @@ export function removeTeamMember(db, teamId, userId) {
  * Changing a user's sala/rotation (self-service "Mi rotación" or admin
  * profile edit) must move them off any active team in the OLD sala too —
  * otherwise they keep showing up on that team's roster after the move.
- * Mirrors addTeamMember's exclusive-move scoping (active teams only).
  * @param {import('better-sqlite3').Database} db
  * @param {string} userId
  * @param {string} newSala

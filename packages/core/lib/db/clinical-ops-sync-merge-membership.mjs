@@ -1,6 +1,5 @@
 import { membershipPairKey } from './clinical-ops-sync-merge-utils.mjs';
 import { normalizeUsername } from './clinical-username.mjs';
-import { removeTeamMember } from './clinical-access-teams-membership.mjs';
 
 /** @param {object[]} incomingClinicalUsers */
 function incomingClinicalUsersById(incomingClinicalUsers) {
@@ -63,57 +62,6 @@ export function filterIncomingTeamMembership(rows, deletedSet, removalKeys, arch
     if (removalKeys.has(`${teamId}\0${userId}`)) return false;
     return true;
   });
-}
-
-/**
- * Admin assigns on another Mac cannot tombstone memberships on teams that only exist
- * locally (e.g. resident self-created "DR AIRON"). When incoming membership names the
- * canonical team(s) for a user, drop other local memberships for that user.
- *
- * @param {import('better-sqlite3').Database} db
- * @param {object[]} incomingMembershipRows — remapped incoming team_membership
- * @returns {number} memberships removed
- */
-/** @param {object[]} incomingMembershipRows */
-function incomingTeamIdsByUser(incomingMembershipRows) {
-  const incomingByUser = new Map();
-  for (const row of incomingMembershipRows || []) {
-    const uid = String(row?.user_id || '').trim();
-    const tid = String(row?.team_id || '').trim();
-    if (!uid || !tid) continue;
-    if (!incomingByUser.has(uid)) incomingByUser.set(uid, new Set());
-    incomingByUser.get(uid).add(tid);
-  }
-  return incomingByUser;
-}
-
-/**
- * @param {import('better-sqlite3').Database} db
- * @param {string} uid
- * @param {Set<string>} teamIds
- */
-function removeNonCanonicalMemberships(db, uid, teamIds) {
-  const localRows = db.prepare(`SELECT team_id FROM team_membership WHERE user_id = ?`).all(uid);
-  let removed = 0;
-  for (const row of localRows) {
-    const localTeamId = String(row?.team_id || '').trim();
-    if (!localTeamId || teamIds.has(localTeamId)) continue;
-    removeTeamMember(db, localTeamId, uid);
-    removed += 1;
-  }
-  return removed;
-}
-
-export function reconcileExclusiveMembershipFromIncoming(db, incomingMembershipRows) {
-  const incomingByUser = incomingTeamIdsByUser(incomingMembershipRows);
-  let removed = 0;
-  for (const [uid, teamIds] of incomingByUser) {
-    if (!teamIds.size) continue;
-    // An R2 covers 2 teams: a partial incoming set is not a move.
-    if (db.prepare(`SELECT 1 FROM users WHERE user_id = ? AND rank = 'R2'`).get(uid)) continue;
-    removed += removeNonCanonicalMemberships(db, uid, teamIds);
-  }
-  return removed;
 }
 
 export function mergeTeamMembership(db, incomingRows) {

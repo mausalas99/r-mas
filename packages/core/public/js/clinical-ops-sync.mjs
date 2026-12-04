@@ -35,10 +35,6 @@ export function getClinicalOpsTrace() {
   });
 }
 
-export function clearClinicalOpsTrace() {
-  clinicalOpsTrace.length = 0;
-}
-
 let cachedSnapshot = null;
 /** @type {object|null} */
 let pendingClinicalOpsSnapshot = null;
@@ -177,11 +173,6 @@ export async function applyClinicalOpsSnapshot(snapshot) {
   const api = dbApi();
   if (!api || typeof api.dbClinicalOpsMerge !== 'function') return { ok: false, changed: false };
   return mergeClinicalOpsSnapshot(api, snapshot);
-}
-
-/** @param {object[]} sources */
-export function mergeClinicalOpsFromSources(sources) {
-  return mergeClinicalOpsFromSourcesData(sources);
 }
 
 export { mergeClinicalOpsSnapshotsData };

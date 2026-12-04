@@ -462,7 +462,7 @@ describe('clinical-access-db', () => {
     assert.ok(member);
   });
 
-  it('R2 covers 2 teams of one sala with own letter; third is refused; R1 leads a team', () => {
+  it('R2 can be in any number of teams with own letter; R1 leads a team', () => {
     const r2 = ensureClinicalUser(db, { clientId: 'r2-two', rank: 'R2', sala: 'Sala 1' });
     const r1 = ensureClinicalUser(db, { clientId: 'r1-lead', rank: 'R1', sala: 'Sala 1' });
     const mk = (name, createdBy) => {
@@ -475,72 +475,31 @@ describe('clinical-access-db', () => {
     const t3 = mk('T3', r1.userId);
     assert.equal(t1.leader_user_id, r1.userId);
     addTeamMember(db, t1.team_id, r2.userId, { subAreaFraction: 'A' });
-    const second = addTeamMember(db, t2.team_id, r2.userId);
-    assert.equal(second.movedFrom, 0);
+    addTeamMember(db, t2.team_id, r2.userId);
     const letter = db
       .prepare(`SELECT sub_area_fraction AS f FROM team_membership WHERE team_id = ? AND user_id = ?`)
       .get(t2.team_id, r2.userId).f;
     assert.equal(letter, 'A');
-    assert.throws(() => addTeamMember(db, t3.team_id, r2.userId), /máximo 2 equipos/);
-  });
-
-  it('addTeamMember exclusive moves R2/R1 off the previous team', () => {
-    const r2 = ensureClinicalUser(db, { clientId: 'r2-move', rank: 'R2', sala: 'Sala 2' });
-    const r1 = ensureClinicalUser(db, { clientId: 'r1-move', rank: 'R1', sala: 'Sala 2' });
-    const teamA = createTeam(db, {
-      name: 'Team A',
-      service: 'Sala',
-      onCallDayIndex: 0,
-      sala: 'Sala 2',
-      createdBy: r2.userId,
-    });
-    const teamB = createTeam(db, {
-      name: 'Team B',
-      service: 'Sala',
-      onCallDayIndex: 0,
-      // Different sala than Team A — same-sala would auto-stage this as a
-      // next-rotation team, which is a different scenario from a plain move
-      // between two active peer teams.
-      sala: 'Sala E',
-      createdBy: r2.userId,
-    });
-    addTeamMember(db, teamA.team_id, r2.userId, { subAreaFraction: 'A' });
-    addTeamMember(db, teamA.team_id, r1.userId, { subAreaFraction: 'A1' });
-
-    const movedR2 = addTeamMember(db, teamB.team_id, r2.userId, {
-      subAreaFraction: 'B',
-      exclusive: true,
-    });
-    assert.equal(movedR2.movedFrom, 1);
-    assert.equal(
-      db
-        .prepare(`SELECT 1 AS ok FROM team_membership WHERE team_id = ? AND user_id = ?`)
-        .get(teamA.team_id, r2.userId),
-      undefined
-    );
+    addTeamMember(db, t3.team_id, r2.userId);
     assert.ok(
       db
         .prepare(`SELECT 1 AS ok FROM team_membership WHERE team_id = ? AND user_id = ?`)
-        .get(teamB.team_id, r2.userId)
+        .get(t3.team_id, r2.userId)
     );
+  });
 
-    const movedR1 = addTeamMember(db, teamB.team_id, r1.userId, {
-      subAreaFraction: 'B1',
-      exclusive: true,
-    });
-    assert.equal(movedR1.movedFrom, 1);
-    assert.equal(
-      db
-        .prepare(`SELECT 1 AS ok FROM team_membership WHERE team_id = ? AND user_id = ?`)
-        .get(teamA.team_id, r1.userId),
-      undefined
-    );
-    assert.equal(
-      db
-        .prepare(`SELECT sub_area_fraction AS f FROM team_membership WHERE team_id = ? AND user_id = ?`)
-        .get(teamB.team_id, r1.userId)?.f,
-      'B1'
-    );
+  it('addTeamMember keeps a non-R2 user in other teams (no move)', () => {
+    const lead = ensureClinicalUser(db, { clientId: 'lead-keep', rank: 'R1', sala: 'Sala 2' });
+    const r1 = ensureClinicalUser(db, { clientId: 'r1-keep', rank: 'R1', sala: 'Sala 2' });
+    const mk = (name, sala) =>
+      createTeam(db, { name, service: 'Sala', onCallDayIndex: 0, sala, createdBy: lead.userId });
+    const teamA = mk('Team A', 'Sala 2');
+    const teamB = mk('Team B', 'Sala E');
+    addTeamMember(db, teamA.team_id, r1.userId, { subAreaFraction: 'A1' });
+    addTeamMember(db, teamB.team_id, r1.userId, { subAreaFraction: 'B1' });
+    const onTeam = db.prepare(`SELECT 1 AS ok FROM team_membership WHERE team_id = ? AND user_id = ?`);
+    assert.ok(onTeam.get(teamA.team_id, r1.userId), 'stays in team A');
+    assert.ok(onTeam.get(teamB.team_id, r1.userId), 'is in team B');
   });
 
   it('R1 can join a team that already has two R1s with no member-count warning', () => {

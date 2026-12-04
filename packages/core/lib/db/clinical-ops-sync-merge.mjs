@@ -26,7 +26,6 @@ import {
   pruneStaleMembershipRemovals,
   reconcileMergedMembershipRemovals,
   remapIncomingTeamMembershipUserIds,
-  reconcileExclusiveMembershipFromIncoming,
 } from './clinical-ops-sync-merge-membership.mjs';
 import {
   mergePatientTeamAssignments,
@@ -48,7 +47,6 @@ function createMergeStats(incoming) {
     usersResurrectedFromTombstone: 0,
     assignmentsInserted: 0,
     membershipInserted: 0,
-    membershipExclusivePruned: 0,
     membershipRemovalsApplied: 0,
     membershipRejoinsApplied: 0,
     rotationNuevaApplied: 0,
@@ -161,8 +159,7 @@ function mergeAssignmentsAndGuardiasPhase(
   stats
 ) {
   // Remap before filtering: removalKeys hold local user_ids, so a peer's row for
-  // the same @usuario under its own user_id would slip past the leave tombstone
-  // and the exclusive reconcile below would then drop the user's new team.
+  // the same @usuario under its own user_id would slip past the leave tombstone.
   const incomingMembership = filterIncomingTeamMembership(
     remapIncomingTeamMembershipUserIds(
       db,
@@ -174,10 +171,6 @@ function mergeAssignmentsAndGuardiasPhase(
     archivedTeamIds
   );
   stats.membershipInserted = mergeTeamMembership(db, incomingMembership);
-  stats.membershipExclusivePruned = reconcileExclusiveMembershipFromIncoming(
-    db,
-    incomingMembership
-  );
   stats.membershipRemovalsApplied = mergedRemovals.length;
   applyMembershipRemovals(db, mergedRemovals);
   stats.assignmentsInserted = mergePatientTeamAssignments(db, incoming.patient_team_assignment || []);

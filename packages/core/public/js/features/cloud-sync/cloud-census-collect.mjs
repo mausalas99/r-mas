@@ -18,16 +18,6 @@ import { buildPatientEntry } from '../patients-modal-commit.mjs';
 import { filterPatientsForGuardiaCensus } from '../patients-clinical-filter.mjs';
 import { censusFiltersAreActive, elevatedPatientFilters } from '../clinical-census-filters-state.mjs';
 
-/** @returns {boolean} */
-export function isLanPatientEntryCollectorReady() {
-  if (!getSyncablePatients().length) return true;
-  const first = getSyncablePatients().find(function (p) {
-    return p && p.id && String(p.id).indexOf('demo-') !== 0;
-  });
-  if (!first?.id) return true;
-  return !!buildPatientEntry(first.id);
-}
-
 /**
  * This device unambiguously owns a patient it just admitted, even before a
  * patient_team_assignment row exists locally to structurally prove it. Without

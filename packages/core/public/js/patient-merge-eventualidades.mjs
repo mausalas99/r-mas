@@ -3,26 +3,6 @@
 import { compareIso } from './live-sync-room.mjs';
 import { filterNewEventualidades, dedupeEventualidadKey } from '../../lib/drive-import/merge-eventualidades.mjs';
 
-/** @param {unknown} store */
-export function eventualidadesUpdatedAt(store) {
-  if (!store || typeof store !== 'object') return '';
-  /** @type {{ entries?: object[], updatedAt?: string }} */
-  const s = store;
-  let best = s.updatedAt ? String(s.updatedAt) : '';
-  const entries = Array.isArray(s.entries) ? s.entries : [];
-  for (let i = 0; i < entries.length; i += 1) {
-    const row = entries[i];
-    if (!row || typeof row !== 'object') continue;
-    const at = String(
-      /** @type {{ at?: string, updatedAt?: string }} */ (row).at ||
-        /** @type {{ updatedAt?: string }} */ (row).updatedAt ||
-        ''
-    );
-    if (compareIso(at, best) > 0) best = at;
-  }
-  return best;
-}
-
 function mergeEventualidadRow(byId, row) {
   if (!row || typeof row !== 'object') return;
   const id = String(/** @type {{ id?: string }} */ (row).id || '').trim();

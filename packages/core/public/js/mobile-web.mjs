@@ -13,13 +13,6 @@ export function isMobileWeb() {
   return isMobileWebFromFlags() || isMobileWebModePersisted();
 }
 
-export function activateMobileWebRoot() {
-  var g = mobileRuntimeGlobal();
-  if (g) g.__RPC_MOBILE_WEB__ = true;
-  if (typeof document === 'undefined') return;
-  document.documentElement.classList.add('rpc-mobile-web');
-}
-
 /** @returns {boolean} true si se bloqueó la acción */
 export function blockIfMobileDocExport() {
   if (!isMobileWeb()) return false;

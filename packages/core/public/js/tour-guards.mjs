@@ -20,10 +20,6 @@ export function isGuidedTourRunning() {
   return guidedTourActive;
 }
 
-export function getGuidedTourStepId() {
-  return tourStepId;
-}
-
 export function shouldShowGuardiaBoardWithoutEntrega(stepId) {
   if (!guidedTourActive || !stepId) return false;
   return GUARDIA_V7_BOARD_PANEL_STEPS.has(stepId);

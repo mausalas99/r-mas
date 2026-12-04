@@ -20,15 +20,6 @@ const LEGACY_CLOUD_URL_PATTERNS = [
   /laboratoriazo-lic\.workers\.dev/i,
 ];
 
-/** Public QR links should use a custom domain, not *.workers.dev account URLs. */
-export function isEquiposWorkersDevUrl(url) {
-  try {
-    return /\.workers\.dev$/i.test(new URL(String(url || '').trim()).hostname);
-  } catch {
-    return false;
-  }
-}
-
 /** @param {string} url */
 export function migrateLegacyEquiposCloudUrl(url) {
   const raw = String(url || '').trim().replace(/\/+$/, '');
@@ -165,11 +156,4 @@ export async function equiposCloudFetch(path, opts = {}) {
     throw err;
   }
   return data;
-}
-
-/** @param {string} [_token] kept for LAN parity; cloud URL needs no query param */
-export function equiposCloudMobileUrl(_token) {
-  const cfg = getEquiposCloudConfig();
-  if (!cfg.url) return '';
-  return cfg.url;
 }

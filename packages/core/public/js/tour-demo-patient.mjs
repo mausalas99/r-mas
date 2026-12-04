@@ -38,22 +38,6 @@ export function getTourDemoAdmitDefaults(registro) {
 }
 
 /**
- * @param {Array<{ id?: string, registro?: string, isDemo?: boolean }>} patientsList
- * @returns {string|null}
- */
-export function resolveTourDemoPatientId(patientsList) {
-  if (!patientsList || !patientsList.length) return null;
-  var byId = patientsList.find(function (p) {
-    return p && p.id === DEMO_PATIENT_ID;
-  });
-  if (byId) return DEMO_PATIENT_ID;
-  var byReg = patientsList.find(function (p) {
-    return p && String(p.registro || '').trim() === DEMO_REGISTRO;
-  });
-  return byReg ? byReg.id : null;
-}
-
-/**
  * @param {string|null|undefined} id
  * @param {Array<{ id?: string, isDemo?: boolean }>} [patientsList]
  */

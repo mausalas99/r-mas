@@ -279,13 +279,6 @@ export async function tryResumeOnboardingFromStoredCloudToken() {
   return true;
 }
 
-/** Resume sync when remember-me left a token but profile flags were cleared. */
-export async function tryCompleteExistingAccountFromStoredSession() {
-  const settings = readRpcSettings();
-  if (!needsExistingAccountLogin(settings) && !getCloudSyncToken()) return false;
-  return tryResumeOnboardingFromStoredCloudToken();
-}
-
 export function wireExistingAccountLoginInteractions() {
   const form = document.getElementById('clinical-onboard-existing-login-form');
   if (form && !form._rpcExistingLoginWired) {

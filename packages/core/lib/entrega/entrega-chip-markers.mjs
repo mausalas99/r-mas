@@ -40,19 +40,3 @@ function escAttr(s) {
     .replace(/"/g, '&quot;')
     .replace(/</g, '&lt;');
 }
-
-/**
- * @param {string[]} markerIds
- * @returns {string}
- */
-export function buildEntregaMarkerSymbolsHtml(markerIds) {
-  const markers = resolveEntregaChipMarkers(markerIds);
-  if (!markers.length) return '';
-  const chips = markers
-    .map(
-      (m) =>
-        `<span class="patient-chip-symbol patient-chip-symbol--${m.id}" title="${escAttr(m.title)}">${m.label}</span>`
-    )
-    .join('');
-  return `<div class="patient-chip-symbols" role="group" aria-label="Marcadores de entrega">${chips}</div>`;
-}

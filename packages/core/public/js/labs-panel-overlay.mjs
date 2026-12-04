@@ -56,21 +56,6 @@ function shouldReplaceOverlay(prev, rec) {
   return String(rec.updatedBy || '') > String(prev.updatedBy || '');
 }
 
-// LWW by panelId
-export function mergeLabPanelOverlayLww(localArr, incomingArr) {
-  var map = Object.create(null);
-  function put(rec) {
-    if (!rec || !rec.panelId) return;
-    var prev = map[rec.panelId];
-    if (!prev || shouldReplaceOverlay(prev, rec)) {
-      map[rec.panelId] = rec;
-    }
-  }
-  (localArr || []).forEach(put);
-  (incomingArr || []).forEach(put);
-  return Object.keys(map).map(function (k) { return map[k]; });
-}
-
 export function overlayRecordToPanelDef(rec) {
   var gates = (rec.gates || []).map(hydrateGate);
   var fields = (rec.fields || []).map(hydrateField);

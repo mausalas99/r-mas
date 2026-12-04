@@ -454,9 +454,3 @@ export function syncTeamSyncHeaderButton() {
 export function ensureSettingsDropdownOpen() {
   if (!isSettingsDropdownOpen()) toggleSettingsDropdown();
 }
-
-/** Opens Ajustes on one section (e.g. Perfil from «Mi perfil»). */
-export function openSettingsPanel(panelId) {
-  if (!isSettingsDropdownOpen()) toggleSettingsDropdown();
-  showSettingsPanel(panelId);
-}

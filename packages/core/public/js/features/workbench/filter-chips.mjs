@@ -25,13 +25,3 @@ export function buildFilterChipHtml(chip, activeId, variant) {
   );
 }
 
-/**
- * @param {FilterChip[]} chips
- * @param {string|null|undefined} activeId
- * @param {{ variant?: 'default'|'teal' }} [opts]
- */
-export function buildFilterChipsHtml(chips, activeId, opts = {}) {
-  const variant = opts.variant === 'teal' ? 'teal' : 'default';
-  return `<div class="wb-chips">${(chips || []).map((c) => buildFilterChipHtml(c, activeId, variant)).join('')}</div>`;
-}
-

@@ -264,14 +264,6 @@ function dbApi() {
   return window.rplusDb || window.electronAPI || null;
 }
 
-/** @param {object[]} teams @param {string} salaFilter */
-export function filterTeamsBySala(teams, salaFilter) {
-  const list = Array.isArray(teams) ? teams : [];
-  const sala = String(salaFilter || '').trim();
-  if (!sala) return list;
-  return list.filter((t) => String(t.sala || '').trim() === sala);
-}
-
 /** @param {HTMLElement} root @param {object[]} teams */
 function paintEquiposSalaSelect(root, teams) {
   const sel = root.querySelector('[data-admin-equipos-sala]');

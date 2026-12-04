@@ -120,17 +120,6 @@ function buildApprovalCardBody_(opts, type, selected, options, qi, qc) {
   );
 }
 
-export function buildApprovalCardHtml(opts) {
-  opts = opts || {};
-  if (opts.sent) return buildApprovalSentCardHtml_(opts);
-  var type = opts.type === 'check' ? 'check' : 'radio';
-  var selected = Array.isArray(opts.selected) ? opts.selected : [];
-  var options = opts.options || [];
-  var qi = opts.questionIndex != null ? opts.questionIndex : 0;
-  var qc = opts.questionCount != null ? opts.questionCount : 1;
-  return buildApprovalCardBody_(opts, type, selected, options, qi, qc);
-}
-
 export function wrapApprovalInConflictModal(innerHtml) {
   return '<div class="lab-conflict-modal ui-approval-modal">' + innerHtml + '</div>';
 }

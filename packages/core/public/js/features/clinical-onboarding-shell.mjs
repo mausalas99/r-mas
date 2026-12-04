@@ -104,17 +104,3 @@ function buildModeCardHtml(mode, icon, title, descHtml, primary = false) {
             ${MODE_CHEVRON}
           </button>`;
 }
-
-/** HTML for Nube / offline / existing-account choice cards. */
-export function buildSyncModeChoiceBodyHtml() {
-  return `
-        <div class="clinical-onboard-mode-grid" role="group" aria-label="Modo de uso">${
-          buildModeCardHtml('nube', MODE_NUBE_ICON, 'Guardia con R+ Cloud',
-            'Crea tu @usuario, elige rotación y sincroniza censo y equipos por <strong>Nube</strong>.', true) +
-          buildModeCardHtml('existing', MODE_LOGIN_ICON, 'Ya tengo cuenta',
-            'Inicia sesión en Nube, recuerda este dispositivo y restaura tu censo y <strong>Mi rotación</strong>.') +
-          buildModeCardHtml('local', MODE_LOCAL_ICON, 'Solo este equipo',
-            'Sin Nube: expedientes y notas solo en esta Mac. Sin rotaciones ni sala compartida.')
-        }
-        </div>`;
-}

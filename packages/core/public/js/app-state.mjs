@@ -65,11 +65,6 @@ export function setPatients(next) {
   patients = Array.isArray(next) ? next : [];
 }
 
-/** @internal */
-export function resetSetPatientsWarningForTests() {
-  _setPatientsWarned = false;
-}
-
 /**
  * Live census array (temporary compat): in-place mutations (p.field=, push) keep working.
  * Read-model getters in clinical-read-model.mjs stay defensive copies.
@@ -117,35 +112,6 @@ export function getVpoByPatient() {
 
 export function getMedNotaSelectionByPatient() {
   return medNotaSelectionByPatient;
-}
-
-/**
- * @param {string} name
- * @returns {unknown}
- */
-export function getClinicalDomain(name) {
-  switch (String(name || '')) {
-    case 'patients':
-      return getPatients();
-    case 'notes':
-      return getNotes();
-    case 'indicaciones':
-      return getIndicaciones();
-    case 'labHistory':
-      return getLabHistory();
-    case 'medRecetaByPatient':
-      return getMedRecetaByPatient();
-    case 'medPharmProfileByPatient':
-      return getMedPharmProfileByPatient();
-    case 'listadoProblemas':
-      return getListadoProblemas();
-    case 'vpoByPatient':
-      return getVpoByPatient();
-    case 'medNotaSelectionByPatient':
-      return getMedNotaSelectionByPatient();
-    default:
-      return undefined;
-  }
 }
 
 /** Safari/iPad: drop ward census from memory (PHI is session-only until LAN sync). */

@@ -98,10 +98,6 @@ export function rerenderParsedLabOutputAfterPrefsChange() {
   if (activeLab && activeLab.resLabs && activeLab.resLabs.length) renderOutput(activeLab);
 }
 
-export function safeAttrJsString(s) {
-  return String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-}
-
 var labCopyFabBound = false;
 
 function isLabAppTabActive() {

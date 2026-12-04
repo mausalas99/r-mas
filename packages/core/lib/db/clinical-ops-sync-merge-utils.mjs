@@ -15,15 +15,6 @@ export function resolveMergeUserFk(db, userId) {
   return db.prepare(`SELECT 1 AS ok FROM users WHERE user_id = ?`).get(uid) ? uid : null;
 }
 
-export function buildMembershipPairKeySet(rows) {
-  const keys = new Set();
-  for (const row of rows || []) {
-    const key = membershipPairKey(row);
-    if (key) keys.add(key);
-  }
-  return keys;
-}
-
 function membershipPairFromRow(row, tsField) {
   const teamId = String(row?.team_id || '').trim();
   const userId = String(row?.user_id || '').trim();

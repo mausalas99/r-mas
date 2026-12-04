@@ -60,17 +60,6 @@ export function looksLikeLabSectionChunk(text) {
   return !!first && LAB_SECTION_LEAD_RE.test(first);
 }
 
-/** Chunk is allowed in resLabs (panel or cultivo block / ATB·Cuenta continuation). */
-export function isAllowedResLabChunk(text, _inCultivo) {
-  var t = String(text == null ? '' : text).trim();
-  if (!t) return false;
-  var first = firstLine(t);
-  if (isSomeReportChromeLine(first)) return false;
-  if (looksLikeLabSectionChunk(t)) return true;
-  if (isCultivoStartLineLocal(first)) return true;
-  return false;
-}
-
 /**
  * Cut demographic / letterhead tail accidentally pasted after a valid panel line.
  * @param {string} text

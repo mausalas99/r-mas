@@ -58,38 +58,6 @@ export function userHasJoinedTeam() {
   return filterJoinedTeams(clinicalSessionContext.teams, clinicalSessionContext.user).length > 0;
 }
 
-/**
- * @param {{ username?: string, displayName?: string } | null} cloudUser
- */
-export function accountSummaryHtml(cloudUser) {
-  const settings = readRpcSettings();
-  const handle = normalizeUsername(
-    cloudUser?.username || clinicalSessionContext.user?.username || settings.clinicalUsername || ''
-  );
-  const display =
-    cloudUser?.displayName ||
-    clinicalSessionContext.user?.clinical_name ||
-    settings.clinicalDisplayName ||
-    '';
-  return (
-    '<div class="cloud-sync-account-summary">' +
-    '<p><span class="cloud-sync-account-label">Usuario</span> <strong>@' + esc(handle || '—') + '</strong></p>' +
-    '<p><span class="cloud-sync-account-label">Nombre en guardia</span> <strong>' + esc(display || '—') + '</strong></p>' +
-    '<button type="button" class="cloud-sync-btn cloud-sync-btn--ghost" data-cloud-action="logout">Cerrar sesión</button></div>'
-  );
-}
-
-/** @param {() => string} getToken */
-export function nextStepHtml(getToken) {
-  if (!getToken() || userHasJoinedTeam()) return '';
-  return (
-    '<div class="cloud-sync-next-step">' +
-    '<p class="cloud-sync-next-step-lead">Siguiente paso</p>' +
-    '<p class="cloud-sync-hint">Configura tu equipo en ⇄ Conexión → Opciones → Equipo.</p>' +
-    '<button type="button" class="cloud-sync-btn cloud-sync-btn--primary" data-cloud-action="open-rotation">Ir a Equipo</button></div>'
-  );
-}
-
 const MONTHS_ES = [
   'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
   'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
@@ -192,77 +160,5 @@ function chainIconSvg(label) {
     'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
     (CHAIN_ICON_PATHS[label] || CHAIN_ICON_PATHS.Internet) +
     '</svg>'
-  );
-}
-
-/**
- * 4-step chain: Internet → Sesión → Sala → En vivo. Teal (ok) or amber
- * (anything else) per step, with the link into a broken step dashed.
- * @param {{ label: string, state: string, detail: string }[]} steps
- */
-export function pipelineChainHtml(steps) {
-  if (!Array.isArray(steps) || !steps.length) return '';
-  let html = '<div class="cloud-sync-chain" data-cloud-chain aria-label="Estado de conexión">';
-  steps.forEach(function (step, i) {
-    if (i > 0) {
-      const broken = step.state !== 'ok' || steps[i - 1].state !== 'ok';
-      const waiting = step.state === 'off';
-      html += '<span class="cloud-sync-chain-link' + (broken ? ' is-broken' : '') + (waiting ? ' is-waiting' : '') + '"></span>';
-    }
-    html +=
-      '<div class="cloud-sync-chain-step" data-state="' +
-      esc(step.state) +
-      '">' +
-      '<div class="cloud-sync-chain-bubble">' +
-      chainIconSvg(step.label) +
-      '</div>' +
-      '<div class="cloud-sync-chain-label">' +
-      esc(step.label) +
-      '</div>' +
-      '<div class="cloud-sync-chain-detail">' +
-      esc(step.detail) +
-      '</div></div>';
-  });
-  html += '</div>';
-  return html;
-}
-
-/**
- * Quick look under the header icon (board «Nube C»). Lives here, not in
- * cloud-sync-header-chrome.mjs, so the header chrome stays import-free.
- * @param {{
- *   status: string, lastCycleAt?: string | null, room?: { sala?: string, turnKey?: string, code?: string, memberCount?: number } | null,
- *   pending: number, lastPushAt?: string | null, lastPullAt?: string | null, now?: number,
- *   formatWhen?: (iso: string | null | undefined, now: number) => string,
- *   stateWords: (status: string) => string, modifier: (status: string, transport: string) => string,
- * }} v
- */
-export function nubePopoverHtml(v) {
-  const now = v.now || Date.now();
-  const when = v.formatWhen || formatCloudDiagWhen;
-  const mod = v.modifier(v.status, 'ws');
-  const room = v.room || {};
-  const month = formatTurnMonth(room.turnKey);
-  const meta = [room.sala ? (month ? month.charAt(0).toUpperCase() + month.slice(1) : '') : 'Elige tu sala en Mi perfil']
-    .concat(Number.isFinite(Number(room.memberCount)) ? [room.memberCount + ' miembros'] : [])
-    .filter(Boolean)
-    .join(' · ');
-  const stat = (label, value) =>
-    '<div class="nube-pop-stat"><span>' + esc(label) + '</span><b>' + esc(value) + '</b></div>';
-  return (
-    '<div class="nube-pop-head"><span class="nube-pop-dot" data-mod="' + esc(mod) + '" aria-hidden="true"></span>' +
-    '<span class="nube-pop-title">' + esc(v.stateWords(v.status)) + '</span>' +
-    '<span class="nube-pop-when">' + esc(v.lastPullAt ? when(v.lastPullAt, now) : '') + '</span></div>' +
-    '<div class="nube-pop-room"><span class="nube-pop-room-text"><b>' + esc(room.sala || 'Sin sala') + '</b>' +
-    (meta ? '<span>' + esc(meta) + '</span>' : '') + '</span>' +
-    (room.code ? '<code class="nube-pop-code" aria-label="Código de sala">' + esc(room.code) + '</code>' : '') + '</div>' +
-    '<div class="nube-pop-stats">' +
-    stat('En espera', String(Number(v.pending) || 0)) +
-    stat('Envío', when(v.lastPushAt, now)) +
-    stat('Descarga', when(v.lastPullAt, now)) +
-    '</div>' +
-    '<div class="nube-pop-actions">' +
-    '<button type="button" class="cloud-sync-btn cloud-sync-btn--primary" data-nube-pop="sync">Sincronizar</button>' +
-    '<button type="button" class="cloud-sync-btn" data-nube-pop="open-panel">Abrir panel</button></div>'
   );
 }

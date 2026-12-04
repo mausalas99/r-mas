@@ -497,19 +497,6 @@ export function roomDetailModel(data) {
   };
 }
 
-/** @param {Array<{ id: string, code?: string, sala?: string, turnKey?: string, memberCount?: number }>} rooms */
-export function mutationsRoomOptionsHtml(rooms) {
-  return (
-    '<option value="">— Elige una sala —</option>' +
-    rooms
-      .map(
-        (r) =>
-          '<option value="' + esc(String(r.id)) + '">' + esc(formatCloudRoomLabel(r)) + '</option>'
-      )
-      .join('')
-  );
-}
-
 /** What a mutation did, in words, from its biggest op path. @param {Record<string, unknown>} m */
 function mutationVerb(m) {
   const path = String(m.maxOpPath || (Array.isArray(m.paths) ? m.paths[0] : '') || '');

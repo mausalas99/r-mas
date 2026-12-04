@@ -12,11 +12,6 @@ export function getClinicalSettings() {
   }
 }
 
-export function getClinicalRank() {
-  const s = getClinicalSettings();
-  return String(s.clinicalRank || '').trim();
-}
-
 export function getUserSala() {
   let fromSettings = '';
   let fromUser = '';
@@ -34,18 +29,4 @@ export function getUserSala() {
   }
   if (fromUser) return fromUser;
   return fromSettings;
-}
-
-export function isClinicalRegistered() {
-  const s = getClinicalSettings();
-  return s.clinicalRegistered === true;
-}
-
-export function getClinicalUserUserId() {
-  try {
-    const user = typeof clinicalSessionContext !== 'undefined' ? clinicalSessionContext.user : null;
-    return user ? String(user.user_id || '') : '';
-  } catch {
-    return '';
-  }
 }

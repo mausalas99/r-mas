@@ -123,16 +123,6 @@ export function ioTurnoAggregate(totals) {
 }
 
 /**
- * Texto «700 CC (2T)» o «NC» para el total en vivo de un grupo de turnos.
- * @param {{ sum: number, count: number }} totals
- * @returns {string}
- */
-export function formatIoTurnoTotal(totals) {
-  if (!totals || totals.count === 0) return 'NC';
-  return totals.sum + ' CC (' + totals.count + 'T)';
-}
-
-/**
  * Total numérico de egresos de un turno (todas sus partes), o 'NC' si no hay ninguna cuantificada.
  * @param {IoEgresoPart[]} parts
  * @returns {number | 'NC'}

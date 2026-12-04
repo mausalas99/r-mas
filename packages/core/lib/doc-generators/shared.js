@@ -14,6 +14,7 @@ const XML_INVALID = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g;
 function esc(text) {
   if (text == null || text === '') return '';
   return String(text)
+    .toWellFormed() // lone surrogates → U+FFFD; XML 1.0 forbids them and Word refuses the part
     .replace(XML_INVALID, ' ')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')

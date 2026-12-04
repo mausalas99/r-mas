@@ -18,17 +18,6 @@ const FREQ_MS = {
   Shift_Once: 8 * 3600000,
 };
 
-/** @param {string} freq */
-export function vitalsIntervalMs(freq) {
-  return FREQ_MS[freq] ?? 4 * 3600000;
-}
-
-/** @param {string} freq DB enum from active_guardias */
-export function vitalsFrequencyNotifyLabel(freq) {
-  if (!freq || freq === 'None') return 'signos vitales';
-  return frequencyDisplayLabel(normalizeFrequencySpec(freq));
-}
-
 /**
  * Aligns with guardia board vitals banner: only timed monitoring with active metrics.
  * @param {{ pendientes_json?: string|null, vitals_frequency?: string, last_vitals_check?: string }} row

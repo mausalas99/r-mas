@@ -4,15 +4,19 @@
  * not an archive, it exists to be overwritten wholesale on every bump.
  */
 
-var RELEASE_NOTES_860 = [
+var RELEASE_NOTES_861 = [
   {
-    title: 'Cloro en orina',
-    body: 'Si el SOME reporta el cloro urinario como comentario de muestra, R+ lo pone en <strong>EU</strong>. Ya no aparece como Cl sérico en ESC.',
+    title: 'Pegar labs con filtro de Equipo',
+    body: 'Si la barra lateral está filtrada a un Equipo, el paciente nuevo que sale de un pegado de labs entra a <strong>ese Equipo</strong>. Ya no desaparece de la lista.',
+  },
+  {
+    title: 'Varios equipos por usuario',
+    body: 'Ya no hay límite de equipos por grado. Asignar a alguien a otro equipo <strong>no lo saca</strong> de los demás.',
   },
 ];
 
-export var RELEASE_NOTES_HIGHLIGHTS_DEFAULT = RELEASE_NOTES_860;
+export var RELEASE_NOTES_HIGHLIGHTS_DEFAULT = RELEASE_NOTES_861;
 
 export var RELEASE_NOTES_HIGHLIGHTS = {
-  '8.6.0': RELEASE_NOTES_860,
+  '8.6.1': RELEASE_NOTES_861,
 };

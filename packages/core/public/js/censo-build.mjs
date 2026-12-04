@@ -30,14 +30,6 @@ export function formatCensusDateLabel(date) {
   );
 }
 
-/** @param {string} text @param {number} maxLen */
-export function truncateCensusCell(text, maxLen) {
-  var s = String(text || '').replace(/\s+/g, ' ').trim();
-  if (!s) return '—';
-  if (s.length <= maxLen) return s;
-  return s.slice(0, Math.max(1, maxLen - 1)) + '…';
-}
-
 /** @param {Array<Record<string, unknown>>} patients */
 export function sortPatientsForCensus(patients) {
   return (patients || []).slice().sort(comparePatientsByBed);

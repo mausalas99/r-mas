@@ -223,10 +223,6 @@ export function isBulkLabPreviewModalOpen() {
   return !!(backdrop && backdrop.classList.contains('open'));
 }
 
-export function hasPendingBulkLabPreviewSession() {
-  return !!(modalSession && pendingConfirm);
-}
-
 /** Hide preview while reviewing expediente; session stays for Procesar todo. */
 export function suspendLabBulkPreviewModal() {
   var backdrop = document.getElementById('lab-bulk-preview-backdrop');

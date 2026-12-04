@@ -87,7 +87,3 @@ export function noteCloudOpsAttempted(ops) {
   }
   if (changed) writeEchoIndex(idx);
 }
-
-export function clearCloudSyncEchoGuard() {
-  slot.write({});
-}

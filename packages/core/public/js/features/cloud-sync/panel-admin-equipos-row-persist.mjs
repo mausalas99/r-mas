@@ -77,7 +77,6 @@ export async function assignDraftToTeam(api, draft, resolvedUserId) {
     userId: resolvedUserId,
     username: resolvedUserId ? undefined : draft.username,
     subAreaFraction: draft.subAreaFraction,
-    exclusive: true,
   });
   if (!res || res.ok === false) {
     return { ok: false, error: res?.error || 'No se asignó a @' + draft.username + '.' };
@@ -85,7 +84,6 @@ export async function assignDraftToTeam(api, draft, resolvedUserId) {
   return {
     ok: true,
     assigned: true,
-    movedFrom: Number(res.movedFrom || 0),
     warnings: Array.isArray(res.warnings) ? res.warnings : [],
   };
 }
@@ -168,7 +166,6 @@ export async function persistEquiposRowDraft(api, draft) {
     ok: true,
     resolvedUserId: profile.userId,
     assigned: assign.assigned,
-    movedFrom: assign.movedFrom,
     warnings: assign.warnings,
   };
 }

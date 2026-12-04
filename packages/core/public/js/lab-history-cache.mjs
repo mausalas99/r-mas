@@ -87,18 +87,6 @@ export function getLabHistoryRevision(patientId) {
   return _revisionByPatient[String(patientId)] || 0;
 }
 
-/**
- * @param {unknown[] | null | undefined} historyAsc
- * @param {'spark'|'catalog'|'full'} mode
- */
-export function getTrendRenderWindow(historyAsc, mode) {
-  var hist = historyAsc || [];
-  if (mode === 'full') return hist.slice();
-  var n = mode === 'spark' ? TREND_SPARK_WINDOW : TREND_CATALOG_WINDOW;
-  if (hist.length <= n) return hist.slice();
-  return hist.slice(-n);
-}
-
 export function trendCatalogSeriesKey(sectionKey, fieldKey) {
   return String(sectionKey) + '|' + String(fieldKey);
 }

@@ -67,32 +67,6 @@ export function dayValueInMap(days, d) {
   return days[String(d)] || 0;
 }
 
-export function adherenceStats(days, notAdmin) {
-  const indicated = [];
-  const missed = [];
-  const dmap = days || {};
-  const na = notAdmin || {};
-  const keys = Object.keys(dmap);
-  for (let i = 0; i < keys.length; i += 1) {
-    const d = Number(keys[i]);
-    if (!(dayValueInMap(dmap, d) > 0)) continue;
-    indicated.push(d);
-    if (na[d] || na[String(d)]) missed.push(d);
-  }
-  indicated.sort(function (a, b) {
-    return a - b;
-  });
-  missed.sort(function (a, b) {
-    return a - b;
-  });
-  return {
-    indicated: indicated.length,
-    effective: indicated.length - missed.length,
-    missed: missed.length,
-    missedDays: missed,
-  };
-}
-
 export function isMedPharmRowHidden(row) {
   return !!(row && row.hidden);
 }
@@ -445,33 +419,6 @@ export function applySomePasteToProfile(profile, parsed) {
     rows,
   };
   return { months };
-}
-
-/** ISO timestamp for LAN LWW — latest SOME paste or Receta merge across months. */
-export function medPharmProfileUpdatedAt(profile) {
-  if (!profile || typeof profile !== 'object') return '';
-  const months = profile.months;
-  if (!months || typeof months !== 'object') return '';
-  let best = '';
-  Object.keys(months).forEach(function (k) {
-    const m = months[k];
-    if (!m || typeof m !== 'object') return;
-    const paste = m.lastSomePasteAt ? String(m.lastSomePasteAt).trim() : '';
-    if (paste && paste > best) best = paste;
-    const rec = m.lastRecetaMergeDate ? String(m.lastRecetaMergeDate).trim() : '';
-    if (!rec) return;
-    const parts = rec.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-    if (!parts) return;
-    const iso =
-      parts[3] +
-      '-' +
-      String(parts[2]).padStart(2, '0') +
-      '-' +
-      String(parts[1]).padStart(2, '0') +
-      'T12:00:00.000Z';
-    if (iso > best) best = iso;
-  });
-  return best;
 }
 
 export function getMonthFromProfile(profile, year, monthIndex) {

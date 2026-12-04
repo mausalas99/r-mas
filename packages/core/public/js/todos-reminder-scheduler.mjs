@@ -149,35 +149,3 @@ export function rescheduleAllTodos(patientId) {
     });
   });
 }
-
-/**
- * @param {string} todoId
- * @param {string} [patientId]
- */
-export function cancelTodoReminder(todoId, patientId) {
-  if (patientId != null && patientId !== '') {
-    clearTimeoutForKey(scheduleKey(patientId, todoId));
-    return;
-  }
-  var suffix = ':' + String(todoId);
-  Array.from(timeouts.keys()).forEach(function (key) {
-    if (key.slice(-suffix.length) === suffix) {
-      clearTimeoutForKey(key);
-    }
-  });
-}
-
-/** @internal tests */
-export function resetTodoReminderSchedulerForTests() {
-  fired.clear();
-  Array.from(timeouts.keys()).forEach(function (key) {
-    clearTimeoutForKey(key);
-  });
-  deps = {
-    getPatientLabel(pid) {
-      return String(pid || '');
-    },
-    showToast(_msg, _type) {},
-    onNotify(_payload) {},
-  };
-}

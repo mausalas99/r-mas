@@ -75,30 +75,3 @@ export function buildDiffTableHtml(opts) {
     '</tbody></table></div>'
   );
 }
-
-/** Map clinical conflict field rows into diff-table grammar (remove = hot conflict on local-only). */
-export function conflictRowsToDiffTable(opts) {
-  opts = opts || {};
-  var keys = opts.keys || [];
-  var localData = opts.localData || {};
-  var serverData = opts.serverData || {};
-  var formatLabel = opts.formatLabel || function (k) { return k; };
-  var formatValue = opts.formatValue || function (v) { return v == null ? '—' : String(v); };
-  var conflictSet = new Set(opts.conflictingKeys || []);
-  var rows = keys.map(function (key) {
-    var hot = conflictSet.has(key) || conflictSet.has('*');
-    var localVal = formatValue(localData[key], key);
-    var serverVal = formatValue(serverData[key], key);
-    var removed = hot && (serverData[key] === undefined || serverData[key] === null);
-    return {
-      cells: [formatLabel(key), localVal, serverVal],
-      removed: removed,
-    };
-  });
-  return buildDiffTableHtml({
-    title: opts.title || 'Diferencias',
-    columns: opts.columns || ['Campo', 'Tu intento', 'En la sala'],
-    rows: rows,
-    showAdded: false,
-  });
-}

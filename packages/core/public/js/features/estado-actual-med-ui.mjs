@@ -145,17 +145,6 @@ export function prepareMedBlockData(key, monitoreo, activeId, medRecetaByPatient
   return { items: items, pendingVal: pendingVal };
 }
 
-/**
- * @param {string} key
- * @param {ReturnType<typeof import('./estado-actual-data.mjs').emptyMonitoreo>} monitoreo
- * @param {string | null} activeId
- * @param {Record<string, { items?: unknown[] }>} medRecetaByPatient
- */
-export function medCategoryHasContent(key, monitoreo, activeId, medRecetaByPatient, refDate) {
-  var block = prepareMedBlockData(key, monitoreo, activeId, medRecetaByPatient, refDate);
-  return block.items.length > 0 || block.pendingVal.length > 0;
-}
-
 // Name first, dose/route/frequency muted: the eye scans drug names down the
 // column and reads the dose only when it needs it.
 function splitMedItem(item) {

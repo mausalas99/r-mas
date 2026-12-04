@@ -41,27 +41,6 @@ export function writeClinicalTeamsCollapseOpen(key, open) {
   } catch (e) { console.warn('[clinical-teams-shared] failed to write ' + CLINICAL_TEAMS_COLLAPSE_LS_PREFIX + key, e); }
 }
 
-/**
- * Collapsible block with persisted open state (Mi rotación sections and team cards).
- * @param {{ collapseKey: string, defaultOpen?: boolean, summaryHtml: string, bodyHtml: string, className?: string }} opts
- */
-export function renderClinicalTeamsCollapsible(opts) {
-  const {
-    collapseKey,
-    defaultOpen = true,
-    summaryHtml,
-    bodyHtml,
-    className = '',
-  } = opts;
-  const open = readClinicalTeamsCollapseOpen(collapseKey, defaultOpen);
-  const extraClass = className ? ` ${className}` : '';
-  return `
-    <details class="clinical-teams-collapse${extraClass}" data-collapse-key="${escapeAttr(collapseKey)}"${open ? ' open' : ''}>
-      <summary class="clinical-teams-collapse-summary">${summaryHtml}</summary>
-      <div class="clinical-teams-collapse-body">${bodyHtml}</div>
-    </details>`;
-}
-
 /** @type {boolean} */
 let adminAccessGrantedThisSession = false;
 /** @type {string|null} */
@@ -284,10 +263,6 @@ export function toast(msg, type = 'info') {
 export function toastTeamWarnings(warnings) {
   const first = Array.isArray(warnings) ? String(warnings[0] || '').trim() : '';
   if (first) toast(first, 'warn');
-}
-
-export function hintHtml(text) {
-  return `<p class="clinical-teams-hint">${escapeHtml(text)}</p>`;
 }
 
 export function currentUserId() {

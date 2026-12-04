@@ -268,23 +268,6 @@ export const CENSO_PRINT_MM_TO_PX = 96 / 25.4;
 // Below this, text stops shrinking and the table spills onto more pages instead.
 export const CENSO_PRINT_MIN_SCALE = 0.8;
 
-/**
- * Factor de zoom para que el contenido quepa en una página al imprimir.
- * El ancho siempre se respeta (no hay paginado horizontal); el alto se
- * encoge solo hasta CENSO_PRINT_MIN_SCALE y de ahí en más pagina.
- * @param {number} contentWidthPx
- * @param {number} contentHeightPx
- * @returns {number}
- */
-export function censoPrintFitScale(contentWidthPx, contentHeightPx) {
-  if (!contentWidthPx || !contentHeightPx) return 1;
-  var maxH = CENSO_PRINT_PAGE_H_MM * CENSO_PRINT_MM_TO_PX;
-  var maxW = CENSO_PRINT_PAGE_W_MM * CENSO_PRINT_MM_TO_PX;
-  var widthScale = Math.min(1, maxW / contentWidthPx);
-  var heightScale = Math.max(CENSO_PRINT_MIN_SCALE, Math.min(1, maxH / contentHeightPx));
-  return Math.min(widthScale, heightScale);
-}
-
 function censoPrintFitScript() {
   var maxH = CENSO_PRINT_PAGE_H_MM * CENSO_PRINT_MM_TO_PX;
   var maxW = CENSO_PRINT_PAGE_W_MM * CENSO_PRINT_MM_TO_PX;

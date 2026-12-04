@@ -26,14 +26,6 @@ export const EQUIPOS_CHIPS = [
   ['idle', 'Sin uso 30 d'],
 ];
 
-/** The filter select is refilled in place (its value is kept), so it stays a string. @param {string[]} salas */
-export function equiposSalaOptionsHtml(salas) {
-  const opts = (salas || [])
-    .map((s) => '<option value="' + esc(String(s)) + '">' + esc(String(s)) + '</option>')
-    .join('');
-  return '<option value="">Todas las salas</option>' + opts;
-}
-
 /** @param {object} row @param {number} nowMs */
 function activityParts(row, nowMs) {
   const iso = String(row.last_activity_at || '');

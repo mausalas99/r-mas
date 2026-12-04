@@ -208,10 +208,6 @@ const rt = {
 
 let v3MigratedThisBoot = false;
 
-export function wasV3MigratedThisBoot() {
-  return v3MigratedThisBoot;
-}
-
 export function getAppRuntimeContext() {
   return rt;
 }

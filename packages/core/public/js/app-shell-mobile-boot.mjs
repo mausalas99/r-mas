@@ -3,13 +3,6 @@
  */
 import { initCloudMobileBoot } from './features/cloud-mobile/boot.mjs';
 
-export function setMobileBootBanner(visible, text) {
-  const el = document.getElementById('rpc-mobile-boot-banner');
-  if (!el) return;
-  if (text) el.textContent = text;
-  el.classList.toggle('is-visible', !!visible);
-}
-
 export async function initMobileWebBoot() {
   await initCloudMobileBoot();
 }

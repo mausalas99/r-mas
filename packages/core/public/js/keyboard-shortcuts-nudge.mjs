@@ -104,9 +104,3 @@ export function initKeyboardShortcutsNudge(_showToast) {
   nudgeWired = true;
   document.addEventListener('click', onDocumentTabClick, true);
 }
-
-/** @internal tests */
-export function resetTabShortcutsNudgeStateForTests() {
-  nudgeShownThisSession = false;
-  mouseTabClickCount = 0;
-}

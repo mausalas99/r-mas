@@ -250,78 +250,6 @@ export function getLabSyncDiagnosticsSnapshot(opts) {
   };
 }
 
-/**
- * @param {{ activePatientId?: string | null }} [opts]
- */
-export function formatLabSyncDiagnosticsText(opts) {
-  const snap = getLabSyncDiagnosticsSnapshot(opts);
-  const lines = [
-    '=== R+ Labs · diagnóstico Nube ===',
-    'Generado: ' + snap.at,
-    'Cliente: ' + snap.client,
-    'Sala: ' + (snap.roomId || '(sin sala)') + ' · rev ' + snap.revision,
-    '',
-    'Paciente activo: ' + (snap.local.activePatientName || snap.local.activePatientId || '(ninguno)'),
-    'Labs locales (activo): ' + snap.local.activeSets,
-    'Labs locales (todos): ' + snap.local.totalSets + ' en ' + snap.local.patientsWithLabs + ' paciente(s)',
-    '',
-    'Último pull:',
-    snap.lastPullIngress.at
-      ? '  ' +
-        snap.lastPullIngress.at +
-        ' · snapshot=' +
-        (snap.lastPullIngress.needSnapshot ? 'sí' : 'no') +
-        ' · ops=' +
-        snap.lastPullIngress.opsCount +
-        ' · labOps=' +
-        snap.lastPullIngress.labOpsInPayload +
-        ' · sidecars raw ' +
-        snap.lastPullIngress.rawSidecars.sets +
-        ' → filtrados ' +
-        snap.lastPullIngress.filteredSidecars.sets
-      : '  (ninguno)',
-    '',
-    'Última aplicación:',
-    snap.lastApply.at
-      ? '  ' +
-        snap.lastApply.at +
-        ' · recibidos=' +
-        snap.lastApply.labSetsReceived +
-        ' · en ventana=' +
-        snap.lastApply.labSetsKeptAfterWindow +
-        ' · pacientes tocados=' +
-        snap.lastApply.patientsUpdated
-      : '  (ninguna)',
-    '',
-    'Último push escritorio:',
-    snap.lastPush.at
-      ? '  ' +
-        snap.lastPush.at +
-        ' · paciente=' +
-        (snap.lastPush.patientId || '—') +
-        ' · sets=' +
-        snap.lastPush.setCount +
-        ' · ok=' +
-        (snap.lastPush.ok ? 'sí' : 'no') +
-        (snap.lastPush.reason ? ' · ' + snap.lastPush.reason : '')
-      : '  (ninguno — normal en iPad)',
-    '',
-    'Problemas detectados:',
-  ];
-  if (!snap.issues.length) lines.push('  (ninguno obvio)');
-  else snap.issues.forEach(function (msg) {
-    lines.push('  • ' + msg);
-  });
-  lines.push('', 'Traza reciente:');
-  if (!snap.trace.length) lines.push('  (vacía)');
-  else {
-    snap.trace.slice(0, 8).forEach(function (row) {
-      lines.push('  ' + row.at + ' [' + row.kind + '] ' + JSON.stringify(row.detail));
-    });
-  }
-  return lines.join('\n');
-}
-
 function diagHost() {
   if (typeof document === 'undefined') return null;
   return document.getElementById('lab-mobile-sync-diag');
@@ -371,11 +299,4 @@ export async function forceLabMobileSyncPull() {
     const { showToast } = await import('../../ui-toast.mjs');
     showToast('Sync falló: ' + (err?.message || String(err)), 'error');
   }
-}
-
-export function clearLabSyncDiagnostics() {
-  lastPullIngress = {};
-  lastApply = {};
-  lastPush = {};
-  trace.length = 0;
 }

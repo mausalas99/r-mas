@@ -190,11 +190,6 @@ export function runMedTabShortcut() {
   return runTabDigitShortcut('3');
 }
 
-/** Agenda tab + reset to current week (⌘4). */
-export function runAgendaTabShortcut() {
-  return runTabDigitShortcut('4');
-}
-
 /** ⌘[ / ⌘] — previous / next agenda week (when on Agenda). */
 export function runAgendaWeekNavShortcut(delta) {
   leaveGuardiaForStandardNavigation();
@@ -204,9 +199,4 @@ export function runAgendaWeekNavShortcut(delta) {
   }
   navigateProcedureAgendaWeek(delta);
   return true;
-}
-
-/** @internal tests */
-export function resolveExpedienteCompositeCycle(currentComposite, settings) {
-  return nextConsolidatedCompositeTab(currentComposite, getConsolidatedTabs(settings || {}));
 }

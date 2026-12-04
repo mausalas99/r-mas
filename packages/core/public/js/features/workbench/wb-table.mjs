@@ -68,25 +68,3 @@ export function buildRowHtml({ id, cellsHtml = [], alert = false, twoLine = fals
 export function buildSummaryLineHtml(text) {
   return `<div class="wb-table-summary">${escHtml(text)}</div>`;
 }
-
-/**
- * @param {{
- *   title: string,
- *   actionsHtml?: string,
- *   columns: string[],
- *   gridTemplate?: string,
- *   rows: TableRow[],
- *   summaryLine?: string,
- * }} opts
- */
-export function buildTableCardHtml({ title, actionsHtml, columns, gridTemplate, rows, summaryLine } = {}) {
-  const rowsHtml = (rows || []).map((r) => buildRowHtml({ ...r, gridTemplate })).join('');
-  return (
-    '<div class="wb-table-card">' +
-    buildTableCardHeaderHtml({ title, actionsHtml }) +
-    buildColumnHeadHtml(columns || [], gridTemplate) +
-    `<div class="wb-table-body">${rowsHtml}</div>` +
-    (summaryLine ? buildSummaryLineHtml(summaryLine) : '') +
-    '</div>'
-  );
-}

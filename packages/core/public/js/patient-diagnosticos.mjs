@@ -248,19 +248,6 @@ export function mergeCensoPatientFields(target, source, options) {
   else ensurePatientDiagnosticos(target);
 }
 
-/**
- * Two-way censo merge for LAN entry merge.
- * @param {Record<string, unknown>} target
- * @param {Record<string, unknown>|undefined} preferred — usually newer by lanUpdatedAt
- * @param {Record<string, unknown>|undefined} fallback
- */
-export function mergeCensoPatientFieldsFromBoth(target, preferred, fallback) {
-  if (!target) return;
-  // Apply fallback first, then preferred so non-empty preferred dx/meds win.
-  mergeCensoPatientFields(target, fallback);
-  mergeCensoPatientFields(target, preferred);
-}
-
 export function pushDiagnosticosToPatient(patient, list) {
   if (!patient) return;
   var cleaned = (list || [])

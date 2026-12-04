@@ -26,55 +26,6 @@ export function appendExitingRows(container, rowsBeforeById, idsStillPresent) {
   });
 }
 
-/**
- * Same idea as appendExitingRows, but the ghost lands where the row used to
- * sit — next to whichever surviving row was its nearest neighbor — instead of
- * always at the end of the list. Without this, a row leaving the middle of
- * the list looks like the whole list snapped to its new shape while an
- * unrelated ghost faded out at the bottom.
- * @param {HTMLElement} list
- * @param {Record<string, HTMLElement>} rowsBeforeById
- * @param {Set<string>} idsStillPresent
- * @param {Set<string>} [doneIds] rows that left because they were completed,
- *   not deleted — gets the success-flash `.row-exit-done` instead of `.row-exit`.
- */
-export function appendExitingRowsInPlace(list, rowsBeforeById, idsStillPresent, doneIds) {
-  var orderedIds = Object.keys(rowsBeforeById);
-  orderedIds.forEach(function (id, i) {
-    if (idsStillPresent.has(id)) return;
-    var ghost = rowsBeforeById[id].cloneNode(true);
-    ghost.removeAttribute('data-todo-id');
-    ghost.removeAttribute('data-wb-row-id');
-    ghost.classList.add(doneIds && doneIds.has(id) ? 'row-exit-done' : 'row-exit');
-    var done = function () {
-      if (ghost.parentNode) ghost.parentNode.removeChild(ghost);
-    };
-    ghost.addEventListener('animationend', done, { once: true });
-    setTimeout(done, 500);
-
-    var anchor = null;
-    var before = true;
-    for (var f = i + 1; f < orderedIds.length && !anchor; f++) {
-      if (idsStillPresent.has(orderedIds[f])) {
-        anchor = list.querySelector('[data-todo-id="' + orderedIds[f] + '"]');
-      }
-    }
-    if (!anchor) {
-      before = false;
-      for (var b = i - 1; b >= 0 && !anchor; b--) {
-        if (idsStillPresent.has(orderedIds[b])) {
-          anchor = list.querySelector('[data-todo-id="' + orderedIds[b] + '"]');
-        }
-      }
-    }
-    if (anchor && anchor.parentNode) {
-      anchor.parentNode.insertBefore(ghost, before ? anchor : anchor.nextSibling);
-    } else {
-      list.appendChild(ghost);
-    }
-  });
-}
-
 export function prefersReducedMotion() {
   try {
     if (typeof document !== 'undefined' && document.documentElement
@@ -195,24 +146,6 @@ export function settlePasteSurface(el) {
     bounce: 0,
     duration: 0.3,
   });
-}
-
-export function shakeField(el) {
-  if (!el || !(el instanceof HTMLElement)) return;
-  if (prefersReducedMotion()) {
-    try { el.focus({ preventScroll: true }); } catch (_e) { void _e; }
-    return;
-  }
-  el.classList.remove('field-shake');
-  void el.offsetWidth;
-  el.classList.add('field-shake');
-  function onEnd(ev) {
-    if (ev.animationName !== 'field-shake') return;
-    el.removeEventListener('animationend', onEnd);
-    el.classList.remove('field-shake');
-  }
-  el.addEventListener('animationend', onEnd);
-  try { el.focus({ preventScroll: true }); } catch (_e) { void _e; }
 }
 
 export function resolvePatientFieldIds(errorMessage, isFromLab) {

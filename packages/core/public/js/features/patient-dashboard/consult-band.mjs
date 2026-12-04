@@ -133,13 +133,6 @@ export function formatElapsed(ms) {
   return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min';
 }
 
-/** Text tag for the triage group (VPO / IC / ...). Empty when no group is set. */
-export function icTriageTagHtml(patient) {
-  const key = getConsultInfo(patient).triage;
-  const label = TRIAGE_LABELS[key];
-  return label ? '<span class="ic-tag ic-tag--' + key + '">' + escHtml(label) + '</span>' : '';
-}
-
 /** Footer of a board card. Buttons sit beside the card button, never inside it. */
 export function icTimerHtml(patient, nowMs = Date.now()) {
   const id = escHtml(String(patient.id));

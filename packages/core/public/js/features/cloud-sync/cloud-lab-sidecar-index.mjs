@@ -14,12 +14,6 @@ export const CLOUD_LAB_POISON_KEY = 'rpc-cloud-sync-lab-poison';
 const fpSlot = createIdbBackedSlot(CLOUD_LAB_FP_INDEX_KEY, () => ({}));
 const poisonSlot = createIdbBackedSlot(CLOUD_LAB_POISON_KEY, () => []);
 
-/** Test-only: force the in-memory index and poison set back to empty. */
-export function __resetLabSidecarIndexForTests() {
-  fpSlot.resetForTests();
-  poisonSlot.resetForTests();
-}
-
 // Grows one entry per lab set ever synced, never pruned on delete — bound it
 // by serialized size so it can't alone bloat past a reasonable footprint.
 // Evicting a stale entry just means that lab set gets resent once more,

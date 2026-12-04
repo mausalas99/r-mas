@@ -229,11 +229,9 @@ function registerDbTeamsMembershipHandlers(ctx) {
       // Do not touch last_activity_at on admin assign — stamps fake "Activo".
       return addTeamMember(db, String(payload.teamId || ''), userId, {
         subAreaFraction: payload.subAreaFraction ? String(payload.subAreaFraction) : undefined,
-        // Default move-off-others; pass exclusive:false only to allow multi-team (rare).
-        exclusive: payload.exclusive !== false,
       });
     });
-    return { ok: true, warnings: result?.warnings || [], movedFrom: result?.movedFrom || 0 };
+    return { ok: true, warnings: result?.warnings || [] };
   });
 
   bindIpcHandler(ipcMain, 'db:clinical-teams-member-remove', async (payload) => {

@@ -28,17 +28,3 @@ export function compareIso(a, b) {
   if (x < y) return -1;
   return 0;
 }
-
-export function agendaEntityKey(id) {
-  return 'a:' + String(id || '');
-}
-
-export function todoEntityKey(patientId, id) {
-  return 't:' + String(patientId || '') + ':' + String(id || '');
-}
-
-export function patientEntityKey(id, registro) {
-  const reg = String(registro || '').trim();
-  if (reg) return 'reg:' + reg;
-  return 'id:' + String(id || '');
-}

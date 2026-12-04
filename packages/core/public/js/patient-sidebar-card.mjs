@@ -30,14 +30,6 @@ export function formatPatientBedParts(p) {
   return { cuarto, cama };
 }
 
-/** @param {{ cuarto?: string, cama?: string }} p */
-export function formatPatientBedLabel(p) {
-  const { cuarto, cama } = formatPatientBedParts(p);
-  if (!cuarto && !cama) return '';
-  if (cuarto && cama) return `${cuarto}·${cama}`;
-  return cuarto || cama;
-}
-
 /** @param {object} p */
 export function formatPatientBedMetaHtml(p) {
   const { cuarto, cama } = formatPatientBedParts(p);
