@@ -43,9 +43,16 @@ export async function autostartCloudSyncIfConfigured(opts) {
     getToken: getCloudSyncToken,
   });
 
-  // Always ensure-turn: sticky roomId must not pin a prior day/month room.
+  // Always ensure-turn: sticky roomId must not pin a prior day/month room. Except
+  // when the stored room is from an earlier month: start on it first, so its last
+  // changes (deletions included) reach this device before it seeds the new room;
+  // the rollover watch the runtime starts then moves it (turn-rollover.mjs).
   const { ensureTurnRoom } = await import('./ensure-turn-room.mjs');
-  await ensureTurnRoom({
+  const { turnRolloverDue, roomTurnKeyOf } = await import('./turn-rollover.mjs');
+  const { getCloudSyncRoomSnapshot } = await import('./settings.mjs');
+  const pastMonthRoom =
+    !!getCloudSyncRoomId() && turnRolloverDue(roomTurnKeyOf(getCloudSyncRoomSnapshot()));
+  if (!pastMonthRoom) await ensureTurnRoom({
     api,
     getSala: getUserSala,
     getToken: getCloudSyncToken,

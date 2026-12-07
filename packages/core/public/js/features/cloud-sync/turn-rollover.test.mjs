@@ -118,3 +118,10 @@ describe('followServerMovedHint', () => {
     assert.equal(await followServerMovedHint('r-old', null, ok), null);
   });
 });
+
+describe('syncCloudRuntimeNow', () => {
+  it('is false with no runtime and never throws', async () => {
+    const { syncCloudRuntimeNow } = await import('./sync-runtime.mjs');
+    assert.equal(await syncCloudRuntimeNow(50), false);
+  });
+});

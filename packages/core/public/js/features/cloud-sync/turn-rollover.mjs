@@ -97,23 +97,39 @@ export async function runTurnRolloverCheck(deps) {
 let watchTimer = null;
 const watchState = { inFlight: false, failures: 0, nextAt: 0 };
 
+/**
+ * Last flush + pull on last month's room before leaving it: the new room is seeded
+ * from this device's local copy, so peers' deletions there must be applied first,
+ * or discharged patients come back in the new month.
+ */
+async function finalSyncOnOldRoom() {
+  const { syncCloudRuntimeNow } = await import('./sync-runtime.mjs');
+  await syncCloudRuntimeNow();
+}
+
 /** Start the watch once per window. @param {{ toast?: Function }} [opts] */
 export function startTurnRolloverWatch(opts = {}) {
   if (watchTimer || typeof window === 'undefined') return;
   const toast = typeof opts.toast === 'function' ? opts.toast : () => {};
+  let firstCheck = true;
   const check = async () => {
     const [{ getCloudSyncRoomSnapshot, getCloudSyncToken }, { ensureTurnRoomFromSettings }] = await Promise.all([
       import('./settings.mjs'),
       import('./ensure-turn-room.mjs'),
     ]);
     if (!getCloudSyncToken()) return;
+    // The check right at start (boot on a past month's room) needs no spread: devices
+    // do not boot in lockstep. Only the minute ticks at midnight do.
+    const jitter = !firstCheck;
+    firstCheck = false;
     await runTurnRolloverCheck({
       now: () => new Date(),
       getRoomTurnKey: () => roomTurnKeyOf(getCloudSyncRoomSnapshot()),
+      jitter,
       ensure: () =>
-        ensureTurnRoomFromSettings(function () {}, {
+        finalSyncOnOldRoom().then(() => ensureTurnRoomFromSettings(function () {}, {
           successToast: 'Nuevo mes: R+ ya está en la sala de este mes.',
-        }).then(async (room) => {
+        })).then(async (room) => {
           if (room) {
             const { getSharedNubeRuntime } = await import('./panel-conexion-runtime.mjs');
             if (!getSharedNubeRuntime()) {
