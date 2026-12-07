@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>R+ · Soporte</title>
+<meta name="claude:search" content="Asistente de soporte para la app R+: la persona escribe su duda o el error que ve, y el asistente busca en la guía la sección con la solución, con pasos y capturas de pantalla. Si la guía no lo resuelve, arma un reporte técnico y lo envía al desarrollador. Parecido a una mesa de ayuda o a una hoja de interconsulta.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clínico y tranquilo, como una hoja de interconsulta bien llenada.
+   IDEA: una interconsulta a soporte: motivo → valoración → indicaciones → (si no basta) se envía al desarrollador.
+   PICTURE: el propio formulario arriba; debajo, las indicaciones con las capturas reales de la app.
+   COLOUR and TYPE: blanco, tinta verde-negra, teal R+ #0f766e dominante, coral #e11d48 (el mismo de las marcas en las capturas). IBM Plex Sans + Mono.
+   LAYOUT: una columna de lectura ≤ 860px; el reporte al desarrollador como talón separado; bandeja del dev al final solo para el dueño. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0d1615);--paper:light-dark(#f3f8f7,#13201f);--ink:light-dark(#10201e,#e6efed);
+  --mut:light-dark(#5b6b69,#9db0ad);--line:light-dark(#d5e2e0,#28403d);--teal:light-dark(#0f766e,#3fb8ab);
+  --teal-s:light-dark(#e3f2ef,#173532);--coral:light-dark(#d1153f,#ff6b86);--coral-s:light-dark(#fdecef,#3a1a22);
+  --amber:light-dark(#9a5b05,#f2b35a);--amber-s:light-dark(#fff5e3,#352812)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:860px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px) 64px}
+header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:10px}
+.brand{font-weight:700;font-size:20px;color:var(--teal)}
+header .meta{color:var(--mut);font-size:14px;margin-left:auto}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.05;margin:26px 0 6px;text-wrap:balance;letter-spacing:-.01em}
+.lede{color:var(--mut);margin:0 0 22px;max-width:62ch}
+.sheet{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,3vw,26px)}
+label.k{display:block;font-weight:600;font-size:14px;margin:0 0 6px}
+textarea,input,select{font:16px/1.45 inherit;font-family:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;width:100%}
+textarea{min-height:128px;resize:vertical}
+textarea.mono{font:13.5px/1.45 "IBM Plex Mono",monospace;min-height:96px}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--teal) 55%,transparent);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 14px;font:14px inherit;font-family:inherit;cursor:pointer;min-height:40px}
+.chip:hover{border-color:var(--teal);color:var(--teal)}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr)}.chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.chip{flex:none}}
+details.more{margin-top:14px}details.more summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--teal);min-height:32px}
+.hint{font-size:13px;color:var(--mut);margin:6px 0 0}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:18px}
+.btn{min-height:46px;border-radius:10px;border:1px solid var(--teal);background:var(--teal);color:#fff;font:600 16px inherit;font-family:inherit;padding:0 20px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--teal)}.btn.coral{background:var(--coral);border-color:var(--coral)}
+.btn[disabled]{opacity:.55;cursor:progress}
+.privacy{font-size:13px;color:var(--mut);margin-top:12px}
+.status{margin:26px 0 0;color:var(--mut);font-size:15px;min-height:1.5em}
+.status b{color:var(--ink)}
+.dx{margin-top:22px;border-left:4px solid var(--teal);padding:4px 0 4px 18px}
+.dx.esc{border-color:var(--coral)}
+.dx h2{font-size:24px;line-height:1.15;margin:0 0 8px}
+.dx .why{margin:0 0 10px}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px;background:var(--teal-s);color:var(--teal);margin-right:6px}
+.tag.c{background:var(--coral-s);color:var(--coral)}.tag.a{background:var(--amber-s);color:var(--amber)}
+ol.ind{padding-left:0;list-style:none;counter-reset:s;margin:12px 0}
+ol.ind li{counter-increment:s;position:relative;padding:8px 0 8px 44px;border-top:1px solid var(--line)}
+ol.ind li::before{content:counter(s);position:absolute;left:0;top:8px;width:28px;height:28px;border-radius:50%;background:var(--teal);color:#fff;font-weight:700;font-size:14px;display:grid;place-items:center}
+.secs{margin-top:28px}
+.sec{border:1px solid var(--line);border-radius:14px;margin:14px 0;overflow:hidden;background:var(--bg)}
+.sec>summary{list-style:none;cursor:pointer;padding:14px 18px;display:flex;gap:10px;align-items:center;background:var(--paper)}
+.sec>summary::-webkit-details-marker{display:none}
+.sec>summary .t{font-weight:600;font-size:17px}.sec>summary .p{color:var(--mut);font-size:13px;margin-left:auto;white-space:nowrap}
+.sec .body{padding:6px 18px 18px}
+.sec p{margin:10px 0}
+.st{display:flex;gap:12px;margin:14px 0 6px}.st .n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--teal);color:#fff;font-weight:700;font-size:13px;display:grid;place-items:center;margin-top:1px}
+.kv{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:4px 14px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.kv b{font-weight:600}
+@media(max-width:600px){.kv{grid-template-columns:minmax(0,1fr)}}
+figure{margin:8px 0 14px}figure img{width:100%;height:auto;border:1px solid var(--line);border-radius:10px;display:block;background:#fff}
+.stub{margin-top:30px;border:2px dashed var(--coral);border-radius:14px;padding:clamp(16px,3vw,24px);background:var(--coral-s)}
+.stub h3{margin:0 0 6px;font-size:20px;color:var(--coral)}
+pre.rep{white-space:pre-wrap;font:13px/1.5 "IBM Plex Mono",monospace;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px;max-height:340px;overflow:auto}
+.ok{color:var(--teal);font-weight:600}
+.inbox{margin-top:56px;border-top:2px solid var(--ink);padding-top:14px}
+.inbox h2{font-size:22px;margin:0 0 4px}
+.stats{display:flex;gap:22px;flex-wrap:wrap;margin:10px 0 14px}.stats div{font-size:14px;color:var(--mut)}.stats b{display:block;font-size:28px;color:var(--ink);line-height:1.1}
+.rep-it{border:1px solid var(--line);border-radius:12px;margin:10px 0;background:var(--bg)}
+.rep-it>summary{cursor:pointer;padding:12px 16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;list-style:none}
+.rep-it>summary::-webkit-details-marker{display:none}
+.rep-it .when{color:var(--mut);font-size:13px;margin-left:auto;white-space:nowrap}
+.rep-it .b{padding:0 16px 14px}
+select.est{width:auto;min-height:40px;padding:6px 10px}
+.empty{color:var(--mut);font-size:15px}
+.jump{display:flex;gap:6px;margin:0 0 16px;overflow-x:auto}.jump a{flex:none;color:var(--teal);text-decoration:none;font-weight:600;font-size:14px;padding:8px 12px;border-radius:999px;background:var(--teal-s);min-height:36px}
+html{scroll-padding-top:16px;scroll-behavior:smooth}
+.quick{margin-top:48px;border-top:2px solid var(--ink);padding-top:14px}
+.qhead{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.qhead h2{font-size:26px;margin:0;flex:1 1 auto}.qhead input{max-width:340px}
+.top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0 22px}
+@media(max-width:700px){.top{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pick{display:block;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:10px;padding:12px 14px;background:var(--bg);min-height:64px}
+.pick.c{border-left-color:var(--coral)}.pick.a{border-left-color:var(--amber)}
+.pick b{display:block;font-size:15px;line-height:1.3}.pick span{font-size:13px;color:var(--mut)}
+.pick:hover,.pick:focus-visible{background:var(--paper)}
+.groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:700px){.groups{grid-template-columns:minmax(0,1fr)}}
+.grp{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--paper)}
+.grp h3{margin:0 0 8px;font-size:16px}.grp h3 a{color:var(--ink);text-decoration:none}
+.grp ul{list-style:none;margin:0;padding:0}.grp li a{display:flex;gap:8px;align-items:center;padding:7px 0;color:var(--teal);text-decoration:none;border-top:1px solid var(--line);min-height:40px;font-size:15px}
+.grp li a::after{content:"›";margin-left:auto;color:var(--mut)}
+.grp.hide,.grp li.hide{display:none}
+.reader{border:2px solid var(--teal);border-radius:16px;margin:0 0 26px;background:var(--bg);overflow:hidden}
+.reader .rh{background:var(--teal);color:#fff;padding:14px 18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.reader .rh h2{margin:0;font-size:22px;line-height:1.2;flex:1 1 260px}.reader .rh span{font-size:13px;opacity:.85;flex-basis:100%;order:-1}
+.reader .rh a{color:#fff;font-size:14px;font-weight:600;text-decoration:none;padding:6px 10px;border:1px solid #ffffff66;border-radius:8px}
+.reader .body{padding:6px 18px 10px}
+.reader .prog{font-size:13px;color:var(--mut);margin:10px 0 0}
+.st.chk{cursor:pointer}.st.chk input{width:22px;height:22px;margin:3px 0 0;flex:none;accent-color:var(--teal)}
+.st.chk.done>div{color:var(--mut);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--mut) 60%,transparent)}
+.rf{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;padding:12px 18px 18px;border-top:1px solid var(--line)}
+.rf a,.rf button{min-height:44px;display:inline-flex;align-items:center}
+.rf a{color:var(--teal);text-decoration:none;font-weight:600;padding:0 6px}
+p.qq{font-weight:600;margin:16px 0 2px}
+@media(prefers-reduced-motion:no-preference){.fade{animation:f .35s ease-out}@keyframes f{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><span class="brand">R+</span><span>Soporte</span><span class="meta" id="ver">Guía y FAQ</span></header>
+  <h1>¿Qué está fallando?</h1>
+  <p class="lede">Escribe tu duda o copia el mensaje de error tal cual. Te digo qué sección de la guía lo arregla, paso a paso y con capturas. Si no está en la guía, se lo mando al desarrollador con lo que necesita para arreglarlo.</p>
+
+  <nav class="jump scroll" aria-label="Ir a"><a href="#preguntar">Preguntar</a><a href="#acceso">Acceso rápido</a><a href="#mes-checklist">Día 1 del mes</a><a href="#tabla-diag">Mensajes de Diagnóstico</a><a href="#faq">Preguntas frecuentes</a></nav>
+  <form class="sheet" id="f" autocomplete="off">
+    <span id="preguntar"></span>
+    <label class="k" for="q">Motivo de consulta</label>
+    <textarea id="q" required placeholder="Ej.: El ícono de Nube está rojo y mi compañero no ve los pacientes que agregué hoy en la mañana."></textarea>
+    <div class="chips" id="chips"></div>
+    <div class="row">
+      <div><label class="k" for="modo">Modo</label><select id="modo"><option value="">No sé</option><option>Sala</option><option>IC</option><option>Guardia</option></select></div>
+      <div><label class="k" for="ver-in">Versión de R+</label><input id="ver-in" placeholder="Ajustes → Aplicación"></div>
+      <div><label class="k" for="nube">Color del ícono de Nube</label><select id="nube"><option value="">No sé / no uso Nube</option><option>Verde</option><option>Ámbar</option><option>Rojo</option><option>Gris</option></select></div>
+    </div>
+    <details class="more"><summary>Agregar el informe de Diagnóstico Nube (recomendado para errores de Nube)</summary>
+      <p class="hint">En R+: ícono de Nube → Abrir panel → Detalles técnicos → <b>Copiar informe</b>. Pégalo aquí.</p>
+      <textarea id="inf" class="mono" placeholder="Pega aquí el informe…"></textarea>
+      <label class="k" for="tried" style="margin-top:12px">¿Qué ya intentaste?</label>
+      <input id="tried" placeholder="Ej.: Reintentar ahora, reinicié R+">
+    </details>
+    <div class="actions"><button class="btn" id="go" type="submit">Buscar solución</button><span class="hint" id="aihint"></span></div>
+    <p class="privacy">No escribas nombres de pacientes, contraseñas ni tu código de recuperación. Usa cama o iniciales.</p>
+  </form>
+
+  <p class="status" id="status" aria-live="polite"></p>
+  <div id="dx"></div>
+  <div class="secs" id="secs"></div>
+  <div id="stub"></div>
+  <section class="quick" id="quick">
+    <span id="acceso"></span>
+    <div class="qhead"><h2>Acceso rápido</h2><input id="qf" type="search" placeholder="Filtrar temas: nube, labs, censo…" aria-label="Filtrar temas"></div>
+    <p class="hint">Lo más buscado</p>
+    <div class="top" id="top"></div>
+    <div id="reader" tabindex="-1"></div>
+    <div class="groups" id="groups"></div>
+  </section>
+  <section class="inbox" id="inbox" hidden></section>
+</div>
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const scrub = (s) => String(s || '').replace(/R\+[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}/g, '[código oculto]').replace(/(contrase[ñn]a|password)\s*[:=]\s*\S+/gi, '$1: [oculta]');
+const CHIPS = ['Nube está en rojo o ámbar', 'Cambios en espera que no suben', 'Mi compañero no ve mis pacientes', 'Hoy es día 1 y algo falla', 'Los labs no se procesan', 'Me pide iniciar sesión otra vez', 'El censo / Word no sale bien', 'La app no abre o va lenta'];
+let KB = null, byKey = {}, sample = null, db = null, user = null, last = null;
+const snapData = (sn) => (sn && typeof sn.data === 'function' ? sn.data() : sn) || {};
+async function myId() { try { return user ? await user.id() : null; } catch { return null; } }
+/* Each person writes only their own doc (reportes/<id>, consultas/<id>); the owner reads them all. */
+async function pushOwn(coll, key, item, max) {
+  const id = await myId(); if (!db || !id) throw new Error('no db');
+  const ref = db.collection(coll).doc(id);
+  const cur = snapData(await ref.get().catch(() => null));
+  const list = Array.isArray(cur[key]) ? cur[key] : [];
+  await ref.set({ ...cur, [key]: [item, ...list].slice(0, max), updatedAt: Date.now() });
+}
+
+$('#chips').innerHTML = CHIPS.map((c) => `<button type="button" class="chip">${esc(c)}</button>`).join('');
+$('#chips').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b) return; const q = $('#q'); q.value = q.value ? q.value + ' — ' + b.textContent : b.textContent; q.focus(); });
+try { const d = JSON.parse(localStorage.getItem('rplus-soporte-draft') || '{}'); for (const k of ['q', 'modo', 'ver-in', 'nube', 'inf', 'tried']) if (d[k]) document.getElementById(k).value = d[k]; } catch {}
+$('#f').addEventListener('input', () => { try { const d = {}; for (const k of ['q', 'modo', 'ver-in', 'nube', 'inf', 'tried']) d[k] = document.getElementById(k).value; localStorage.setItem('rplus-soporte-draft', JSON.stringify(d)); } catch {} });
+
+fetch('kb.json').then((r) => r.json()).then((d) => {
+  KB = d; for (const s of d.sections) { byKey[s.key] = s; for (const a of s.aliases || []) byKey[a] = s; }
+  $('#ver').textContent = 'Guía R+ ' + d.version;
+  renderQuick(); route();
+}).catch(() => { $('#status').textContent = 'No se pudo cargar la guía. Recarga la página.'; });
+
+const ctx = () => ({ q: scrub($('#q').value.trim()), modo: $('#modo').value, version: $('#ver-in').value.trim(), nube: $('#nube').value, informe: scrub($('#inf').value.trim()).slice(0, 8000), tried: scrub($('#tried').value.trim()), hoy: new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), dia1: new Date().getDate() <= 2 });
+
+/* ---------- local fallback search ---------- */
+function localSearch(q) {
+  const words = norm(q).split(/[^a-z0-9+]+/).filter((w) => w.length > 2);
+  return KB.sections.filter((s) => !s.internal).map((s) => {
+    const title = norm(s.title), body = norm(s.blocks.map((b) => b.t || '').join(' '));
+    let sc = 0; for (const w of words) { if (title.includes(w)) sc += 4; if (body.includes(w)) sc += 1; }
+    return { s, sc };
+  }).filter((x) => x.sc > 1).sort((a, b) => b.sc - a.sc).slice(0, 3).map((x) => x.s.key);
+}
+
+/* ---------- rendering ---------- */
+function blockHtml(b, chk) {
+  if (b.img) return `<figure><img loading="lazy" src="img/${encodeURIComponent(b.img)}.webp" alt="Captura de R+"></figure>`;
+  const m = b.t.match(/^\s*(\d{1,2})\s{2,}([\s\S]*)$/);
+  if (m && chk) { const on = chk.done.includes(+m[1]); return `<label class="st chk${on ? ' done' : ''}"><input type="checkbox" data-step="${esc(m[1])}"${on ? ' checked' : ''}><span class="n">${esc(m[1])}</span><div>${esc(m[2])}</div></label>`; }
+  if (m) return `<div class="st"><span class="n">${esc(m[1])}</span><div>${esc(m[2])}</div></div>`;
+  if (chk && /\?\s*$/.test(b.t) && b.t.length < 120) return `<p class="qq">${esc(b.t)}</p>`;
+  if (b.t.includes(' | ')) { const [k, ...v] = b.t.split(' | '); return `<div class="kv"><b>${esc(k)}</b><span>${esc(v.join(' · '))}</span></div>`; }
+  return `<p>${esc(b.t)}</p>`;
+}
+function secHtml(key, open) {
+  const s = byKey[key]; if (!s) return '';
+  const parent = s.parent && byKey[s.parent] ? byKey[s.parent].title : '';
+  return `<details class="sec fade"${open ? ' open' : ''}><summary><span class="t">${esc(s.title)}</span><span class="p">${esc(parent)}</span></summary><div class="body">${s.blocks.map((b) => blockHtml(b)).join('')}</div></details>`;
+}
+function renderDx(r) {
+  const esc_ = r.escalar && !r.encontrado;
+  const conf = { alta: '', media: 'a', baja: 'c' }[r.confianza] ?? 'a';
+  $('#dx').innerHTML = `<div class="dx fade${esc_ ? ' esc' : ''}">
+    <span class="tag ${conf}">Confianza ${esc(r.confianza || 'media')}</span>${r.categoria ? `<span class="tag">${esc(r.categoria)}</span>` : ''}
+    <h2>${esc(r.titulo || (esc_ ? 'No está en la guía' : 'Esto lo arregla'))}</h2>
+    ${r.causa_probable ? `<p class="why"><b>Causa probable:</b> ${esc(r.causa_probable)}</p>` : ''}
+    ${(r.pasos || []).length ? `<ol class="ind">${r.pasos.map((p) => `<li>${esc(p)}</li>`).join('')}</ol>` : ''}
+    ${r.pregunta_aclaratoria ? `<p class="hint"><b>Para afinar:</b> ${esc(r.pregunta_aclaratoria)}</p>` : ''}
+  </div>`;
+  const keys = (r.secciones || []).filter((k) => byKey[k] && !byKey[k].internal);
+  $('#secs').innerHTML = keys.length ? `<p class="hint">En la guía (con capturas). También puedes <a href="#${esc(keys[0])}">abrirla en Acceso rápido</a> para marcar los pasos que hagas.</p>` + keys.map((k, i) => secHtml(k, i === 0)).join('') : '';
+  $('#stub').innerHTML = `<div class="actions fade" id="fb"><span><b>¿Se arregló?</b></span>
+    <button type="button" class="btn ghost" id="yes">Sí, ya quedó</button>
+    <button type="button" class="btn coral" id="no">${esc_ ? 'Avisar al desarrollador' : 'No, avisar al desarrollador'}</button></div>`;
+  $('#yes').onclick = resolved; $('#no').onclick = escalate;
+}
+
+/* ---------- quick access + reader ---------- */
+const TOP = [['nube-estados', '¿Nube está al día?', 'Colores del ícono', ''], ['en-espera', 'Cambios en espera', 'No suben a Nube', 'c'], ['no-veo', 'No veo a mi compañero', 'Pacientes que no llegan', 'c'],
+  ['mes-checklist', 'Día 1 del mes', 'Checklist en orden', 'a'], ['sin-red', 'Sin conexión / error', '«Error de sincronización»', 'c'], ['sesion', 'Sesión expirada', 'Olvidé mi contraseña', ''],
+  ['labs', 'Pegar labs de SOME', 'Paso a paso', ''], ['manejo', 'Importar receta', 'Medicamentos y días de ATB', ''], ['diagnostico', 'Diagnóstico Nube', 'Qué hace cada botón', '']];
+const month = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1); };
+const visible = () => KB.sections.filter((s) => !s.internal);
+let order = [];
+function loadChecks() { try { return JSON.parse(localStorage.getItem('rplus-soporte-pasos') || '{}'); } catch { return {}; } }
+function saveChecks(o) { try { localStorage.setItem('rplus-soporte-pasos', JSON.stringify(o)); } catch {} }
+const ckey = (k) => (k.startsWith('mes') ? k + '@' + month() : k);
+function renderQuick() {
+  $('#top').innerHTML = TOP.filter(([k]) => byKey[k]).map(([k, t, d, c]) => `<a class="pick ${c}" href="#${esc(k)}"><b>${esc(t)}</b><span>${esc(d)}</span></a>`).join('');
+  const groups = []; const g = {};
+  for (const s of visible()) {
+    const root = s.parent || s.key;
+    if (!g[root]) { g[root] = { root, title: (byKey[root] && byKey[root].title) || s.title, items: [] }; groups.push(g[root]); }
+    g[root].items.push(s);
+  }
+  order = visible().map((s) => s.key);
+  $('#groups').innerHTML = groups.map((G) => `<div class="grp" data-g="${esc(G.root)}"><h3><a href="#${esc(G.items[0].key)}">${esc(G.title)}</a></h3><ul>${
+    G.items.filter((s) => s.key !== G.root || G.items.length === 1).map((s) => `<li data-f="${esc(norm(s.title + ' ' + s.blocks.map((b) => b.t || '').join(' ')))}"><a href="#${esc(s.key)}">${esc(s.key === G.root ? 'Leer' : s.title)}</a></li>`).join('')
+    || `<li data-f="${esc(norm(G.title))}"><a href="#${esc(G.root)}">Leer</a></li>`}</ul></div>`).join('');
+}
+$('#qf').addEventListener('input', () => {
+  const words = norm($('#qf').value).split(/\s+/).filter(Boolean);
+  for (const grp of document.querySelectorAll('.grp')) {
+    let any = false;
+    for (const li of grp.querySelectorAll('li')) { const ok = words.every((w) => li.dataset.f.includes(w) || norm(grp.querySelector('h3').textContent).includes(w)); li.classList.toggle('hide', !ok); any = any || ok; }
+    grp.classList.toggle('hide', !any);
+  }
+});
+function openReader(key, scroll) {
+  const s = byKey[key]; if (!s || s.internal) { $('#reader').innerHTML = ''; return; }
+  const all = loadChecks(); const done = all[ckey(s.key)] || [];
+  const nSteps = s.blocks.filter((b) => b.t && /^\s*\d{1,2}\s{2,}/.test(b.t)).length;
+  const i = order.indexOf(s.key); const prev = order[i - 1], next = order[i + 1];
+  const parent = s.parent && byKey[s.parent] ? byKey[s.parent].title : '';
+  $('#reader').innerHTML = `<article class="reader fade" data-k="${esc(s.key)}"><div class="rh"><span>${esc(parent || 'Guía R+')}</span><h2>${esc(s.title)}</h2><a href="#acceso" data-close>Cerrar</a></div>
+    <div class="body">${nSteps ? `<p class="prog" id="prog"></p>` : ''}${s.blocks.map((b) => blockHtml(b, { done })).join('')}</div>
+    <div class="rf"><span>${prev && byKey[prev] ? `<a href="#${esc(prev)}">‹ ${esc(byKey[prev].title)}</a>` : ''}</span>
+      <button type="button" class="btn ghost" id="ask-from">¿No se arregló? Pregúntale al asistente</button>
+      <span>${next && byKey[next] ? `<a href="#${esc(next)}">${esc(byKey[next].title)} ›</a>` : ''}</span></div></article>`;
+  const prog = () => { const p = $('#prog'); if (p) { const d = (loadChecks()[ckey(s.key)] || []).length; p.textContent = d ? `Marcaste ${d} de ${nSteps} pasos como hechos.` : `Marca cada paso cuando lo hagas (${nSteps} pasos).`; } };
+  prog();
+  $('#reader').querySelectorAll('input[data-step]').forEach((cb) => cb.addEventListener('change', () => {
+    const o = loadChecks(); const k = ckey(s.key); const set = new Set(o[k] || []);
+    cb.checked ? set.add(+cb.dataset.step) : set.delete(+cb.dataset.step);
+    o[k] = [...set].sort((a, b) => a - b); saveChecks(o); cb.closest('.st').classList.toggle('done', cb.checked); prog();
+  }));
+  $('#ask-from').onclick = () => {
+    const o = loadChecks()[ckey(s.key)] || [];
+    const steps = s.blocks.map((b) => b.t && b.t.match(/^\s*(\d{1,2})\s{2,}([\s\S]*)$/)).filter(Boolean).filter((m) => o.includes(+m[1])).map((m) => m[2].replace(/\s*\(.*?\)\s*/g, ' ').trim()).map((t) => (t.length > 90 ? t.slice(0, 88).replace(/\s+\S*$/, '') + '…' : t));
+    if (!$('#q').value.trim()) $('#q').value = 'Seguí la sección «' + s.title + '» y no se arregló.';
+    if (steps.length) { $('#tried').value = 'Sección «' + s.title + '»: ' + steps.join('; '); $('.more').open = true; }
+    $('#f').dispatchEvent(new Event('input')); location.hash = 'preguntar'; $('#q').focus();
+  };
+  if (scroll) $('#reader').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function route() {
+  const k = decodeURIComponent(location.hash.slice(1));
+  if (KB && byKey[k] && !byKey[k].internal) openReader(byKey[k].key, true);
+  else if (k === 'acceso') $('#reader').innerHTML = '';
+}
+window.addEventListener('hashchange', route);
+
+/* ---------- Claude ---------- */
+function kbForPrompt() {
+  return KB.sections.map((s) => `### [${s.key}] ${s.title}${s.internal ? ' (INTERNO, solo para el desarrollador)' : ''}\n` + s.blocks.filter((b) => b.t).map((b) => b.t).join('\n')).join('\n\n');
+}
+async function askJson(prompt) {
+  try { return await sample.json(prompt, { modelTier: 'default' }); } catch (e) {
+    if (e && (e.code === 'not_granted' || e.code === 'rate_limited')) throw e;
+    const r = await sample(prompt, { modelTier: 'default' }); const m = r.text.match(/\{[\s\S]*\}/); return JSON.parse(m ? m[0] : r.text);
+  }
+}
+function triagePrompt(c) {
+  return `Eres el asistente de soporte de R+, una app de escritorio (Electron) para residentes de Medicina Interna, en español. Tu trabajo: resolver la duda del usuario SOLO con la guía de abajo; si la guía no lo resuelve, decirlo con honestidad para escalarlo al desarrollador. No inventes botones, menús ni pasos que no estén en la guía. Responde en español de México, breve, con verbos en imperativo.
+
+GUÍA (cada sección tiene una clave entre corchetes):
+${kbForPrompt()}
+
+CONSULTA DEL USUARIO
+Fecha de hoy: ${c.hoy}${c.dia1 ? ' (inicio de mes: considera la sección de cambio de mes)' : ''}
+Modo: ${c.modo || 'no dijo'} · Versión: ${c.version || 'no dijo'} · Ícono de Nube: ${c.nube || 'no dijo'}
+Ya intentó: ${c.tried || 'no dijo'}
+Mensaje: ${c.q}
+Informe de Diagnóstico Nube: ${c.informe || '(no pegó)'}
+
+Devuelve SOLO un objeto JSON con estas claves:
+{"encontrado": true|false (la guía tiene una solución concreta para esto),
+ "confianza": "alta"|"media"|"baja",
+ "categoria": "Nube"|"Cambio de mes"|"Laboratorios"|"Manejo"|"Estado actual"|"Documentos"|"Guardia"|"Instalación"|"Cuenta"|"Otro",
+ "titulo": "frase corta que nombra el problema",
+ "causa_probable": "1 frase",
+ "pasos": ["3 a 7 pasos concretos tomados de la guía, en orden; si ya intentó algo, empieza por lo siguiente"],
+ "secciones": ["1 a 3 claves de sección, la más útil primero; nunca secciones INTERNO"],
+ "pregunta_aclaratoria": "una pregunta si falta un dato clave, si no null",
+ "escalar": true|false (true si la guía no lo cubre, si es un bug evidente o si la guía dice que se le escriba al desarrollador en este caso)}`;
+}
+function reportPrompt(c, triage, extra) {
+  return `Eres el asistente de soporte de R+. La guía no resolvió el problema de un usuario. Redacta un reporte técnico para el desarrollador (un residente que programa la app): directo, sin relleno, en español. Usa el anexo técnico INTERNO de la guía (riesgos del cambio de mes) si aplica. No incluyas nombres de pacientes ni datos personales del usuario.
+
+GUÍA:
+${kbForPrompt()}
+
+CONSULTA: ${c.q}
+Modo: ${c.modo || '?'} · Versión: ${c.version || '?'} · Nube: ${c.nube || '?'} · Fecha: ${c.hoy}
+Ya intentó: ${c.tried || '?'}
+Valoración previa del asistente: ${JSON.stringify(triage || {})}
+Lo que el usuario agregó al escalar: ${extra || '(nada)'}
+Informe de Diagnóstico Nube: ${c.informe || '(no pegó)'}
+
+Devuelve SOLO JSON:
+{"titulo": "≤ 80 caracteres", "severidad": "bloquea el trabajo"|"molesto"|"duda", "categoria": "…",
+ "resumen": "2-3 frases: qué pasa, desde cuándo, a quién afecta",
+ "pasos_intentados": ["…"], "hipotesis": ["causas técnicas probables, la más probable primero; cita riesgos R# del anexo si aplica"],
+ "datos_clave": ["datos útiles extraídos del informe: estado de la cola, revisión, sala/mes, errores HTTP, etc."],
+ "faltan": ["qué preguntarle al usuario"], "secciones_guia": ["claves revisadas"]}`;
+}
+
+/* ---------- flow ---------- */
+$('#f').addEventListener('submit', async (e) => {
+  e.preventDefault(); if (!KB) return;
+  const c = ctx(); if (!c.q) return;
+  last = { c, triage: null };
+  $('#go').disabled = true; $('#dx').innerHTML = $('#secs').innerHTML = $('#stub').innerHTML = '';
+  $('#status').innerHTML = 'Revisando la guía…';
+  try {
+    if (!sample) throw { code: 'no_sample' };
+    const r = await askJson(triagePrompt(c));
+    last.triage = r;
+    $('#status').textContent = '';
+    renderDx(r);
+  } catch (err) {
+    const keys = localSearch(c.q + ' ' + c.informe);
+    last.triage = { encontrado: keys.length > 0, confianza: 'baja', secciones: keys, escalar: !keys.length };
+    $('#status').textContent = err && err.code === 'rate_limited' ? 'El asistente está saturado; busqué por palabras clave.' : 'Busqué por palabras clave en la guía.';
+    renderDx({ ...last.triage, titulo: keys.length ? 'Puede estar aquí' : 'No lo encontré en la guía', pasos: [] });
+  } finally { $('#go').disabled = false; }
+  $('#dx').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+async function resolved() {
+  $('#fb').innerHTML = '<span class="ok">Listo. Gracias: así sé qué partes de la guía sí sirven.</span>';
+  if (last) try { await pushOwn('consultas', 'resueltas', { createdAt: Date.now(), categoria: last.triage?.categoria || '', secciones: last.triage?.secciones || [] }, 40); } catch {}
+}
+
+function escalate() {
+  $('#stub').innerHTML = `<div class="stub fade"><h3>Avisar al desarrollador</h3>
+    <p class="hint">Se envía tu consulta, lo que ya intentaste y la valoración del asistente. No incluyas datos de pacientes.</p>
+    <label class="k" for="extra" style="margin-top:12px">¿Algo más? (qué pasó al seguir los pasos, desde cuándo, a cuántos afecta)</label>
+    <textarea id="extra" placeholder="Ej.: Hice Reintentar ahora y sigue en ámbar. Le pasa a toda la Sala 2 desde las 8 am."></textarea>
+    <div class="actions"><button type="button" class="btn coral" id="send">Enviar reporte</button></div>
+    <div id="sent"></div></div>`;
+  $('#send').onclick = sendReport;
+  $('#extra').focus();
+}
+
+function reportText(rep, c) {
+  const L = (a) => (a || []).map((x) => '• ' + x).join('\n');
+  return `R+ · ${rep.titulo || 'Reporte'}\nSeveridad: ${rep.severidad || '?'} · ${rep.categoria || ''}\n\n${rep.resumen || c.q}\n\nIntentado:\n${L(rep.pasos_intentados) || '• ' + (c.tried || '—')}\n\nHipótesis:\n${L(rep.hipotesis)}\n\nDatos:\n${L(rep.datos_clave)}\nModo ${c.modo || '?'} · v${c.version || '?'} · Nube ${c.nube || '?'} · ${c.hoy}\n\nPreguntar:\n${L(rep.faltan)}`;
+}
+
+async function sendReport() {
+  const btn = $('#send'); btn.disabled = true; btn.textContent = 'Preparando reporte…';
+  const c = last.c, extra = scrub($('#extra').value.trim());
+  let rep = null;
+  try { if (sample) rep = await askJson(reportPrompt(c, last.triage, extra)); } catch {}
+  if (!rep) rep = { titulo: c.q.slice(0, 80), severidad: '?', categoria: last.triage?.categoria || '', resumen: c.q + (extra ? '\n' + extra : ''), pasos_intentados: c.tried ? [c.tried] : [], hipotesis: [], datos_clave: [], faltan: [] };
+  const text = reportText(rep, c);
+  let saved = false;
+  try {
+    await pushOwn('reportes', 'items', {
+      id: crypto.randomUUID(), createdAt: Date.now(), estado: 'nuevo',
+      consulta: c.q, extra, modo: c.modo, version: c.version, nube: c.nube, intentado: c.tried, informe: c.informe,
+      triage: last.triage || null, reporte: rep,
+    }, 25);
+    saved = true;
+  } catch {}
+  btn.remove();
+  $('#sent').innerHTML = `${saved ? '<p class="ok">Enviado. El desarrollador ya lo tiene con toda la información.</p>' : '<p><b>No se pudo enviar desde aquí.</b> Copia el reporte y mándalo por mensaje.</p>'}
+    <pre class="rep" id="reptext"></pre><div class="actions"><button type="button" class="btn ghost" id="copy">Copiar reporte</button></div>`;
+  $('#reptext').textContent = text;
+  $('#copy').onclick = async () => { try { await navigator.clipboard.writeText(text); $('#copy').textContent = 'Copiado'; } catch { $('#copy').textContent = 'Selecciona el texto y cópialo'; } };
+}
+
+/* ---------- developer inbox (owner / editors only) ---------- */
+const fmt = (t) => new Date(t).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+async function startInbox() {
+  const box = $('#inbox'); box.hidden = false;
+  box.innerHTML = '<h2>Bandeja del desarrollador</h2><p class="hint">Solo tú ves esta parte.</p><div class="stats" id="stats"></div><div id="list"><p class="empty">Cargando…</p></div>';
+  const timer = setTimeout(() => { $('#list').innerHTML = '<p class="empty">No se pudo cargar la bandeja.</p>'; }, 10000);
+  let reps = [], solved = 0;
+  const draw = async () => {
+    const ids = [...new Set(reps.map((r) => r.by).filter(Boolean))];
+    const ps = ids.length && user ? await user.profiles(ids).catch(() => ({})) : {};
+    const open = reps.filter((r) => r.estado !== 'resuelto').length;
+    $('#stats').innerHTML = `<div><b>${open}</b>abiertos</div><div><b>${reps.length}</b>reportes</div><div><b>${solved}</b>resueltos por la guía</div>`;
+    $('#list').innerHTML = reps.length ? reps.map((r) => {
+      const rp = r.reporte || {}; const sev = rp.severidad === 'bloquea el trabajo' ? 'c' : rp.severidad === 'molesto' ? 'a' : '';
+      return `<details class="rep-it"><summary><span class="tag ${sev}">${esc(rp.severidad || '?')}</span><b>${esc(rp.titulo || r.consulta)}</b><span class="when">${esc((ps[r.by] && ps[r.by].name) || 'Alguien')} · ${esc(fmt(r.createdAt))}</span></summary>
+      <div class="b"><div class="actions" style="margin-top:0"><label class="hint" for="e-${esc(r.id)}">Estado</label><select class="est" id="e-${esc(r.id)}" data-id="${esc(r.id)}">${['nuevo', 'visto', 'en arreglo', 'resuelto'].map((s) => `<option${s === r.estado ? ' selected' : ''}>${s}</option>`).join('')}</select></div>
+      <pre class="rep">${esc(reportText(rp, { q: r.consulta, tried: r.intentado, modo: r.modo, version: r.version, nube: r.nube, hoy: fmt(r.createdAt) }))}</pre>
+      ${r.extra ? `<p><b>El usuario agregó:</b> ${esc(r.extra)}</p>` : ''}
+      ${r.informe ? `<details class="more"><summary>Informe de Diagnóstico Nube</summary><pre class="rep">${esc(r.informe)}</pre></details>` : ''}</div></details>`;
+    }).join('') : '<p class="empty">Sin reportes todavía.</p>';
+  };
+  let raw = {};
+  $('#list').addEventListener('change', async (e) => {
+    const s = e.target.closest('select.est'); if (!s) return;
+    const r = reps.find((x) => x.id === s.dataset.id); if (!r) return;
+    const doc = raw[r.by] || {};
+    const items = (doc.items || []).map((it) => (it.id === r.id ? { ...it, estado: s.value } : it));
+    try { await db.collection('reportes').doc(r.by).set({ ...doc, items }); } catch { s.value = r.estado || 'nuevo'; }
+  });
+  db.collection('reportes').onSnapshot((snap) => {
+    clearTimeout(timer); raw = {};
+    for (const d of snap.docs) raw[d.id] = snapData(d);
+    reps = Object.entries(raw).flatMap(([by, v]) => (Array.isArray(v.items) ? v.items : []).filter((it) => it && it.id).map((it) => ({ ...it, by })))
+      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    draw();
+  }, () => { clearTimeout(timer); $('#list').innerHTML = '<p class="empty">No se pudo cargar la bandeja.</p>'; });
+  db.collection('consultas').onSnapshot((snap) => { solved = snap.docs.reduce((n, d) => n + ((snapData(d).resueltas || []).length), 0); draw(); }, () => {});
+}
+
+const C = window.claude;
+if (!C) $('#aihint').textContent = 'Sin asistente: buscaré por palabras clave.';
+else {
+C.use('sample').then((s) => { sample = s; if (!s) $('#aihint').textContent = 'Sin asistente: buscaré por palabras clave.'; }).catch(() => {});
+C.use('user').then(async (u) => { user = u; if (u && (await u.canEdit().catch(() => false))) { db = db || await C.use('db'); if (db) startInbox(); } }).catch(() => {});
+C.use('db').then((d) => { db = d; }).catch(() => {});
+}
+}
+</script>
+</body>
+</html>
