@@ -11,6 +11,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pdfkit import *  # noqa: F401,F403
 from mes import seccion_mes  # noqa: E402
+from uso import (seccion_lista, seccion_expediente, seccion_ic, seccion_lab, seccion_manejo,  # noqa: E402
+                 seccion_agenda, seccion_ajustes, seccion_ayuda, seccion_tips)
 
 ASISTENTE_URL = 'https://claude.ai/artifact/HqReWPmorLfJo6WCJGtruL'
 VERSION = '8.6.2'
@@ -31,13 +33,15 @@ def add(x):
 # ── Portada ──────────────────────────────────────────────────────────────
 def portada():
     add([Spacer(1, 30 * mm), Anchor('portada', 'Portada', 0),
-         P('R+', 'title'), Spacer(1, 2), P('Guía rápida, Nube y qué hacer cuando algo falla', 'h1'),
+         P('R+', 'title'), Spacer(1, 2), P('Guía completa: cómo usar R+, Nube y qué hacer cuando algo falla', 'h1'),
          P(f'Versión de la app: {VERSION} · Actualizado: {FECHA}', 'subtitle'), Spacer(1, 10 * mm)])
     add(box([
         'Si algo no funciona, ve primero a ' + link('antes', 'Antes de escribirme: revisión de 2 minutos') + '.',
         'Si el problema es de sincronización (no ves pacientes de tu equipo, ícono en rojo, «Cambios en espera»), ve a '
         + link('fallas-nube', 'Nube: errores y cómo arreglarlos') + '.',
         'Si es día 1 del mes (o los primeros días), lee ' + link('mes', 'El cambio de mes (día 1)') + '.',
+        'Para aprender a usar toda la app: empieza en ' + link('pantalla', 'Conoce la pantalla') + ' y sigue por capítulos (lista de pacientes, expediente, '
+        'Interconsulta, laboratorio, manejo, agenda, ajustes). Lo más útil en poco espacio: ' + link('tips', 'Tips y trucos') + '.',
         'Todo el texto <font color="#0f766e"><u>subrayado en verde</u></font> es un enlace: tócalo para saltar a esa sección. '
         'Al pie de cada página está «↑ Volver al índice».',
     ], 'info', 'Cómo usar esta guía'))
@@ -156,12 +160,12 @@ def pantalla():
         ['⌘S / ⌘I / ⌘G', 'Modo Sala / IC / Guardia', '⌘↩', 'Volver al Resumen'],
         ['↑ / ↓', 'Paciente anterior / siguiente', 'Esc', 'Cerrar ventana o volver a camas'],
     ], [32 * mm, 52 * mm, 30 * mm, CONTENT_W - 114 * mm]))
-    add(P('En Windows usa <b>Ctrl</b> en lugar de <b>⌘</b>.', 'small'))
+    add(P('En Windows usa <b>Ctrl</b> en lugar de <b>⌘</b>. Más atajos y cómo combinarlos: ' + link('tips', 'Tips y trucos') + '.', 'small'))
 
 
 # ── 5. Uso diario ─────────────────────────────────────────────────────────
 def diario():
-    add(h1('diario', '5. Uso diario', toc))
+    add(h1('diario', '6. Uso diario', toc))
     add(h2('agregar', 'Agregar un paciente', toc))
     add([P('Hay dos formas. La más rápida es <b>pegar sus laboratorios</b>: si el expediente no está en el censo, R+ lo agrega solo. '
            'La otra es <b>+ Agregar</b> (⌘N) con el número de registro.')])
@@ -229,13 +233,15 @@ def diario():
         ('Llena estado, marcadores (crítico, negativas…), plan de signos y procedimientos, y toca <b>Guardar paciente</b>. '
          'La entrega viaja por Nube al R1 de guardia y a los internos.', '60-guardia-02-entrega'),
     ]))
+    add(img('62-guardia-03-barra', 'Barra del censo de guardia: (1) «Labs 3 días», (2) «Cambiar» la sala de esta noche, (3) filtros: Con pendiente, Todos, Ingresos.', max_h=60 * mm))
+    add(img('62-guardia-04-labs3d', '«Labs 3 días»: los labs de los últimos 3 días de todo el censo en una tabla. Toca «Censo» para volver.', max_h=95 * mm))
     add(box('La entrega necesita Nube al día en <b>ambas</b> computadoras. Antes de irte, revisa que el ícono de Nube esté verde '
             '(' + link('nube-estados', 'cómo saberlo') + ').', 'warn'))
 
 
 # ── 6. Nube ───────────────────────────────────────────────────────────────
 def nube():
-    add(h1('nube', '6. Modo Nube: cómo funciona la sincronización', toc))
+    add(h1('nube', '15. Modo Nube: cómo funciona la sincronización', toc))
     add(bullets([
         'Cada <b>sala</b> tiene <b>una sala Nube por mes</b> (ej. «Sala 1 · Diciembre 2026»). Todos los de la sala entran a la misma.',
         'Cada cambio se guarda <b>primero en tu computadora</b> y luego se envía. Sin internet sigues trabajando; se manda al volver la red.',
@@ -285,7 +291,7 @@ def nube():
 
 # ── 7. Nube: errores ──────────────────────────────────────────────────────
 def fallas_nube():
-    add(h1('fallas-nube', '7. Nube: errores y cómo arreglarlos', toc))
+    add(h1('fallas-nube', '16. Nube: errores y cómo arreglarlos', toc))
     add([P('Regla de oro: <b>tus cambios nunca se pierden por un error de Nube</b>. Se quedan guardados en tu computadora '
            'y se envían cuando la conexión vuelve. No borres datos ni reinstales para «arreglar» la sincronización.')])
 
@@ -376,7 +382,7 @@ def fallas_nube():
 
 # ── 8. Otros errores ──────────────────────────────────────────────────────
 def otros_errores():
-    add(h1('otros', '8. Otros errores comunes', toc))
+    add(h1('otros', '17. Otros errores comunes', toc))
     add(h2('f-labs', 'Laboratorios', toc))
     add(img('80-err-labs-01-no-parece', '«No parece un reporte de SOME»: copiaste de más o de menos.', max_h=80 * mm))
     add([Anchor('f-portal')])
@@ -423,13 +429,14 @@ def otros_errores():
 
 # ── 9. Respaldos ──────────────────────────────────────────────────────────
 def respaldos():
-    add(h1('respaldos', '9. Respaldos y tus datos', toc))
+    add(h1('respaldos', '18. Respaldos y tus datos', toc))
     add(bullets([
         'Tus datos viven en tu computadora. Nube es la copia compartida de la sala del mes, <b>no</b> un respaldo eterno.',
         'Activa el <b>Auto-respaldo</b> (Diario) en <b>Ajustes → Respaldos</b>. Toca «Respaldar ahora» antes de actualizar o cambiar de computadora.',
         'Exporta un paciente, varios, o todo. Importar una copia completa reemplaza tu estado (R+ hace una copia automática antes).',
         '«Deshacer última operación» revierte la última importación o borrado masivo.',
         '<b>Zona de peligro → Borrar…</b> elimina R+ de esta computadora: haz respaldo antes («Ir a Respaldos primero»).',
+        '<b>Datos para análisis</b> (Exportar) saca un Excel con una hoja por tipo de dato. <b>Herramientas</b> tiene: duplicados de labs, recuperar censo, bitácora, paquete sync y catálogo.',
     ]))
     add(img('72-ajustes-01-respaldos', 'Ajustes → Respaldos.', max_h=110 * mm))
     add(box('Las copias JSON y .db <b>no van cifradas</b>: guárdalas solo en medios seguros (no en USB compartidas ni correo).', 'warn'))
@@ -437,7 +444,7 @@ def respaldos():
 
 # ── 10. FAQ ───────────────────────────────────────────────────────────────
 def faq():
-    add(h1('faq', '10. Preguntas frecuentes', toc))
+    add(h1('faq', '19. Preguntas frecuentes', toc))
     qa = [
         ('¿Pierdo algo si se va el internet?', 'No. Todo se guarda en tu computadora y se envía al volver la red. Ver ' + link('en-espera', 'Cambios en espera') + '.'),
         ('¿Por qué mi compañero no ve lo que acabo de escribir?', 'Revisa que tu ícono de Nube esté verde y que estén en la misma sala/mes. Ver ' + link('no-veo', 'No veo los pacientes de mi compañero') + '.'),
@@ -458,7 +465,7 @@ def faq():
 
 # ── 11. Reportar ──────────────────────────────────────────────────────────
 def reportar():
-    add(h1('reportar', '11. Cómo reportarme un problema', toc))
+    add(h1('reportar', '20. Cómo reportarme un problema', toc))
     add([P('La forma más rápida: abre el asistente ' + '<a href="' + ASISTENTE_URL + '" color="#0f766e"><u>R+ · Soporte</u></a>' + ', describe el problema y toca «Avisar al desarrollador». '
            'El reporte me llega ordenado, con el informe de Diagnóstico.')])
     add([P('Si no puedes usar el asistente y después de ' + link('antes', 'la revisión de 2 minutos') + ' sigue fallando, mándame en <b>un solo mensaje</b>:')])
@@ -475,21 +482,39 @@ def reportar():
             'usa cama o iniciales.', 'warn', 'Privacidad'))
 
 
+def mes():
+    seccion_mes(add, toc)
+
+
+def lista(): seccion_lista(add, toc)
+def expediente(): seccion_expediente(add, toc)
+def interconsulta(): seccion_ic(add, toc)
+def lab_fondo(): seccion_lab(add, toc)
+def manejo_fondo(): seccion_manejo(add, toc)
+def agenda(): seccion_agenda(add, toc)
+def ajustes(): seccion_ajustes(add, toc)
+def ayuda(): seccion_ayuda(add, toc)
+def tips(): seccion_tips(add, toc)
+
+
+# Order of the chapters in the PDF (and in the assistant's kb.json).
+SECCIONES = [antes, instalar, primer_uso, pantalla, lista, diario, expediente, interconsulta, lab_fondo, manejo_fondo, agenda,
+             ajustes, ayuda, tips, nube, fallas_nube, mes, otros_errores, respaldos, faq, reportar]
+
+# Chapter groups for the support page's guide list (kb.json «categorias»; key = first-level section key).
+CATEGORIAS = [
+    ('Aprender a usar R+', ['instalar', 'primer-uso', 'pantalla', 'lista', 'diario', 'expediente', 'ic', 'lab-fondo', 'manejo-fondo',
+                            'agenda', 'ajustes', 'ayuda', 'tips']),
+    ('Nube y sincronización', ['nube', 'fallas-nube', 'mes']),
+    ('Si algo falla', ['antes', 'otros', 'respaldos', 'faq', 'reportar']),
+]
+
+
 def build():
     portada()
     cut = len(story)
-    antes()
-    instalar()
-    primer_uso()
-    pantalla()
-    diario()
-    nube()
-    fallas_nube()
-    seccion_mes(add, toc)
-    otros_errores()
-    respaldos()
-    faq()
-    reportar()
+    for fn in SECCIONES:
+        fn()
     full = story[:cut] + indice(toc) + story[cut:]
     doc = Doc(OUT, f'R+ {VERSION} · Guía y FAQ')
     doc.build(full)

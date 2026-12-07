@@ -6,7 +6,8 @@
  *
  *   xvfb-run -a -s "-screen 0 1600x1000x24" node docs/faq/capturas/capturar.mjs [parte...]
  *
- * Parts: basico (primer uso + uso diario), nube (sync, errores, segundo equipo, móvil).
+ * Parts: basico (primer uso + uso diario), uso (la app a fondo: lista, expediente, IC, labs,
+ * manejo, agenda, guardia, ajustes, ayuda; needs basico), nube (sync, errores, segundo equipo, móvil).
  */
 import {
   createRun, closeToasts, waitForBoot, dismissLearnHub, goArea, pasteAndSave, pasteAndProcess, openPatient, until, quietHints,
@@ -17,8 +18,9 @@ import {
 import { fullLabs } from '../../../packages/core/scripts/e2e/some-fixtures.mjs';
 import { snap, step, sizeWindow, writeLog, log } from './lib.mjs';
 import { runNube } from './nube.mjs';
+import { runUso } from './uso.mjs';
 
-const PARTS = new Set(process.argv.slice(2).length ? process.argv.slice(2) : ['basico', 'nube']);
+const PARTS = new Set(process.argv.slice(2).length ? process.argv.slice(2) : ['basico', 'uso', 'nube']);
 
 export const P1 = { exp: '7100101-1', name: 'DEMO GARCIA LUIS', room: '301' };
 export const P2 = { exp: '7100102-2', name: 'DEMO LOPEZ ANA', room: '302' };
@@ -412,6 +414,7 @@ await r.finish('FAQ capturas', async () => {
   await A.page.reload();
   await onboardWithShots(A.page, USER_A, '05-inicio');
   if (PARTS.has('basico')) await basico(A);
+  if (PARTS.has('basico') && PARTS.has('uso')) await runUso(A.page, { P1, P2, P3 });
   if (PARTS.has('nube')) await runNube(ctx, { startWorker, stopWorker, BASE, roomMeta, patientVisible, onboardWithShots, USER_B, P1, P2, P3, until });
   writeLog();
   console.log(log.filter((l) => /FAIL|not visible/.test(l)).join('\n'));

@@ -3,7 +3,7 @@ from pdfkit import *  # noqa: F401,F403
 
 
 def seccion_mes(add, toc):
-    add(h1('mes', '7b. El cambio de mes (día 1): qué pasa y qué hacer', toc))
+    add(h1('mes', '16b. El cambio de mes (día 1): qué pasa y qué hacer', toc))
     add([P('Cada sala tiene <b>una sala Nube por mes</b>. El día 1 a las <b>00:00 (hora de la Ciudad de México)</b> empieza una sala nueva, '
            'con <b>código nuevo</b> y <b>llave de cifrado nueva</b>. La sala nueva arranca vacía y se llena con lo que cada computadora '
            'del equipo le vuelve a mandar al conectarse. Por eso los primeros minutos u horas del día 1 son los más delicados.')])
@@ -39,12 +39,15 @@ def seccion_mes(add, toc):
         'El día 1, el primero que llegue (idealmente el R2/R4 de cada sala) abre R+ con Nube antes del pase: así crea la sala y su llave.',
         'Si tu computadora va a quedar encendida en la noche del cambio de mes, cierra R+ antes de irte.',
     ], 'tip', 'Para evitarlo'))
+    add(box('En la próxima versión de R+ casi todo esto pasa solo: una computadora abierta se cambia sola a la sala del mes nuevo '
+            '(aviso «Nuevo mes: R+ ya está en la sala de este mes.»), un aviso te muestra el código nuevo y te recuerda regenerar el QR de internos, '
+            'y los pacientes dados de alta ya no regresan. Mientras alguien de tu sala tenga una versión anterior, sigue el checklist.', 'info', 'Próxima versión'))
 
     # ── Technical annex (for the maintainer) ───────────────────────────
     add(h1('mes-tecnico', 'Anexo técnico: riesgos del cambio de mes y prevención en código', toc))
-    add([P('Para el mantenedor. Revisión del código de la versión 8.6.2 (rutas relativas a <font face="Mono">packages/core/</font>). '
+    add([P('Para el mantenedor. Revisión del código de la versión 8.6.2; todos los riesgos ya tienen arreglo en la próxima versión (ver la tabla de prevención). Rutas relativas a <font face="Mono">packages/core/</font>. '
            'Lo marcado como «verificado» se leyó en el código; «inferido» es probable pero no se reprodujo.', 'small')])
-    add(h2('mes-riesgos', 'Riesgos encontrados', toc))
+    add(h2('mes-riesgos', 'Riesgos encontrados (versión 8.6.2)', toc))
     add(table([
         ['#', 'Riesgo', 'Dónde', 'Efecto para el usuario'],
         ['R1', 'Carrera al crear la sala: <i>ensure-turn</i> hace SELECT y luego INSERT sin capturar el UNIQUE(sala, turn_key). El segundo dispositivo recibe 500. (verificado)',
@@ -72,25 +75,23 @@ def seccion_mes(add, toc):
     ], [10 * mm, 62 * mm, 46 * mm, CONTENT_W - 118 * mm]))
     add([P('Contexto: los commits b5f8b17, b4c20c9, ad261d6, 1f4f64c, cd923f1 y 55f0e9c llegaron el 2026-12-01 (día de cambio de mes) y atienden la ola de '
            'pulls since=0, uniones a equipo y re-siembras, consistente con R1–R5.', 'small')])
-    add(h2('mes-prevencion', 'Prevención propuesta (por impacto / esfuerzo)', toc))
+    add(h2('mes-prevencion', 'Prevención: ya incluido en R+ (próxima versión)', toc))
+    add([P('Las 10 medidas de abajo ya están en el código y salen en la próxima versión de R+. '
+           'Hasta que todo el equipo actualice, siguen valiendo los pasos del ' + link('mes-checklist', 'checklist del día 1') + '.', 'small')])
     add(table([
-        ['Prioridad', 'Cambio', 'Dónde', 'Esfuerzo'],
-        ['1', 'Hacer ensure-turn idempotente: capturar el error UNIQUE, volver a leer la sala y unirse como miembro.', 'rooms.js handleEnsureTurn', 'Bajo'],
-        ['2', 'Detectar el cambio de mes en el ciclo de sync (comparar snap.turnKey con el mes del servidor, p. ej. un campo turnKey en la respuesta de pull o el header Date) '
-              'y correr ensure-turn + reiniciar runtime (WebSocket) + reiniciar la re-siembra. Reintentar ensure-turn con backoff si falla al arrancar en vez de usar la sala vieja.',
-         'sync-runtime-cycle.mjs, autostart.mjs, mutate-bridge.mjs', 'Medio'],
-        ['3', 'Resolver la sala activa ordenando por turn_key DESC antes que revisión; nunca regresar a un mes anterior. R+ Móvil e Interno con la misma lógica.',
-         'rooms.js, cloud-mobile/resolve-active-room.mjs, interno/room-resolve.js', 'Bajo'],
-        ['4', 'Cuota de salas: contar solo el turn_key actual (o excluir salas de meses pasados).', 'rooms.js countOwnedRooms', 'Bajo'],
-        ['5', 'Que ensureTurnRoomForSala solo se una (createIfMissing:false) y no cree salas ajenas; permitir que un miembro cree la DEK tras un periodo de gracia; reintentar carga de DEK mientras sea null.',
-         'cloud-clinical-ops-sala.mjs, room-dek.js, room-dek.mjs', 'Medio'],
-        ['6', 'Pre-crear las salas del mes con el cron (p. ej. 05:55 UTC del día 1) y añadir jitter a la re-siembra para repartir la carga.', 'cron del Worker, mutate-bridge.mjs', 'Medio'],
-        ['7', 'Sembrar la sala nueva desde la del mes anterior (entradas, pendientes, agenda, clinicalOps y lápidas). Requiere resolver la llave: traspaso de DEK o una DEK por sala que dure entre meses.',
-         'Worker + room-dek', 'Alto'],
-        ['8', 'Ventana de gracia 24–48 h: el Worker responde «moved» a pushes a la sala del mes pasado para disparar ensure-turn en el cliente.', 'sync.js / rooms.js', 'Medio'],
-        ['9', 'UI: banner «Nueva sala del mes — código nuevo: XXXXXX; regenera el QR de internos» cuando cambie turnKey; mostrar el mes junto al código; corregir «Reintentar cola» → «Reintentar ahora».',
-         'panel-conexion*, diagnostics', 'Bajo'],
-        ['10', '«Salir de la sala»: guardar el mes del servidor (snap.turnKey) y no borrar el marcador solo por cambio de mes si se salió en los últimos días.', 'ensure-turn-room.mjs', 'Bajo'],
-    ], [16 * mm, 92 * mm, 48 * mm, CONTENT_W - 156 * mm]))
-    add(box('Mínimo recomendado antes del próximo día 1: 1, 2, 3, 4 y 9. Juntos eliminan el 500 por carrera, las Mac atoradas en el mes viejo, '
-            'el iPad en la sala equivocada y el límite de salas, y avisan al usuario del código nuevo.', 'info', 'Recomendación'))
+        ['#', 'Ya incluido en R+ (próxima versión)', 'Atiende'],
+        ['1', 'Si dos equipos crean la sala del mes al mismo tiempo, los dos quedan en la misma sala, sin error.', 'R1'],
+        ['2', 'La cuota de salas creadas cuenta solo el mes actual.', 'R7'],
+        ['3', 'La sala activa (computadora, iPad e interno) prefiere siempre el mes más nuevo.', 'R3, R8, R9'],
+        ['4', 'Una Mac abierta detecta sola el cambio de mes (revisa cada minuto, al volver a la ventana y al recuperar la red): '
+              'hace una última sincronización de la sala vieja, se pasa a la nueva y muestra «Nuevo mes: R+ ya está en la sala de este mes.».', 'R2, R4'],
+        ['5', 'El censo, el equipo y el QR de internos de otra sala ya no crean la sala de esa sala. Un miembro puede crear la llave de la sala '
+              'si el dueño no lo hizo después de 10 minutos.', 'R6'],
+        ['6', 'A medianoche del día 1 se crea la sala del mes para cada sala que se usó el mes anterior.', 'R1, R5'],
+        ['7', 'Antes de sembrar la sala nueva, R+ baja una última vez la sala vieja: los pacientes dados de alta no regresan.', 'R5'],
+        ['8', 'Un equipo que sigue en la sala del mes pasado recibe aviso de cuál es la sala nueva y se cambia.', 'R2, R3'],
+        ['9', 'Un aviso muestra el código nuevo y recuerda regenerar el QR de internos. Las pistas ya dicen «Reintentar ahora» (el nombre real del botón).', 'R9, R11'],
+        ['10', '«Salir de la sala» se respeta 3 días aunque cambie el mes.', 'R10'],
+    ], [10 * mm, CONTENT_W - 40 * mm, 30 * mm]))
+    add(box('Con la próxima versión, el día 1 no debería requerir pasos manuales. Mientras alguien de la sala use una versión anterior, '
+            'sigue el checklist de arriba.', 'info', 'Estado'))

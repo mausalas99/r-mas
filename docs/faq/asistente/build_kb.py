@@ -2,7 +2,9 @@
 story the PDF uses (generar_faq.py), so the page and the PDF never disagree.
 
 Output (docs/faq/asistente/site/):
-  kb.json      one record per section: key, title, parent, text, steps, images
+  kb.json      version; categorias (chapter groups); pdf (file, generado, paginas, bytes, sha);
+               one record per section: key, title, parent, cat, blocks (text / img), aliases
+  guia.pdf     copy of R+_Guia_y_FAQ.pdf for the page's download button
   img/*.webp   the screenshots, downscaled for the web
 """
 import json
@@ -24,9 +26,30 @@ os.makedirs(IMG_OUT, exist_ok=True)
 
 
 def run_sections():
-    g.antes(); g.instalar(); g.primer_uso(); g.pantalla(); g.diario(); g.nube(); g.fallas_nube()
-    g.seccion_mes(g.add, g.toc)
-    g.otros_errores(); g.respaldos(); g.faq(); g.reportar()
+    for fn in g.SECCIONES:
+        fn()
+
+
+def pdf_meta():
+    """Copy the built PDF next to the page (site/guia.pdf) and describe it for the download button."""
+    import datetime
+    import hashlib
+    import shutil
+    from pypdf import PdfReader
+    if not os.path.exists(g.OUT):
+        print('Sin PDF: corre primero generar_faq.py')
+        return None
+    dst = os.path.join(SITE, 'guia.pdf')
+    shutil.copyfile(g.OUT, dst)
+    with open(g.OUT, 'rb') as fh:
+        sha = hashlib.sha256(fh.read()).hexdigest()[:12]
+    return {
+        'file': 'guia.pdf',
+        'generado': datetime.date.fromtimestamp(os.path.getmtime(g.OUT)).isoformat(),
+        'paginas': len(PdfReader(g.OUT).pages),
+        'bytes': os.path.getsize(g.OUT),
+        'sha': sha,
+    }
 
 
 def walk(flows, out):
@@ -92,9 +115,17 @@ def main():
     for s in sections:
         if s['key'].startswith('mes-tecnico') or s['parent'] == 'mes-tecnico':
             s['internal'] = True
+    cat_of = {k: t for t, ks in g.CATEGORIAS for k in ks}
+    for s in sections:
+        s['cat'] = cat_of.get(s['parent'] or s['key'], 'Otros temas')
     sections = [s for s in sections if s['blocks']]
     with open(os.path.join(SITE, 'kb.json'), 'w') as fh:
-        json.dump({'version': g.VERSION, 'sections': sections}, fh, ensure_ascii=False, separators=(',', ':'))
+        # categorias: chapter groups for the guide list, in order ({titulo, claves: first-level keys}).
+        kb = {'version': g.VERSION, 'categorias': [{'titulo': t, 'claves': ks} for t, ks in g.CATEGORIAS], 'sections': sections}
+        pdf = pdf_meta()
+        if pdf:
+            kb['pdf'] = pdf
+        json.dump(kb, fh, ensure_ascii=False, separators=(',', ':'))
     total = sum(len(json.dumps(s, ensure_ascii=False)) for s in sections)
     print(f'{len(sections)} secciones, {len(used)} imágenes, kb ≈ {total // 1024} KB')
 

@@ -195,4 +195,4 @@ def h1(key, title, toc):
 
 def h2(key, title, toc):
     toc.append((1, key, title))
-    return [CondPageBreak(45 * mm), Anchor(key, title, 1), Paragraph(title, S['h2'])]
+    return [CondPageBreak(80 * mm), Anchor(key, title, 1), Paragraph(title, S['h2'])]
