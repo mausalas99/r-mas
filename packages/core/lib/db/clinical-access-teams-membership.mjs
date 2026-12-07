@@ -214,11 +214,18 @@ export function memberHasActiveGuardiaForTeam(db, teamId, userId) {
   return Number(row?.cnt || 0) > 0;
 }
 
-export function removeTeamMember(db, teamId, userId) {
+/**
+ * @param {import('better-sqlite3').Database} db
+ * @param {string} teamId
+ * @param {string} userId
+ * @param {{ keepGuardias?: boolean }} [opts] keepGuardias: the automatic month switch runs at
+ *   midnight of day 1, mid night shift — it must not resolve the handoffs the user is covering.
+ */
+export function removeTeamMember(db, teamId, userId, opts = {}) {
   const tid = String(teamId || '');
   const uid = String(userId || '');
   // Resolve first so Active pendientes never block membership delete.
-  resolveActiveGuardiasForTeamLeave(db, tid, uid);
+  if (!opts.keepGuardias) resolveActiveGuardiasForTeamLeave(db, tid, uid);
   recordMembershipRemoval(db, tid, uid);
   clearMembershipRejoin(db, tid, uid);
   db.prepare(`DELETE FROM team_membership WHERE team_id = ? AND user_id = ?`).run(tid, uid);

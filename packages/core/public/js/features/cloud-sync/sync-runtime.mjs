@@ -49,3 +49,24 @@ export function stopCloudSyncRuntime() {
 export function nudgeCloudSyncRuntime() {
   void _activeRuntime?.syncCycle();
 }
+
+/**
+ * One flush + pull now, awaited (bounded by `timeoutMs`). Used right before leaving
+ * last month's room: what peers deleted or changed there must be applied locally
+ * before this device seeds the new room from its local copy. Never throws.
+ * @param {number} [timeoutMs]
+ * @returns {Promise<boolean>} false when no runtime ran or it timed out
+ */
+export async function syncCloudRuntimeNow(timeoutMs = 20_000) {
+  const rt = _activeRuntime;
+  if (!rt) return false;
+  let timer;
+  const timeout = new Promise((resolve) => {
+    timer = setTimeout(() => resolve(false), timeoutMs);
+  });
+  try {
+    return await Promise.race([Promise.resolve(rt.syncCycle()).then(() => true, () => false), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}

@@ -31,10 +31,17 @@ function readCreateTeamBasics() {
   const name = String(document.getElementById('clinical-team-create-name')?.value || '').trim();
   let sala = String(document.getElementById('clinical-team-create-sala')?.value || '').trim();
   if (!sala) sala = String(clinicalSessionContext.user?.sala || '').trim();
-  return { name, sala, userId: currentUserId() };
+  const rotation = String(document.getElementById('clinical-team-create-rotation')?.value || '').trim();
+  const rotationMonth = rotation === 'next' ? 'next' : 'current';
+  return { name, sala, userId: currentUserId(), rotationMonth };
 }
 
-async function createElevatedTeam(api, { name, sala, userId }) {
+/** Success toast; a next-month team says when it starts. @param {string} base @param {string} rotationMonth */
+function createdTeamMessage(base, rotationMonth) {
+  return rotationMonth === 'next' ? `${base} Empieza el día 1 del próximo mes.` : base;
+}
+
+async function createElevatedTeam(api, { name, sala, userId, rotationMonth }) {
   const res = await api.dbClinicalTeamsCreate({
     name,
     service: clinicalServiceForSala(sala) || 'Sala',
@@ -42,6 +49,7 @@ async function createElevatedTeam(api, { name, sala, userId }) {
     sala,
     teamLeaderName: name,
     createdBy: userId,
+    rotationMonth,
   });
   if (!res || res.ok === false) {
     toast(res?.error || 'No se creó el equipo.', 'error');
@@ -52,7 +60,7 @@ async function createElevatedTeam(api, { name, sala, userId }) {
   const lanPush = await publishClinicalTeamsAfterChange({ sala });
   toastTeamPublishResult(
     lanPush,
-    'Equipo vacío creado. Asigna integrantes desde el directorio de usuarios.'
+    createdTeamMessage('Equipo vacío creado. Asigna integrantes desde el directorio de usuarios.', rotationMonth)
   );
 }
 
@@ -68,7 +76,7 @@ async function autoJoinCreatorToTeam(api, teamId, userId, cycleLetter) {
   }
 }
 
-async function createStandardTeam(api, { name, sala, userId }) {
+async function createStandardTeam(api, { name, sala, userId, rotationMonth }) {
   let service = String(document.getElementById('clinical-team-create-service')?.value || '').trim();
   const mappedService = clinicalServiceForSala(sala);
   if (mappedService && mappedService !== 'Sala') {
@@ -89,6 +97,7 @@ async function createStandardTeam(api, { name, sala, userId }) {
     sala,
     teamLeaderName: name,
     createdBy: userId,
+    rotationMonth,
   });
 
   if (!res || res.ok === false) {
@@ -101,7 +110,7 @@ async function createStandardTeam(api, { name, sala, userId }) {
   closeCreateTeamPanelAfterSuccess();
   document.dispatchEvent(new CustomEvent('rpc-clinical-teams-changed', { detail: { force: true, sala } }));
   const lanPush = await publishClinicalTeamsAfterChange({ sala });
-  toastTeamPublishResult(lanPush, 'Equipo creado.');
+  toastTeamPublishResult(lanPush, createdTeamMessage('Equipo creado.', rotationMonth));
   if (teamId) {
     markClinicalEverJoinedTeam();
   }
@@ -116,7 +125,8 @@ export async function handleCreateTeamSubmit(ev) {
     return;
   }
 
-  const { name, sala, userId } = readCreateTeamBasics();
+  const basics = readCreateTeamBasics();
+  const { name, sala } = basics;
   if (!name) {
     toast('Indica el nombre del equipo.', 'error');
     return;
@@ -127,10 +137,10 @@ export async function handleCreateTeamSubmit(ev) {
   }
 
   if (canManageTeamRoster(clinicalSessionContext.user)) {
-    await createElevatedTeam(api, { name, sala, userId });
+    await createElevatedTeam(api, basics);
     return;
   }
-  await createStandardTeam(api, { name, sala, userId });
+  await createStandardTeam(api, basics);
 }
 
 /**

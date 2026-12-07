@@ -44,6 +44,8 @@ export function wireClinicalTeamsControls() {
   void import('./clinical-rotation.mjs').then((mod) => {
     if (typeof mod.wireGuardiaRotationControls === 'function') mod.wireGuardiaRotationControls();
   });
+  // Day 1 (Mexico City): move this user into next month's team on their own device.
+  void import('./clinical-rotation-month-tick.mjs').then((mod) => mod.wireRotationMonthTick());
 
   if (!document._rpcClinicalTeamsChangedWired) {
     document._rpcClinicalTeamsChangedWired = true;

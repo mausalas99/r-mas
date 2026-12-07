@@ -20,7 +20,8 @@ export function assignableTeamsForUser(user) {
   const teams = clinicalSessionContext.teams || [];
   if (!user?.user_id) return [];
   if (hasElevatedTeamPrivileges(user)) return teams.filter((t) => t && t.team_id);
-  return filterJoinedTeams(teams, user);
+  // A resident's next-month team (staged) is not where today's patients go.
+  return filterJoinedTeams(teams, user).filter((t) => Number(t.rotation_active) !== 0);
 }
 
 /** Admin/R4 see the full catalog; group options by sala in the select. */

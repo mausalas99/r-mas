@@ -21,6 +21,7 @@ import { ensureClinicalPanelSession } from '../clinical-panel-host.mjs';
 import { dbApi, toast, currentUserId, filterJoinedTeams } from './shared.mjs';
 import { publishClinicalTeamsAfterChange } from './teams-guardia-bridge.mjs';
 import { markClinicalEverJoinedTeam } from '../clinical-rotation-rejoin-modal.mjs';
+import { findDirectoryTeam } from './teams-roster-directory.mjs';
 
 /** @param {string} raw */
 function resolveTeamIdFromLocalTeams(raw) {
@@ -66,6 +67,7 @@ async function resolveTeamIdFromDbCode(raw) {
   if (!api || typeof api.dbClinicalTeamResolveCode !== 'function') return '';
   const res = await api.dbClinicalTeamResolveCode({ code: normalizeTeamInviteCode(raw) });
   if (!res?.ok || !res.team?.team_id) return '';
+  resolvedInviteTeams.set(String(res.team.team_id), res.team);
   await fetchClinicalTeamsFromDb();
   return String(res.team.team_id);
 }
@@ -81,8 +83,15 @@ export async function resolveTeamIdForInviteInput(codeOrId) {
   return teamId;
 }
 
+/** Teams resolved by invite code from the DB: a next-month team is not in clinicalSessionContext.teams yet. */
+const resolvedInviteTeams = new Map();
+
 function findTeamForJoin(teamId) {
-  return (clinicalSessionContext.teams || []).find((t) => String(t.team_id) === teamId);
+  return (
+    (clinicalSessionContext.teams || []).find((t) => String(t.team_id) === teamId) ||
+    resolvedInviteTeams.get(String(teamId)) ||
+    findDirectoryTeam(teamId)
+  );
 }
 
 function isAlreadyJoinedTeam(teamId) {

@@ -240,8 +240,8 @@ function pushOutboxIssues(issues, d, outboxCount, toxicRows) {
       severity: 'warn',
       title: outboxCount + ' cambio' + (outboxCount !== 1 ? 's' : '') + ' pendiente' + (outboxCount !== 1 ? 's' : ''),
       detail: kinds
-        ? 'En cola: ' + kinds + '. Usa «Reintentar cola Nube» si no se envían.'
-        : 'Hay mutaciones en cola. Usa «Reintentar cola Nube» si no se envían.',
+        ? 'En cola: ' + kinds + '. Usa «Reintentar ahora» si no se envían.'
+        : 'Hay mutaciones en cola. Usa «Reintentar ahora» si no se envían.',
     });
   }
 
@@ -258,8 +258,8 @@ function pushOutboxIssues(issues, d, outboxCount, toxicRows) {
         : 'Lote pesado bloqueando la cola',
       detail: formatToxicOutboxDetail(worst),
       hint: legacyBackfill
-        ? 'Actualiza R+ en esta Mac y en cualquier otra en la sala; luego «Reintentar cola» divide por paciente.'
-        : '«Descartar labs en cola» si ya están en Nube, o «Reintentar cola» tras actualizar R+.',
+        ? 'Actualiza R+ en esta Mac y en cualquier otra en la sala; luego «Reintentar ahora» divide por paciente.'
+        : '«Descartar labs en cola» si ya están en Nube, o «Reintentar ahora» tras actualizar R+.',
     });
   }
 }

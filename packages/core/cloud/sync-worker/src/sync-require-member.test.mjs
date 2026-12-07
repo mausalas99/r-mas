@@ -23,7 +23,7 @@ describe('requireMember (one query: session + user + room + membership)', () => 
     d1.sqlite.prepare('UPDATE rooms SET revision = 3, storage_bytes = 7').run();
     d1.calls = 0;
     const { user, room } = await requireMember(d1, authedRequest(), 'room-1');
-    assert.deepEqual(room, { id: 'room-1', revision: 3, storage_bytes: 7 });
+    assert.deepEqual(room, { id: 'room-1', revision: 3, storage_bytes: 7, sala: 'MI', turn_key: null });
     assert.deepEqual(Object.keys(user).sort(), ['active_room_id', 'disabled', 'display_name', 'id', 'role', 'username']);
     assert.equal(user.id, 'u1');
     assert.equal(d1.calls, 1);

@@ -13,6 +13,7 @@ import {
 } from '../../../../lib/clinical-team-composition.mjs';
 import { effectiveClinicalRank, canManageTeamRoster, canViewUserDirectory } from '../../clinical-privileges.mjs';
 import { CLINICAL_TEAM_SERVICES, CLINICAL_SALAS } from './shared.mjs';
+import { defaultCreateRotationChoice } from '../../../../lib/db/rotation-month.mjs';
 
 /** «2 R1», «1 R2»… for services with fixed team composition; [] otherwise. */
 export function compositionHintParts(service) {
@@ -96,16 +97,20 @@ export function syncCreateTeamCycleField() {
   refreshCreateTeamDayOptions(daySelect, letters, prev);
 }
 
-/** Props for NewTeamCard (teams-roster-create-view.jsx), read from the clinical session. */
-export function newTeamCardProps({ primary = true } = {}) {
+/**
+ * Props for NewTeamCard (teams-roster-create-view.jsx), read from the clinical session.
+ * `now` picks the «¿Para qué rotación?» default (next month in the month's last 5 days).
+ */
+export function newTeamCardProps({ primary = true, now = new Date() } = {}) {
   const user = clinicalSessionContext.user || {};
+  const rotationChoice = defaultCreateRotationChoice(now);
   const elevated = canManageTeamRoster(user);
   const userSala = String(user.sala || '').trim();
   const rank = effectiveClinicalRank(user);
   const joinService = clinicalServiceForSala(clinicalSessionContext.user?.sala) || 'Sala';
   let form;
   if (elevated) {
-    form = { homeSala: userSala, salas: CLINICAL_SALAS };
+    form = { homeSala: userSala, salas: CLINICAL_SALAS, rotationChoice };
   } else {
     const defaultService = clinicalServiceForSala(userSala) || CLINICAL_TEAM_SERVICES[0];
     form = {
@@ -117,6 +122,7 @@ export function newTeamCardProps({ primary = true } = {}) {
       meta: getCycleFieldMetaForTeamCreate(defaultService, rank, 0),
       showR1Line: rank === 'R1' && usesSalaR1LinePicker(defaultService, userSala),
       compositionParts: compositionHintParts(defaultService),
+      rotationChoice,
     };
   }
   return {

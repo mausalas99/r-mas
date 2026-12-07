@@ -12,13 +12,28 @@ const view = await loadJsx(import.meta.url, `import { NewTeamCard, CompositionHi
 const OLD = createRequire(import.meta.url)('./teams-roster-create-view-old-html.json');
 // Preact closes void tags with `/>`; the old strings did not. Old `selected ` left a space before `>`.
 const fix = (s) => s.replace(/\/>/g, '>').replace(/ >/g, '>');
+// Mexico City noon: mid-month (default «Este mes») and 4 days before the end (default «Próximo mes»).
+const MID_MONTH = new Date('2026-12-10T18:00:00.000Z');
+const MONTH_END = new Date('2026-12-27T18:00:00.000Z');
 
 test('New team card equals the old HTML for every user and primary/secondary', async () => {
   const { clinicalSessionContext } = await import('../../clinical-session-context.mjs');
   const { newTeamCardProps } = await import('./teams-roster-create.mjs');
   for (const [name, c] of Object.entries(OLD.cards)) {
     clinicalSessionContext.user = c.user;
-    sameHtml(fix(view.card(newTeamCardProps({ primary: c.primary }))), fix(c.html), name);
+    sameHtml(fix(view.card(newTeamCardProps({ primary: c.primary, now: MID_MONTH }))), fix(c.html), name);
+  }
+});
+
+test('«¿Para qué rotación?» defaults to next month in the last 5 days of the month', async () => {
+  const { clinicalSessionContext } = await import('../../clinical-session-context.mjs');
+  const { newTeamCardProps } = await import('./teams-roster-create.mjs');
+  for (const c of [OLD.cards['r2-primary'], OLD.cards['r4-primary']]) {
+    clinicalSessionContext.user = c.user;
+    assert.equal(newTeamCardProps({ now: MID_MONTH }).form.rotationChoice, 'current');
+    const html = view.card(newTeamCardProps({ now: MONTH_END }));
+    assert.match(html, /<option value="current">Este mes \(activo ahora\)<\/option>/);
+    assert.match(html, /<option value="next" selected>Próximo mes \(desde el día 1\)<\/option>/);
   }
 });
 

@@ -21,8 +21,24 @@ const FormActions = ({ submit }) => (
   </div>
 );
 
-/** @param {{ homeSala: string, salas: string[] }} p */
-export function CreateTeamFormElevated({ homeSala, salas }) {
+/**
+ * «¿Para qué rotación?» — this month (active now) or next month (active from day 1).
+ * @param {{ defaultChoice: 'current'|'next' }} p
+ */
+export function RotationMonthField({ defaultChoice }) {
+  return (
+    <div class="field-group" id="clinical-team-create-rotation-group">
+      <label for="clinical-team-create-rotation">¿Para qué rotación?</label>
+      <select id="clinical-team-create-rotation" class="profile-input" required>
+        <option value="current" selected={defaultChoice !== 'next'}>Este mes (activo ahora)</option>
+        <option value="next" selected={defaultChoice === 'next'}>Próximo mes (desde el día 1)</option>
+      </select>
+    </div>
+  );
+}
+
+/** @param {{ homeSala: string, salas: string[], rotationChoice: 'current'|'next' }} p */
+export function CreateTeamFormElevated({ homeSala, salas, rotationChoice }) {
   return (
     <form id="clinical-team-create-form" class="clinical-teams-create-form clinical-teams-create-form--elevated">
       <div class="field-group">
@@ -37,6 +53,7 @@ export function CreateTeamFormElevated({ homeSala, salas }) {
           <Options values={salas} selected={homeSala} />
         </select>
       </div>
+      <RotationMonthField defaultChoice={rotationChoice} />
       <p class="clinical-teams-hint clinical-teams-create-elevated-hint">Asigna residentes después desde <strong>Directorio de usuarios LAN</strong>.</p>
       <FormActions submit="Crear equipo vacío" />
     </form>
@@ -45,9 +62,10 @@ export function CreateTeamFormElevated({ homeSala, salas }) {
 
 /**
  * @param {{ userSala: string, salas: string[], services: string[], defaultService: string,
- *   letters: string[], meta: { label: string, hint: string }, showR1Line: boolean, compositionParts: string[] }} p
+ *   letters: string[], meta: { label: string, hint: string }, showR1Line: boolean, compositionParts: string[],
+ *   rotationChoice: 'current'|'next' }} p
  */
-export function CreateTeamFormStandard({ userSala, salas, services, defaultService, letters, meta, showR1Line, compositionParts }) {
+export function CreateTeamFormStandard({ userSala, salas, services, defaultService, letters, meta, showR1Line, compositionParts, rotationChoice }) {
   const hidden = showR1Line ? {} : { hidden: true, style: 'display:none' };
   return (
     <form id="clinical-team-create-form" class="clinical-teams-create-form">
@@ -62,6 +80,7 @@ export function CreateTeamFormStandard({ userSala, salas, services, defaultServi
         <label for="clinical-team-create-name">Nombre del equipo (residente líder)</label>
         <input id="clinical-team-create-name" type="text" class="profile-input" placeholder="Dr. Gutiérrez" required />
       </div>
+      <RotationMonthField defaultChoice={rotationChoice} />
       <div class="field-group" id="clinical-team-r1-line-group" {...hidden}>
         <label for="clinical-team-create-r1-line">Línea R1 en el equipo</label>
         <select id="clinical-team-create-r1-line" class="profile-input">

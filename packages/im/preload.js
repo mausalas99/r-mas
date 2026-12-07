@@ -246,6 +246,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   dbRotationNueva: function(opts) {
     return ipcRenderer.invoke('db:rotation-nueva', opts);
   },
+  dbRotationMonthTick: function(opts) {
+    return ipcRenderer.invoke('db:rotation-month-tick', opts);
+  },
   dbRotationIncomingAssignments: function() {
     return ipcRenderer.invoke('db:rotation-incoming-assignments');
   },

@@ -1,10 +1,18 @@
 import { indexBy, pickTeamMergeWinner, resolveMergeUserFk } from './clinical-ops-sync-merge-utils.mjs';
 import { effectiveTeamSala } from './clinical-access-teams-core.mjs';
+import { promoteDueStagedTeams } from './clinical-access-rotation-month.mjs';
+
+/** rotation_month / created_at of a row, '' → null. A pre-v32 peer omits both. */
+function optionalTeamText(value) {
+  const text = value == null ? '' : String(value).trim();
+  return text || null;
+}
 
 function updateTeamRow(db, teamId, winner, createdBy, leaderUserId, succeedsTeamId) {
   db.prepare(
     `UPDATE teams SET name = ?, service = ?, sub_area_fraction = ?, on_call_day_index = ?,
-     created_by = ?, archived_at = ?, sala = ?, team_leader_name = ?, leader_user_id = ?, rotation_active = ?, succeeds_team_id = ?, updated_at = ?
+     created_by = ?, archived_at = ?, sala = ?, team_leader_name = ?, leader_user_id = ?, rotation_active = ?, succeeds_team_id = ?, updated_at = ?,
+     rotation_month = COALESCE(?, rotation_month), created_at = COALESCE(?, created_at)
      WHERE team_id = ?`
   ).run(
     winner.name,
@@ -19,14 +27,17 @@ function updateTeamRow(db, teamId, winner, createdBy, leaderUserId, succeedsTeam
     Number(winner.rotation_active ?? 1),
     succeedsTeamId,
     winner.updated_at ?? null,
+    // An older peer's row has neither field: keep ours instead of nulling it.
+    optionalTeamText(winner.rotation_month),
+    optionalTeamText(winner.created_at),
     teamId
   );
 }
 
 function insertTeamRow(db, teamId, winner, createdBy, leaderUserId, succeedsTeamId) {
   db.prepare(
-    `INSERT INTO teams (team_id, name, service, sub_area_fraction, on_call_day_index, created_by, archived_at, sala, team_leader_name, leader_user_id, rotation_active, succeeds_team_id, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO teams (team_id, name, service, sub_area_fraction, on_call_day_index, created_by, archived_at, sala, team_leader_name, leader_user_id, rotation_active, succeeds_team_id, updated_at, rotation_month, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     teamId,
     winner.name,
@@ -40,7 +51,9 @@ function insertTeamRow(db, teamId, winner, createdBy, leaderUserId, succeedsTeam
     leaderUserId,
     Number(winner.rotation_active ?? 1),
     succeedsTeamId,
-    winner.updated_at ?? null
+    winner.updated_at ?? null,
+    optionalTeamText(winner.rotation_month),
+    optionalTeamText(winner.created_at)
   );
 }
 
@@ -85,6 +98,9 @@ export function mergeTeams(db, localRows, incomingRows) {
     if (!upsertTeamMergeWinner(db, teamId, winner)) skipped += 1;
   }
   promoteOrphanStagedTeams(db);
+  // A peer may still send a due staged team as staged (it has not ticked yet, or runs an
+  // older version): re-apply the month rule after every merge so this device converges.
+  promoteDueStagedTeams(db);
   return skipped;
 }
 
@@ -98,7 +114,7 @@ export function mergeTeams(db, localRows, incomingRows) {
  */
 function promoteOrphanStagedTeams(db) {
   const rows = db
-    .prepare(`SELECT team_id, sala, created_by, rotation_active FROM teams WHERE archived_at IS NULL`)
+    .prepare(`SELECT team_id, sala, created_by, rotation_active, rotation_month FROM teams WHERE archived_at IS NULL`)
     .all();
   const activeSalas = new Set(
     rows.filter((r) => Number(r.rotation_active) === 1).map((r) => effectiveTeamSala(db, r))
@@ -107,6 +123,9 @@ function promoteOrphanStagedTeams(db) {
   const promote = db.prepare(`UPDATE teams SET rotation_active = 1, updated_at = ? WHERE team_id = ?`);
   for (const row of rows) {
     if (Number(row.rotation_active) !== 0) continue;
+    // A team staged for a set month (schema v32) waits for that month's day 1
+    // (promoteDueStagedTeams), even in a sala with no live team yet.
+    if (row.rotation_month) continue;
     if (activeSalas.has(effectiveTeamSala(db, row))) continue;
     promote.run(now, row.team_id);
   }

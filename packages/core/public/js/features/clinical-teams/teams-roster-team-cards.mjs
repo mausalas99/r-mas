@@ -13,6 +13,24 @@ import { effectiveClinicalRank, canManageTeamRoster } from '../../clinical-privi
 import { normalizeUsername } from '../../clinical-username.mjs';
 import { CLINICAL_SALAS, readClinicalTeamsCollapseOpen } from './shared.mjs';
 import { shouldShowInheritPatientsUi } from './teams-roster-inherit-gate.mjs';
+import { rotationMonthNameEs } from '../../../../lib/db/rotation-month.mjs';
+
+/**
+ * Eyebrow of a staged (next-rotation) team: «Próxima rotación · desde el 1 de enero» when
+ * the team has a rotation month (it goes live by itself that day), the legacy text otherwise.
+ * @param {{ rotation_month?: string|null }} team
+ */
+export function stagedTeamLabel(team) {
+  const month = rotationMonthNameEs(String(team?.rotation_month || ''));
+  return month ? `Próxima rotación · desde el 1 de ${month}` : 'Próxima rotación · aún no activo';
+}
+
+/** «Estás en» for a live team; «Tu equipo del próximo mes …» for one that starts next month. */
+export function joinedTeamEyebrow(team) {
+  if (Number(team?.rotation_active) !== 0) return 'Estás en';
+  const month = rotationMonthNameEs(String(team?.rotation_month || ''));
+  return month ? `Tu equipo del próximo mes · desde el 1 de ${month}` : 'Tu equipo de la próxima rotación';
+}
 
 /** @param {string} teamId @param {object[]} assignments @param {string|Date} now */
 export function listLocalCensusPatientsForTeam(teamId, assignments, now) {
@@ -213,6 +231,7 @@ export function joinedTeamCardProps(team, siblingTeams = [], now = new Date()) {
   const teamId = String(team.team_id || '');
   return {
     teamId,
+    eyebrow: joinedTeamEyebrow(team),
     name: String(team.name || 'Equipo'),
     metaParts: teamMetaParts(team),
     patientLabel: teamPatientLabel(team, now),
@@ -244,6 +263,7 @@ export function directoryTeamCardProps(team, opts = {}, now = new Date()) {
   return {
     teamId,
     staged: Number(team.rotation_active) === 0,
+    stagedLabel: stagedTeamLabel(team),
     name: String(team.name || ''),
     metaParts: teamMetaParts(team),
     patientLabel: teamPatientLabel(team, now),

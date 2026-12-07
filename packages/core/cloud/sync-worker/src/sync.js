@@ -24,6 +24,7 @@ import {
 import { joinCoreState, joinCoreStatePartial, planShardWrites } from './room-state-shard.js';
 import { notifyRoomRevision } from './room-sync-notify.js';
 import { sha256Hex } from './session.js';
+import { defaultTurnKey } from './turn-key.js';
 import {
   filterRoomStateLabSidecarsForMobile,
   isLabSetWithinMobileHistoryWindow,
@@ -61,6 +62,7 @@ async function memberStatement(db, request, roomId) {
         .prepare(
           `SELECT u.id, u.username, u.display_name, u.role, u.disabled, u.active_room_id,
                   r.id AS room_id, r.revision AS room_revision, r.storage_bytes AS room_storage_bytes,
+                  r.sala AS room_sala, r.turn_key AS room_turn_key,
                   EXISTS (SELECT 1 FROM room_members rm WHERE rm.room_id = r.id AND rm.user_id = u.id) AS is_member
            FROM sessions s
            JOIN users u ON u.id = s.user_id
@@ -76,11 +78,46 @@ function memberFromRow(row) {
   if (!row) {
     throw new SyncError('auth_required', 'Sesión inválida o expirada.');
   }
-  const { room_id, room_revision, room_storage_bytes, is_member, ...user } = row;
+  const { room_id, room_revision, room_storage_bytes, room_sala, room_turn_key, is_member, ...user } = row;
   if (room_id && (is_member || ADMIN_ROLES.has(user.role))) {
-    return { user, room: { id: room_id, revision: room_revision, storage_bytes: room_storage_bytes } };
+    return {
+      user,
+      room: {
+        id: room_id,
+        revision: room_revision,
+        storage_bytes: room_storage_bytes,
+        sala: room_sala ?? null,
+        turn_key: room_turn_key ?? null,
+      },
+    };
   }
   throw new SyncError('not_member', 'No eres miembro de esta sala.');
+}
+
+/**
+ * Day 1: a device that stayed on last month's turn room keeps pushing and pulling
+ * there, and its work never reaches the new room. Writes are still accepted (queued
+ * ops must not be lost), but the reply names this month's room of the same sala so
+ * the client moves (ensure-turn). Only rooms from an earlier month pay for the
+ * lookup; it uses UNIQUE(sala, turn_key).
+ * @param {import('@cloudflare/workers-types').D1Database} db
+ * @param {{ sala?: string|null, turn_key?: string|null }} room
+ * @returns {Promise<{ roomId: string, code: string, turnKey: string } | null>}
+ */
+export async function newerTurnRoom(db, room, now = new Date()) {
+  const key = String(room?.turn_key || '');
+  if (!room?.sala || !/^\d{4}-\d{2}$/.test(key) || key >= defaultTurnKey(now)) return null;
+  const row = await db
+    .prepare('SELECT id, code, turn_key FROM rooms WHERE sala = ? AND turn_key > ? ORDER BY turn_key DESC LIMIT 1')
+    .bind(room.sala, key)
+    .first();
+  return row ? { roomId: String(row.id), code: String(row.code || ''), turnKey: String(row.turn_key) } : null;
+}
+
+/** Adds `movedTo` to a JSON body when the room is from an earlier month. */
+async function withMovedHint(db, room, body) {
+  const movedTo = await newerTurnRoom(db, room).catch(() => null);
+  return Response.json(movedTo ? { ...body, movedTo } : body);
 }
 
 /** @param {Request} request */
@@ -983,7 +1020,7 @@ async function handleMutations(request, env, db, roomId, ctx = undefined) {
       // already durable and the ack does not depend on the broadcast.
       // settings/{id} stays out of the broadcast: peers pull, and pull filters it per caller.
       await notifyRoomRevision(env, roomId, committed.revision, stripUserSettingsOps(appliedResult.applied), ctx);
-      return Response.json({
+      return withMovedHint(db, room, {
         revision: committed.revision,
         applied: lastApplied,
         rejected: lastRejected,
@@ -1147,7 +1184,7 @@ async function handlePull(request, env, db, roomId) {
 
   const revision = Number(room.revision);
   if (since >= revision) {
-    return Response.json({ revision, ops: [], userSettings: {} });
+    return withMovedHint(db, room, { revision, ops: [], userSettings: {} });
   }
 
   // Snapshot body. Other members' `settings/{id}` never leave the Worker: the
@@ -1192,7 +1229,7 @@ async function handlePull(request, env, db, roomId) {
 
   const shareOps = stripUserSettingsOps(ops);
   const outOps = mobileLabWindow ? filterPullOpsForMobileLabWindow(shareOps) : shareOps;
-  return Response.json({ revision, ops: outOps, userSettings: ownUserSettingsFromOps(ops, user.id) });
+  return withMovedHint(db, room, { revision, ops: outOps, userSettings: ownUserSettingsFromOps(ops, user.id) });
 }
 
 /**

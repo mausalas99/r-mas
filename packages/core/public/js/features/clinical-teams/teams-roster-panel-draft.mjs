@@ -6,6 +6,7 @@ const CREATE_FIELD_IDS = [
   'clinical-team-create-service',
   'clinical-team-create-day',
   'clinical-team-create-r1-line',
+  'clinical-team-create-rotation',
 ];
 
 const PROFILE_FIELD_IDS = [

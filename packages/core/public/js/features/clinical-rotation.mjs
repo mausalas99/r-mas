@@ -221,11 +221,13 @@ export async function confirmNuevaRotacion() {
   }
   const result = await openConfirm({
     weight: 'destructive',
-    title: '¿Iniciar nueva rotación?',
+    title: '¿Forzar la nueva rotación para todos?',
     message:
-      '• Se archivan todos los equipos activos\n' +
-      '• Se limpian las guardias del día\n' +
-      '• Los residentes deben volver a crear equipos\n\n' +
+      'El cambio de mes ya es automático: el día 1 cada residente pasa a su equipo del próximo mes.\n\n' +
+      'Forzarlo ahora:\n' +
+      '• Archiva todos los equipos activos\n' +
+      '• Activa los equipos de la próxima rotación\n' +
+      '• Limpia las guardias del día\n\n' +
       'Esta acción no se puede deshacer.',
     confirmLabel: 'Archivar equipos',
   });

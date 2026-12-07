@@ -33,18 +33,19 @@ export function getCloudSyncUrl() {
 /**
  * «Salir de la sala» marker: automatic ensure-turn must not re-add the user
  * to this (sala, month) room. Survives restarts; cleared on an explicit join.
- * @returns {{ sala: string, turnKey: string } | null}
+ * `leftAt` (ms) lets a leave made in the last days of a month outlive day 1.
+ * @returns {{ sala: string, turnKey: string, leftAt: number } | null}
  */
 export function getLeftTurnRoom() {
   const v = readSettings().cloudLeftTurnRoom;
-  return v && v.sala ? { sala: String(v.sala), turnKey: String(v.turnKey || '') } : null;
+  return v && v.sala ? { sala: String(v.sala), turnKey: String(v.turnKey || ''), leftAt: Number(v.leftAt) || 0 } : null;
 }
 
-/** @param {{ sala: string, turnKey: string } | null} left */
+/** @param {{ sala: string, turnKey: string, leftAt?: number } | null} left */
 export function setLeftTurnRoom(left) {
   const s = readSettings();
   if (!s.cloudLeftTurnRoom && !left) return;
-  if (left) s.cloudLeftTurnRoom = { sala: left.sala, turnKey: left.turnKey };
+  if (left) s.cloudLeftTurnRoom = { sala: left.sala, turnKey: left.turnKey, leftAt: Number(left.leftAt) || Date.now() };
   else delete s.cloudLeftTurnRoom;
   writeSettings(s);
 }

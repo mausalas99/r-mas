@@ -49,6 +49,13 @@ export {
 export { migrateLinkedTeamPatients, releaseArchivedTeamPatients } from './clinical-access-rotation-migrate-patients.mjs';
 
 export {
+  promoteDueStagedTeams,
+  switchUserToNextRotation,
+  archiveEmptyOldTeams,
+  runRotationMonthTick,
+} from './clinical-access-rotation-month.mjs';
+
+export {
   ensureClinicalPatientRow,
   fetchPatientTeamAssignments,
   fetchActivePatientTeamId,

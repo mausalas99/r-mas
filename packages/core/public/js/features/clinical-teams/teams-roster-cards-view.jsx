@@ -189,17 +189,17 @@ const CHECK = (
 );
 
 /**
- * @param {{ teamId: string, name: string, metaParts: string[], patientLabel: string, manage: object|null,
+ * @param {{ teamId: string, eyebrow?: string, name: string, metaParts: string[], patientLabel: string, manage: object|null,
  *   preview: object|null, members: object|null, myCycle: object|null, inheritName: string|null,
  *   invite: object, leaveName: string }} p
  */
-export function JoinedTeamCard({ teamId, name, metaParts, patientLabel, manage, preview, members, myCycle, inheritName, invite, leaveName }) {
+export function JoinedTeamCard({ teamId, eyebrow = 'Estás en', name, metaParts, patientLabel, manage, preview, members, myCycle, inheritName, invite, leaveName }) {
   return (
     <article class="clinical-teams-card clinical-teams-card--mine" data-team-id={teamId}>
       <div class="clinical-teams-mine-hero">
         <span class="clinical-teams-mine-check">{CHECK}</span>
         <div class="clinical-teams-card-top-text">
-          <p class="clinical-teams-card-eyebrow">Estás en</p>
+          <p class="clinical-teams-card-eyebrow">{eyebrow}</p>
           <h5 class="clinical-teams-card-title">{name}</h5>
           <MetaLine parts={metaParts} />
           <PatientLine label={patientLabel} />
@@ -231,14 +231,14 @@ export function JoinedTeamCard({ teamId, name, metaParts, patientLabel, manage, 
 }
 
 /**
- * @param {{ teamId: string, staged: boolean, name: string, metaParts: string[], patientLabel: string,
+ * @param {{ teamId: string, staged: boolean, stagedLabel?: string, name: string, metaParts: string[], patientLabel: string,
  *   preview: object|null, members: object|null, joinHint: string, canJoin: boolean, manage: object|null }} p
  */
-export function DirectoryTeamCard({ teamId, staged, name, metaParts, patientLabel, preview, members, joinHint, canJoin, manage }) {
+export function DirectoryTeamCard({ teamId, staged, stagedLabel = 'Próxima rotación · aún no activo', name, metaParts, patientLabel, preview, members, joinHint, canJoin, manage }) {
   return (
     <article class="clinical-teams-card clinical-teams-card--directory" data-team-id={teamId}>
       <div class="clinical-teams-card-top-text">
-        {staged ? <p class="clinical-teams-card-eyebrow clinical-teams-card-eyebrow--staged">Próxima rotación · aún no activo</p> : null}
+        {staged ? <p class="clinical-teams-card-eyebrow clinical-teams-card-eyebrow--staged">{stagedLabel}</p> : null}
         <h5 class="clinical-teams-card-title">{name}</h5>
         <MetaLine parts={metaParts} />
         <PatientLine label={patientLabel} />
