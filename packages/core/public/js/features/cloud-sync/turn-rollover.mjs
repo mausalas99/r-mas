@@ -203,3 +203,37 @@ export function showTurnRoomBanner(room) {
   el.append(msg, close);
   document.body.append(el);
 }
+
+const movedHintsFollowed = new Set();
+
+/**
+ * Pull/push answered with `movedTo`: the Worker knows a newer month's room of this
+ * sala, so this device is still on last month's. Works even when this machine's
+ * clock is behind (the minute watch trusts the local clock). Once per target room;
+ * «Salir de la sala» still holds (ensure-turn is not explicit).
+ * @param {string|null} _fromRoomId
+ * @param {{ roomId?: string, code?: string, turnKey?: string } | null | undefined} movedTo
+ * @param {{ ensure?: () => Promise<object|null> }} [deps] injectable for tests
+ * @returns {Promise<object|null>}
+ */
+export async function followServerMovedHint(_fromRoomId, movedTo, deps = {}) {
+  const target = String(movedTo?.roomId || '');
+  if (!target || movedHintsFollowed.has(target)) return null;
+  movedHintsFollowed.add(target);
+  const ensure =
+    deps.ensure ||
+    (async () => {
+      const { ensureTurnRoomFromSettings } = await import('./ensure-turn-room.mjs');
+      return ensureTurnRoomFromSettings(function () {}, {
+        successToast: 'Nuevo mes: R+ ya está en la sala de este mes.',
+      });
+    });
+  try {
+    const room = await ensure();
+    if (!room) movedHintsFollowed.delete(target); // try again on the next hint
+    return room;
+  } catch {
+    movedHintsFollowed.delete(target);
+    return null;
+  }
+}

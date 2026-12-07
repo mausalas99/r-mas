@@ -293,6 +293,13 @@ function traceFreshPull(freshJoin, result, applyStart, opsCount) {
   recordCloudSyncTrace('pull_fresh', { pullMs: result?.pullMs ?? null, applyMs, opsCount, snapshot: !!result?.needSnapshot });
 }
 
+/** The Worker says this room is from an earlier month (turn-rollover.mjs moves us). */
+function noteMovedHint(roomId, movedTo) {
+  void import('./turn-rollover.mjs')
+    .then((m) => m.followServerMovedHint(roomId, movedTo))
+    .catch(() => {});
+}
+
 /** @param {object} pctx */
 async function runPullLatest(pctx) {
   const { api, getRoomId, getRevision, pollMobile } = pctx;
@@ -320,6 +327,7 @@ async function runPullLatest(pctx) {
     const labIngress = pollMobile ? await recordLabPullIngress(result) : null;
     const applyStart = Date.now();
     await finalizePull(pctx, result, since, opsCount, labIngress);
+    if (result?.movedTo && !pollMobile) noteMovedHint(roomId, result.movedTo);
     // Fresh download: log fetch vs apply time so a slow first load shows where it went.
     traceFreshPull(freshJoin, result, applyStart, opsCount);
     if (keyedRepull && !result?.locked) markKeyedRepullDone(roomId);
@@ -419,6 +427,7 @@ async function pushWithStaleRetry(ctx, roomId, item, ops, onProgress, removeAcke
       // the cursor stays put on needPull, so that pull still gets every
       // peer op, and the Worker applies LWW without it.
       if (pushResult.needPull) ctx.pullAfterFlush = true;
+      if (pushResult.movedTo) noteMovedHint(null, pushResult.movedTo);
     },
   });
   if (totalDropped > 0) {

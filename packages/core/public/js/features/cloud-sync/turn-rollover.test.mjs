@@ -102,3 +102,19 @@ describe('turnRoomBannerText', () => {
     assert.equal(turnRoomBannerText({ turnKey: '2027-01' }), null);
   });
 });
+
+describe('followServerMovedHint', () => {
+  it('asks ensure-turn once per target room, and again after a failure', async () => {
+    const { followServerMovedHint } = await import('./turn-rollover.mjs');
+    let n = 0;
+    const ok = { ensure: async () => (++n, { id: 'r-new' }) };
+    await followServerMovedHint('r-old', { roomId: 'r-new-1' }, ok);
+    await followServerMovedHint('r-old', { roomId: 'r-new-1' }, ok);
+    assert.equal(n, 1);
+    const fail = { ensure: async () => (++n, null) };
+    await followServerMovedHint('r-old', { roomId: 'r-new-2' }, fail);
+    await followServerMovedHint('r-old', { roomId: 'r-new-2' }, fail);
+    assert.equal(n, 3);
+    assert.equal(await followServerMovedHint('r-old', null, ok), null);
+  });
+});

@@ -122,3 +122,31 @@ describe('active room never goes back a month', () => {
     assert.equal(res.json.room.turnKey, '2026-12');
   });
 });
+
+describe('last month room points to this month', () => {
+  it('pull from an old turn room carries movedTo; the current room does not', async () => {
+    const e = env();
+    await seedUser(e.DB, { env: e, id: 'ana', token: 'ta' });
+    const cur = defaultTurnKey(new Date());
+    insertRoom(e.DB, { id: 'old', owner: 'ana', turnKey: '2020-01' });
+    insertRoom(e.DB, { id: 'new', owner: 'ana', turnKey: cur });
+    for (const r of ['old', 'new']) {
+      e.DB.sqlite.prepare('INSERT INTO room_members (room_id, user_id, joined_at) VALUES (?, ?, ?)').run(r, 'ana', '2026-12-01');
+    }
+    const oldPull = await call(e, 'GET', '/rooms/old/pull?since=0', { token: 'ta' });
+    assert.equal(oldPull.status, 200, JSON.stringify(oldPull.json));
+    assert.deepEqual(oldPull.json.movedTo, { roomId: 'new', code: 'NEW', turnKey: cur });
+    const newPull = await call(e, 'GET', '/rooms/new/pull?since=0', { token: 'ta' });
+    assert.equal(newPull.status, 200, JSON.stringify(newPull.json));
+    assert.equal(newPull.json.movedTo, undefined);
+  });
+
+  it('no hint for an old room when this month has no room yet, or for manual rooms', async () => {
+    const { newerTurnRoom } = await import('./sync.js');
+    const e = env();
+    await seedUser(e.DB, { env: e, id: 'ana', token: 'ta' });
+    insertRoom(e.DB, { id: 'old', owner: 'ana', turnKey: '2020-01' });
+    assert.equal(await newerTurnRoom(e.DB, { sala: 'Sala 1', turn_key: '2020-01' }), null);
+    assert.equal(await newerTurnRoom(e.DB, { sala: 'Sala 1', turn_key: null }), null);
+  });
+});
