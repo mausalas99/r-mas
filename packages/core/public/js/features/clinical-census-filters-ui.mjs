@@ -116,7 +116,8 @@ export function censusFiltersUseFullTeamCatalog(user) {
 export function censusTeamCatalogForFilters(user, teams, salaFilter) {
   const salaScoped = filterTeamsForCensusSala(teams, salaFilter);
   if (censusFiltersUseFullTeamCatalog(user)) return salaScoped;
-  return filterJoinedTeams(salaScoped, user);
+  // Next month's team (staged) has no census yet: only this month's joined teams.
+  return filterJoinedTeams(salaScoped, user).filter((t) => Number(t.rotation_active) !== 0);
 }
 
 /**

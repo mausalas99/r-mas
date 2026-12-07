@@ -40,6 +40,7 @@ import {
   perfilAccountProps,
 } from './teams-roster-panel-build.mjs';
 import { wireTeamManageModalDelegation } from './teams-roster-manage.mjs';
+import { findDirectoryTeam } from './teams-roster-directory.mjs';
 import {
   syncCreateTeamCycleField,
   syncCreateTeamServiceFromSala,
@@ -60,7 +61,9 @@ export async function joinClinicalTeamByButton(teamId) {
     toast('No se pudo unir al equipo.', 'error');
     return;
   }
-  const team = (clinicalSessionContext.teams || []).find((t) => String(t.team_id) === teamId);
+  const team =
+    (clinicalSessionContext.teams || []).find((t) => String(t.team_id) === teamId) ||
+    findDirectoryTeam(teamId);
   const rank = effectiveClinicalRank(clinicalSessionContext.user);
   const cycle = inferMembershipCycleForJoin(team || {}, rank);
   toastJoinSlotWarnings(team, rank);
@@ -306,20 +309,28 @@ function renderPerfilEquipo(host) {
   const home = String(clinicalSessionContext.user?.sala || '').trim();
   if (!perfilFilter) perfilFilter = home || PERFIL_ALL;
   const shown = perfilTeams.filter((t) => perfilFilter === PERFIL_ALL || String(t.sala || '') === perfilFilter);
-  const mine = perfilTeams.find((t) => t.isMember);
+  // A next-month (staged) team is not where you are now: shown on its own line.
+  const isStaged = (t) => Number(t.rotation_active) === 0;
+  const mine = perfilTeams.find((t) => t.isMember && !isStaged(t));
+  const next = perfilTeams.find((t) => t.isMember && isStaged(t));
   const options = [{ value: PERFIL_ALL, label: 'Todas las salas' }, ...CLINICAL_SALAS.map((s) => ({ value: s, label: s }))]
     .map((o) => ({ ...o, selected: perfilFilter === o.value }));
   const teams = shown.map((t) => {
     const off = !t.isMember && !t.joinEligible;
     return {
       id: String(t.team_id),
-      name: String(t.name || 'Equipo').trim(),
+      name: String(t.name || 'Equipo').trim() + (isStaged(t) ? ' · próximo mes' : ''),
       pressed: !!t.isMember,
       disabled: off,
       title: off && t.joinReason ? String(t.joinReason) : '',
     };
   });
-  drawPerfilEquipo(host, { current: mine ? String(mine.name || 'Equipo').trim() : 'Sin equipo', options, teams });
+  drawPerfilEquipo(host, {
+    current: mine ? String(mine.name || 'Equipo').trim() : 'Sin equipo',
+    next: next ? String(next.name || 'Equipo').trim() : '',
+    options,
+    teams,
+  });
 }
 
 async function loadPerfilEquipo(host) {

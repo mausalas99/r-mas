@@ -970,13 +970,19 @@ describe('clinical-ops-sync', () => {
     const db = openDb();
     const admin = ensureClinicalUser(db, { clientId: 'admin', rank: 'R4' });
     claimUsername(db, { userId: admin.userId, username: 'admin_user' });
-    const team = createTeam(db, {
-      name: 'Equipo A',
-      service: 'Sala',
-      onCallDayIndex: 1,
-      createdBy: admin.userId,
-      sala: 'Sala 2',
-    });
+    // Created a second earlier so the rename's updated_at is newer than the row's created_at
+    // (the merge's last-write-wins reads both; the same millisecond would tie).
+    const team = createTeam(
+      db,
+      {
+        name: 'Equipo A',
+        service: 'Sala',
+        onCallDayIndex: 1,
+        createdBy: admin.userId,
+        sala: 'Sala 2',
+      },
+      new Date(Date.now() - 1000)
+    );
     const stale = exportClinicalOpsSnapshot(db);
     const staleTeam = stale.teams.find((row) => row.team_id === team.team_id);
 
@@ -1067,13 +1073,19 @@ describe('mergeClinicalOpsSnapshot — rotación nueva survives mergeTeams', () 
       const u = ensureClinicalUser(db, { clientId: 'melissa', rank: 'R4' });
       claimUsername(db, { userId: u.userId, username: 'melissa' });
       db.prepare('UPDATE users SET sala = ? WHERE user_id = ?').run('Sala 1', u.userId);
-      const leslie = createTeam(db, {
-        name: 'Dra Leslie',
-        service: 'Sala',
-        onCallDayIndex: 0,
-        sala: 'Sala 1',
-        createdBy: u.userId,
-      });
+      // Created a second earlier: a team row now carries created_at/updated_at, and one stamped
+      // in the same millisecond as the archive would tie with it in the merge's last-write-wins.
+      const leslie = createTeam(
+        db,
+        {
+          name: 'Dra Leslie',
+          service: 'Sala',
+          onCallDayIndex: 0,
+          sala: 'Sala 1',
+          createdBy: u.userId,
+        },
+        new Date(Date.now() - 1000)
+      );
 
       const localSnap = exportClinicalOpsSnapshot(db);
       // Peer stamped a newer rotationNuevaAt, but its own team rows still show the team live.

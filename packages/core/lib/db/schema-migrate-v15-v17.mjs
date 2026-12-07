@@ -25,6 +25,7 @@ import { migrateToV27CloudOutbox } from './schema-migrate-v27-cloud-outbox.mjs';
 import { migrateToV28SyncWriteClocks } from './schema-migrate-v28-sync-write-clocks.mjs';
 import { migrateToV29AssignmentTombstone } from './schema-migrate-v29-assignment-tombstone.mjs';
 import { migrateToV30RotacionSala } from './schema-migrate-v30-rotacion-sala.mjs';
+import { migrateToV32TeamsRotationMonth } from './schema-migrate-v32-teams-rotation-month.mjs';
 
 /** @param {import('better-sqlite3').Database} db */
 function runMigrationsV11ThroughV19(db) {
@@ -102,6 +103,9 @@ function runMigrationsV11ThroughV19(db) {
     } finally {
       db.pragma('foreign_keys = ON');
     }
+  }
+  if (readSchemaVersion(db) < 32) {
+    db.transaction(() => migrateToV32TeamsRotationMonth(db))();
   }
 }
 

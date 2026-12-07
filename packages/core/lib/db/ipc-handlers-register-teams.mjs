@@ -83,6 +83,8 @@ function registerDbTeamsCrudHandlers(ctx) {
         teamLeaderName: payload.teamLeaderName ? String(payload.teamLeaderName) : null,
         leaderUserId: payload.leaderUserId ? String(payload.leaderUserId) : undefined,
         createdBy: payload.createdBy ? String(payload.createdBy) : undefined,
+        // 'current' | 'next' (Mexico City month); omitted = legacy (active this month).
+        rotationMonth: payload.rotationMonth ? String(payload.rotationMonth) : undefined,
       });
       const warning = sala ? getSalaTeamCountWarning(db, sala) : null;
       return { team, warnings: warning ? [warning] : [] };

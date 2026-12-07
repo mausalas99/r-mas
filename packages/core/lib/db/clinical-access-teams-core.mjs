@@ -3,6 +3,39 @@ import { canManageTeamRoster, hasElevatedTeamPrivileges } from './clinical-privi
 import { getClinicalProfile } from './clinical-access-users.mjs';
 import { recordTeamArchive } from './clinical-access-directory.mjs';
 import { releaseArchivedTeamPatients } from './clinical-access-rotation-migrate-patients.mjs';
+import {
+  currentRotationMonth,
+  isRotationMonth,
+  nextRotationMonth,
+} from './rotation-month.mjs';
+
+/**
+ * Rotation month + active flag for a new team. `rotationMonth` is 'current', 'next'
+ * or an explicit YYYY-MM (Mexico City): a month after the current one is staged
+ * (rotation_active 0) and promoteDueStagedTeams activates it on that month's day 1.
+ * Without `rotationMonth` the legacy `rotationActive` flag decides; an active team is
+ * then stamped with the current month and an explicitly staged one with next month.
+ * @param {{ rotationMonth?: unknown, rotationActive?: unknown }} input
+ * @param {Date} now
+ * @returns {{ rotationActive: 0|1, rotationMonth: string }}
+ */
+export function resolveNewTeamRotation(input, now = new Date()) {
+  const current = currentRotationMonth(now);
+  const raw = String(input?.rotationMonth ?? '').trim();
+  let month = '';
+  if (raw === 'current') month = current;
+  else if (raw === 'next') month = nextRotationMonth(now);
+  else if (raw) {
+    if (!isRotationMonth(raw)) throw new Error('Mes de rotación inválido.');
+    month = raw;
+  }
+  if (!month) {
+    const active = input?.rotationActive === 0 ? 0 : 1;
+    return { rotationActive: active, rotationMonth: active ? current : nextRotationMonth(now) };
+  }
+  if (month < current) throw new Error('No se puede crear un equipo para un mes que ya pasó.');
+  return { rotationActive: month > current ? 0 : 1, rotationMonth: month };
+}
 
 function normalizeTeamInput(teamInput) {
   const input = teamInput && typeof teamInput === 'object' ? teamInput : {};
@@ -15,19 +48,23 @@ function normalizeTeamInput(teamInput) {
     teamLeaderName: input.teamLeaderName ?? null,
     createdBy: input.createdBy ?? null,
     leaderUserId: input.leaderUserId ?? input.createdBy ?? null,
-    // New teams start in the current rotation. Staging for next month is an
-    // explicit choice (rotationActive: 0 here, or updateTeam later).
+    // New teams start in the current rotation unless the creator picks next month
+    // (rotationMonth: 'next' | YYYY-MM) — see resolveNewTeamRotation.
     rotationActive: input.rotationActive === 0 ? 0 : 1,
+    rotationMonth: input.rotationMonth ?? null,
   };
 }
 
-export function createTeam(db, teamInput) {
+export function createTeam(db, teamInput, now = new Date()) {
   const n = normalizeTeamInput(teamInput);
   const teamId = crypto.randomUUID();
-  const rotationActive = n.rotationActive;
+  const { rotationActive, rotationMonth } = resolveNewTeamRotation(n, now);
+  // created_at guards the row against a late «nueva rotación» stamp; updated_at = created_at
+  // changes nothing for the merge (teamRowVersion already takes the newest of the two).
+  const createdAt = now.toISOString();
   db.prepare(
-    `INSERT INTO teams (team_id, name, service, sub_area_fraction, on_call_day_index, sala, team_leader_name, created_by, leader_user_id, rotation_active)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO teams (team_id, name, service, sub_area_fraction, on_call_day_index, sala, team_leader_name, created_by, leader_user_id, rotation_active, rotation_month, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     teamId,
     n.name,
@@ -38,7 +75,10 @@ export function createTeam(db, teamInput) {
     n.teamLeaderName,
     n.createdBy,
     n.leaderUserId,
-    rotationActive
+    rotationActive,
+    rotationMonth,
+    createdAt,
+    createdAt
   );
   return {
     team_id: teamId,
@@ -51,6 +91,8 @@ export function createTeam(db, teamInput) {
     created_by: n.createdBy,
     leader_user_id: n.leaderUserId,
     rotation_active: rotationActive,
+    rotation_month: rotationMonth,
+    created_at: createdAt,
   };
 }
 
@@ -60,7 +102,7 @@ export function createTeam(db, teamInput) {
 export function listActiveTeams(db) {
   return db
     .prepare(
-      `SELECT team_id, name, service, sub_area_fraction, on_call_day_index, created_by, archived_at, sala, team_leader_name, leader_user_id, rotation_active, succeeds_team_id
+      `SELECT team_id, name, service, sub_area_fraction, on_call_day_index, created_by, archived_at, sala, team_leader_name, leader_user_id, rotation_active, succeeds_team_id, rotation_month, created_at
        FROM teams
        WHERE archived_at IS NULL
        ORDER BY name`
@@ -72,7 +114,7 @@ export function listActiveTeams(db) {
 export function listRotationVisibleTeams(db) {
   return db
     .prepare(
-      `SELECT team_id, name, service, sub_area_fraction, on_call_day_index, created_by, archived_at, sala, team_leader_name, leader_user_id, rotation_active, succeeds_team_id
+      `SELECT team_id, name, service, sub_area_fraction, on_call_day_index, created_by, archived_at, sala, team_leader_name, leader_user_id, rotation_active, succeeds_team_id, rotation_month, created_at
        FROM teams
        WHERE archived_at IS NULL AND rotation_active = 1
        ORDER BY name`
@@ -96,7 +138,7 @@ export function listTeamsForRenderer(db, userId) {
   const staged = db
     .prepare(
       `SELECT t.team_id, t.name, t.service, t.sub_area_fraction, t.on_call_day_index, t.created_by,
-              t.archived_at, t.sala, t.team_leader_name, t.leader_user_id, t.rotation_active, t.succeeds_team_id
+              t.archived_at, t.sala, t.team_leader_name, t.leader_user_id, t.rotation_active, t.succeeds_team_id, t.rotation_month, t.created_at
        FROM teams t
        INNER JOIN team_membership tm ON tm.team_id = t.team_id
        WHERE t.archived_at IS NULL AND t.rotation_active = 0 AND tm.user_id = ?
@@ -117,7 +159,7 @@ export function listArchivedTeams(db, opts = {}) {
   const limit = Math.min(Math.max(Number(opts.limit) || 80, 1), 200);
   return db
     .prepare(
-      `SELECT team_id, name, service, sub_area_fraction, on_call_day_index, created_by, archived_at, sala, team_leader_name, leader_user_id, rotation_active, succeeds_team_id
+      `SELECT team_id, name, service, sub_area_fraction, on_call_day_index, created_by, archived_at, sala, team_leader_name, leader_user_id, rotation_active, succeeds_team_id, rotation_month, created_at
        FROM teams
        WHERE archived_at IS NOT NULL
        ORDER BY archived_at DESC
@@ -225,7 +267,7 @@ export function promoteTeamLeader(db, teamId, userId) {
 export function getTeamById(db, teamId) {
   return db.prepare(
     `SELECT team_id, name, service, sub_area_fraction, on_call_day_index, created_by,
-            archived_at, sala, team_leader_name, leader_user_id, rotation_active, succeeds_team_id
+            archived_at, sala, team_leader_name, leader_user_id, rotation_active, succeeds_team_id, rotation_month, created_at
      FROM teams WHERE team_id = ?`
   ).get(teamId);
 }
@@ -311,10 +353,17 @@ export function updateTeam(
   const nextRotationActive = resolveNextRotationActive(rotationActive, team);
   const nextFraction = resolveNextSubAreaFraction(subAreaFraction, team);
 
-  const now = new Date().toISOString();
+  const nowDate = new Date();
+  const now = nowDate.toISOString();
+  // A manual move re-stamps the month too: back to «próxima» means next month (or
+  // promoteDueStagedTeams would re-activate it at once), «esta» means this month.
+  let nextMonth = team.rotation_month ?? null;
+  if (nextRotationActive !== Number(team.rotation_active)) {
+    nextMonth = nextRotationActive ? currentRotationMonth(nowDate) : nextRotationMonth(nowDate);
+  }
   db.prepare(
-    `UPDATE teams SET name = ?, sala = ?, team_leader_name = ?, succeeds_team_id = ?, rotation_active = ?, sub_area_fraction = ?, updated_at = ? WHERE team_id = ?`
-  ).run(nextName, nextSala, nextName, nextSucceeds, nextRotationActive, nextFraction, now, tid);
+    `UPDATE teams SET name = ?, sala = ?, team_leader_name = ?, succeeds_team_id = ?, rotation_active = ?, rotation_month = ?, sub_area_fraction = ?, updated_at = ? WHERE team_id = ?`
+  ).run(nextName, nextSala, nextName, nextSucceeds, nextRotationActive, nextMonth, nextFraction, now, tid);
 
   const warning = getSalaTeamCountWarning(db, nextSala);
   return {
