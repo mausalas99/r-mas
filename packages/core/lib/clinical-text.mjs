@@ -91,17 +91,3 @@ export function applyClinicalHistoryUppercase(value, key, parentKey) {
   return value;
 }
 
-/**
- * @param {Element | null} el
- */
-export function shouldUppercaseHcInput(el) {
-  if (!el || !(el instanceof HTMLElement)) return false;
-  if (el.dataset && el.dataset.hcNoUppercase != null) return false;
-  const tag = el.tagName;
-  if (tag === 'SELECT') return false;
-  if (tag === 'TEXTAREA') return true;
-  if (tag !== 'INPUT') return false;
-  const type = (el.getAttribute('type') || 'text').toLowerCase();
-  return type === 'text' || type === '' || type === 'search';
-}
-

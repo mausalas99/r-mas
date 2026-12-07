@@ -1,0 +1,25 @@
+R+ 8.6.2 (estable — release 8.6.2)
+======================================
+
+Fecha: 2026-12-07
+
+## Resumen
+
+El filtro de Equipo de la barra lateral ya acepta tus clics mientras Nube sincroniza. Nube se recupera sola de una sala borrada y cifra mejor las salas viejas.
+
+## Nuevo / mejorado
+
+- **Filtros de pacientes:** con Nube sincronizando, la lista de Equipo se rehacía cada segundo y perdía tu elección. Ahora solo cambia cuando cambian los equipos.
+- **Nube:** si la sala guardada se borró o la dejaste en otro equipo, R+ la olvida y entra a la sala de este mes. Antes se quedaba sin bajar cambios.
+- **Nube:** el cifrado de salas viejas ya no da por limpia una sala con un cambio reciente de un compañero sin cifrar.
+- **Mi perfil:** sin sesión de Nube, la tarjeta lo dice y ofrece «Entrar a Nube».
+
+## Instalación
+
+El bloque **Descargar** al inicio de las notas en GitHub tiene los tres instaladores con nombres legibles.
+
+- Mac Apple Silicon (M1–M4): `R+-8.6.2-Mac-Apple-Silicon.dmg`
+- Mac Intel: `R+-8.6.2-Mac-Intel.dmg`
+- Windows: `Instalar-R+-8.6.2-Windows.exe`
+
+Tras el build local: `npm run build:mac` / `npm run build:win` (incluye write-release-yml.js).

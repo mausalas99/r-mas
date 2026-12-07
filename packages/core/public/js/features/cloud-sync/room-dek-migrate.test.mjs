@@ -514,4 +514,27 @@ describe('ensureOwnerRoomKey — any online moment of the owner keys the sala', 
     assert.equal(isRoomPlaintextSeen('room-k'), false, 'cleared once nothing is left');
     assert.equal(await ensureOwnerRoomKey(api, room, 'dev', 3000), null, 'no flag: no second sweep');
   });
+
+  it('a cached (older) snapshot does not hide newer plaintext ops: the sweep pulls past it', async () => {
+    const api = keyApi();
+    await ensureOwnerRoomKey(api, room, 'dev', 1000);
+    // since=0 answers with a snapshot at revision 5 (the Worker's 30 s cache);
+    // the teammate's plaintext landed at revision 6, after it.
+    const snapshot = { revision: 5, state: { revision: 5, entries: [], entityVersions: {}, labSidecars: {}, todos: {} } };
+    const newer = { revision: 6, ops: [{ path: 'entries/p9', value: { id: 'p9', registro: '7000419-0' }, updatedAt: '2026-09-24T10:00:00.000Z', actorId: 'peer' }] };
+    let swept = false;
+    api.pull = async (id, since) => {
+      if (since === 0) return swept ? { revision: 7, ops: [] } : snapshot;
+      if (since === 5) return newer;
+      return { revision: since, ops: [] };
+    };
+    const push = api.push;
+    api.push = async (...args) => {
+      swept = true;
+      return push(...args);
+    };
+    notePulledPlaintext('room-k', getCachedRoomDek('room-k'), newer);
+    const res = await ensureOwnerRoomKey(api, room, 'dev', 2000);
+    assert.equal(res?.swept, 1, 'the op after the snapshot is re-encrypted');
+  });
 });

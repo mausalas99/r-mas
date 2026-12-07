@@ -759,7 +759,9 @@ await r.finish('Nube sync: two devices, both ways, offline, restart, delete', as
   await dismissLearnHub(A2.page);
   await openNubePanel(A2.page);
   check('gaps: the owner reconnecting re-encrypts what G left in plaintext (room-dek-migrate backfill)',
-    await until(async () => !JSON.stringify(await roomState(roomA.id)).includes(P9.exp), 60000));
+    await until(async () => !JSON.stringify(await roomState(roomA.id)).includes(P9.exp), 60000),
+    // On a fail, show why the sweep did not run or did not finish.
+    A2.consoleLog.filter((l) => /room-dek|sweep|cifr|protegid/i.test(l)).slice(-15));
   await A2.page.waitForTimeout(3000);
   check('gaps: the sweep\'s own re-check finds nothing left: no «algunos datos aún no están protegidos» toast (judges stored ciphertext, not decrypted values)',
     !(await A2.page.evaluate(() => window.__sawUnprotectedToast)));
@@ -943,7 +945,8 @@ await r.finish('Nube sync: two devices, both ways, offline, restart, delete', as
     check('offline: restarted A (Worker still down) header ⇄ chip is degraded/offline (cloud-sync-status-snapshot)',
       await until(async () => /^(degraded|offline)$/.test((await headerSyncModifier(A2.page)) || ''), 25000), await headerSyncModifier(A2.page));
     const q3 = await queueOf(A2);
-    const keptRows = (q) => JSON.parse(q).rows.filter((x) => !/^Labs/.test(x)).join('|');
+    // Rows with equal counts come back in any order, so compare them sorted.
+    const keptRows = (q) => JSON.parse(q).rows.filter((x) => !/^Labs/.test(x)).sort().join('|');
     check('offline: the unsent queue survives an app restart: same Censo / Signos / Borrados / Otros rows (SQLCipher outbox: cloud-outbox, schema-v27)', keptRows(q3) === keptRows(qA) && /Borrados 2/.test(q3), { qA, q3 });
     check('Worker back up after the offline restart', await startWorker());
     await backToLabs(A2.page);

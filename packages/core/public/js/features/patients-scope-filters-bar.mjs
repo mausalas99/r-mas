@@ -229,12 +229,18 @@ export function syncCensusTeamFilterSelect(user) {
   const fullCatalog = censusFiltersUseFullTeamCatalog(user);
   const salaFilter = String(elevatedPatientFilters.sala || '__all__');
   const groupBySala = fullCatalog && (!salaFilter || salaFilter === '__all__');
-  drawTeamSelectOptions(
-    teamSel,
-    teamSelectModel(teamsForCatalog, teamFilterId, { groupBySala }),
-    fullCatalog ? CENSUS_TEAM_FILTER_UNASSIGNED : ''
-  );
-  teamSel.value = teamFilterId;
+  const unassigned = fullCatalog ? CENSUS_TEAM_FILTER_UNASSIGNED : '';
+  // Labels and order only: the selected team is set through .value below.
+  const model = teamSelectModel(teamsForCatalog, '', { groupBySala });
+  const optionsKey = JSON.stringify([model, unassigned]);
+  // Every silent patient-list render lands here (about once a second while
+  // Nube syncs). Rebuilding unchanged options under an open dropdown drops
+  // the user's pick, so only redraw when the options really change.
+  if (teamSel.dataset.optionsKey !== optionsKey) {
+    drawTeamSelectOptions(teamSel, model, unassigned);
+    teamSel.dataset.optionsKey = optionsKey;
+  }
+  if (teamSel.value !== teamFilterId) teamSel.value = teamFilterId;
 }
 
 /** @param {object} user */

@@ -83,6 +83,13 @@ export function rememberSalaRoom(sala, room) {
   writeSalaRooms(rooms);
 }
 
+/** @param {string} sala */
+function forgetSalaRoom(sala) {
+  const rooms = readSalaRooms();
+  delete rooms[salaCacheKey(sala)];
+  writeSalaRooms(rooms);
+}
+
 /** @param {string} sala @param {number} revision */
 export function advanceSalaRoomRevision(sala, revision) {
   const key = salaCacheKey(sala);
@@ -347,6 +354,25 @@ function resolveClinicalOpsFromPull(pull) {
   return { ops, clinicalOps };
 }
 
+/**
+ * A cached room that was deleted or left on another device answers
+ * not_member / not_found forever: forget it and ask for this month's room once.
+ * @param {string} sala @param {string} roomId @param {number} since
+ */
+async function pullSalaRoomOrRejoin(sala, roomId, since) {
+  const opts = { scope: 'clinicalOps' };
+  try {
+    return await createApi().pull(roomId, since, opts);
+  } catch (err) {
+    const code = String(err?.data?.error || '');
+    if (code !== 'not_member' && code !== 'not_found') throw err;
+    forgetSalaRoom(sala);
+    const room = await ensureTurnRoomForSala(sala);
+    if (!room?.id || String(room.id) === roomId) throw err;
+    return createApi().pull(String(room.id), 0, opts);
+  }
+}
+
 /** @param {string} sala @param {{ since?: number }} [opts] */
 export async function pullClinicalOpsForSala(sala, opts = {}) {
   const validated = validateSalaPull(sala);
@@ -360,7 +386,7 @@ export async function pullClinicalOpsForSala(sala, opts = {}) {
   const since = opts.since != null ? Number(opts.since) || 0 : cached.revision;
   // Only clinicalOps is applied here, so ask for just that. A Worker without
   // `scope` support ignores it and answers with the usual ops/snapshot.
-  const pull = await createApi().pull(String(room.id), since, { scope: 'clinicalOps' });
+  const pull = await pullSalaRoomOrRejoin(normalized, String(room.id), since);
   if (pull?.revision != null) {
     // Sala cursor only: this pull applies clinicalOps alone, so the main cursor
     // must stay behind for the entry ops in the same range.

@@ -4,7 +4,8 @@ import { createRequire } from 'node:module';
 import { loadJsx } from '../preact-view-test-helpers.mjs';
 import { sameHtml as same } from '../preact-html-compare.mjs';
 
-const view = await loadJsx(import.meta.url, `import { PerfilSala, PerfilAccount } from './perfil-clinical-view.jsx';
+const view = await loadJsx(import.meta.url, `import { PerfilSala, PerfilAccount, PerfilSignedOut } from './perfil-clinical-view.jsx';
+  export const signedOut = () => renderToString(<PerfilSignedOut />);
   export const sala = (p) => renderToString(<PerfilSala {...p} />);
   export const account = (p) => renderToString(<PerfilAccount {...p} />);`);
 
@@ -45,4 +46,10 @@ test('props builders: clock and collapse state decide open and hint', async () =
   const first = perfilSalaProps({ sala: salas[0] }, day(1));
   assert.equal(first.hint, 'newMonth');
   assert.equal(first.open, true);
+});
+
+test('Signed out: account host offers the Nube login, not an empty card', () => {
+  const html = view.signedOut();
+  assert.match(html, /data-onclick="openNubeLogin"/);
+  assert.match(html, /Entrar a Nube/);
 });

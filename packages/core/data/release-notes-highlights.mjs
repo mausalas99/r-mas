@@ -4,19 +4,23 @@
  * not an archive, it exists to be overwritten wholesale on every bump.
  */
 
-var RELEASE_NOTES_861 = [
+var RELEASE_NOTES_862 = [
   {
-    title: 'Pegar labs con filtro de Equipo',
-    body: 'Si la barra lateral está filtrada a un Equipo, el paciente nuevo que sale de un pegado de labs entra a <strong>ese Equipo</strong>. Ya no desaparece de la lista.',
+    title: 'Filtro de Equipo estable',
+    body: 'Con Nube sincronizando, la lista de Equipo ya <strong>no pierde tu elección</strong>. Solo cambia cuando cambian los equipos.',
   },
   {
-    title: 'Varios equipos por usuario',
-    body: 'Ya no hay límite de equipos por grado. Asignar a alguien a otro equipo <strong>no lo saca</strong> de los demás.',
+    title: 'Nube se recupera sola',
+    body: 'Si tu sala guardada se borró o la dejaste en otro equipo, R+ <strong>entra a la sala de este mes</strong> en vez de quedarse sin cambios.',
+  },
+  {
+    title: 'Mi perfil sin sesión',
+    body: 'Sin sesión de Nube, la tarjeta lo dice y ofrece <strong>Entrar a Nube</strong>.',
   },
 ];
 
-export var RELEASE_NOTES_HIGHLIGHTS_DEFAULT = RELEASE_NOTES_861;
+export var RELEASE_NOTES_HIGHLIGHTS_DEFAULT = RELEASE_NOTES_862;
 
 export var RELEASE_NOTES_HIGHLIGHTS = {
-  '8.6.1': RELEASE_NOTES_861,
+  '8.6.2': RELEASE_NOTES_862,
 };

@@ -51,9 +51,17 @@ Instalación silenciosa (`/S`) y códigos de salida del instalador NSIS: [`docs/
 
 ---
 
-**Versión estable actual:** [8.6.1](https://github.com/mausalas99/r-mas/releases/tag/v8.6.1) — en *Releases* verás siempre el instalador más reciente con el número de versión en el nombre del archivo.
+**Versión estable actual:** [8.6.2](https://github.com/mausalas99/r-mas/releases/tag/v8.6.2) — en *Releases* verás siempre el instalador más reciente con el número de versión en el nombre del archivo.
 
 ---
+
+## R+ 8.6.2 (estable — release 8.6.2)
+
+- **Filtros:** el filtro de Equipo ya acepta clics mientras Nube sincroniza.
+- **Nube:** se recupera sola de una sala borrada o dejada en otro equipo.
+- **Mi perfil:** sin sesión de Nube, ofrece «Entrar a Nube».
+
+Notas: `docs/RELEASE_NOTES_8.6.2.txt`.
 
 ## R+ 8.6.1 (estable — release 8.6.1)
 

@@ -12,14 +12,6 @@ const OUT_DIR = path.join(ROOT, 'public/js');
 const OUTFILE = path.join(OUT_DIR, 'app.bundle.mjs');
 const META_FILE = path.join(OUT_DIR, 'app.bundle.meta.json');
 
-export function getBundleRendererPaths(root = ROOT) {
-  return {
-    entry: path.join(root, 'public/js/app.js'),
-    outfile: path.join(root, 'public/js/app.bundle.mjs'),
-    outdir: path.join(root, 'public/js'),
-  };
-}
-
 function isChartAutoChunk(metafile, outPath) {
   const info = metafile?.outputs?.[outPath];
   if (!info?.inputs) return false;

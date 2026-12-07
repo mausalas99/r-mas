@@ -150,3 +150,39 @@ describe('rejoin after not_member', () => {
     }
   });
 });
+
+describe('sala directory pull: dead cached room', () => {
+  it('forgets a sala room that answers not_member and pulls this month\'s room', async () => {
+    localStorage.clear();
+    sessionStorage.clear();
+    const settings = await import('./settings.mjs');
+    settings.setCloudSyncUrl('https://sync.invalid');
+    settings.setCloudSyncToken('tok-synthetic');
+    settings.setCloudSyncRoomSnapshot({ id: 'room-home', code: 'ABC123', sala: SALA, turnKey: currentTurnKey() });
+    const { rememberSalaRoom, getSalaRoomCache, pullClinicalOpsForSala } = await import('./cloud-clinical-ops-sala.mjs');
+    rememberSalaRoom('Sala 2', { id: 'room-dead', turnKey: currentTurnKey() });
+    // The pull hydrates teams and fires DOM events after it returns.
+    globalThis.document ??= { dispatchEvent: () => true, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] };
+    globalThis.requestAnimationFrame ??= (cb) => setTimeout(cb, 0);
+    globalThis.CustomEvent ??= class extends Event { constructor(t, o) { super(t); this.detail = o?.detail; } };
+    const urls = [];
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = async (url) => {
+      const u = String(url);
+      urls.push(u);
+      const json = (body, status = 200) =>
+        new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+      if (u.includes('/rooms/room-dead/')) return json({ error: 'not_member' }, 403);
+      if (u.includes('ensure-turn')) return json({ room: { id: 'room-s2', sala: 'Sala 2', turnKey: currentTurnKey() } });
+      return json({ revision: 5, ops: [] });
+    };
+    try {
+      const res = await pullClinicalOpsForSala('Sala 2', { since: 0 });
+      assert.equal(res.ok, true);
+      assert.equal(getSalaRoomCache('Sala 2').roomId, 'room-s2');
+      assert.ok(urls.some((u) => u.includes('/rooms/room-s2/pull')));
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
+});

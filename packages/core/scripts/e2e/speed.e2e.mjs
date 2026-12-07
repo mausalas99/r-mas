@@ -96,6 +96,7 @@ await r.finish('Patient switch and fast use stay smooth', async () => {
     new PerformanceObserver((l) =>
       l.getEntries().forEach((e) => {
         rec.events.push(e.duration);
+        rec.worstHandler = Math.max(rec.worstHandler || 0, e.processingEnd - e.processingStart);
         if (e.name === 'keydown' && e.duration > 50) rec.slowKeys += 1; // every paint is ≥16 ms, so 16 counts all
       })
     ).observe({ type: 'event', durationThreshold: 16 });
@@ -105,7 +106,7 @@ await r.finish('Patient switch and fast use stay smooth', async () => {
       requestAnimationFrame(frame);
     })(performance.now());
   });
-  const resetStutter = () => page.evaluate(() => Object.assign(window.__speed, { longTasks: [], events: [], slowKeys: 0, maxGap: 0, last: 0 }));
+  const resetStutter = () => page.evaluate(() => Object.assign(window.__speed, { longTasks: [], events: [], slowKeys: 0, worstHandler: 0, maxGap: 0, last: 0 }));
   async function recordStutter(phase) {
     await page.waitForTimeout(600); // let the last repaint land
     const s = await page.evaluate(() => window.__speed);
@@ -181,6 +182,7 @@ await r.finish('Patient switch and fast use stay smooth', async () => {
   r.check('every typed letter lands in the note', typedValue.endsWith(TYPED.repeat(2).trimEnd()), { tail: typedValue.slice(-40) });
   r.timings['typing: keys over 50 ms'] = `${typing.slowKeys} of ${typing.keys}`;
   r.timings['typing: worst key'] = Math.round(Math.max(0, ...typing.events));
+  r.timings['typing: worst handler (app code)'] = Math.round(typing.worstHandler || 0);
   r.timings['typing: worst frame gap'] = Math.round(typing.maxGap);
   r.timings['typing: long tasks'] = `${typing.longTasks.length} / ${Math.round(typing.longTasks.reduce((a, b) => a + b, 0))} ms`;
   await r.shot(page, 'after-typing');

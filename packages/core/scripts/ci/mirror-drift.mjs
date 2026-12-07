@@ -70,17 +70,6 @@ export function objectValues(src, name) {
   return [...obj.matchAll(/:\s*['"]([^'"]+)['"]/g)].map((m) => m[1]);
 }
 
-/** @param {string} src @returns {Map<string, string>} exported function name → normalized body */
-export function exportedFunctions(src) {
-  const body = stripComments(src);
-  const out = new Map();
-  for (const m of body.matchAll(/export\s+function\s+(\w+)\s*\(/g)) {
-    const fn = balanced(body, m.index, '{', '}');
-    if (fn) out.set(m[1], fn.replace(/\s+/g, ' ').trim());
-  }
-  return out;
-}
-
 /**
  * @param {string} label @param {string[]} left @param {string[]} right
  * @returns {string[]} problems

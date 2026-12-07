@@ -54,16 +54,3 @@ export function censoFileName(servicio, date) {
     '.pdf'
   );
 }
-
-/**
- * Escribe un PDF de censo sin borrar otros archivos del mismo día.
- * @param {string} destDir
- * @param {string} fileName
- * @param {Buffer} buffer
- * @returns {{ fileName: string }}
- */
-export function writeCensoPdf(destDir, fileName, buffer) {
-  fs.mkdirSync(destDir, { recursive: true });
-  fs.writeFileSync(path.join(destDir, fileName), buffer);
-  return { fileName: fileName };
-}

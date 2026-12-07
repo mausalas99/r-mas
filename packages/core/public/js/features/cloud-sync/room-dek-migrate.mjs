@@ -106,6 +106,29 @@ function groupOpsByEntity(ops) {
 }
 
 /**
+ * The whole room as {path: latest}, raw (not decrypted). The Worker may answer
+ * `since=0` with a cached snapshot up to 30 s old (room-snapshot-cache.js), so
+ * the ops after its revision are pulled and folded on top. Without this the
+ * sweep and its re-check both missed a teammate's newest plaintext and called
+ * the room clean (nube-sync e2e, 2026-12-04).
+ * @param {ReturnType<import('./api-client.mjs').createCloudSyncApi>} api
+ * @param {string} roomId
+ */
+async function pullRawLatestByPath(api, roomId) {
+  const data = await api.pull(roomId, 0, { raw: true });
+  let byPath = data?.state ? foldStateToLatestByPath(data.state) : foldOpsToLatestByPath(data?.ops);
+  let revision = Number(data?.revision) || 0;
+  for (let i = 0; i < 5; i++) {
+    const next = await api.pull(roomId, revision, { raw: true });
+    const nextRevision = Number(next?.revision) || 0;
+    if (nextRevision <= revision) break;
+    byPath = next?.state ? foldStateToLatestByPath(next.state) : { ...byPath, ...foldOpsToLatestByPath(next?.ops) };
+    revision = nextRevision;
+  }
+  return { byPath, revision };
+}
+
+/**
  * Pulls the room's authoritative current content and re-pushes any field
  * `needsReencryption` still flags — a whole-value content field, or an
  * identity payload with a plaintext locked sub-key. `api.push` (api-client.mjs)
@@ -123,12 +146,11 @@ function groupOpsByEntity(ops) {
  * @returns {Promise<{ swept: number, failed: number }>}
  */
 export async function sweepRoomForPlaintextContent(api, roomId, actorId) {
-  const data = await api.pull(roomId, 0, { raw: true });
-  const byPath = data?.state ? foldStateToLatestByPath(data.state) : foldOpsToLatestByPath(data?.ops);
+  const { byPath, revision } = await pullRawLatestByPath(api, roomId);
   const ops = buildReencryptOps(byPath, actorId);
   if (!ops.length) return { swept: 0, failed: 0 };
 
-  const revisionRef = { current: Number(data?.revision) || 0 };
+  const revisionRef = { current: revision };
   let swept = 0;
   let failed = 0;
   for (const [entityKey, entityOps] of groupOpsByEntity(ops)) {
@@ -184,8 +206,7 @@ async function pushEntityOps(api, roomId, entityKey, entityOps, revisionRef) {
  * @returns {Promise<number>}
  */
 async function listRemainingPlaintext(api, roomId) {
-  const data = await api.pull(roomId, 0, { raw: true });
-  const byPath = data?.state ? foldStateToLatestByPath(data.state) : foldOpsToLatestByPath(data?.ops);
+  const { byPath } = await pullRawLatestByPath(api, roomId);
   const left = [];
   for (const [path, entry] of Object.entries(byPath)) {
     if (!needsReencryption(path, entry.value)) continue;
@@ -274,7 +295,17 @@ export async function ensureOwnerRoomKey(api, room, actorId, now = Date.now()) {
   const last = attempts.get(roomId);
   if (last != null && now - last < OWNER_KEY_RETRY_MS) return null;
   attempts.set(roomId, now);
-  return backfillRoomEncryption(api, room, actorId).catch(() => null);
+  return loggedBackfill(api, room, actorId, hasKey);
+}
+
+/** A failed try blocks the next one for 10 min, so say so in the log. */
+async function loggedBackfill(api, room, actorId, hasKey) {
+  const result = await backfillRoomEncryption(api, room, actorId).catch((e) => {
+    console.warn('[room-dek] owner backfill threw', String(e?.message || e));
+    return null;
+  });
+  if (!result) console.warn('[room-dek] owner backfill did not finish; next try in 10 min', { roomId: room.id, hasKey });
+  return result;
 }
 
 /** Tests only. */

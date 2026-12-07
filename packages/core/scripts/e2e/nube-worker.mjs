@@ -98,6 +98,7 @@ export function nubeDevices(r) {
   return async function launchDevice(profile, lanPort) {
     const d = await r.launch({ profile, lanPort });
     const log = (consoleLogs[profile] ||= []);
+    d.consoleLog = log; // a failing check can print this device's recent lines
     d.page.on('console', (m) => {
       if (m.type() !== 'debug' && !/\[perf\]/.test(m.text())) log.push(m.type() + ' ' + m.text().replace(/access_token=[^&\s]+/g, 'access_token=…').slice(0, 400));
     });

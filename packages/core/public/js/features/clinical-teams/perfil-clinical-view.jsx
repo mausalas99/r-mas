@@ -78,11 +78,23 @@ export function PerfilAccount({ legacyUsername, usernameForInput, clinicalName, 
   );
 }
 
-/** Repaint both hosts; null props empties the host. Fresh nodes each time, as the innerHTML writes made. */
+/** No Nube session: say so and offer the login, instead of an empty card. */
+export function PerfilSignedOut() {
+  return (
+    <div class="settings-perfil-account">
+      <p class="settings-section-label">Cuenta Nube</p>
+      <p class="settings-acc-hint settings-acc-hint--tight">No has entrado a Nube. Entra para ver tu cuenta, tu sala y tu equipo.</p>
+      <div class="profile-actions"><button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" data-onclick="openNubeLogin">Entrar a Nube →</button></div>
+    </div>
+  );
+}
+
+/** Repaint both hosts. Null sala empties its host; null account shows the Nube login card. */
 export function drawPerfilClinical(salaHost, accountHost, sala, account) {
   for (const [host, Comp, props] of [[salaHost, PerfilSala, sala], [accountHost, PerfilAccount, account]]) {
     render(null, host);
     host.replaceChildren();
     if (props) render(<Comp {...props} />, host);
+    else if (Comp === PerfilAccount) render(<PerfilSignedOut />, host);
   }
 }
