@@ -253,9 +253,10 @@ async function handleCreateRoom(env, db, request) {
       .bind(id, ciphertext, iv, now),
   ]);
 
-  await setUserActiveRoom(db, user.id, id);
+  if (setActive) await setUserActiveRoom(db, user.id, id);
 
   return Response.json({
+    activeUnchanged: !setActive,
     room: roomPayload({
       id,
       code,
@@ -405,9 +406,17 @@ async function handleEnsureTurn(env, db, request) {
   // Default: calendar month (YYYY-MM). Explicit turnKey allowed for tests/admin.
   const turnKey = String(body?.turnKey ?? '').trim() || defaultTurnKey();
   const name = `${sala} ${turnKey}`;
+  // Another sala's room (census / clinicalOps / interno QR of a sala this user is not
+  // in): join only, and keep the user's active room where it is. Creating it here made
+  // an outsider its owner, and the owner is who creates the room key.
+  const createIfMissing = body?.createIfMissing !== false;
+  const setActive = body?.setActive !== false;
 
   const existingRoom = await findTurnRoom(db, sala, turnKey);
-  if (existingRoom) return joinTurnRoom(db, user, existingRoom);
+  if (existingRoom) return joinTurnRoom(db, user, existingRoom, { setActive });
+  if (!createIfMissing) {
+    throw new SyncError('not_found', 'Esa sala todavía no tiene sala Nube este mes.');
+  }
 
   const owned = await countOwnedRooms(db, user.id);
   if (owned >= QUOTAS.maxRoomsCreatedPerUser) {
@@ -448,7 +457,7 @@ async function handleEnsureTurn(env, db, request) {
     if (!isUniqueViolation(err)) throw err;
     const raced = await findTurnRoom(db, sala, turnKey);
     if (!raced) throw err;
-    return joinTurnRoom(db, user, raced);
+    return joinTurnRoom(db, user, raced, { setActive });
   }
 
   await setUserActiveRoom(db, user.id, id);
@@ -482,15 +491,16 @@ function findTurnRoom(db, sala, turnKey) {
 }
 
 /** Make `user` a member of an existing turn room (idempotent) and point them at it. */
-async function joinTurnRoom(db, user, existingRoom) {
+async function joinTurnRoom(db, user, existingRoom, { setActive = true } = {}) {
   const membership = await db
     .prepare('SELECT role FROM room_members WHERE room_id = ? AND user_id = ?')
     .bind(existingRoom.id, user.id)
     .first();
 
   if (membership) {
-    await setUserActiveRoom(db, user.id, existingRoom.id);
+    if (setActive) await setUserActiveRoom(db, user.id, existingRoom.id);
     return Response.json({
+      activeUnchanged: !setActive,
       room: roomPayload({ ...existingRoom, role: membership.role }),
     });
   }
@@ -508,9 +518,10 @@ async function joinTurnRoom(db, user, existingRoom) {
     .bind(existingRoom.id, user.id, now)
     .run();
 
-  await setUserActiveRoom(db, user.id, existingRoom.id);
+  if (setActive) await setUserActiveRoom(db, user.id, existingRoom.id);
 
   return Response.json({
+    activeUnchanged: !setActive,
     room: roomPayload({ ...existingRoom, role: 'member' }),
   });
 }

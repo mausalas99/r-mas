@@ -150,3 +150,32 @@ describe('last month room points to this month', () => {
     assert.equal(await newerTurnRoom(e.DB, { sala: 'Sala 1', turn_key: null }), null);
   });
 });
+
+describe('another sala room: join only, active room untouched', () => {
+  it('createIfMissing:false does not create the room; setActive:false keeps the active room', async () => {
+    const e = env();
+    await seedUser(e.DB, { env: e, id: 'ana', token: 'ta' });
+    const home = await call(e, 'POST', '/rooms/ensure-turn', { token: 'ta', body: { sala: 'Sala 1' } });
+    assert.equal(home.status, 200, JSON.stringify(home.json));
+
+    const none = await call(e, 'POST', '/rooms/ensure-turn', {
+      token: 'ta',
+      body: { sala: 'Sala 2', createIfMissing: false, setActive: false },
+    });
+    assert.equal(none.status, 404, JSON.stringify(none.json));
+    assert.equal(e.DB.sqlite.prepare("SELECT COUNT(*) AS n FROM rooms WHERE sala = 'Sala 2'").get().n, 0);
+
+    await seedUser(e.DB, { env: e, id: 'luis', token: 'tl' });
+    insertRoom(e.DB, { id: 's2', owner: 'luis', sala: 'Sala 2', turnKey: defaultTurnKey(new Date()) });
+    const joined = await call(e, 'POST', '/rooms/ensure-turn', {
+      token: 'ta',
+      body: { sala: 'Sala 2', createIfMissing: false, setActive: false },
+    });
+    assert.equal(joined.status, 200, JSON.stringify(joined.json));
+    assert.equal(joined.json.room.id, 's2');
+    assert.equal(joined.json.room.role, 'member');
+    assert.equal(joined.json.activeUnchanged, true);
+    const active = e.DB.sqlite.prepare("SELECT active_room_id FROM users WHERE id = 'ana'").get().active_room_id;
+    assert.equal(active, home.json.room.id);
+  });
+});

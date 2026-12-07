@@ -136,13 +136,22 @@ export async function ensureTurnRoomForSala(sala) {
   }
 
   const api = createApi();
-  const data = await api.ensureTurn({ sala: normalized });
+  // Join only, active room untouched: this device must not become the owner (and
+  // key holder) of another sala's month room, e.g. on day 1 before that sala's
+  // own team opened R+. No room yet → null; callers retry on the next sync.
+  let data;
+  try {
+    data = await api.ensureTurn({ sala: normalized, createIfMissing: false, setActive: false });
+  } catch (err) {
+    if (String(err?.data?.error || '') === 'not_found') return null;
+    throw err;
+  }
   const room = data?.room;
   if (!room?.id) return null;
   rememberSalaRoom(normalized, room);
-  // ensure-turn just made this sala the user's active room; put the pointer back
-  // on the census room, or the iPad resolves to the wrong sala.
-  if (snap?.id && isCloudSala(home)) {
+  // A Worker without `setActive` moved the user's active room to this sala; put
+  // the pointer back on the census room, or the iPad resolves to the wrong sala.
+  if (!data?.activeUnchanged && snap?.id && isCloudSala(home)) {
     await api.ensureTurn({ sala: home }).catch(() => null);
   }
   return room;

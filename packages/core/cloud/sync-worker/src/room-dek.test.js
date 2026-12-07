@@ -26,6 +26,9 @@ function makeDb({ user, room, member = true }) {
               if (q.includes('SELECT wrapped_dek_ct, wrapped_dek_iv, wrapped_dek_salt FROM rooms')) {
                 return state.room.id ? { ...state.room } : null;
               }
+              if (q.includes('SELECT wrapped_dek_ct, created_at FROM rooms')) {
+                return state.room.id ? { wrapped_dek_ct: state.room.wrapped_dek_ct, created_at: state.room.created_at } : null;
+              }
               if (q.includes('SELECT wrapped_dek_ct FROM rooms')) {
                 return state.room.id ? { wrapped_dek_ct: state.room.wrapped_dek_ct } : null;
               }
@@ -90,6 +93,24 @@ describe('handleRoomDek — room wrap (GET/PUT /dek)', () => {
     const req = new Request('https://x/dek', { ...AUTH, method: 'PUT', body: JSON.stringify({ ct: 'CT', iv: 'IV', salt: 'SALT' }) });
     await assert.rejects(() => handleRoomDek(req, { DB: db }, ROOM_ID, ''), /forbidden|dueño/);
     assert.equal(db.state.room.wrapped_dek_ct, undefined);
+  });
+
+  it('refuses a member while the room is younger than the grace period', async () => {
+    const user = { id: 'u2' };
+    const created_at = new Date(Date.now() - 60_000).toISOString();
+    const db = makeDb({ user, room: { id: ROOM_ID, role: 'member', created_at } });
+    const req = new Request('https://x/dek', { ...AUTH, method: 'PUT', body: JSON.stringify({ ct: 'CT', iv: 'IV', salt: 'SALT' }) });
+    await assert.rejects(() => handleRoomDek(req, { DB: db }, ROOM_ID, ''), /forbidden|dueño/);
+  });
+
+  it('lets a member plant the first key once the owner had 10 minutes (day-1 room left keyless)', async () => {
+    const user = { id: 'u2' };
+    const created_at = new Date(Date.now() - 11 * 60_000).toISOString();
+    const db = makeDb({ user, room: { id: ROOM_ID, role: 'member', created_at } });
+    const req = new Request('https://x/dek', { ...AUTH, method: 'PUT', body: JSON.stringify({ ct: 'CT', iv: 'IV', salt: 'SALT' }) });
+    const res = await handleRoomDek(req, { DB: db }, ROOM_ID, '');
+    assert.deepEqual(await res.json(), { ok: true });
+    assert.equal(db.state.room.wrapped_dek_ct, 'CT');
   });
 
   it('rejects a second plain PUT once a dek is already set', async () => {
