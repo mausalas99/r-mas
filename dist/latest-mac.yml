@@ -1,23 +1,27 @@
-version: 8.6.1
+version: 8.6.2
 files:
-  - url: R+-8.6.1-autoupdate-mac-arm64.zip
-    sha512: /0Xm+S5xGIkUl3EdWHZRi0Szm3RJXf2cRtx0kyy/OEpaTWapf9vZ88nbqj5914+Wf3D7CPQ61mMkEbaWJ/neIg==
-    size: 156334504
-  - url: R+-8.6.1-arm64.dmg
-    sha512: gMhnJLCefhuQVRQDNxIheKeZ8X8u9uY/YNIJwMJ6RLm/KkG8AZHgMxckr7wYld8pEzNNq1xGSc1CKn+E2FflaQ==
-    size: 157038959
-  - url: R+-8.6.1-autoupdate-mac-x64.zip
-    sha512: IuLlXBsqsQ5TMdkyGfH3Qmbz51mdvZKNKB0Ef9ggOBhmMEqRk44jlPJmM+sljZUf++AUQGye/j9wQHObk/Eg6g==
-    size: 163005968
-  - url: R+-8.6.1-x64.dmg
-    sha512: 4Z35t1iQsDc/Af0WCwNgY+Q9pLSPagAGdtqdw1K54HGul+Yt0wVqVxXAFsYgkZahjeVepkO0xO2ybE+P19KotA==
-    size: 163670486
-path: R+-8.6.1-autoupdate-mac-arm64.zip
-sha512: /0Xm+S5xGIkUl3EdWHZRi0Szm3RJXf2cRtx0kyy/OEpaTWapf9vZ88nbqj5914+Wf3D7CPQ61mMkEbaWJ/neIg==
-releaseDate: '2026-12-04T17:00:25.000Z'
+  - url: R+-8.6.2-autoupdate-mac-arm64.zip
+    sha512: MWJ6h8euAsxYnp1P//3ARzZPMkds8muB1dCDJ+veM2yM7FpB9wvTmGYXcSFDwml3LDsYZz0yvlB4EQZ60H7pZg==
+    size: 156337742
+  - url: R+-8.6.2-arm64.dmg
+    sha512: hS05IyIP8gzXAHJSiVjY5zL4TaQ4pm4JnT6J3WYzhsYBFqZ9LpArWlVCq5pKucLRsd78Cl8NFukRLAm2cbT0LQ==
+    size: 157061320
+  - url: R+-8.6.2-autoupdate-mac-x64.zip
+    sha512: dG/pEm/vSys13l60y6DbuhcIo5tO+AIIY+Hcp4W2/oN78E5lf1vQ98uwnlAmyNmy7hbx0kwGqNOEu6+59ZuAhA==
+    size: 163009211
+  - url: R+-8.6.2-x64.dmg
+    sha512: 4iMAwXSWVprLPUA387jyrHlqysjNHH87tHtMLpK6oEQ//fAtF3I8zQO2PqXLxKglagenZjwVVDKnUnFgIJvCHw==
+    size: 163651483
+path: R+-8.6.2-autoupdate-mac-arm64.zip
+sha512: MWJ6h8euAsxYnp1P//3ARzZPMkds8muB1dCDJ+veM2yM7FpB9wvTmGYXcSFDwml3LDsYZz0yvlB4EQZ60H7pZg==
+releaseDate: '2026-12-07T17:39:10.000Z'
 releaseNotes: |
-  Los pacientes pegados desde labs entran al equipo que estás viendo. Un usuario puede estar en varios equipos.
+  El filtro de Equipo de la barra lateral ya acepta tus clics mientras Nube sincroniza. Nube se recupera sola de una sala borrada y cifra mejor las salas viejas.
   
-  Labs: si la barra lateral está filtrada a un Equipo, el paciente nuevo que sale de un pegado de labs entra a ese Equipo. Así no desaparece de la lista. Sin filtro de un solo Equipo, queda «Por asignar».
+  Filtros de pacientes: con Nube sincronizando, la lista de Equipo se rehacía cada segundo y perdía tu elección. Ahora solo cambia cuando cambian los equipos.
   
-  Equipos: ya no hay límite de equipos por grado (antes un R2 cubría máximo 2). Asignar a un usuario a otro equipo ya no lo saca de los demás.
+  Nube: si la sala guardada se borró o la dejaste en otro equipo, R+ la olvida y entra a la sala de este mes. Antes se quedaba sin bajar cambios.
+  
+  Nube: el cifrado de salas viejas ya no da por limpia una sala con un cambio reciente de un compañero sin cifrar.
+  
+  Mi perfil: sin sesión de Nube, la tarjeta lo dice y ofrece «Entrar a Nube».

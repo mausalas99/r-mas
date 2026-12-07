@@ -1,14 +1,18 @@
-version: 8.6.1
+version: 8.6.2
 files:
-  - url: R+-8.6.1-x64.exe
-    sha512: Rm+xGKvFQQA/CPpzbGVd+PFQOYgrgDm4IzL0pnQm4pjQwIr6Q+obEhDGMXKsInZOKO7lpmea7qiJozF1k5W66w==
-    size: 139299223
-path: R+-8.6.1-x64.exe
-sha512: Rm+xGKvFQQA/CPpzbGVd+PFQOYgrgDm4IzL0pnQm4pjQwIr6Q+obEhDGMXKsInZOKO7lpmea7qiJozF1k5W66w==
-releaseDate: '2026-12-04T17:00:25.000Z'
+  - url: R+-8.6.2-x64.exe
+    sha512: Ark8Lj9GXCOJUxBHM65zcCtH3NwfznMih+RhETS04ITlNpKKLqefh+Gqu19jca1BicQM80SOiQvuQQYlFQhN1w==
+    size: 139295822
+path: R+-8.6.2-x64.exe
+sha512: Ark8Lj9GXCOJUxBHM65zcCtH3NwfznMih+RhETS04ITlNpKKLqefh+Gqu19jca1BicQM80SOiQvuQQYlFQhN1w==
+releaseDate: '2026-12-07T17:39:10.000Z'
 releaseNotes: |
-  Los pacientes pegados desde labs entran al equipo que estás viendo. Un usuario puede estar en varios equipos.
+  El filtro de Equipo de la barra lateral ya acepta tus clics mientras Nube sincroniza. Nube se recupera sola de una sala borrada y cifra mejor las salas viejas.
   
-  Labs: si la barra lateral está filtrada a un Equipo, el paciente nuevo que sale de un pegado de labs entra a ese Equipo. Así no desaparece de la lista. Sin filtro de un solo Equipo, queda «Por asignar».
+  Filtros de pacientes: con Nube sincronizando, la lista de Equipo se rehacía cada segundo y perdía tu elección. Ahora solo cambia cuando cambian los equipos.
   
-  Equipos: ya no hay límite de equipos por grado (antes un R2 cubría máximo 2). Asignar a un usuario a otro equipo ya no lo saca de los demás.
+  Nube: si la sala guardada se borró o la dejaste en otro equipo, R+ la olvida y entra a la sala de este mes. Antes se quedaba sin bajar cambios.
+  
+  Nube: el cifrado de salas viejas ya no da por limpia una sala con un cambio reciente de un compañero sin cifrar.
+  
+  Mi perfil: sin sesión de Nube, la tarjeta lo dice y ofrece «Entrar a Nube».
