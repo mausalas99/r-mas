@@ -16,6 +16,9 @@ let sharedOutbox = null;
 /** @type {ReturnType<typeof startCloudSyncRuntime> | null} */
 let sharedRuntime = null;
 
+/** Deps of the last start, so a room change can restart the same runtime on the new room. */
+let lastStartDeps = null;
+
 function ensureSharedOutbox() {
   if (sharedOutbox) return sharedOutbox;
   try {
@@ -81,6 +84,8 @@ export function startSharedNubeRuntime(deps) {
   const roomId = deps.getCloudSyncRoomId();
   const token = deps.getCloudSyncToken();
   if (!roomId || !token) return null;
+  lastStartDeps = deps;
+  void import('./turn-rollover.mjs').then((m) => m.startTurnRolloverWatch({ toast: deps.toast })).catch(() => {});
   const api = deps.getApi();
   if (!api || typeof api.pull !== 'function' || typeof api.push !== 'function') return null;
   if (sharedRuntime) {
@@ -176,6 +181,18 @@ export function stopSharedNubeRuntime() {
     sharedRuntime.stop();
     sharedRuntime = null;
   }
+}
+
+/**
+ * The device moved to another room (new month or sala) while the runtime was running.
+ * The open WebSocket and the runtime's state belong to the old room: start again on
+ * the new one (new socket, first pull from 0, census seeded into the new room).
+ * @returns {boolean} true when a running runtime was restarted
+ */
+export function restartSharedNubeRuntimeForRoomChange() {
+  if (!sharedRuntime || !lastStartDeps) return false;
+  startSharedNubeRuntime(lastStartDeps);
+  return true;
 }
 
 export function getSharedNubeRuntime() {

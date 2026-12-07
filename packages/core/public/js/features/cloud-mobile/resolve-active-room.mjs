@@ -20,11 +20,20 @@ function createApi() {
   });
 }
 
-/** @param {object[]} rooms */
+/**
+ * Busiest room, but only among the newest month's turn rooms (plus manual rooms with
+ * no turnKey). On day 1 the new month's room is empty and last month's is full; the
+ * iPad must not fall back to last month.
+ * @param {object[]} rooms
+ */
 export function pickBestCloudMobileRoom(rooms) {
-  const list = Array.isArray(rooms) ? rooms.slice() : [];
-  if (!list.length) return null;
+  const all = Array.isArray(rooms) ? rooms.filter(Boolean) : [];
+  if (!all.length) return null;
+  const newest = newestTurnKey(all);
+  const list = all.filter((r) => !r.turnKey || r.turnKey === newest);
   list.sort(function (a, b) {
+    const month = Number(b?.turnKey === newest) - Number(a?.turnKey === newest);
+    if (month !== 0) return month;
     const rev = Number(b?.revision || 0) - Number(a?.revision || 0);
     if (rev !== 0) return rev;
     const bytes = Number(b?.storageBytes || 0) - Number(a?.storageBytes || 0);
@@ -32,6 +41,11 @@ export function pickBestCloudMobileRoom(rooms) {
     return String(b?.updatedAt || '').localeCompare(String(a?.updatedAt || ''));
   });
   return list[0] || null;
+}
+
+/** @param {object[]} rooms @returns {string} '' when no room has a turnKey */
+function newestTurnKey(rooms) {
+  return rooms.reduce((max, r) => (r?.turnKey && r.turnKey > max ? r.turnKey : max), '');
 }
 
 /**
@@ -76,10 +90,13 @@ export async function resolveCloudMobileActiveRoom(api) {
   try {
     const data = await client.activeRoom();
     const active = data?.room || null;
-    if (active?.id && Number(active.revision) > 0) {
+    const listed = await client.listRooms().catch(() => null);
+    const newest = newestTurnKey(listed?.rooms || []);
+    // The server's pointer wins unless it is an older month than one we belong to.
+    const activeIsCurrent = active?.id && (!active.turnKey || !newest || active.turnKey >= newest);
+    if (activeIsCurrent && (Number(active.revision) > 0 || (newest && active.turnKey === newest))) {
       return await applyResolvedRoom(active, client);
     }
-    const listed = await client.listRooms();
     const best = pickBestCloudMobileRoom(listed?.rooms);
     if (best?.id) return await applyResolvedRoom(best, client);
     if (active?.id) return await applyResolvedRoom(active, client);

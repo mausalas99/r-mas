@@ -212,7 +212,7 @@ export async function flushOutboxBeforeRoomSwitch(_deps) {
   const drained = await drainOutboxWithRetry(outbox, () => getSharedNubeRuntime()?.flushOutbox?.());
   if (!drained) {
     const err = new Error(
-      'Hay cambios sin enviar en la sala actual. Toca «Reintentar cola» en Conexión y cambia de sala de nuevo.'
+      'Hay cambios sin enviar en la sala actual. Toca «Reintentar ahora» en Conexión y cambia de sala de nuevo.'
     );
     err.data = { error: 'outbox_pending', message: err.message };
     throw err;

@@ -1,0 +1,124 @@
+// Day-1 (month rollover) behaviour of turn rooms: ensure-turn race, per-month room
+// quota and which room counts as the user's active one.
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { sqliteD1, seedUser } from './test-sqlite-d1.mjs';
+import { handleApiRoute } from './routes.js';
+import { countOwnedRooms, pickActiveRoom } from './rooms.js';
+import { defaultTurnKey } from './turn-key.js';
+
+const BASE = 'https://x.test/api/sync/v1';
+const env = () => ({ DB: sqliteD1(), WORKER_DATA_KEY: 'a'.repeat(64), SYNC_ADMIN_KEY: 'adm' });
+
+async function call(e, method, path, { body, token } = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const res = await handleApiRoute(
+    new Request(BASE + path, { method, headers, body: body ? JSON.stringify(body) : undefined }),
+    e
+  );
+  return { status: res.status, json: await res.json() };
+}
+
+function insertRoom(d1, { id, owner, sala = 'Sala 1', turnKey = null, revision = 0, createdAt = '2026-01-01T00:00:00.000Z' }) {
+  d1.sqlite
+    .prepare(`INSERT INTO rooms (id, code, name, sala, turn_key, owner_user_id, revision, created_at, updated_at)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .run(id, id.toUpperCase(), id, sala, turnKey, owner, revision, createdAt, createdAt);
+}
+
+describe('ensure-turn on day 1', () => {
+  it('two devices creating the same month room at once both end up in one room (no 500)', async () => {
+    const e = env();
+    await seedUser(e.DB, { env: e, id: 'ana', token: 'ta' });
+    await seedUser(e.DB, { env: e, id: 'luis', token: 'tl' });
+    // Count UNIQUE failures so the test proves the race path really ran.
+    const batch = e.DB.batch;
+    let uniqueHits = 0;
+    e.DB.batch = async (stmts) => {
+      try {
+        return await batch(stmts);
+      } catch (err) {
+        if (/UNIQUE/.test(String(err?.message))) uniqueHits += 1;
+        throw err;
+      }
+    };
+    const body = { sala: 'Sala 1', turnKey: '2027-01' };
+    const [a, b] = await Promise.all([
+      call(e, 'POST', '/rooms/ensure-turn', { token: 'ta', body }),
+      call(e, 'POST', '/rooms/ensure-turn', { token: 'tl', body }),
+    ]);
+    assert.equal(a.status, 200, JSON.stringify(a.json));
+    assert.equal(b.status, 200, JSON.stringify(b.json));
+    assert.equal(a.json.room.id, b.json.room.id);
+    assert.equal(uniqueHits, 1, 'the second device hit UNIQUE(sala, turn_key) and recovered');
+    const roles = [a.json.room.role, b.json.room.role].sort();
+    assert.deepEqual(roles, ['member', 'owner']);
+    const n = e.DB.sqlite.prepare('SELECT COUNT(*) AS n FROM room_members WHERE room_id = ?').get(a.json.room.id).n;
+    assert.equal(n, 2);
+  });
+});
+
+describe('room quota counts only the current month', () => {
+  it('old turn rooms and old manual rooms do not count', async () => {
+    const e = env();
+    await seedUser(e.DB, { env: e, id: 'ana', token: 'ta' });
+    const now = new Date('2026-12-01T12:00:00Z');
+    for (let m = 1; m <= 11; m++) {
+      insertRoom(e.DB, { id: `old${m}`, owner: 'ana', turnKey: `2026-${String(m).padStart(2, '0')}` });
+    }
+    insertRoom(e.DB, { id: 'manualold', owner: 'ana', createdAt: '2026-06-01T00:00:00.000Z' });
+    insertRoom(e.DB, { id: 'manualnew', owner: 'ana', createdAt: '2026-11-25T00:00:00.000Z' });
+    insertRoom(e.DB, { id: 'cur', owner: 'ana', sala: 'Sala 2', turnKey: defaultTurnKey(now) });
+    assert.equal(await countOwnedRooms(e.DB, 'ana', now), 2);
+  });
+
+  it('a user who created ten past months can still create this month', async () => {
+    const e = env();
+    await seedUser(e.DB, { env: e, id: 'ana', token: 'ta' });
+    for (let m = 1; m <= 10; m++) {
+      insertRoom(e.DB, { id: `past${m}`, owner: 'ana', turnKey: `2020-${String(m).padStart(2, '0')}` });
+    }
+    const res = await call(e, 'POST', '/rooms/ensure-turn', { token: 'ta', body: { sala: 'Sala 1' } });
+    assert.equal(res.status, 200, JSON.stringify(res.json));
+    assert.equal(res.json.room.role, 'owner');
+  });
+});
+
+describe('active room never goes back a month', () => {
+  const old = { id: 'nov', turn_key: '2026-11', revision: 900 };
+  const fresh = { id: 'dec', turn_key: '2026-12', revision: 0 };
+  const manual = { id: 'man', turn_key: null, revision: 50 };
+
+  it('prefers the empty new month over last month full room', () => {
+    assert.equal(pickActiveRoom([old, fresh], null).id, 'dec');
+    assert.equal(pickActiveRoom([old, fresh], 'nov').id, 'dec');
+  });
+
+  it('keeps an explicitly active current-month room even at revision 0', () => {
+    assert.equal(pickActiveRoom([old, fresh], 'dec').id, 'dec');
+  });
+
+  it('keeps an active manual room with data', () => {
+    assert.equal(pickActiveRoom([old, manual, fresh], 'man').id, 'man');
+  });
+
+  it('only manual rooms: busiest one', () => {
+    assert.equal(pickActiveRoom([manual, { id: 'm2', turn_key: null, revision: 1 }], null).id, 'man');
+  });
+
+  it('GET /rooms/active returns the new month after day 1', async () => {
+    const e = env();
+    await seedUser(e.DB, { env: e, id: 'ana', token: 'ta' });
+    insertRoom(e.DB, { id: 'nov', owner: 'ana', turnKey: '2026-11', revision: 900 });
+    insertRoom(e.DB, { id: 'dec', owner: 'ana', turnKey: '2026-12', revision: 0 });
+    for (const r of ['nov', 'dec']) {
+      e.DB.sqlite.prepare('INSERT INTO room_members (room_id, user_id, joined_at) VALUES (?, ?, ?)').run(r, 'ana', '2026-12-01');
+    }
+    e.DB.sqlite.prepare('UPDATE users SET active_room_id = ? WHERE id = ?').run('nov', 'ana');
+    const res = await call(e, 'GET', '/rooms/active', { token: 'ta' });
+    assert.equal(res.status, 200, JSON.stringify(res.json));
+    assert.equal(res.json.room.id, 'dec');
+    assert.equal(res.json.room.turnKey, '2026-12');
+  });
+});

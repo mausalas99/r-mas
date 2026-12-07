@@ -72,7 +72,7 @@ const FIX_GUIDES = {
     summary: 'Hay mutaciones locales que aún no llegaron al servidor.',
     steps: [
       'Confirma que hay internet y sesión activa en Conexión.',
-      'Toca Reintentar cola en este panel.',
+      'Toca Reintentar ahora en este panel.',
       'Si la cola es solo labs y ya están en Nube, usa Descartar labs en cola.',
       'Si no baja el número de la cola, toca Forzar sync.',
       'Revisa las alertas de error: pueden bloquear el envío.',
@@ -97,7 +97,7 @@ const FIX_GUIDES = {
       'Un cliente está intentando enviar muchos labs en un solo lote (`cloud-lab-backfill`). Eso satura el servidor y bloquea la sala.',
     steps: [
       'Actualiza R+ en esta Mac (versión 8.0.8+ con fix de labs por paciente).',
-      'Reinicia R+ y abre Diagnóstico Nube → Reintentar cola (divide el lote).',
+      'Reinicia R+ y abre Diagnóstico Nube → Reintentar ahora (divide el lote).',
       'Si otro Mac o iPad en la misma sala usa R+ viejo, actualízalo también.',
       'Si los labs ya están en Nube: Descartar labs en cola.',
       'Copia el informe técnico si soporte debe revisar quién empuja el lote.',
@@ -109,7 +109,7 @@ const FIX_GUIDES = {
     summary: 'Hay un push local que excede el tamaño que el servidor acepta (~2 MB por lote).',
     steps: [
       'Revisa «Lotes pesados en cola» en este panel: anota el path más grande.',
-      'Toca Reintentar cola (R+ actual divide o recorta el lote).',
+      'Toca Reintentar ahora (R+ actual divide o recorta el lote).',
       'Si es solo labs y ya están en Nube: Descartar labs en cola.',
       'Si el path es un lab con PDF o texto SOME crudo, re-parsea localmente sin re-subir el blob.',
       'Si la cola se vacía pero siguen 503, otro dispositivo en la sala puede estar empujando — actualiza todos los R+ de la guardia.',
@@ -142,7 +142,7 @@ const FIX_GUIDES = {
     summary: 'El intento automático de sincronizar no terminó bien.',
     steps: [
       'Toca Forzar sync en este panel.',
-      'Si hay cola pendiente, usa también Reintentar cola.',
+      'Si hay cola pendiente, usa también Reintentar ahora.',
       'Abre la alerta de error más reciente para ver la causa.',
     ],
   },
@@ -192,7 +192,7 @@ const FIX_GUIDES = {
     title: 'Envío a Nube falló',
     summary: 'Un cambio local no se pudo subir al servidor.',
     steps: [
-      'Toca Reintentar cola.',
+      'Toca Reintentar ahora.',
       'Revisa internet y que la sesión siga activa en Conexión.',
       'Toca Forzar sync.',
       'Si hay código de error en la alerta, ábrela para más detalle.',
@@ -224,7 +224,7 @@ const FIX_GUIDES = {
     summary: 'Ocurrió un error al sincronizar con Nube.',
     steps: [
       'Toca Forzar sync.',
-      'Si hay cola, Reintentar cola.',
+      'Si hay cola, Reintentar ahora.',
       'Cierra sesión y vuelve a entrar si el error se repite.',
       'Copia el informe técnico para soporte si sigue fallando.',
     ],

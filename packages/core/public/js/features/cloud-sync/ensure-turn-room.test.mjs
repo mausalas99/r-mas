@@ -56,7 +56,10 @@ describe('«Salir de la sala» sticks', () => {
 
   it('after leave, an automatic ensure-turn does not call the server', async () => {
     await handleLeaveRoom(leaveDeps());
-    assert.deepEqual(getLeftTurnRoom(), { sala: SALA, turnKey: currentTurnKey() });
+    const left = getLeftTurnRoom();
+    assert.equal(left.sala, SALA);
+    assert.equal(left.turnKey, currentTurnKey());
+    assert.equal(typeof left.leftAt, 'number');
     const calls = [];
     const room = await ensureTurnRoom(turnDeps(calls));
     assert.equal(room, null);
@@ -98,10 +101,19 @@ describe('«Salir de la sala» sticks', () => {
     assert.deepEqual(calls, [SALA]);
     assert.equal(getLeftTurnRoom(), null);
 
-    setLeftTurnRoom({ sala: SALA, turnKey: '2000-01' });
+    setLeftTurnRoom({ sala: SALA, turnKey: '2000-01', leftAt: Date.now() - 4 * 24 * 60 * 60 * 1000 });
     await ensureTurnRoom(turnDeps(calls));
     assert.deepEqual(calls, [SALA, SALA]);
     assert.equal(getLeftTurnRoom(), null);
+  });
+
+  it('a leave just before day 1 still holds for a few days into the new month', async () => {
+    setLeftTurnRoom({ sala: SALA, turnKey: '2000-01', leftAt: Date.now() - 60 * 60 * 1000 });
+    const calls = [];
+    const room = await ensureTurnRoom(turnDeps(calls));
+    assert.equal(room, null);
+    assert.deepEqual(calls, []);
+    assert.equal(getLeftTurnRoom().sala, SALA);
   });
 });
 
