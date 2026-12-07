@@ -93,7 +93,7 @@ function roomPayload(row) {
 }
 
 /** @param {import('@cloudflare/workers-types').D1Database} db */
-async function generateUniqueRoomCode(db) {
+export async function generateUniqueRoomCode(db) {
   for (let attempt = 0; attempt < 12; attempt++) {
     const code = randomRoomCode(6);
     const existing = await db
