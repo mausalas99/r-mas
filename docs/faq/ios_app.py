@@ -18,8 +18,10 @@ def seccion_ios(add, toc):
     add(h2('ios-instalar', 'Instalar y actualizar', toc))
     add(bullets([
         'Necesitas <b>iOS o iPadOS 18</b> o más reciente.',
-        'R+ iOS <b>todavía no aparece en App Store</b>: pídeme cómo instalarla. La versión de esta guía es la 1.0.',
-        'Si sale <b>«Actualiza R+ iOS para usar Nube.»</b>, tu versión es demasiado vieja para Nube. Instala la nueva. '
+        'Se instala con <b>TestFlight</b>, la app gratuita de Apple: instala TestFlight desde App Store, abre el enlace de invitación '
+        'que te mando y toca <b>Instalar</b>. La versión de esta guía es la 1.0.',
+        '<b>Actualizar</b>: abre TestFlight y toca <b>Actualizar</b> junto a R+. Cada versión de prueba caduca a los 90 días.',
+        'Si sale <b>«Actualiza R+ iOS para usar Nube.»</b>, tu versión es demasiado vieja para Nube. Actualízala en TestFlight. '
         'Lo que estaba en cola se conserva en el teléfono.',
     ]))
 
@@ -150,7 +152,7 @@ def errores_ios(add, toc):
     add(h2('f-ios', 'R+ iOS (app)', toc))
     add(table([
         ['Mensaje', 'Qué hacer'],
-        ['Actualiza R+ iOS para usar Nube.', 'Instala la versión nueva de la app. La cola se conserva.'],
+        ['Actualiza R+ iOS para usar Nube.', 'Actualiza R+ en TestFlight. La cola se conserva.'],
         ['Sin conexión con la Nube.', 'Revisa Wi-Fi o datos. Lo capturado queda en cola y sale solo.'],
         ['En cola, sale al tener red', 'No lo captures otra vez. Abre la app con red.'],
         ['No se guardó', 'Los datos siguen en pantalla: conecta a la red y toca Reintentar.'],
