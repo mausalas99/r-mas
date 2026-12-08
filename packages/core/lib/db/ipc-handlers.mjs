@@ -6,6 +6,7 @@ import { registerDbProfileHandlers } from './ipc-handlers-register-profile.mjs';
 import { registerDbInternoHandlers } from './ipc-handlers-register-interno.mjs';
 import { registerDbEquiposBoardHandlers } from './ipc-handlers-register-equipos-board.mjs';
 import { registerDbClinicalRepoHandlers } from './ipc-handlers-register-clinical-repo.mjs';
+import { registerDbServiceHandlers } from './ipc-handlers-register-service.mjs';
 
 /**
  * @param {{
@@ -33,6 +34,7 @@ export function registerDbIpcHandlers({ ipcMain, dbManager, app, dialog, safeSto
   registerDbInternoHandlers(ctx);
   registerDbEquiposBoardHandlers(ctx);
   registerDbClinicalRepoHandlers(ctx);
+  registerDbServiceHandlers(ctx);
 }
 
 /** @deprecated internal — exported for tests */

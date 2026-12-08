@@ -8,7 +8,7 @@ export function ExportPatientsModal({ items }) {
   return (
     <div class="lab-conflict-modal" style="max-width:560px;max-height:92vh;overflow:hidden;display:flex;flex-direction:column;">
       <h3 style="margin:0 0 8px;">Exportar pacientes</h3>
-      <p style="font-size:13px;line-height:1.45;margin:0 0 10px;color:var(--text-muted);">Marca los pacientes que quieres incluir. El archivo JSON se puede importar con <strong>Importar paciente…</strong> o <strong>Importar rango…</strong>.</p>
+      <p style="font-size:13px;line-height:1.45;margin:0 0 10px;color:var(--text-muted);">Marca los pacientes que quieres incluir. El archivo se restaura en Ajustes › Respaldos › <strong>Por rango o varios</strong>.</p>
       <div style="overflow-y:auto;flex:0 1 auto;max-height:42vh;padding-right:4px;">
         <ul style="margin:0;padding-left:0;list-style:none;font-size:13px;">
           {items.length

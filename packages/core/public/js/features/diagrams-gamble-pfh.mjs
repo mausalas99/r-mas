@@ -12,7 +12,7 @@ export function diagramSpBlock(x, cy, lbl, obj, anchor) {
   const dec = isAb ? ' text-decoration="underline"' : '';
   return (
     '<g transform="translate(' + x + ',' + cy + ')">' +
-    '<text x="0" y="-9" text-anchor="' + ax + '" dominant-baseline="middle" font-size="10" fill="var(--diagram-label)" font-family="Arial,sans-serif">' +
+    '<text x="0" y="-9" text-anchor="' + ax + '" dominant-baseline="middle" font-size="13" fill="var(--diagram-label)" font-family="Arial,sans-serif">' +
     lbl + '</text>' +
     '<text x="0" y="11" text-anchor="' + ax + '" dominant-baseline="middle" font-size="14" fill="' + vc + '" font-weight="bold" font-family="Arial,sans-serif"' + dec + '>' +
     vt + '</text></g>'
@@ -27,7 +27,7 @@ export function diagramGambleCell(x, lbl, obj, isTop) {
   const dec = obj && obj.ab ? ' text-decoration="underline"' : '';
   return (
     '<g transform="translate(' + x + ',' + cy + ')">' +
-    '<text x="0" y="-10" text-anchor="middle" dominant-baseline="middle" font-size="10" fill="var(--diagram-label)" font-family="Arial,sans-serif">' +
+    '<text x="0" y="-10" text-anchor="middle" dominant-baseline="middle" font-size="13" fill="var(--diagram-label)" font-family="Arial,sans-serif">' +
     lbl + '</text>' +
     '<text x="0" y="11" text-anchor="middle" dominant-baseline="middle" font-size="14" fill="' + vc + '" font-weight="bold" font-family="Arial,sans-serif"' + dec + '>' +
     vt + '</text></g>'
@@ -42,7 +42,7 @@ export function diagramPfhCell(x, lbl, obj, y_lbl) {
   const dec = obj && obj.ab ? ' text-decoration="underline"' : '';
   return (
     '<g transform="translate(' + x + ',' + cy + ')">' +
-    '<text x="0" y="-10" text-anchor="middle" dominant-baseline="middle" font-size="10" fill="var(--diagram-label)" font-family="Arial,sans-serif">' +
+    '<text x="0" y="-10" text-anchor="middle" dominant-baseline="middle" font-size="13" fill="var(--diagram-label)" font-family="Arial,sans-serif">' +
     lbl + '</text>' +
     '<text x="0" y="11" text-anchor="middle" dominant-baseline="middle" font-size="14" fill="' + vc + '" font-weight="bold" font-family="Arial,sans-serif"' + dec + '>' +
     vt + '</text></g>'

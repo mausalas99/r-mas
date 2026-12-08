@@ -78,7 +78,7 @@ await r.finish('Listado de problemas — one screen, busy patient', async () => 
   const now0 = new Date();
   const pad2 = (n) => String(n).padStart(2, '0');
   const todayDMY = `${pad2(now0.getDate())}/${pad2(now0.getMonth() + 1)}/${now0.getFullYear()}`;
-  const metaDefault = await form.locator('.listado-meta-grid-2 input').evaluateAll((els) => els.map((e) => e.value));
+  const metaDefault = await form.locator('.fit-subhead input').evaluateAll((els) => els.map((e) => e.value));
   const [defFecha, defHora] = metaDefault;
   const [dh, dm] = (defHora || '').split(':').map(Number);
   const minutesOff = Number.isFinite(dh) ? Math.abs((dh * 60 + dm) - (now0.getHours() * 60 + now0.getMinutes())) : Infinity;
@@ -123,8 +123,8 @@ await r.finish('Listado de problemas — one screen, busy patient', async () => 
     counts
   );
 
-  await form.locator('.listado-meta-grid-2 input').nth(0).fill('16/09/2026');
-  await form.locator('.listado-meta-grid-2 input').nth(1).fill('07:30');
+  await form.locator('.fit-subhead input').nth(0).fill('16/09/2026');
+  await form.locator('.fit-subhead input').nth(1).fill('07:30');
   const medInputs = form.locator('.listado-medicos-grid input');
   const medKeys = ['profesor', 'r4', 'r2', 'r1a', 'r1b'];
   for (let i = 0; i < medKeys.length; i++) {
@@ -146,12 +146,12 @@ await r.finish('Listado de problemas — one screen, busy patient', async () => 
   const linkStyle = await page.evaluate(() => {
     const btn = document.getElementById('btn-quick-export-listado');
     const cs = getComputedStyle(btn);
-    return { border: cs.borderStyle, bg: cs.backgroundColor, fontWeight: cs.fontWeight };
+    return { border: cs.borderStyle, radius: parseFloat(cs.borderTopLeftRadius), height: btn.getBoundingClientRect().height };
   });
+  // W-27: text buttons are round pills (owner rule), not bare text links.
   check(
-    'secondary action "Salida rápida" reads as a text link: no border, no background',
-    (linkStyle.border === 'none' || linkStyle.border === '') &&
-      (linkStyle.bg === 'rgba(0, 0, 0, 0)' || linkStyle.bg === 'transparent'),
+    'secondary action "Exportar paciente (Word)" is an outlined pill',
+    linkStyle.border === 'solid' && linkStyle.radius >= linkStyle.height / 2 - 1,
     linkStyle
   );
 

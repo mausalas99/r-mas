@@ -94,7 +94,7 @@ async function init() {
 
   if (!salaKey) {
     root.innerHTML =
-      '<div class="interno-error-screen"><p>Enlace inválido. Escanea el QR de tu sala.</p></div>';
+      '<div class="interno-error-screen"><p><strong>R+</strong></p><p>Enlace inválido. Escanea el QR de tu sala.</p><p>Pide a tu residente un QR nuevo de tu sala.</p></div>';
     return;
   }
   if (!token || !subkeyB64) {

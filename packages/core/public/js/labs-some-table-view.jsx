@@ -54,7 +54,11 @@ function Group({ g }) {
             </tr>
           </thead>
           <tbody>
-            {g.rows.map((r) => (
+            {g.rows.map((r) => r.raw ? (
+              <tr class="lab-some-raw">
+                <td class="lab-some-raw" colSpan={g.isCito ? 2 : 3}>{r.raw}</td>
+              </tr>
+            ) : (
               <tr class={r.abnormal ? 'lab-some-row--abnormal' : undefined}>
                 <td class="lab-some-estudio">{r.estudio}</td>
                 <td class={'lab-some-resultado' + (r.abnormal ? ' lab-some-abnormal' : '')} data-unidades={r.unidades} data-ref={r.ref}>

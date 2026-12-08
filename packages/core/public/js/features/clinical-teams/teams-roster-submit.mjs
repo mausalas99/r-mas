@@ -118,7 +118,7 @@ export async function handleCreateTeamSubmit(ev) {
 
   const { name, sala, userId } = readCreateTeamBasics();
   if (!name) {
-    toast('Indica el nombre del equipo.', 'error');
+    toast('Escribe el nombre del equipo. Usa el nombre del residente líder.', 'error');
     return;
   }
   if (!sala) {
@@ -154,7 +154,7 @@ export async function handleAddMemberSubmit(ev, form) {
   const partnerUserId = await resolvePartnerUserIdForAdd(parsed.handle);
   if (!partnerUserId) {
     toast(
-      `No encontramos a @${parsed.handle} en esta Mac. En su R+: Mi rotación → @usuario → Guardar perfil (con la misma sala ⇄). Luego abre Directorio LAN aquí o reintenta.`,
+      `No encontramos a @${parsed.handle} en esta computadora. En su R+: Mi rotación → @usuario → Guardar perfil (con la misma sala ⇄). Luego abre Directorio LAN aquí o reintenta.`,
       'error'
     );
     return;

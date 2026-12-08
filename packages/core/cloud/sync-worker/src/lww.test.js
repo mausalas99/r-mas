@@ -247,7 +247,7 @@ describe('applyOps LWW', () => {
     assert.equal(s.todos.t2, undefined);
   });
 
-  it('any actor may re-admit after tombstone with newer entry op', () => {
+  it('only an explicit re-admit revives a deleted patient; a newer old copy does not', () => {
     let s = emptyState();
     ({ state: s } = applyOps(s, [
       {
@@ -266,12 +266,25 @@ describe('applyOps LWW', () => {
     assert.equal(s.entries.length, 0);
     assert.ok(s.tombstones.p1);
 
-    ({ state: s } = applyOps(s, [
+    // A device that missed the delete re-sends its copy, stamped "now".
+    const stale = {
+      path: 'entries/p1/fields',
+      value: { nombre: 'BORRAR', registro: '9000013-4' },
+      updatedAt: '2026-08-05T12:30:00.000Z',
+      actorId: 'b',
+    };
+    const out = applyOps(s, [stale]);
+    assert.equal(out.state.entries.length, 0);
+    assert.ok(out.state.tombstones.p1);
+    assert.equal(out.rejected[0].reason, 'tombstoned');
+
+    ({ state: s } = applyOps(out.state, [
       {
         path: 'entries/p1/fields',
         value: { nombre: 'REINGRESO', registro: '9000013-4' },
         updatedAt: '2026-08-05T13:00:00.000Z',
         actorId: 'a',
+        readmit: true,
       },
     ]));
     assert.equal(s.entries.length, 1);

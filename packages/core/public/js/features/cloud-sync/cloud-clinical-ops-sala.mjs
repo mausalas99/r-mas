@@ -412,7 +412,9 @@ export async function syncClinicalOpsForSala(sala) {
   if (!isCloudSyncActive() || !getCloudSyncToken()) return { ok: false, reason: 'bridge_inactive' };
   const normalized = normalizeCloudSala(sala);
   if (!isCloudSala(normalized)) return { ok: false, reason: 'invalid_sala' };
-  await pullClinicalOpsForSala(normalized, { since: 0 }).catch(() => null);
+  const pulled = await pullClinicalOpsForSala(normalized, { since: 0 }).catch(() => null);
+  // The push replaces the whole team list: never push over a failed pull.
+  if (pulled?.ok !== true) return { ok: false, reason: pulled?.reason || 'pull_failed' };
   return pushLocalClinicalOpsToSala(normalized);
 }
 

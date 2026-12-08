@@ -32,6 +32,7 @@ import { scrollActiveRondaCardIntoView } from './patients-round.mjs';
 import { syncPatientBulkBar } from './patients-bulk-bar.mjs';
 import { requestSilentUpdateCheck } from './platform/updater/silent-check.mjs';
 import { writeLastSelectedPatientId } from './patients-default-id.mjs';
+import { openConfirm } from './workbench/confirm.mjs';
 
 /** @param {string} iso */
 function formatIncomingEffectiveLabel(iso) {
@@ -90,7 +91,7 @@ export function selectPatient(id, opts) {
   opts = opts || {};
   if (isPatientBulkSelectMode()) {
     togglePatientBulkSelected(id);
-    patientsBridge.renderPatientList();
+    patientsBridge.renderPatientList({ silent: true, force: true });
     syncPatientBulkBar();
     return;
   }
@@ -347,7 +348,7 @@ export async function deletePatient(id, e) {
   e.stopPropagation();
   if (isPatientBulkSelectMode()) {
     togglePatientBulkSelected(id);
-    patientsBridge.renderPatientList();
+    patientsBridge.renderPatientList({ silent: true, force: true });
     syncPatientBulkBar();
     return;
   }
@@ -367,6 +368,14 @@ export async function deletePatient(id, e) {
     }
     return;
   }
+  var name = target.nombre || target.registro || 'este paciente';
+  var answer = await openConfirm({
+    weight: 'destructive',
+    title: '¿Eliminar a ' + name + '?',
+    message: 'Se borran su expediente, labs, notas y pendientes de este equipo.',
+    confirmLabel: 'Eliminar',
+  });
+  if (answer !== 'confirm') return;
   var label = 'Eliminar ' + (target.nombre || 'paciente');
   if (typeof rt.pushUndoSnapshot === 'function') rt.pushUndoSnapshot(label);
   var summary = await commitPatientDeletes([id]);

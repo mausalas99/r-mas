@@ -41,3 +41,10 @@ test('relative y bounds always include 0 and 100', () => {
   var b = yScaleBoundsForDatasets([{ data: [40, 60] }], 'relative');
   assert.ok(b.min <= 0 && b.max >= 100);
 });
+
+test('percent y bounds never cut below the highest plotted value', () => {
+  assert.ok(yScaleBoundsForDatasets([{ data: [20, 72] }], 'percent-rbc').max > 72);
+  assert.ok(yScaleBoundsForDatasets([{ data: [20, 72] }], 'bh-quality').max > 72);
+  assert.ok(yScaleBoundsForDatasets([{ data: [90, 104] }], 'percent-diff').max > 104);
+  assert.equal(yScaleBoundsForDatasets([{ data: [10, 58] }], 'percent-rbc').max, 60);
+});

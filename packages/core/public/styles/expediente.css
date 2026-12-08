@@ -35,10 +35,8 @@
 #listado-form .listado-group + .listado-group { padding-top: 16px; border-top: 1px solid var(--divider); }
 #listado-form .listado-group-title,
 #listado-form .listado-meta-title {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 600;
   color: var(--text-muted);
   margin-bottom: 8px;
 }
@@ -48,6 +46,9 @@
 #listado-form .listado-meta { display: flex; flex-direction: column; }
 #listado-form .listado-meta-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 #listado-form .listado-medicos-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 8px; }
+#listado-form .listado-medicos-grid > * { min-width: 0; }
+#listado-form .listado-medicos-grid input { box-sizing: border-box; width: 100%; min-width: 0; }
+#listado-form .listado-row .rpc-date-field__label { white-space: nowrap; }
 #listado-form .listado-field-group { display: flex; flex-direction: column; gap: 4px; font-size: 11px; font-weight: 600; color: var(--text-muted); }
 #listado-form .listado-field-group--full { grid-column: 1 / -1; }
 #listado-form .listado-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding-top: 12px; border-top: 1px solid var(--divider); }
@@ -302,7 +303,9 @@ body.rpc-med-receta-paste-open {
   padding: 8px 8px 8px 16px;
   box-sizing: border-box;
 }
-.med-receta-row.is-excluded .med-receta-name { opacity: 0.6; }
+.med-receta-row.is-excluded .med-receta-name,
+.med-receta-row.is-excluded .med-row-dose,
+.med-receta-row.is-excluded span[title] { color: var(--text-muted); opacity: 1; }
 .med-receta-name {
   flex: 1;
   min-width: 0;
@@ -311,13 +314,12 @@ body.rpc-med-receta-paste-open {
   color: var(--text);
 }
 .med-row-name { font-weight: 600; }
+/* Dose and frequency wrap, never cut with «…»: a hidden «c/8 h» is a wrong-dose risk. */
 .med-row-dose {
   margin-top: 2px;
   font-size: 13px;
   color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 /* Fixed slots (Nota · Cambiar destino · ⊘), so Nota lines up on rows that
    have no destino picker (rescates, repos, Stanford). */
@@ -337,7 +339,7 @@ body.rpc-med-receta-paste-open {
 .med-groups--dense.med-receta-wrap.med-groups { columns: 3 300px; column-gap: 12px; }
 .med-groups--dense .med-group { gap: 4px; margin-bottom: 8px; }
 .med-groups--dense .med-receta-row { min-height: 40px; padding: 4px 4px 4px 12px; }
-.med-groups--dense .med-receta-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.med-groups--dense .med-receta-name { overflow-wrap: anywhere; }
 .med-groups--dense .med-row-dose { display: inline; margin: 0 0 0 8px; }
 .med-groups--dense .med-nota-chip { height: 26px; padding: 0 8px; }
 .med-groups--dense .med-receta-actions { grid-template-columns: auto 32px 32px; }

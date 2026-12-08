@@ -6,7 +6,7 @@
  */
 import { clinicalSessionContext } from '../../clinical-session-context.mjs';
 import { canManageInternoQr } from '../../clinical-privileges.mjs';
-import { clinicalSalaRoomSlug } from '../../../../lib/clinical-salas.mjs';
+import { CLINICAL_SALA_VALUES, clinicalSalaRoomSlug, clinicalServiceForSala } from '../../../../lib/clinical-salas.mjs';
 import { copyToClipboardSafe } from '../soap-estado.mjs';
 import { copyInternoQrImage, downloadInternoQrPng, drawInternoQrCanvas } from '../../interno-qr-render.mjs';
 import { getCloudSyncUrl } from './settings.mjs';
@@ -14,13 +14,13 @@ import { ensureTurnRoomForSala } from './cloud-clinical-ops-sala.mjs';
 import { getCachedRoomDek } from './room-dek.mjs';
 import { deriveInternoSubkey, exportDekRaw } from './crypto.mjs';
 
-/** Mirrors INTERNO_SALAS in lib/db/clinical-access-interno.mjs — only these 3 salas support Interno QR today. */
-const INTERNO_SALAS = ['Sala 1', 'Sala 2', 'Sala E'];
+/** Same rule as internoSalas() in lib/db/clinical-access-interno.mjs: active wards with R1 lines. */
+const internoSalas = () => CLINICAL_SALA_VALUES.filter((s) => clinicalServiceForSala(s) === 'Sala');
 
 /** @param {Array<{ sala?: string, access_token?: string, is_active?: number }> | null | undefined} rows */
 export function filterInternoSalaRows(rows) {
   const bySala = new Map((rows || []).map((r) => [String(r?.sala || ''), r]));
-  return INTERNO_SALAS.map(
+  return internoSalas().map(
     (sala) => bySala.get(sala) || { sala, access_token: '', is_active: 0 }
   );
 }
@@ -113,7 +113,7 @@ async function mountQrReveal(deps, host, sala, token) {
 
   const copyLinkBtn = document.createElement('button');
   copyLinkBtn.type = 'button';
-  copyLinkBtn.className = 'cloud-sync-btn cloud-sync-btn--ghost cloud-sync-btn--compact';
+  copyLinkBtn.className = 'cloud-sync-btn cloud-sync-btn--compact';
   copyLinkBtn.textContent = 'Copiar enlace';
   copyLinkBtn.onclick = function () {
     void copyToClipboardSafe(url).then(function (ok) {
@@ -124,7 +124,7 @@ async function mountQrReveal(deps, host, sala, token) {
 
   const copyImgBtn = document.createElement('button');
   copyImgBtn.type = 'button';
-  copyImgBtn.className = 'cloud-sync-btn cloud-sync-btn--ghost cloud-sync-btn--compact';
+  copyImgBtn.className = 'cloud-sync-btn cloud-sync-btn--compact';
   copyImgBtn.textContent = 'Copiar QR';
   copyImgBtn.onclick = function () {
     void copyInternoQrImage(url, showToast);
@@ -133,7 +133,7 @@ async function mountQrReveal(deps, host, sala, token) {
 
   const downloadBtn = document.createElement('button');
   downloadBtn.type = 'button';
-  downloadBtn.className = 'cloud-sync-btn cloud-sync-btn--ghost cloud-sync-btn--compact';
+  downloadBtn.className = 'cloud-sync-btn cloud-sync-btn--compact';
   downloadBtn.textContent = 'Descargar PNG';
   downloadBtn.onclick = function () {
     downloadInternoQrPng(url, 'qr-interno-' + clinicalSalaRoomSlug(sala) + '.png');
@@ -175,7 +175,9 @@ function buildInternoSalaRow(deps, row) {
   const toggle = document.createElement('input');
   toggle.type = 'checkbox';
   toggle.checked = active;
-  toggleLabel.append(toggle, document.createTextNode('Activo'));
+  // The row already says «Activo»: name the switch for screen readers only.
+  toggle.setAttribute('aria-label', 'QR de vitales activo en ' + row.sala);
+  toggleLabel.append(toggle);
   statusRow.appendChild(toggleLabel);
   wrap.appendChild(statusRow);
 
@@ -184,13 +186,13 @@ function buildInternoSalaRow(deps, row) {
 
   const showQrBtn = document.createElement('button');
   showQrBtn.type = 'button';
-  showQrBtn.className = 'cloud-sync-btn cloud-sync-btn--ghost cloud-sync-btn--compact';
+  showQrBtn.className = 'cloud-sync-btn cloud-sync-btn--compact';
   showQrBtn.textContent = 'Mostrar QR';
 
   const rotateBtn = document.createElement('button');
   rotateBtn.type = 'button';
-  rotateBtn.className = 'cloud-sync-btn cloud-sync-btn--ghost cloud-sync-btn--compact';
-  rotateBtn.textContent = 'Rotar token';
+  rotateBtn.className = 'cloud-sync-btn cloud-sync-btn--compact';
+  rotateBtn.textContent = 'Cambiar código QR';
 
   actionsRow.append(showQrBtn, rotateBtn);
   wrap.appendChild(actionsRow);

@@ -1,5 +1,6 @@
 import { extractLabPatientFromBulkBlock } from '../lab-bulk-paste.mjs';
 import { closePatientDatosModal } from '../patient-datos-modal.mjs';
+import { closeLabPasteModal } from './lab-paste-modal.mjs';
 import { shouldOfferBulkPreviewAddPatient, isRepeatOfEarlierMissingPatient } from './lab-bulk-preview-rules.mjs';
 
 export { shouldOfferBulkPreviewAddPatient, isRepeatOfEarlierMissingPatient };
@@ -199,6 +200,7 @@ export function openLabBulkPreviewModal(opts) {
   var body = document.getElementById('lab-bulk-preview-body');
   if (!backdrop || !body) return;
 
+  closeLabPasteModal();
   pendingConfirm = opts && typeof opts.onConfirm === 'function' ? opts.onConfirm : null;
   modalSession = {
     blocks: blocks.slice(),

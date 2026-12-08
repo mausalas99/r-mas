@@ -189,7 +189,7 @@ export function cultivoSeriesKey(r) {
   );
 }
 
-function completePartialFechaForCultivo(dm, set) {
+export function completePartialFechaForCultivo(dm, set) {
   if (!dm) return '';
   var parts = String(dm).trim().split('/');
   if (parts.length === 3) {
@@ -198,13 +198,9 @@ function completePartialFechaForCultivo(dm, set) {
     return normalizeFechaLabHistory(joined) || joined;
   }
   if (parts.length !== 2) return dm;
-  var y = new Date().getFullYear();
-  if (set && set.fecha && set.fecha !== 'Anterior') {
-    var fd = normalizeFechaLabHistory(set.fecha) || String(set.fecha);
-    var ms = parseFechaLabToMs(fd, '');
-    if (typeof ms === 'number' && isFinite(ms)) y = new Date(ms).getFullYear();
-  }
-  return parts[0].padStart(2, '0') + '/' + parts[1].padStart(2, '0') + '/' + y;
+  // The report date is the reference: a sample is never later than its report.
+  var ms = set && parseFechaLabToMs(set.fecha, '');
+  return normalizeFechaLabHistory(parts[0] + '/' + parts[1], ms ? new Date(ms) : undefined);
 }
 
 function cultureBlockLooksNegative(left, right) {

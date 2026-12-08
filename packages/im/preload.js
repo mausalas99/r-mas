@@ -73,6 +73,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   pdfToText: function(buf) {
     return ipcRenderer.invoke('pdf-to-text', buf);
   },
+  estadoSelfCheck: function() {
+    return ipcRenderer.invoke('estado-self-check');
+  },
   getAppVersion: function() {
     return ipcRenderer.invoke('get-app-version');
   },
@@ -81,6 +84,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   },
   getUserDataPath: function() {
     return ipcRenderer.invoke('get-user-data-path');
+  },
+  showSavedDocument: function(filePath) {
+    return ipcRenderer.invoke('show-saved-document', filePath);
   },
   openUserDataFolder: function() {
     return ipcRenderer.invoke('open-user-data-folder');
@@ -146,6 +152,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   },
   relaunchApp: function() {
     ipcRenderer.send('relaunch-app');
+  },
+  /** «Borrado completo»: main erases the clinical DB and relaunches. `confirm` is the word the user typed. */
+  wipeLocalDataAndRelaunch: function(confirm) {
+    return ipcRenderer.invoke('db:wipe-local-and-relaunch', { confirm: confirm });
   },
   getPerformancePrefs: function() {
     return ipcRenderer.invoke('get-performance-prefs');
@@ -332,6 +342,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
   },
   dbClinicalProfileGet: function(opts) {
     return ipcRenderer.invoke('db:clinical-profile-get', opts);
+  },
+  dbServiceConfigGet: function() {
+    return ipcRenderer.invoke('db:service-config-get');
+  },
+  dbServiceConfigSave: function(opts) {
+    return ipcRenderer.invoke('db:service-config-save', opts);
   },
   dbInternoAccessList: function(opts) {
     return ipcRenderer.invoke('db:interno-access-list', opts);

@@ -1,23 +1,15 @@
 import { CLINICAL_SALA_VALUES, clinicalSalaRoomSlug } from '../../../../lib/clinical-salas.mjs';
 import { normalizeCloudSala, isCloudSala } from '../sala-allowlist.js';
 
-/** @type {Map<string, string>} */
-const SLUG_TO_SALA = new Map();
-
-for (const sala of CLINICAL_SALA_VALUES) {
-  const slug = clinicalSalaRoomSlug(sala);
-  if (slug) SLUG_TO_SALA.set(slug, sala);
-}
-
 // Short aliases used in legacy QR/bookmarks.
-SLUG_TO_SALA.set('1', 'Sala 1');
-SLUG_TO_SALA.set('2', 'Sala 2');
-SLUG_TO_SALA.set('e', 'Sala E');
+const SHORT_SLUGS = { 1: 'Sala 1', 2: 'Sala 2', e: 'Sala E' };
 
 /** @param {unknown} slug */
 export function salaFromSlug(slug) {
   const key = String(slug || '').trim().toLocaleLowerCase('es');
-  return SLUG_TO_SALA.get(key) || '';
+  if (!key) return '';
+  // Read the live list on each call: the Worker loads it from D1 after start.
+  return CLINICAL_SALA_VALUES.find((sala) => clinicalSalaRoomSlug(sala) === key) || SHORT_SLUGS[key] || '';
 }
 
 /** @param {unknown} raw */

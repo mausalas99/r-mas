@@ -33,3 +33,41 @@ jobs:
       - name: Test suite
         run: npm test
 
+
+  # One end-to-end run, apart from the unit suite, so a red E2E is easy to tell
+  # from a red unit test. It launches the real Electron app with Playwright.
+  # macOS runners have a logged-in desktop session, so Electron opens a window
+  # with no virtual display (xvfb is a Linux need). R_PLUS_VERIFY_MODE (set by
+  # the spec) keeps that window off-screen. Playwright drives Electron
+  # directly: no browser download. Expected time: about 7-10 min
+  # (npm ci ~3-5, build:ui ~1, the scenario ~1-2 (54 s on a dev Mac), setup).
+  e2e-labs-to-docx:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: UI build
+        run: npm run build:ui
+
+      - name: E2E — SOME paste → labs → .docx
+        run: npm run e2e:labs-to-docx
+
+      - name: Keep the run artifact (report.json, .docx, screenshots)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-labs-to-docx
+          path: e2e-artifacts/labs-to-docx/
+          if-no-files-found: warn
+          retention-days: 14

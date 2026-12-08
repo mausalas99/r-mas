@@ -146,7 +146,7 @@ export function syncCloudSecondaryPanels(root, view) {
 }
 
 const CONEXION_MODAL_TITLES = {
-  status: 'Conexión guardia',
+  status: 'Nube',
   options: 'Opciones',
   mobile: 'iPad / R+ Móvil',
   'interno-qr': 'QR internos',

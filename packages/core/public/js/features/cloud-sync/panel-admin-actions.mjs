@@ -733,7 +733,7 @@ async function handleDeleteUser(deps, userId, handle) {
     !(await confirmAction(
       '¿Eliminar a @' +
         handle +
-        ' de la nube?\n\nTambién se quitará de los equipos clínicos en esta Mac y se publicará el cambio a la sala.\n\nSi es dueño de una sala con otros miembros, el dueño pasa a otro. Si queda sola, se purga esa sala.'
+        ' de la nube?\n\nTambién se quitará de los equipos clínicos en esta computadora y se publicará el cambio a la sala.\n\nSi es dueño de una sala con otros miembros, el dueño pasa a otro. Si queda sola, se purga esa sala.'
     ))
   ) {
     return;

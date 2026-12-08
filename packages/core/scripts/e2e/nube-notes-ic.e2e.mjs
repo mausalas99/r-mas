@@ -120,12 +120,12 @@ await r.finish('Nube notes IC: estado actual + nota + indicaciones A→B (sala I
   await onboardNube(B.page, USER_B);
 
   // Same team, so B receives A's patient.
-  await A.page.getByRole('button', { name: 'Abrir Mi rotación' }).click();
+  await A.page.getByRole('button', { name: 'Abrir Equipo' }).click();
   await A.page.locator('#btn-clinical-team-create-open').click();
   await A.page.locator('#clinical-team-create-name').fill(TEAM);
   await A.page.locator('#clinical-team-create-sala').selectOption(SALA).catch(() => {});
   await A.page.locator('#clinical-team-create-form [type="submit"]').click();
-  await B.page.getByRole('button', { name: 'Abrir Mi rotación' }).click();
+  await B.page.getByRole('button', { name: 'Abrir Equipo' }).click();
   const joinBtn = B.page.locator('div:has(.clinical-teams-join-btn)', { hasText: TEAM }).last().locator('.clinical-teams-join-btn').first();
   check("B: sees A's team through Nube", await until(() => joinBtn.isVisible(), 20000));
   await joinBtn.click();

@@ -22,7 +22,7 @@ export function emptyState() {
 
 /**
  * @typedef {{ revision: number, entries: object[], entityVersions: Record<string, { updatedAt: string, actorId: string }>, todos: Record<string, unknown>, agenda: unknown[], clinicalOps: unknown, labSidecars: Record<string, Record<string, unknown>>, userSettings?: Record<string, unknown>, tombstones?: Record<string, { registroFp?: string, registro?: string, deletedAt: string, actorId?: string }> }} RoomSyncState
- * @typedef {{ path: string, value: unknown, updatedAt: string, actorId: string }} SyncOp
+ * @typedef {{ path: string, value: unknown, updatedAt: string, actorId: string, readmit?: boolean }} SyncOp
  * @typedef {{ op: SyncOp, reason: string }} RejectedOp
  */
 
@@ -93,16 +93,15 @@ function clearPatientTombstone(state, patientId) {
 }
 
 /**
- * Explicit census re-admit (any actor) clears a delete tombstone when newer.
- * Tombstones only block stale sync sidecars/todos — not intentional alta.
- * Only identity ops (`entries/{id}` root or `/fields`) count as a re-admit: a
- * content op (note, monitoreo, …) from a device that edited offline before it
- * saw the alta must not reborn the patient as a nameless shell.
+ * Only an op that says `readmit: true` (undo of a delete) clears a delete
+ * tombstone, and only on an identity path (`entries/{id}` root or `/fields`).
+ * A newer timestamp is not enough: a device that missed the delete re-sends its
+ * old copy stamped "now" (sala heal, offline edit) and brought patients back.
  * @param {RoomSyncState} state @param {string} patientId @param {SyncOp} op
  */
 function tryClearTombstoneForResurrection(state, patientId, op) {
   if (!isTombstoned(state, patientId)) return;
-  if (!isPatientIdentityOpPath(op.path)) return;
+  if (op.readmit !== true || !isPatientIdentityOpPath(op.path)) return;
   const tombAt = getTombstoneDeletedAt(state, patientId);
   if (tombAt && String(op.updatedAt).localeCompare(tombAt) < 0) return;
   clearPatientTombstone(state, patientId);

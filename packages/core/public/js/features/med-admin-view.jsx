@@ -21,7 +21,7 @@ function PrnFab({ count }) {
   );
 }
 
-function Grid({ items, times, medAdmin, fecha, prnCount }) {
+function Grid({ items, times, medAdmin, fecha, prnCount, menuOpenId }) {
   return (
     <>
       <div class="med-pharm-grid-scope med-admin-panel">
@@ -52,8 +52,14 @@ function Grid({ items, times, medAdmin, fecha, prnCount }) {
                       <div class="med-admin-row-head">
                         <span class="med-cell-name" title={item.nombreRaw}>{extractMedBaseName(item.nombreRaw)}</span>
                         {dia != null && <span class="med-admin-dia-pill">{'día ' + dia}</span>}
-                        <button type="button" class="med-admin-hide-btn" data-med-admin-hide={String(item.id)} aria-label={'Ocultar ' + item.nombreRaw + ' de la lista'}>×</button>
+                        <button type="button" class="med-admin-menu-btn" data-med-admin-menu-toggle={String(item.id)} aria-haspopup="menu" aria-expanded={String(menuOpenId === String(item.id))} aria-label={'Acciones de ' + item.nombreRaw}>⋯</button>
+                        {menuOpenId === String(item.id) && (
+                          <div class="med-admin-row-menu" role="menu">
+                            <button type="button" role="menuitem" class="med-admin-row-menu-item" data-med-admin-hide={String(item.id)}>Quitar de la lista</button>
+                          </div>
+                        )}
                       </div>
+                      <div class="med-admin-row-sub">{[item.viaRaw, item.dosisRaw, item.frecuenciaRaw].filter(Boolean).join(' · ')}</div>
                     </td>
                     {times.map((t) => {
                       if (sched.defaultTimes.indexOf(t) === -1) return <td class="day-pad day-pad-empty"></td>;

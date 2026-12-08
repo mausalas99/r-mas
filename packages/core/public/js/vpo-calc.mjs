@@ -124,10 +124,23 @@ export const MODIFIER_KEYS = ['modValve', 'modPH', 'modCHD', 'modStent', 'modStr
 const ASA_NUM = { I: 1, II: 2, III: 3, IV: 4, V: 5 };
 const FUNC_ES = { independent: 'INDEPENDIENTE', 'partially-dependent': 'PARCIALMENTE DEPENDIENTE', 'totally-dependent': 'TOTALMENTE DEPENDIENTE' };
 
-const num = (v) => {
-  var n = parseFloat(String(v == null ? '' : v).replace(',', '.'));
-  return Number.isFinite(n) ? n : null;
+/** Sane clinical limits per typed input. Outside them the value counts as not given. */
+const RANGES = {
+  edad: [1, 120], duracionCirugiaHoras: [0.1, 24], spo2: [30, 100], hemoglobina: [2, 25], creatinina: [0.1, 25],
+  peso: [20, 350], bili: [0.05, 80], alb: [0.5, 7], inr: [0.5, 30], na: [90, 200],
 };
+
+/** Whole string must be a number: "70kg" is not 70. A lab flag `*` is allowed, and `%` for SpO2. */
+const num = (v, key) => {
+  var s = String(v == null ? '' : v).trim().replace(',', '.').replace(key === 'spo2' ? /\s*[%*]$/ : /\s*\*$/, '');
+  if (!/^(\d+(\.\d*)?|\.\d+)$/.test(s)) return null;
+  var n = Number(s);
+  var range = RANGES[key];
+  return range && (n < range[0] || n > range[1]) ? null : n;
+};
+
+/** Typed, but not usable. Scales must ask for it again, not assume it is normal. */
+const unreadable = (v, key) => String(v == null ? '' : v).trim() !== '' && num(v, key) == null;
 const fold = (s) => String(s || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 /** Diagnosis text patterns that switch a flag on. Folded: upper case, no accents. */
@@ -263,11 +276,15 @@ function calcContext(state) {
     asa: asaClass ? ASA_NUM[asaClass] : null,
     proc: proc,
     procedureId: state.procedureId,
-    age: num(state.edad),
-    hours: num(state.duracionCirugiaHoras),
-    spo2: num(state.spo2),
-    hb: num(state.hemoglobina),
-    cr: num(state.creatinina),
+    age: num(state.edad, 'edad'),
+    hours: num(state.duracionCirugiaHoras, 'duracionCirugiaHoras'),
+    spo2: num(state.spo2, 'spo2'),
+    hb: num(state.hemoglobina, 'hemoglobina'),
+    cr: num(state.creatinina, 'creatinina'),
+    badAge: unreadable(state.edad, 'edad'),
+    badHours: unreadable(state.duracionCirugiaHoras, 'duracionCirugiaHoras'),
+    badHb: unreadable(state.hemoglobina, 'hemoglobina'),
+    badCr: unreadable(state.creatinina, 'creatinina'),
     functional: state.functionalKey || 'independent',
     sepsis: c.sepsis || 'none',
     ahaSurgical: state.ahaQuirurgico,
@@ -295,14 +312,14 @@ function cardiacLines(x) {
   var mods = AHA_RISK_MODIFIERS.filter((_, i) => c[MODIFIER_KEYS[i]] || (i === 6 && num(c.cfs) >= 5));
   return {
     ahaSurg: lineOf(need([[x.proc, 'cirugía']]), () => String(x.proc.ahaQuirurgico).toUpperCase()),
-    ahaCv: lineOf(need([[rcriRes, 'cirugía'], [mica != null, 'edad, cirugía y ASA']]), () =>
+    ahaCv: lineOf(need([[rcriRes, 'cirugía'], [mica != null, 'edad, cirugía y ASA'], [!x.badCr, 'creatinina'], [!x.badHb, 'hemoglobina']]), () =>
       ahaCvRisk({ rcriPoints: rcriRes.points, micaPct: mica, aubPoints: aub ? aub.points : undefined }) === 'Bajo' ? 'BAJO — MACE <1%' : 'ELEVADO — MACE ≥1%'
     ),
     ahaMod: lineOf([], () => (mods.length ? mods.join(', ').toUpperCase() : 'NINGUNO')),
-    rcri: lineOf(need([[rcriRes, 'cirugía']]), () =>
+    rcri: lineOf(need([[rcriRes, 'cirugía'], [!x.badCr, 'creatinina']]), () =>
       plural(rcriRes.points) + '. CLASE ' + rcriRes.cls + '. ' + rcriRes.pct + '% DE IAM, EDEMA PULMONAR, FV O PARO CARDIACO, O BAV COMPLETO.'
     ),
-    gupta: lineOf(need([[x.proc, 'cirugía'], [x.asa, 'ASA'], [x.age != null, 'edad']]), () => mica + '% DE IAM O PARO CARDIACO INTRAOPERATORIO O A 30 DÍAS.'),
+    gupta: lineOf(need([[x.proc, 'cirugía'], [x.asa, 'ASA'], [x.age != null, 'edad'], [!x.badCr, 'creatinina']]), () => mica + '% DE IAM O PARO CARDIACO INTRAOPERATORIO O A 30 DÍAS.'),
     aub: lineOf(need([[x.proc, 'cirugía'], [x.age != null, 'edad'], [x.hb != null, 'hemoglobina']]), () =>
       plural(aub.points) + '. RIESGO ' + (aub.points >= 4 ? 'ALTO' : aub.points >= 2 ? 'INTERMEDIO' : 'BAJO') + '. ' + aub.riskPct + '% DE MUERTE, IAM O EVC A 30 DÍAS.'
     ),
@@ -317,7 +334,7 @@ function pulmonaryLines(x) {
   var gup = { age: x.age, asa: x.asa, functional: x.functional, sepsis: x.sepsis, emergency: !!c.emergency, copd: !!c.copd, smoker: !!c.smoker, procedureId: x.procedureId };
   var base = [[x.proc, 'cirugía'], [x.asa, 'ASA']];
   return {
-    ariscat: lineOf(need([[x.proc, 'cirugía'], [x.age != null, 'edad'], [x.spo2 != null, 'SpO₂'], [x.hours != null, 'duración']]), () =>
+    ariscat: lineOf(need([[x.proc, 'cirugía'], [x.age != null, 'edad'], [x.spo2 != null, 'SpO₂'], [x.hours != null, 'duración'], [!x.badHb, 'hemoglobina']]), () =>
       ar.points + ' PUNTOS. RIESGO ' + ar.group.toUpperCase() + ' DE COMPLICACIONES PULMONARES — ' + ar.pct + '% (TASA DE LA COHORTE ORIGINAL).'
     ),
     guptaResp: lineOf(need(base), () => guptaRespiratoryFailure(gup) + '% DE VM >48 H O REINTUBACIÓN NO PLANEADA A 30 DÍAS.'),
@@ -342,18 +359,18 @@ function generalLines(x) {
     abvd: lineOf([], () => FUNC_ES[x.functional] || ''),
     cfs: lineOf(need([[c.cfs, 'CFS']]), () => 'CFS ' + c.cfs + '. ' + (num(c.cfs) >= 5 ? 'FRÁGIL.' : 'NO FRÁGIL.')),
     asa: lineOf(need([[x.asaClass, 'ASA']]), () => 'ASA ' + x.asaClass),
-    caprini: lineOf(need([[cap != null, 'edad']]), () => plural(cap) + '. ' + capriniCategory(cap).toUpperCase() + '. ' + CAPRINI_ADVICE(cap)),
+    caprini: lineOf(need([[cap != null, 'edad'], [!x.badHours, 'duración']]), () => plural(cap) + '. ' + capriniCategory(cap).toUpperCase() + '. ' + CAPRINI_ADVICE(cap)),
   };
 }
 
 const LIVER_NAMES = { bili: 'bilirrubina', alb: 'albúmina', inr: 'INR', na: 'sodio', ascites: 'ascitis', encephalopathy: 'encefalopatía', sex: 'sexo' };
-const liverMissing = (c, keys) => keys.filter((k) => num(c[k]) == null && !(k === 'sex' && (c.sex === 'M' || c.sex === 'F'))).map((k) => LIVER_NAMES[k]);
+const liverMissing = (c, keys) => keys.filter((k) => num(c[k], k) == null && !(k === 'sex' && (c.sex === 'M' || c.sex === 'F'))).map((k) => LIVER_NAMES[k]);
 
 /** Numeric liver inputs; assumes liverMissing() found nothing. */
 function liverInputs(x) {
   var c = x.c;
   return {
-    bili: num(c.bili), alb: num(c.alb), inr: num(c.inr), na: num(c.na), cr: x.cr == null ? 1 : x.cr,
+    bili: num(c.bili, 'bili'), alb: num(c.alb, 'alb'), inr: num(c.inr, 'inr'), na: num(c.na, 'na'), cr: x.cr == null ? 1 : x.cr,
     ascites: num(c.ascites), encephalopathy: num(c.encephalopathy), female: c.sex === 'F', dialysis: !!c.dialysis,
   };
 }
@@ -376,7 +393,7 @@ const VTE_MONTHS = { lt3: 1, '3to12': 6, gt12: 24 };
 function vkaLine(x, sexKnown, chads) {
   var c = x.c;
   var af = !!c.af;
-  var missing = af ? need([[x.age != null, 'edad'], [sexKnown, 'sexo']]) : [];
+  var missing = af ? need([[x.age != null, 'edad'], [sexKnown, 'sexo']]) : need([[!x.badAge, 'edad']]);
   var bleedHigh = !!c.bleeding || !!c.antiplatelets;
   var strokeRisk = [af, c.cva, c.htn, c.dm, c.hf, x.age >= 75, c.rheumatic, c.valveThrombosis].some(Boolean);
   var r = missing.length ? null : thromboticTier({
@@ -393,11 +410,13 @@ function vkaLine(x, sexKnown, chads) {
 function doacLine(x, sexKnown) {
   var c = x.c;
   var drug = c.anticoag;
-  var weight = num(c.peso);
+  var weight = num(c.peso, 'peso');
   var crcl = cockcroftGault({ age: x.age, weight: weight, scr: x.cr, female: c.sex === 'F' });
   if (!sexKnown) crcl = null;
   var res = pauseSchedule({ drug: drug, crcl: crcl, highBleedRisk: !!c.bleedSurgHigh, neuraxial: !!c.neuraxial });
-  var missing = drug === 'dabigatran' && crcl == null ? need([[x.age != null, 'edad'], [weight, 'peso'], [x.cr != null, 'creatinina'], [sexKnown, 'sexo']]) : [];
+  var missing = drug === 'dabigatran' && crcl == null
+    ? need([[x.age != null, 'edad'], [weight, 'peso'], [x.cr != null, 'creatinina'], [sexKnown, 'sexo']])
+    : need([[!x.badAge, 'edad'], [!unreadable(c.peso, 'peso'), 'peso'], [!x.badCr, 'creatinina']]);
   return lineOf(missing, () => DOAC_ES[drug] + ': ÚLTIMA DOSIS DÍA ' + res.stopDay + '. REINICIAR DÍA ' + res.restartDay.toUpperCase() + '. SIN PUENTE.' +
     (c.neuraxial ? ' ANESTESIA NEURAXIAL CUENTA COMO ALTO RIESGO DE SANGRADO.' : '') +
     (res.studied ? '' : ' NO ESTUDIADO EN PAUSE, SE USA EL ESQUEMA DE RIVAROXABÁN.') +
@@ -453,7 +472,7 @@ function optionalLines(x) {
       return 'MELD 3.0: ' + m.meld3 + ' (SUPERVIVENCIA A 90 DÍAS ' + m.survival90 + '%). MELD-NA: ' + m.meldNa + '. MELD: ' + m.meld + '.';
     }),
     stopbang: lineOf(need([[x.age != null, 'edad'], [sexKnown, 'sexo']]), () => plural(stop.points) + '. RIESGO ' + stop.risk.toUpperCase() + ' DE SAOS.'),
-    hasbled: lineOf(need([[x.age != null, 'edad']]), () =>
+    hasbled: lineOf(need([[x.age != null, 'edad'], [!x.badCr, 'creatinina']]), () =>
       plural(bled.points) + '. RIESGO ' + bled.risk.toUpperCase() + '.' + (bled.pct == null ? '' : ' ' + bled.pct + '% DE SANGRADO MAYOR AL AÑO.')
     ),
     chads: lineOf(need([[x.age != null, 'edad'], [sexKnown, 'sexo']]), () => plural(chads.points) + '. ' + chads.strokePct + '% DE EVC ISQUÉMICO AL AÑO SIN ANTICOAGULACIÓN.'),

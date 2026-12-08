@@ -28,6 +28,7 @@ export function buildSomeGroupExportModel(group) {
       if (!isCito) {
         cells.push({ text: r.ref || '', abnormal: false });
       }
+      if (r.raw) cells.forEach(function (c) { c.text = ''; });
       return {
         label: r.estudio,
         hidden: false,
@@ -65,6 +66,7 @@ export function buildSomeDeptExportModel(dept, _title) {
       var resTxt = formatSomeResultado(r);
       var cells = [{ text: resTxt, abnormal: r.abnormal, flag: r.flag }];
       if (!isCito) cells.push({ text: r.ref || '', abnormal: false });
+      if (r.raw) cells.forEach(function (c) { c.text = ''; });
       rows.push({ label: r.estudio, cells: cells });
     });
   });

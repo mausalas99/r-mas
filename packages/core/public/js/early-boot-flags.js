@@ -63,7 +63,9 @@
       var room = String(p.get('room') || '').trim();
       var sala = String(p.get('sala') || '').trim();
       var salaRooms = { 'Sala 1': 'sala-1', 'Sala 2': 'sala-2', 'Sala E': 'sala-e', 'Torre HU': 'torre-hu', 'Área A/Pensionistas': 'area-a-pensionistas', 'UCI': 'rotacion-uci', 'PostQx': 'rotacion-postqx', 'Subespecialidad': 'rotacion-sub' };
-      if (/^sala-[12e]|torre-hu|area-a-pensionistas|rotacion-(?:uci|postqx|sub)$/i.test(sala)) room = room || sala.toLocaleLowerCase('es');
+      // Any Nube room slug (wards added in Ajustes › Servicio get their own); seed names map below.
+      var salaSlug = sala.toLocaleLowerCase('es');
+      if (/^[a-z0-9][a-z0-9-]{0,39}$/.test(salaSlug)) room = room || salaSlug;
       else if (Object.prototype.hasOwnProperty.call(salaRooms, sala)) room = room || salaRooms[sala];
       var prev = {};
       try { prev = JSON.parse(ls.getItem('rpc-lan-config') || '{}') || {}; } catch { /* ignore */ }

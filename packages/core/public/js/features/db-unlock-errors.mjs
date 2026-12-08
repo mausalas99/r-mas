@@ -25,7 +25,7 @@ function schemaMigrationFailedMessage(res) {
   return (
     'No se pudo actualizar el esquema de la base cifrada' +
     (migDetail ? ': ' + migDetail : '.') +
-    ' Si el problema continúa, exporta un respaldo .db y contacta soporte.'
+    ' Cierra R+ y vuelve a abrirlo. Si sigue igual, en Ajustes › Aplicación usa «Restaurar versión estable». Tus pacientes siguen en esta computadora.'
   );
 }
 
@@ -40,7 +40,7 @@ const UNLOCK_ERROR_BY_CODE = {
     return 'Demasiados intentos fallidos. Espera unos minutos e inténtalo de nuevo.';
   },
   DB_UNLOCK_METADATA_MISSING: function () {
-    return 'Faltan metadatos de cifrado en el perfil local. Contacta soporte o restaura un respaldo.';
+    return 'R+ no encuentra la llave para abrir la base de esta computadora. Cierra R+ y vuelve a abrirlo. Si sigue igual, restaura tu último respaldo en Ajustes › Respaldos › Respaldo completo › Restaurar.';
   },
   DB_SETUP_RESET_FAILED: function () {
     return (
@@ -51,10 +51,10 @@ const UNLOCK_ERROR_BY_CODE = {
     return 'Código de recuperación incorrecto.';
   },
   DB_RECOVERY_NOT_CONFIGURED: function () {
-    return 'La recuperación no está disponible para esta base de datos.';
+    return 'Esta base no tiene código de recuperación. Restaura tu último respaldo en Ajustes › Respaldos › Respaldo completo › Restaurar.';
   },
   DB_AUTO_UNLOCK_FAILED: function () {
-    return 'No se pudo abrir la base en este equipo. Usa tu código de recuperación si lo guardaste.';
+    return 'No se pudo abrir la base en esta computadora. Escribe tu código de recuperación. Si no lo tienes, restaura tu último respaldo en Ajustes › Respaldos › Respaldo completo › Restaurar.';
   },
 };
 

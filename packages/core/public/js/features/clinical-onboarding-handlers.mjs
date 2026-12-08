@@ -228,7 +228,7 @@ export async function handleUsernameStepSubmit(ev) {
 
     const { refreshMainClinicalOnboardingIfNeeded } = await import('./clinical-onboarding-main.mjs');
     await refreshMainClinicalOnboardingIfNeeded();
-    toast('Perfil guardado.', 'success');
+    // A-63: no toast here. The next step on screen already shows the profile is saved.
 
     void finishRegistrationLanSideEffects(fields, claimResult.needsClaim);
   } catch (err) {
@@ -347,7 +347,7 @@ export async function handleLocalOnlyConfirmClick() {
   try {
     const result = await submitLocalOnlyProfile(defaultLocalOnlyDisplayName(), rank, errEl);
     if (!result.ok) return;
-    toast('Listo. R+ queda solo en este equipo, sin R+ Cloud.', 'success');
+    toast('Listo. R+ queda solo en esta computadora, sin Nube.', 'success');
     const { refreshMainClinicalOnboardingIfNeeded } = await import('./clinical-onboarding-main.mjs');
     await refreshMainClinicalOnboardingIfNeeded();
   } finally {

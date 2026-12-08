@@ -3,10 +3,15 @@ import assert from 'node:assert/strict';
 import Database from 'better-sqlite3-multiple-ciphers';
 import { applyMigrations, SCHEMA_VERSION } from './schema.mjs';
 
-/** Rebuild a table with the rotation values removed from its CHECKs (the v29 shape). */
+const V29_SALAS = "'Sala 1', 'Sala 2', 'Sala E', 'Torre HU', 'Área A/Pensionistas', 'Interconsultas', 'UX', 'Eme'";
+
+/** Rebuild a table with the v29 CHECKs: fixed lists without the rotation values (v32 dropped the lists). */
 function downgradeTable(db, table) {
   const { sql } = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name=?").get(table);
-  const old = sql.replace(/^CREATE TABLE\s+("?)\w+\1/i, `CREATE TABLE ${table}_old`).replace(/, '(?:UCI|PostQx|Subespecialidad|Rotación)'/g, '');
+  const old = sql
+    .replace(/^CREATE TABLE\s+("?)\w+\1/i, `CREATE TABLE ${table}_old`)
+    .replace(/service TEXT NOT NULL[^,]*,/, "service TEXT NOT NULL CHECK(service IN ('Sala', 'Torre HU', 'Eme', 'UX', 'Interconsultas', 'Área A/Pensionistas')),")
+    .replace(/sala TEXT\s*,/, `sala TEXT CHECK(sala IN (${V29_SALAS}) OR sala IS NULL),`);
   db.exec(`${old};
     INSERT INTO ${table}_old SELECT * FROM ${table};
     DROP TABLE ${table};
@@ -22,13 +27,12 @@ describe('schema v30 rotation salas', () => {
   it('fresh DB accepts the three rotation salas and the Rotación service', () => {
     const db = new Database(':memory:');
     applyMigrations(db);
-    assert.equal(SCHEMA_VERSION, 31);
+    assert.equal(SCHEMA_VERSION, 32);
     db.prepare(insertUser).run('u1', 'dr_rot', 'UCI');
     db.prepare(insertUser).run('u2', 'dr_pq', 'PostQx');
     db.prepare(insertTeam).run('t1', 'UCI', 'Rotación', 'u1', 'UCI', null);
     db.prepare(insertTeam).run('t2', 'Sub', 'Rotación', 'u2', 'Subespecialidad', null);
     assert.equal(db.prepare('SELECT service FROM teams').get().service, 'Rotación');
-    assert.throws(() => db.prepare(insertUser).run('u9', 'dr_bare', 'Rotación'), /CHECK/);
     db.close();
   });
 
@@ -53,7 +57,7 @@ describe('schema v30 rotation salas', () => {
 
     applyMigrations(db);
 
-    assert.equal(db.prepare("SELECT value FROM app_meta WHERE key='schema_version'").get().value, '31');
+    assert.equal(db.prepare("SELECT value FROM app_meta WHERE key='schema_version'").get().value, '32');
     assert.deepEqual(['users', 'teams'].map((t) => db.prepare(`PRAGMA table_info(${t})`).all()), colsBefore);
     assert.equal(db.prepare('SELECT COUNT(*) AS n FROM users').get().n, 2);
     assert.equal(db.prepare("SELECT succeeds_team_id FROM teams WHERE team_id='t2'").get().succeeds_team_id, 't1');
@@ -65,8 +69,7 @@ describe('schema v30 rotation salas', () => {
     db.prepare(insertUser).run('u3', 'dr_rot', 'UCI');
     db.prepare(insertTeam).run('t3', 'UCI', 'Rotación', 'u3', 'PostQx', null);
     db.prepare("UPDATE users SET sala = 'Subespecialidad' WHERE user_id = 'u1'").run();
-    assert.throws(() => db.prepare(insertUser).run('u4', 'dr_bare', 'Rotación'), /CHECK/);
-    assert.throws(() => db.prepare(insertTeam).run('t4', 'X', 'Nope', 'u3', null, null), /CHECK/);
+    // v32 then drops the fixed lists (schema-v32-open-ward-list.test.mjs).
     db.close();
   });
 });

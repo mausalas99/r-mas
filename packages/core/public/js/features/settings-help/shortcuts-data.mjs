@@ -56,7 +56,7 @@ export const SHORTCUT_GROUPS = [
       { keys: ['⌘', 'K'], label: 'Ir a sección, paciente o acción' },
       { keys: ['⌘', ','], label: 'Ajustes' },
       { keys: ['⌘', '⇧', 'P'], label: 'Mi Perfil' },
-      { keys: ['⌘', '⇧', ','], label: 'Importar JSON · sobrescribir conflictos' },
+      { keys: ['⌘', '⇧', ','], label: 'Importar copia · reemplaza lo que choca' },
       { keys: ['Esc'], label: 'Cerrar ventana o menú' },
     ],
   },

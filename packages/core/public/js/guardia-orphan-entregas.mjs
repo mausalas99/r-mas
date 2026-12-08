@@ -118,7 +118,7 @@ async function purgeOrphanPatientOnHost(patientId) {
   const onLan =
     typeof lan.getActiveLiveSyncRoomId === 'function' && !!lan.getActiveLiveSyncRoomId();
   if (!onLan || typeof lan.purgeLanPatientFromHost !== 'function') {
-    toast('Sin conexión ⇄; solo se liberará la entrega en esta Mac.', 'info');
+    toast('Sin conexión ⇄; solo se liberará la entrega en esta computadora.', 'info');
     return false;
   }
 

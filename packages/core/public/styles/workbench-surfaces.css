@@ -105,8 +105,6 @@ html.high-contrast .patient-expediente-classic .listado-section:hover {
 #patient-expediente .card-header,
 .patient-expediente-classic .card-header {
   font: var(--type-section);
-  letter-spacing: var(--tracking-section);
-  text-transform: uppercase;
   color: var(--text-muted);
   border-bottom: var(--border-hairline);
   background: color-mix(in oklab, var(--surface) 92%, var(--section-header-bg));
@@ -329,7 +327,7 @@ html.high-contrast .patient-expediente-classic .listado-section:hover {
   border: none;
   padding: 0;
   cursor: pointer;
-  font: 700 10px/1.3 var(--font-mono, 'IBM Plex Mono', monospace);
+  font-weight: 700; font-size: 10px; line-height: 1.3;
   letter-spacing: 0.01em;
 }
 
@@ -372,7 +370,7 @@ html.high-contrast .patient-expediente-classic .listado-section:hover {
 }
 
 .exp-pendientes-mount .wb-todo-trigger {
-  font: 500 11px/1 var(--font-mono, 'IBM Plex Mono', monospace);
+  font-weight: 500; font-size: 11px; line-height: 1;
   color: var(--color-ink-muted);
 }
 
@@ -454,7 +452,7 @@ html.high-contrast .patient-expediente-classic .listado-section:hover {
   padding: 2px 8px;
   white-space: nowrap; /* a narrow Acción column wrapped it to "EN / CURSO" */
   cursor: pointer;
-  font: 600 10px/1 var(--font-mono, 'IBM Plex Mono', monospace);
+  font-weight: 600; font-size: 10px; line-height: 1;
   letter-spacing: 0.04em;
   color: var(--color-ink-muted);
 }
@@ -547,8 +545,6 @@ html.high-contrast .patient-expediente-classic .listado-section:hover {
 #patient-expediente .ea-section-title,
 .patient-expediente-classic .ea-section-title {
   font: var(--type-section);
-  letter-spacing: var(--tracking-section);
-  text-transform: uppercase;
   color: var(--text-muted);
 }
 
@@ -630,8 +626,6 @@ html.high-contrast .patient-expediente-classic .listado-section:hover {
 #appcontent-lab #lab-history-card > .card-header,
 #appcontent-lab .main-work-scroll > .card:not(#lab-input-section) > .card-header {
   font: var(--type-section);
-  letter-spacing: var(--tracking-section);
-  text-transform: uppercase;
   color: var(--text-muted);
   border-bottom: var(--border-hairline);
   background: color-mix(in oklab, var(--surface) 92%, var(--section-header-bg));
@@ -644,8 +638,6 @@ html.high-contrast .patient-expediente-classic .listado-section:hover {
 
 #appcontent-lab .lab-title {
   font: var(--type-section);
-  letter-spacing: var(--tracking-section);
-  text-transform: uppercase;
   color: var(--text-muted);
   border-bottom: var(--border-hairline);
 }
@@ -681,8 +673,6 @@ html.high-contrast .patient-expediente-classic .listado-section:hover {
 
 aside.patient-sidebar .sidebar-header h2 {
   font: var(--type-section);
-  letter-spacing: var(--tracking-section);
-  text-transform: uppercase;
   color: var(--text-muted);
 }
 
@@ -765,8 +755,6 @@ html.ui-density-guardia .guardia-census-panel {
 
 html.ui-density-guardia .guardia-panel h2 {
   font: var(--type-section);
-  letter-spacing: var(--tracking-section);
-  text-transform: uppercase;
   color: var(--text-muted);
 }
 

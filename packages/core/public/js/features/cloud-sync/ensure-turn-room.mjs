@@ -79,7 +79,7 @@ function applyEnsureTurnSuccess(deps, turnRoom) {
   setCloudRoomConnected(true);
   deps.onConnected?.(room);
   deps.startSyncRuntime?.();
-  deps.toast?.('Sala nube lista', 'success');
+  deps.toast?.('Nube lista', 'success');
 }
 
 

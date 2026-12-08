@@ -744,7 +744,8 @@ await r.finish('SOME paste rules', async () => {
   await pasteAndSave(VANCO);
   sets = await daySets(TRES, '24/05/2026');
   check('a VANCOMICINA sensitivity row in a BACTERIOLOGIA antibiogram does not fabricate a NIVEL, a real level elsewhere still shows',
-    sets.some((s) => /NIVEL/.test(s.text) && /Dig 1\.8/.test(s.text) && !/Vanco/.test(s.text)),
+    // The culture's own antibiogram line («Vancomicina 2 S») shows in the same day; only a NIVEL «Vanco» token is fabricated.
+    sets.some((s) => /NIVEL/.test(s.text) && /Dig 1\.8/.test(s.text) && !/\bVanco\b/.test(s.text)),
     sets.map((s) => s.text.slice(0, 200)));
 
   // "Tablas del reporte SOME" button → per-department table view of the same paste.
@@ -985,17 +986,17 @@ await r.finish('SOME paste rules', async () => {
   check('one-line "CITOQUIMICO DE BACTERIOLOGIA" → no Tipo BACTERIOLOGIA', /1\.015/.test(c3) && !/BACTERIOLOGIA/.test(c3), c3);
   check('one-line "CITOQUIMICO DE LIQUIDO PLEURAL" → fluid name LIQUIDO PLEURAL shown', /LIQUIDO PLEURAL/.test(c4), c4);
 
-  // "Pegar SOME" modal aria state + "Labs externos" manual entry (synthetic BH).
+  // "Pegar labs" modal aria state + "Labs externos" manual entry (synthetic BH).
   await openPatient(TRES);
   await openPaste(page);
   const pasteBackdrop = page.locator('#lab-paste-modal-backdrop');
-  check('"Pegar SOME" opens the paste modal (open class, aria-hidden=false)',
+  check('"Pegar labs" opens the paste modal (open class, aria-hidden=false)',
     (await pasteBackdrop.getAttribute('aria-hidden')) === 'false' && (await pasteBackdrop.evaluate((e) => e.classList.contains('open'))));
   await page.keyboard.press('Escape');
   await page.waitForTimeout(300);
   check('Escape closes the paste modal (aria-hidden=true)', (await pasteBackdrop.getAttribute('aria-hidden')) === 'true');
 
-  // "Labs externos" (inside "Pegar SOME") → manual BH/VIRAL entry saved to today's history.
+  // "Labs externos" (inside "Pegar labs") → manual BH/VIRAL entry saved to today's history.
   const manualModal = page.locator('#lab-manual-entry-modal');
   const cell = (k) => page.locator(`#lab-manual-fields input[data-field-key="${k}"]`);
   async function openManual(type, hora) {
@@ -1635,7 +1636,7 @@ await r.finish('SOME paste rules', async () => {
       if (reg.edad) await page.locator('#m-edad-num').fill(reg.edad);
       if (reg.unit) await page.locator('#m-edad-unit').selectOption(reg.unit);
       if (reg.sexo) await page.locator('#m-sexo-ro').selectOption(reg.sexo).catch(() => {});
-      await page.getByRole('button', { name: 'Agregar Paciente' }).click();
+      await page.locator('#modal-save-btn').click();
       await servicio.waitFor({ state: 'hidden' });
     }
     if (!(await dateSel.isVisible())) await goArea(page, 'lab');

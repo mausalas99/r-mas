@@ -2,8 +2,8 @@
  * Ajustes → «Respaldos» section body. Preact (Phase 3): same DOM, ids, classes and data-* hooks the static
  * partial had. UI only: every action stays in its owner, wired by `data-onclick` / `data-onchange`.
  * Every control is UNCONTROLLED and drawn once at boot; other modules fill the status text/icon
- * (`syncSettingsStatusCards`), un-hide `#settings-preimport-restore-wrap` and `[data-settings-db-only]`,
- * set the auto-backup selects and enable `#btn-undo-op`.
+ * (`syncSettingsStatusCards`), un-hide `#settings-preimport-restore-wrap`,
+ * set the auto-backup selects and enable `#btn-undo-op`. Layout: board A04A (one full backup, then parts).
  * settings-dropdown.mjs still turns the <details> into a panel.
  */
 import { render } from 'preact';
@@ -30,8 +30,6 @@ const Act = ({ fn, label = 'Exportar…', ...rest }) => (
 const Stack = ({ children }) => <div class="settings-card-stack">{children}</div>;
 const Label = ({ children }) => <p class="settings-section-label">{children}</p>;
 
-const SAFE = 'Sin cifrar. Solo en medios seguros.';
-
 export function SettingsBackups() {
   return (
     <>
@@ -48,21 +46,25 @@ export function SettingsBackups() {
         <p class="settings-preimport-meta" id="settings-preimport-meta">—</p>
         <Button class="wb-btn-secondary wb-btn-sm" data-onclick="restorePreimportBackupPrompt">Restaurar esa copia…</Button>
       </div>
-      <Label>Exportar</Label>
+      <Label>Todo R+</Label>
       <Stack>
-        <Card title="Todo" desc="Pacientes, notas e indicaciones."><Act fn="exportDataBackup" /></Card>
-        <Card title="Paciente actual"><Act fn="exportActivePatientBackup" /></Card>
-        <Card title="Varios pacientes" desc="Eliges del censo.">
-          <Act fn="closeSettingsDropdown" data-onclick-2="openExportPatientsModal" label="Elegir…" />
+        <Card title="Respaldo completo" desc="Un archivo con pacientes, notas, indicaciones, labs, Manejo y Agenda. Este mismo archivo se restaura aquí.">
+          <Act fn="exportDataBackup" label="Guardar…" aria-label="Guardar respaldo completo" />
+          <Act fn="triggerImportBackup" label="Restaurar…" aria-label="Restaurar respaldo completo" />
         </Card>
-        <Card title="Por rango"><Act fn="exportRangeBackupPrompt" /></Card>
-        <Card title="Datos para análisis" desc="Excel, una hoja por tipo de dato."><Act fn="exportPatientDataXlsx" /></Card>
       </Stack>
-      <Label>Importar</Label>
+      <Label>Parte</Label>
       <Stack>
-        <Card title="Copia completa" desc="Antes se guarda una copia."><Act fn="triggerImportBackup" label="Importar…" /></Card>
-        <Card title="Un paciente"><Act fn="triggerImportActivePatientBackup" label="Importar…" /></Card>
-        <Card title="Por rango"><Act fn="triggerImportRangeBackup" label="Importar…" /></Card>
+        <Card title="Un paciente" desc="El paciente abierto.">
+          <Act fn="exportActivePatientBackup" label="Guardar…" aria-label="Guardar un paciente" />
+          <Act fn="triggerImportActivePatientBackup" label="Restaurar…" aria-label="Restaurar un paciente" />
+        </Card>
+        <Card title="Por rango o varios" desc="Por fechas, o eliges del censo.">
+          <Act fn="exportRangeBackupPrompt" label="Rango…" aria-label="Guardar por rango" />
+          <Act fn="closeSettingsDropdown" data-onclick-2="openExportPatientsModal" label="Elegir…" aria-label="Elegir pacientes para guardar" />
+          <Act fn="triggerImportRangeBackup" label="Restaurar…" aria-label="Restaurar por rango o varios" />
+        </Card>
+        <Card title="Excel para análisis" desc="Una hoja por tipo de dato. No se restaura."><Act fn="exportPatientDataXlsx" aria-label="Exportar Excel para análisis" /></Card>
       </Stack>
       <Label>Auto-respaldo</Label>
       <Stack>
@@ -80,33 +82,26 @@ export function SettingsBackups() {
             <option value="14">14 archivos</option>
           </select>
         </Card>
-        <Card title="Deshacer última operación" desc="Usa una copia en memoria del momento previo.">
+        <Card title="Deshacer última operación" desc="Guarda una copia de lo anterior solo mientras R+ está abierto. Al cerrar R+, la copia se pierde.">
           <Button class="wb-btn-secondary wb-btn-sm" id="btn-undo-op" data-onclick="undoLastOperation" disabled title="Revierte la última operación destructiva (eliminar paciente o importar).">Deshacer</Button>
         </Card>
       </Stack>
-      <div data-settings-db-only="" hidden>
-        <Label>Copias de la base</Label>
-        <Stack>
-          <Card title="Copia de la base (.db)" desc={SAFE}><Act fn="exportClinicalDbBackupDb" /></Card>
-          <Card title="Copia en texto (JSON)" desc={SAFE}><Act fn="exportClinicalDbBackupJson" /></Card>
-        </Stack>
-      </div>
       <details class="settings-tools">
         <summary>
           <span class="settings-card__title">Herramientas</span>
-          <span class="settings-acc-hint settings-acc-hint--tight">Duplicados de labs, recuperar censo, bitácora, paquete sync, catálogo</span>
+          <span class="settings-acc-hint settings-acc-hint--tight">Duplicados de labs, recuperar censo, registro de cambios, archivo para otro equipo, catálogo</span>
         </summary>
         <Stack>
           <Card title="Duplicados en historial de labs" desc="Busca entradas repetidas en todos los pacientes y conserva la más antigua.">
-            <Act fn="openLabHistoryDedupeReview" data-onclick-args='["all"]' label="Revisar…" />
+            <Act fn="openLabHistoryDedupeReview" data-onclick-args='["all"]' label="Revisar…" aria-label="Revisar duplicados de labs" />
           </Card>
-          <Card title="Recuperar censo desde base" desc="Lee pacientes guardados aunque la lista esté vacía."><Act fn="exportRecoverCensusRangeJson" /></Card>
-          <Card title="Bitácora"><Act fn="exportAuditLog" label="Exportar" /></Card>
-          <Card title="Paquete sync" desc="JSON entre equipos, con passphrase opcional.">
-            <Act fn="exportSyncBundlePrompt" /> <Act fn="triggerImportSyncBundle" label="Importar…" />
+          <Card title="Recuperar censo desde base" desc="Lee pacientes guardados aunque la lista esté vacía."><Act fn="exportRecoverCensusRangeJson" aria-label="Exportar censo recuperado" /></Card>
+          <Card title="Registro de cambios"><Act fn="exportAuditLog" label="Exportar" aria-label="Exportar registro de cambios" /></Card>
+          <Card title="Archivo para otro equipo" desc="Archivo de texto para pasar datos a otro equipo, con contraseña opcional.">
+            <Act fn="exportSyncBundlePrompt" aria-label="Exportar archivo para otro equipo" /> <Act fn="triggerImportSyncBundle" label="Importar…" aria-label="Importar archivo de otro equipo" />
           </Card>
           <Card title="Catálogo de medicamentos" desc="Acentos y palabras clave de SOAP y del perfil farmacoterapéutico. Sin datos de pacientes.">
-            <Act fn="exportMedCatalogBundle" /> <Act fn="triggerImportMedCatalog" label="Importar…" />
+            <Act fn="exportMedCatalogBundle" aria-label="Exportar catálogo de medicamentos" /> <Act fn="triggerImportMedCatalog" label="Importar…" aria-label="Importar catálogo de medicamentos" />
           </Card>
         </Stack>
       </details>

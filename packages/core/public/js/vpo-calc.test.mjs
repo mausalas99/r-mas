@@ -149,3 +149,51 @@ test('bridging: DOAC lines', () => {
   s.calc.anticoag = 'edoxaban'; s.calc.neuraxial = true;
   assert.match(buildScaleLines(s).bridging.text, /^EDOXABÁN: ÚLTIMA DOSIS DÍA -3\..*ANESTESIA NEURAXIAL.*NO ESTUDIADO EN PAUSE/);
 });
+
+test('a number with a unit or other text gives no result; lab flag and % still read', () => {
+  const s = sample();
+  s.edad = '64a';
+  assert.deepEqual(buildScaleLines(s).gupta.missing, ['edad']);
+  const ok = sample();
+  ok.spo2 = '97%';
+  ok.hemoglobina = '9.2*';
+  assert.ok(buildScaleLines(ok).ariscat.text);
+});
+
+test('values outside a sane range give no result', () => {
+  const cases = [
+    ['edad', '640', 'gupta', 'edad'],
+    ['spo2', '9', 'ariscat', 'SpO₂'],
+    ['duracionCirugiaHoras', '90', 'ariscat', 'duración'],
+    ['hemoglobina', '131', 'aub', 'hemoglobina'],
+    ['creatinina', '90', 'rcri', 'creatinina'],
+  ];
+  for (const [field, value, line, missing] of cases) {
+    const s = sample();
+    s[field] = value;
+    assert.deepEqual(buildScaleLines(s)[line].missing, [missing], field);
+  }
+});
+
+test('an unreadable optional value is not silently treated as normal', () => {
+  const s = sample();
+  s.creatinina = '2.4 mg/dL';
+  s.hemoglobina = '8 g';
+  s.duracionCirugiaHoras = '3h';
+  const l = buildScaleLines(s);
+  for (const k of ['rcri', 'gupta', 'hasbled']) assert.ok(l[k].missing.includes('creatinina'), k);
+  assert.ok(l.ahaCv.missing.includes('creatinina') && l.ahaCv.missing.includes('hemoglobina'));
+  assert.ok(l.ariscat.missing.includes('hemoglobina'));
+  assert.ok(l.caprini.missing.includes('duración'));
+});
+
+test('liver and weight inputs outside range give no result', () => {
+  for (const [key, value, name] of [['bili', '900', 'bilirrubina'], ['alb', '35', 'albúmina'], ['inr', '99', 'INR'], ['na', '14', 'sodio']]) {
+    const s = sample();
+    s.calc = { bili: '1', alb: '3', inr: '1.2', na: '140', sex: 'F', ascites: '1', encephalopathy: '1', [key]: value };
+    assert.deepEqual(buildScaleLines(s).meld.missing, [name], key);
+  }
+  const s = sample();
+  s.calc = { anticoag: 'apixaban', sex: 'M', peso: '70kg' };
+  assert.deepEqual(buildScaleLines(s).bridging.missing, ['peso']);
+});

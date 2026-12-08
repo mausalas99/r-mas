@@ -6,6 +6,7 @@
  * draw (view switching, mounted Equipo/Admin hosts), so each draw unmounts first and repaints from scratch.
  */
 import { render } from 'preact';
+import { clinicalWardLabel } from '../../../../lib/clinical-scope/shared.mjs';
 
 const SVG = { width: '26', height: '26', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2.2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' };
 
@@ -83,7 +84,7 @@ function RememberSwitch({ attr, checked }) {
         <input type="checkbox" id={id} class="rpc-switch-input" role="switch" {...hook} checked={checked} aria-labelledby={`${id}-lbl`} />
         <span class="rpc-switch-track" aria-hidden="true"><span class="rpc-switch-thumb"></span></span>
       </label>
-      <span id={`${id}-lbl`}>Recuérdame en este dispositivo <span class="cloud-sync-auth-hint">· no en una Mac compartida</span></span>
+      <span id={`${id}-lbl`}>Recuérdame en esta computadora <span class="cloud-sync-auth-hint">· no en una computadora compartida</span></span>
     </div>
   );
 }
@@ -166,7 +167,7 @@ export function SignedOutBody({ url, sala, remember }) {
           <div class="cloud-sync-inset-group">
             <div class="cloud-sync-inset-row cloud-sync-inset-row--static cloud-sync-inset-row--identity">
               <span class="cloud-sync-options-entry-text">
-                <span class="cloud-sync-room-name">{sala}</span>
+                <span class="cloud-sync-room-name">{clinicalWardLabel(sala)}</span>
                 <span class="cloud-sync-status-display">Se conecta al entrar</span>
               </span>
             </div>
@@ -177,12 +178,13 @@ export function SignedOutBody({ url, sala, remember }) {
         <summary>
           <span class="cloud-sync-options-entry-text">
             <span class="cloud-sync-options-entry-title">Avanzado</span>
-            <span class="cloud-sync-options-entry-meta">URL del servicio</span>
+            <span class="cloud-sync-options-entry-meta">Dirección del servidor</span>
           </span>
         </summary>
         <div class="cloud-sync-field">
-          <label for="cloud-sync-url">URL del servicio</label>
+          <label for="cloud-sync-url">Dirección del servidor</label>
           <input id="cloud-sync-url" type="url" class="profile-input" data-cloud-sync-url="" value={url} placeholder="https://…workers.dev" />
+          <p class="cloud-sync-hint">Si la dirección está mal, se detiene todo el compartir con la sala.</p>
         </div>
       </details>
     </div>
@@ -208,12 +210,20 @@ export function RoomConnected({ name, meta, code }) {
           <dd>
             <span class="cloud-sync-room-code-group">
               <code class="cloud-sync-room-code" data-cloud-room-code="">{code || '—'}</code>
-              <button type="button" class="cloud-sync-btn cloud-sync-btn--ghost cloud-sync-room-copy" data-cloud-action="copy-room-code" disabled={!code}>Copiar</button>
+              <button type="button" class="cloud-sync-btn cloud-sync-room-copy" data-cloud-action="copy-room-code" disabled={!code}>Copiar</button>
             </span>
           </dd>
         </dl>
-        <button type="button" class="cloud-sync-inset-row cloud-sync-inset-row--action cloud-sync-inset-row--danger" data-cloud-action="leave-room">Salir de la sala</button>
       </div>
+    </div>
+  );
+}
+
+/** Leave the room: a secondary danger action at the bottom of the status view, away from the invite code. */
+function LeaveRoom() {
+  return (
+    <div class="cloud-sync-leave-room">
+      <button type="button" class="cloud-sync-btn cloud-sync-btn--danger" data-cloud-action="leave-room">Salir de la sala</button>
     </div>
   );
 }
@@ -223,7 +233,7 @@ export function RoomActions({ sala }) {
   return (
     <div class="cloud-sync-room cloud-sync-room--actions">
       <p class="cloud-sync-room-title">Unirse a una sala del turno</p>
-      <div class="cloud-sync-field"><label>Nombre de la sala (opcional)</label><input type="text" class="profile-input" data-cloud-room-name="" placeholder={`Turno ${sala}`} /></div>
+      <div class="cloud-sync-field"><label>Nombre de la sala (opcional)</label><input type="text" class="profile-input" data-cloud-room-name="" placeholder={`Turno ${clinicalWardLabel(sala)}`} /></div>
       <button type="button" class="cloud-sync-btn" data-cloud-action="create-room">Crear sala</button>
       <div class="cloud-sync-field"><label>Código de sala</label><input type="text" class="profile-input" data-cloud-join-code="" placeholder="ABC123" /></div>
       <button type="button" class="cloud-sync-btn" data-cloud-action="join-room">Unirse con código</button>
@@ -280,14 +290,15 @@ export function ConnectedBody({ identity, room, salaForActions, showAdmin, showI
                 {display ? <span class="cloud-sync-account-name">{display}</span> : null}
                 <span class="cloud-sync-status-handle">@{handle || '—'}</span>
               </span>
-              <button type="button" class="cloud-sync-btn cloud-sync-btn--ghost cloud-sync-btn--danger" data-cloud-action="logout">Cerrar sesión</button>
+              <button type="button" class="cloud-sync-btn cloud-sync-btn--danger" data-cloud-action="logout">Cerrar sesión</button>
             </div>
           </div>
           {room ? <RoomConnected {...room} /> : <RoomActions sala={salaForActions} />}
           <div class="cloud-sync-options-card">
-            <OptionsRow title={showAdmin ? 'Equipo y administración' : 'Equipo y cuenta'} meta={showAdmin ? 'Equipo, cuenta y administración' : 'Equipo, cuenta e iPad'} view="options" action="nav-options" />
+            <OptionsRow title={showAdmin ? 'Equipo y administración' : 'Equipo y cuenta'} meta={showAdmin ? 'Integrantes, cuenta y administración' : 'Integrantes, cuenta e iPad'} view="options" action="nav-options" />
             <OptionsRow title="Detalles técnicos" meta={techSummary || '—'} view="nube" />
           </div>
+          {room ? <LeaveRoom /> : null}
         </div>
       </ViewBlock>
       <ViewBlock id="options" title="Opciones">
@@ -295,15 +306,15 @@ export function ConnectedBody({ identity, room, salaForActions, showAdmin, showI
           <OptionsGroup label="Guardia">
             <OptionsRow title="iPad / R+ Móvil" meta="QR y enlace permanente" view="mobile" />
             <OptionsRow title="Equipo" meta="@usuario, equipos y sala" view="equipo" />
-            {showInternoQr ? <OptionsRow title="QR internos" meta="Vitales desde el celular por sala" view="interno-qr" /> : null}
+            {showInternoQr ? <OptionsRow title="QR de vitales" meta="Vitales desde el celular, por sala" view="interno-qr" /> : null}
           </OptionsGroup>
           <OptionsGroup label="Cuenta">
             <OptionsRow title="Cuenta" meta="Recuperación y sesión" view="cuenta" />
             {showAdmin ? <OptionsRow title="Administración" meta="Usuarios, salas y clave admin" view="admin" /> : null}
           </OptionsGroup>
           <OptionsGroup label="Sistema">
-            <OptionsRow title="Diagnóstico nube" meta="Dashboard de estado y alertas" view="nube" />
-            <OptionsRow title="Avanzado" meta="URL del servicio" view="advanced" />
+            <OptionsRow title="Diagnóstico nube" meta="Estado de la conexión y avisos" view="nube" />
+            <OptionsRow title="Avanzado" meta="Dirección del servidor" view="advanced" />
           </OptionsGroup>
         </div>
       </ViewBlock>
@@ -314,7 +325,7 @@ export function ConnectedBody({ identity, room, salaForActions, showAdmin, showI
         <div class="cloud-sync-mobile-invite-host" data-cloud-mobile-invite-host=""></div>
       </ViewBlock>
       {showInternoQr ? (
-        <ViewBlock id="interno-qr" title="QR internos">
+        <ViewBlock id="interno-qr" title="QR de vitales">
           <div class="cloud-sync-interno-qr-host" data-cloud-interno-qr-host=""></div>
         </ViewBlock>
       ) : null}
@@ -322,8 +333,8 @@ export function ConnectedBody({ identity, room, salaForActions, showAdmin, showI
         <div class="cloud-sync-cuenta">
           <p class="cloud-sync-status-handle">@{handle || '—'}</p>
           {display ? <p class="cloud-sync-status-display">{display}</p> : null}
-          <button type="button" class="cloud-sync-btn cloud-sync-btn--ghost ui-pressable" data-cloud-action="regenerate-recovery">Código de recuperación</button>
-          <button type="button" class="cloud-sync-btn cloud-sync-btn--ghost" data-cloud-action="logout">Cerrar sesión Nube</button>
+          <button type="button" class="cloud-sync-btn ui-pressable" data-cloud-action="regenerate-recovery">Código de recuperación</button>
+          <button type="button" class="cloud-sync-btn cloud-sync-btn--danger" data-cloud-action="logout">Cerrar sesión Nube</button>
         </div>
       </ViewBlock>
       {showAdmin ? (
@@ -336,8 +347,9 @@ export function ConnectedBody({ identity, room, salaForActions, showAdmin, showI
       </ViewBlock>
       <ViewBlock id="advanced" title="Avanzado">
         <div class="cloud-sync-field">
-          <label for="cloud-sync-url-connected">URL del servicio</label>
+          <label for="cloud-sync-url-connected">Dirección del servidor</label>
           <input id="cloud-sync-url-connected" type="url" class="profile-input" data-cloud-sync-url="" value={url} placeholder="https://…workers.dev" />
+          <p class="cloud-sync-hint">Si la dirección está mal, se detiene todo el compartir con la sala.</p>
         </div>
         <button type="button" class="cloud-sync-btn" data-cloud-action="save-url">Guardar</button>
       </ViewBlock>
@@ -362,7 +374,7 @@ export function ConexionShell({ displaySala, status, statusLabel, chipClass, det
           <>
             <div class="cloud-sync-conexion-head-text">
               <h4 class="cloud-sync-conexion-title">Conexión</h4>
-              <p class="cloud-sync-conexion-sub">{displaySala}</p>
+              <p class="cloud-sync-conexion-sub">{clinicalWardLabel(displaySala)}</p>
             </div>
             <span class={`cloud-sync-status-chip ${chipClass}`} data-cloud-status-chip="" data-status={status}>{statusLabel}</span>
           </>

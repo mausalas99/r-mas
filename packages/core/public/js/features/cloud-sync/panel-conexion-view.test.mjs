@@ -4,7 +4,8 @@ import { createRequire } from 'node:module';
 import { loadJsx } from '../preact-view-test-helpers.mjs';
 import { sameHtml } from '../preact-html-compare.mjs';
 
-// Each case: `inputs` (what the panel read), `html` (the string builders' markup before the port) and `props`
+// Each case: `inputs` (what the panel read), `html` (the expected markup; first the string builders' markup before
+// the port, redrawn from the view on 2026-12-08 for the board A49A buttons) and `props`
 // (what the models now hand the view). The view must draw `props` as `html`; the models must turn `inputs`
 // into `props` (checked with a fixed clock, a fixed online flag and a fixed last push, see the replay below).
 const CASES = createRequire(import.meta.url)('./panel-conexion-view.old.json');

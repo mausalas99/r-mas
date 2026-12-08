@@ -163,7 +163,7 @@ export function AdminRoomDetail({ model }) {
       ) : (
         <p class="cloud-sync-hint">Sin registros.</p>
       )}
-      <button type="button" class="cloud-sync-btn cloud-sync-btn--ghost" data-admin-action="close-room-detail">Cerrar detalle</button>
+      <button type="button" class="cloud-sync-btn" data-admin-action="close-room-detail">Cerrar detalle</button>
     </>
   );
 }
@@ -211,7 +211,7 @@ function RedRow({ r, noTeam }) {
       </td>
       <td>
         <div class="cloud-sync-admin-row-actions">
-          <button type="button" class="cloud-sync-btn cloud-sync-btn--ghost cloud-sync-btn--compact" data-admin-action="switch-network-room" data-room-code={String(r.code || '')} data-patient-id={patientId}>Abrir expediente</button>
+          <button type="button" class="cloud-sync-btn cloud-sync-btn--compact" data-admin-action="switch-network-room" data-room-code={String(r.code || '')} data-patient-id={patientId}>Abrir expediente</button>
           <details class="cloud-sync-admin-equipos-edit wb-menu">
             <summary class="cloud-sync-admin-equipos-edit-summary" title="Más acciones">⋯</summary>
             <div class="wb-menu-panel">
@@ -259,7 +259,7 @@ export function AdminRed({ model }) {
           <option value="stale">Más de 6 días</option>
           <option value="fresh">Menos de 6 días</option>
         </Select>
-        <button type="button" class="cloud-sync-btn cloud-sync-btn--ghost cloud-sync-admin-filters-end" data-admin-action="verify-red-labs" title="Consulta el repositorio de labs por cada paciente visible">Verificar labs</button>
+        <button type="button" class="cloud-sync-btn cloud-sync-admin-filters-end" data-admin-action="verify-red-labs" title="Consulta el repositorio de labs por cada paciente visible">Verificar labs</button>
       </div>
       {model.banner ? (
         <div class="cloud-sync-admin-banner" role="status">
@@ -372,13 +372,13 @@ export function AdminShell({ model }) {
       <div class="cloud-sync-admin-main">
         {model.showBootstrap ? (
           <div class="cloud-sync-admin-bootstrap" data-admin-bootstrap="">
-            <p class="cloud-sync-hint">Clave de administración (solo esta sesión) para promover tu cuenta.</p>
+            <p class="cloud-sync-hint">Primero guarda la clave de administración (solo esta sesión). Luego toca Promover a admin.</p>
             <div class="cloud-sync-field">
               <label for="cloud-sync-admin-key">Clave de sesión</label>
               <input id="cloud-sync-admin-key" type="password" class="profile-input" data-admin-key-input="" autocomplete="off" spellcheck="false" placeholder="Clave de sesión" />
             </div>
             <div class="cloud-sync-admin-bootstrap-actions">
-              <button type="button" class="cloud-sync-btn cloud-sync-btn--ghost" data-admin-action="save-key">Guardar clave</button>
+              <button type="button" class="cloud-sync-btn" data-admin-action="save-key">Guardar clave</button>
               <button type="button" class="cloud-sync-btn cloud-sync-btn--primary" data-admin-action="promote-self">Promover a admin</button>
             </div>
           </div>
@@ -417,7 +417,7 @@ export const AdminPeligro = () => (
         <div class="cloud-sync-admin-toolbar">
           <label class="cloud-sync-admin-toolbar-label" for="cloud-admin-peligro-room">Sala</label>
           <select id="cloud-admin-peligro-room" class="profile-input" data-admin-peligro-room=""><option value="">— Elige una sala —</option></select>
-          <button type="button" class="cloud-sync-btn cloud-sync-btn--ghost" data-admin-action="purge-room-selected">Purgar…</button>
+          <button type="button" class="cloud-sync-btn" data-admin-action="purge-room-selected">Purgar…</button>
         </div>
       </section>
       <section class="cloud-sync-admin-danger-card">

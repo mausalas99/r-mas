@@ -61,6 +61,8 @@ export function wireClinicalTeamsModalChrome() {
         cancelAdminCodeModal();
         return;
       }
+      // A native modal <dialog> (e.g. «Crear equipo») closes itself on Escape.
+      try { if (document.querySelector('dialog[open]:modal')) return; } catch { /* no :modal support (test DOM) */ }
       const teamsBd = teamsModalBackdrop();
       if (teamsBd?.classList.contains('open')) {
         void loadRoster().then((m) => m.closeClinicalTeamsPanel());

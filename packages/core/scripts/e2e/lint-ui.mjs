@@ -95,7 +95,7 @@ await run.finish('lint-ui', async () => {
     await page.locator('#m-servicio').fill('MEDICINA INTERNA');
     await page.locator('#m-cuarto').fill(P.room);
     await page.locator('#m-cama').fill('01');
-    await page.getByRole('button', { name: 'Agregar Paciente' }).click();
+    await page.locator('#modal-save-btn').click();
     await page.locator('#m-servicio').waitFor({ state: 'hidden' });
   });
 

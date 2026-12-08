@@ -129,6 +129,6 @@ export async function runRecoverCensusExport(deps) {
   );
   fs.writeFileSync(outPath, JSON.stringify(payload, null, 2), 'utf8');
   console.log('[recover] Exportados', payload.entries.length, 'paciente(s) →', outPath);
-  console.log('[recover] En R+: Ajustes → Importar rango… → selecciona ese archivo.');
+  console.log('[recover] En R+: Ajustes › Respaldos › Por rango o varios › Restaurar… → selecciona ese archivo.');
   return { ok: true, count: payload.entries.length, path: outPath };
 }

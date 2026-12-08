@@ -42,12 +42,12 @@ await r.finish('Nube: join by code pulls what happened while away', async () => 
   await onboardNube(B.page, USER_B);
   check('B: same Sala 1 room as A', (await until(() => roomMeta(B.page), 15000))?.id === room?.id);
   // Same team, same as nube-sync: A creates it, B joins it.
-  await A.page.getByRole('button', { name: 'Abrir Mi rotación' }).click();
+  await A.page.getByRole('button', { name: 'Abrir Equipo' }).click();
   await A.page.locator('#btn-clinical-team-create-open').click();
   await A.page.locator('#clinical-team-create-name').fill('EQUIPO DEMO CODIGO');
   await A.page.locator('#clinical-team-create-sala').selectOption('Sala 1').catch(() => {});
   await A.page.locator('#clinical-team-create-form [type="submit"]').click();
-  await B.page.getByRole('button', { name: 'Abrir Mi rotación' }).click();
+  await B.page.getByRole('button', { name: 'Abrir Equipo' }).click();
   const joinTeam = B.page.getByRole('button', { name: 'Unirme' });
   await until(() => joinTeam.isVisible(), 20000);
 

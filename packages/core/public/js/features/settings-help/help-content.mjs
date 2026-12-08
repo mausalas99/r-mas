@@ -5,6 +5,175 @@ import { getSettingsHelpRuntime } from './runtime.mjs';
 
 
 
+// Guide for the doctor in charge of R+ on a ward. Button labels are the ones the UI shows.
+const steps = (...items) =>
+  '<ol style="margin:4px 0 8px 20px;padding:0;"><li>' + items.join('</li><li>') + '</li></ol>';
+const list = (...items) => '<ul><li>' + items.join('</li><li>') + '</li></ul>';
+const h = (text) => '<p><strong>' + text + '</strong></p>';
+
+const ADMIN_PANEL =
+  'Pulsa el botón de Nube (<strong>⇄</strong>) → <strong>Opciones</strong> → <strong>Administración</strong>.';
+
+const A_CARGO_ARTICLES = [
+  {
+    id: 'a-cargo-codigo-sala',
+    title: 'A cargo: cambiar el código de la sala',
+    keywords: 'persona a cargo rotar cambiar codigo sala equipo nube alguien se fue invitacion',
+    html:
+      '<p>El <strong>código de sala</strong> sirve para unirse a la sala en Nube. Cámbialo cuando alguien deja el equipo.</p>' +
+      '<p>Cambiar el código <strong>no saca</strong> a quien ya está dentro. Primero quita a la persona (ver «A cargo: agregar o quitar personas»).</p>' +
+      steps(
+        'Usa una computadora que ya esté dentro de esa sala.',
+        ADMIN_PANEL,
+        'Abre <strong>Salas</strong>.',
+        'En la tarjeta de la sala, pulsa <strong>···</strong> → <strong>Cambiar código</strong>.',
+        'Confirma la pregunta.',
+        'Vuelve a <strong>···</strong> → <strong>Copiar invitación</strong> y manda el código nuevo a tu equipo.',
+        'Si usas <strong>QR internos</strong> (en Opciones), pulsa ahí <strong>Rotar token</strong>.'
+      ) +
+      h('Salió bien si') +
+      '<p>Aparece el aviso «Nuevo código: …».</p>' +
+      h('Si falla') +
+      list(
+        '«Cambia el código desde un equipo que esté en esa sala» o «Este equipo no tiene la llave de cifrado»: hazlo desde otra computadora de la sala.',
+        '«Se requiere rol admin»: tu cuenta no es administrador (ver «A cargo: nombrar otro administrador»).'
+      )
+  },
+  {
+    id: 'a-cargo-codigos-perdidos',
+    title: 'A cargo: código de administración y otros códigos perdidos',
+    keywords: 'persona a cargo recuperar perdido olvidado codigo administracion admin contraseña base bloqueada rescate',
+    html:
+      '<p>R+ tiene varios códigos. Son distintos.</p>' +
+      h('1. Código de administración (de una computadora)') +
+      '<p>Activa <strong>Privilegios de administración</strong> en Mi perfil. <strong>Si se pierde, no se puede recuperar ni borrar desde la app.</strong> Necesita ayuda técnica.</p>' +
+      list(
+        'Tras varios intentos fallidos, R+ pide esperar 15 minutos.',
+        'La administración de Nube no pide este código. Depende del rol de tu cuenta.',
+        'Si aún lo sabes, puedes cambiarlo en Mi perfil → <strong>Cambiar código</strong>.',
+        'Anótalo y guárdalo en un lugar seguro del servicio.'
+      ) +
+      h('2. Contraseña de Nube de una persona') +
+      steps(
+        'Si la persona tiene su código de recuperación: en la entrada de Nube, <strong>¿Olvidaste tu contraseña?</strong> → <strong>Recuperar cuenta</strong>.',
+        'Si no lo tiene, el administrador entra a ' + ADMIN_PANEL,
+        'Abre <strong>Usuarios</strong>, pulsa <strong>⋯</strong> en la persona → <strong>Restablecer clave</strong>.',
+        'Escribe una contraseña temporal de al menos 10 caracteres y entrégasela.'
+      ) +
+      h('3. Base bloqueada en una computadora') +
+      steps(
+        'En la pantalla <strong>Recuperar acceso a la base</strong>, escribe el código de recuperación de esa computadora.',
+        'Es el código que se mostró una vez al configurar R+ ahí.',
+        'Pulsa <strong>Recuperar acceso</strong>.'
+      ) +
+      '<p>Sin ese código, la app no puede abrir esa base. <strong>No borres nada.</strong> Pide ayuda técnica.</p>' +
+      h('4. Llave de rescate de una sala') +
+      '<p>Es una copia protegida de la llave de la sala. Vive en la computadora que creó la sala. <strong>No hay botón para usarla.</strong> No borres ni formatees esa computadora sin ayuda técnica.</p>'
+  },
+  {
+    id: 'a-cargo-respaldo',
+    title: 'A cargo: hacer y restaurar un respaldo',
+    keywords: 'persona a cargo respaldo copia seguridad restaurar importar exportar recuperar datos',
+    html:
+      h('Hacer un respaldo') +
+      steps(
+        'Abre <strong>Ajustes</strong> → <strong>Respaldos</strong>.',
+        'En <strong>Respaldo completo</strong>, pulsa <strong>Guardar…</strong>.',
+        'Guarda el archivo <strong>R-plus-respaldo-….json</strong> en un lugar seguro del hospital.'
+      ) +
+      '<p>Salió bien si dice «Respaldo descargado» con el número de pacientes. El archivo <strong>no está cifrado</strong> y tiene datos de pacientes.</p>' +
+      '<p>En <strong>Auto-respaldo</strong> puedes elegir <strong>Diario</strong> o <strong>Semanal</strong>.</p>' +
+      h('Restaurar') +
+      '<p><strong>Cuidado:</strong> reemplaza todos los pacientes y datos de esta computadora.</p>' +
+      steps(
+        'Primero haz un respaldo nuevo de lo que hay ahora.',
+        'En <strong>Respaldo completo</strong>, pulsa <strong>Restaurar…</strong>.',
+        'Elige el archivo, revisa cuántos pacientes trae y pulsa <strong>Continuar</strong>.',
+        'R+ se recarga solo. Revisa la lista de pacientes.'
+      ) +
+      h('Si te equivocaste de archivo') +
+      '<p>En la misma pantalla, bajo «Copia automática antes de importar todo», pulsa <strong>Restaurar esa copia…</strong>.</p>' +
+      h('Ojo') +
+      list(
+        'Para traer un solo paciente, usa <strong>Un paciente</strong>. No reemplaza todo.',
+        'Nube no sustituye al respaldo.'
+      )
+  },
+  {
+    id: 'a-cargo-personas',
+    title: 'A cargo: agregar o quitar personas',
+    keywords: 'persona a cargo nuevo integrante alta baja quitar eliminar deshabilitar usuario solicitud unirse equipo',
+    html:
+      h('Agregar') +
+      steps(
+        'La persona abre el botón de Nube (<strong>⇄</strong>) y pulsa <strong>Crear cuenta</strong>.',
+        'Debe guardar su código de recuperación.',
+        'Si pidió sala: tú abres ' + ADMIN_PANEL + ' Luego <strong>Solicitudes</strong>, elige la sala y pulsa <strong>Aprobar</strong>.',
+        'Si no: dale el código de sala. Lo escribe en <strong>Código de sala</strong> → <strong>Unirse con código</strong>.',
+        'En <strong>Usuarios</strong>, pulsa <strong>⋯</strong> en la persona y revisa <strong>Sala</strong>, <strong>Rango</strong> y <strong>Equipo</strong>.'
+      ) +
+      '<p>Salió bien si la persona aparece en Usuarios y ve a los pacientes de su equipo.</p>' +
+      h('Quitar') +
+      steps(
+        'Pide a la persona que revise que su Nube diga «Todo al día».',
+        ADMIN_PANEL,
+        'Abre <strong>Usuarios</strong> y pulsa <strong>⋯</strong> en la persona.',
+        'Pulsa <strong>Quitar</strong> y lee la pregunta antes de confirmar.',
+        'Después cambia el código de la sala.'
+      ) +
+      h('Otras opciones de la cuenta') +
+      list(
+        '<strong>Revocar</strong>: cierra sus sesiones abiertas. Puede volver a entrar.',
+        '<strong>Deshabilitar</strong>: bloquea la cuenta. <strong>No hay botón para reactivarla.</strong>',
+        '<strong>Eliminar Nube</strong>: borra la cuenta. Si era dueña de una sala sin más miembros, esa sala se borra.'
+      ) +
+      '<p>Lo que la persona ya tiene guardado en su computadora no se borra a distancia.</p>'
+  },
+  {
+    id: 'a-cargo-sync-detenido',
+    title: 'A cargo: la sincronización se detuvo',
+    keywords: 'persona a cargo nube sync sincronizacion detenida sin conexion cambios en espera error pendiente',
+    html:
+      h('Qué se ve') +
+      '<p>El botón de Nube dice «Cambios en espera», «Reconectando», «Sin conexión Nube» o «Hay un problema con Nube».</p>' +
+      h('Qué intentar, en orden') +
+      steps(
+        'Revisa el internet de la computadora.',
+        'Pulsa el botón de Nube → <strong>Sincronizar</strong>.',
+        'Si pide iniciar sesión, entra con tu usuario.',
+        'Cierra R+ y ábrelo otra vez.',
+        'Ve a <strong>⇄</strong> → <strong>Opciones</strong> → <strong>Diagnóstico nube</strong>. Toca la alerta para ver sus pasos.',
+        'Ahí mismo, en <strong>Forzar sync</strong>, pulsa <strong>Forzar</strong>.',
+        'Si sigue igual, pulsa <strong>Copiar informe</strong> y mándalo a quien dé soporte.'
+      ) +
+      h('Cuándo hay riesgo') +
+      '<p>Los cambios en espera están solo en esa computadora. El resto del equipo no los ve.</p>' +
+      '<p>Mientras haya cambios en espera o error:</p>' +
+      list(
+        'No pulses <strong>Cerrar sesión</strong> ni <strong>Salir de la sala</strong>.',
+        'No restaures un respaldo completo ni borres R+.',
+        'Haz un respaldo: Ajustes → Respaldos → Respaldo completo → Guardar….',
+        'Pasa la guardia confirmando lo importante de viva voz o por escrito.'
+      ) +
+      '<p>Si falla en todas las computadoras a la vez, puede ser el servicio de Nube. <strong>Eso no se arregla desde la app.</strong></p>'
+  },
+  {
+    id: 'a-cargo-administrador',
+    title: 'A cargo: nombrar otro administrador',
+    keywords: 'persona a cargo relevo entregar administrador rol admin sucesor clave de sesion',
+    html:
+      '<p>Ten siempre <strong>dos administradores</strong>. Nombra al relevo antes de irte.</p>' +
+      steps(
+        'Un administrador actual abre ' + ADMIN_PANEL,
+        'Abre <strong>Usuarios</strong> y pulsa <strong>⋯</strong> en la persona.',
+        'En <strong>Cuenta nube</strong>, elige <strong>Admin</strong> y pulsa <strong>Rol</strong>.',
+        'La persona nueva abre Administración y comprueba que ve Usuarios y Salas.'
+      ) +
+      '<p>Si no queda ningún administrador, hace falta la <strong>Clave de sesión</strong> del servicio. Esa clave no está dentro de R+. Pídela a quien mantiene el servicio y guárdala en un lugar seguro.</p>' +
+      '<p>Con la clave: en Administración, escríbela en el cuadro de arriba y pulsa <strong>Promover a admin</strong>.</p>'
+  }
+];
+
 var HELP_ARTICLES = [
   {
     id: 'modo-guardia',
@@ -36,17 +205,17 @@ var HELP_ARTICLES = [
   },
   {
     id: 'nube-conexion-turno',
-    title: 'R+ Cloud, equipos y móvil',
+    title: 'Nube, equipos y móvil',
     keywords: 'nube cloud conexion livesync sala directorio mi rotacion ipad mobile qr invitacion r+ cloud interno mip',
     html:
-      '<p>El turno se sincroniza con <strong>R+ Cloud</strong> (Nube). No hace falta un Mac anfitrión en la Wi‑Fi del hospital.</p>' +
+      '<p>El turno se sincroniza con <strong>Nube</strong>. No hace falta un Mac anfitrión en la Wi‑Fi del hospital.</p>' +
       '<ul>' +
-      '<li><strong>⇄ Conexión</strong>: cuenta Nube, sala del equipo y estado de sincronización.</li>' +
-      '<li><strong>Equipo</strong>: en <strong>⇄ Conexión → Opciones → Equipo</strong>: @usuario, equipos e integrantes (se publican por clinicalOps a la sala).</li>' +
+      '<li><strong>⇄ Nube</strong>: cuenta Nube, sala del equipo y estado de sincronización.</li>' +
+      '<li><strong>Equipo</strong>: en <strong>⇄ Nube → Opciones → Equipo</strong>: @usuario, equipos e integrantes (se publican por clinicalOps a la sala).</li>' +
       '<li><strong>Directorio de usuarios</strong>: quién está en la sala; el admin asigna a equipos desde Equipo.</li>' +
       '<li><strong>iPad / R+ Móvil</strong>: enlace o QR en <strong>⇄ → Opciones → iPad / R+ Móvil</strong>; inicia sesión con la misma cuenta Nube.</li>' +
       '<li><strong>QR Internos (MIP)</strong>: enlace Nube para pregrado; sin IP local ni LAN.</li>' +
-      '<li><strong>Censo</strong>: R1 por equipo; R4 con divisores por equipo en la grilla; sync discreta en segundo plano.</li>' +
+      '<li><strong>Censo</strong>: R1 por equipo; R4 con divisores por equipo en la grilla; sincronización discreta en segundo plano.</li>' +
       '</ul>'
   },
   {
@@ -72,7 +241,7 @@ var HELP_ARTICLES = [
       '<li><strong>Paciente</strong> abre en <strong>Resumen</strong>. Grupos: Resumen · Clínico · Salida. Atajo <strong>⌘/Ctrl+1</strong> (repite para ciclar).</li>' +
       '<li><strong>Laboratorio</strong>: Labs · Tendencias · Cultivos. Atajo <strong>⌘/Ctrl+2</strong> (repite para ciclar).</li>' +
       '<li><strong>Manejo</strong> es la receta hospitalaria (no está dentro de Paciente). <strong>Agenda</strong> concentra procedimientos del turno.</li>' +
-      '<li>En <strong>Sala</strong>, la columna izquierda es el <strong>censo</strong>: <strong>+ Agregar</strong> da de alta; sin cuarto, cama o servicio la tarjeta queda incompleta.</li>' +
+      '<li>En <strong>Sala</strong>, la columna izquierda es el <strong>censo</strong>: <strong>+ Nuevo paciente</strong> da de alta; sin cuarto, cama o servicio la tarjeta queda incompleta.</li>' +
       '<li>En <strong>Interconsultas</strong> no hay columna lateral: la pestaña Paciente abre un <strong>tablero de equipos</strong> (guardia, postguardia, activo). Toca un paciente para ver su Resumen; <strong>← Tablero</strong> o <strong>Esc</strong> regresa.</li>' +
       '</ul>'
   },
@@ -81,24 +250,24 @@ var HELP_ARTICLES = [
     title: 'Tu primer paciente',
     keywords: 'agregar paciente nuevo registro edad sexo cuarto cama duplicado incompleto alta censo',
     html:
-      '<p>En <strong>Sala</strong>, agrega un paciente desde la barra lateral con <strong>+ Agregar</strong> o desde un reporte de laboratorio procesado (<strong>Agregar paciente</strong>). En <strong>Interconsultas</strong> (sin barra lateral) los pacientes llegan al tablero al procesar un reporte de laboratorio.</p>' +
+      '<p>En <strong>Sala</strong>, agrega un paciente desde la barra lateral con <strong>+ Nuevo paciente</strong> o desde un reporte de laboratorio procesado (<strong>Agregar paciente</strong>). En <strong>Interconsultas</strong> (sin barra lateral) los pacientes llegan al tablero al procesar un reporte de laboratorio.</p>' +
       '<ul>' +
       '<li>Nombre y registro bastan para empezar. <strong>Cuarto</strong>, <strong>cama</strong> y <strong>servicio</strong> cierran el censo: si faltan, la tarjeta queda <strong>incompleta</strong>: ábrela y completa.</li>' +
       '<li>R+ avisa si detecta el mismo nombre o registro para evitar duplicados.</li>' +
-      '<li>Con <strong>R+ Cloud</strong> conectado, el alta se comparte con el equipo de la sala. Sin Nube, queda en este equipo.</li>' +
+      '<li>Con <strong>Nube</strong> conectado, el alta se comparte con el equipo de la sala. Sin Nube, queda en este equipo.</li>' +
       '</ul>'
   },
   {
     id: 'nube-vs-respaldo',
-    title: 'R+ Cloud vs respaldos entre equipos',
+    title: 'Nube vs respaldos entre equipos',
     keywords: 'nube cloud conexion sala equipo respaldo sync paquete sincronizar vivo copia snapshot exportar',
     html:
       '<p>R+ usa dos ideas distintas que no compiten; sirven para cosas diferentes:</p>' +
       '<ul>' +
-      '<li><strong>R+ Cloud (⇄ Conexión):</strong> trabajar en <strong>sesión</strong> con el equipo en la <strong>misma sala Nube</strong>. Colaboración en tiempo real; no sustituye un respaldo local de tu historial.</li>' +
-      '<li><strong>Respaldos (Ajustes → Respaldos, sync y recuperación):</strong> exportar/importar <strong>JSON</strong>, auto‑respaldos y <strong>paquete sync</strong> para mover o recuperar el contenido clínico entre computadoras o después del turno.</li>' +
+      '<li><strong>Nube:</strong> trabajar en <strong>sesión</strong> con el equipo en la <strong>misma sala Nube</strong>. Colaboración en tiempo real; no sustituye un respaldo local de tu historial.</li>' +
+      '<li><strong>Respaldos (Ajustes → Respaldos):</strong> guardar y cargar <strong>archivos</strong>, copias automáticas y <strong>archivo cifrado</strong> para mover o recuperar el contenido clínico entre computadoras o después del turno.</li>' +
       '</ul>' +
-      '<p style="font-size:13px;color:var(--text-muted);margin:0;">¿Continuar el mismo caso en otro equipo físico sin Nube? Usa <strong>exportar/importar</strong>. ¿Ver en vivo lo que hace el equipo en sala? Usa <strong>R+ Cloud</strong> en ⇄.</p>'
+      '<p style="font-size:13px;color:var(--text-muted);margin:0;">¿Continuar el mismo caso en otro equipo físico sin Nube? Usa <strong>exportar/importar</strong>. ¿Ver en vivo lo que hace el equipo en sala? Usa la <strong>Nube</strong>.</p>'
   },
   {
     id: 'laboratorio',
@@ -123,7 +292,7 @@ var HELP_ARTICLES = [
       '<li>En modo <strong>Sala</strong>, el párrafo estructurado (N/V/HD/HI/NM) se arma en <strong>Estado actual</strong> y se copia a la nota.</li>' +
       '<li>En <strong>Interconsulta</strong>, desde <strong>Medicamentos</strong> puedes volcar dosis a la plantilla SOAP o al tratamiento.</li>' +
       '<li><strong>Generar Nota (.docx)</strong> crea el documento con membrete (generador nativo en Node); la carpeta de salida está en <strong>Ajustes</strong>.</li>' +
-      '<li><strong>Salida rápida</strong> exporta el paciente activo en docx, html o txt según el formato elegido.</li>' +
+      '<li><strong>Exportar paciente (Word)</strong> exporta el paciente activo en docx, html o txt según el formato elegido.</li>' +
       '<li>Los datos se guardan por paciente en este equipo.</li>' +
       '</ul>'
   },
@@ -161,7 +330,7 @@ var HELP_ARTICLES = [
       '<ul>' +
       '<li>Define <strong>plantillas por defecto</strong> en Mi Perfil para prellenar dieta, cuidados y medicamentos.</li>' +
       '<li><strong>Generar Indicaciones (.docx)</strong> produce la hoja final con el membrete del hospital.</li>' +
-      '<li>La <strong>Salida rápida</strong> (Ajustes) exporta el paciente activo en docx, html o txt de un solo clic.</li>' +
+      '<li><strong>Exportar paciente (Word)</strong> (formato en Ajustes) exporta el paciente activo en docx, html o txt de un solo clic.</li>' +
       '</ul>'
   },
   {
@@ -198,14 +367,14 @@ var HELP_ARTICLES = [
     title: 'Respaldo y portabilidad',
     keywords: 'respaldo backup copia seguridad exportar importar paciente rango sync pasarela equipos auditoria',
     html:
-      '<p><strong>¿Nube o respaldo?</strong> Lee primero <strong>R+ Cloud vs respaldos entre equipos</strong> en este centro de ayuda.</p>' +
+      '<p><strong>¿Nube o respaldo?</strong> Lee primero <strong>Nube vs respaldos entre equipos</strong> en este centro de ayuda.</p>' +
       '<p>R+ ofrece varias vías para mover o resguardar datos desde <strong>Ajustes</strong>:</p>' +
       '<ul>' +
-      '<li><strong>Copia de seguridad</strong>: JSON completo de pacientes, notas, indicaciones y labs.</li>' +
-      '<li><strong>Exportar paciente actual</strong>, <strong>varios pacientes</strong> (selección del censo) o por <strong>rango de fechas</strong> para mover casos específicos.</li>' +
+      '<li><strong>Respaldo completo</strong>: un archivo con pacientes, notas, indicaciones y labs. Se restaura con el mismo botón.</li>' +
+      '<li><strong>Un paciente</strong> o <strong>Por rango o varios</strong> (fechas o selección del censo) para mover casos específicos.</li>' +
       '<li><strong>Copia automática</strong> guarda hasta 14 snapshots locales rotativos.</li>' +
-      '<li><strong>Paquete sync</strong> cifrado con passphrase para combinar datos entre equipos sin pisar los del otro lado.</li>' +
-      '<li><strong>Registro de auditoría</strong>: descarga un JSON con exportaciones e importaciones relevantes.</li>' +
+      '<li><strong>Archivo cifrado</strong> con contraseña para combinar datos entre equipos sin pisar los del otro lado.</li>' +
+      '<li><strong>Registro de auditoría</strong>: descarga un archivo con exportaciones e importaciones relevantes.</li>' +
       '</ul>'
   },
   {
@@ -242,7 +411,7 @@ var HELP_ARTICLES = [
       '<li><strong>Ctrl/⌘ + /</strong>: Mostrar la hoja de atajos (también el botón del encabezado)</li>' +
       '<li><strong>Ctrl/⌘ + K</strong>: Ir a sección o paciente</li>' +
       '<li><strong>Ctrl/⌘ + Shift + P</strong>: Abrir/cerrar Mi Perfil</li>' +
-      '<li><strong>Ctrl/⌘ + Shift + ,</strong>: Activa/desactiva <strong>sobrescribir</strong> en conflictos al importar JSON (sin preguntar)</li>' +
+      '<li><strong>Ctrl/⌘ + Shift + ,</strong>: Activa/desactiva <strong>sobrescribir</strong> en conflictos al importar archivos (sin preguntar)</li>' +
       '<li><strong>Esc</strong> o clic fuera — Cerrar ventana modal, menús o el centro de ayuda</li>' +
       '<li>Dentro del centro de ayuda: <strong>↓</strong> desde el buscador enfoca la lista; <strong>↑ / ↓</strong> navegan artículos.</li>' +
       '</ul>' +
@@ -256,11 +425,11 @@ var HELP_ARTICLES = [
       '<p>R+ guarda toda la información en el <strong>almacenamiento local</strong> de Electron en esta computadora. No envía pacientes ni notas a ningún servidor externo.</p>' +
       '<ul>' +
       '<li>En Ajustes, <strong>Abrir carpeta…</strong> muestra la ruta exacta del perfil de la app.</li>' +
-      '<li>No compartas esa carpeta ni los archivos JSON exportados si contienen información sensible sin cifrado.</li>' +
-      '<li>Los paquetes <strong>sync</strong> y las exportaciones pueden cifrarse con una passphrase para intercambio seguro entre equipos.</li>' +
+      '<li>No compartas esa carpeta ni los archivos exportados si contienen información sensible sin cifrado.</li>' +
+      '<li>Los <strong>archivos cifrados</strong> y las exportaciones pueden protegerse con una contraseña para intercambio seguro entre equipos.</li>' +
       '</ul>'
   }
-];
+].concat(A_CARGO_ARTICLES);
 
 var helpCurrentArticleId = null;
 
@@ -385,6 +554,7 @@ function renderHelpArticles(query) {
   });
   helpShown = { filtered: filtered, q: q };
   drawHelpListNow();
+  if (filtered.length) list.setAttribute('role', 'listbox'); else list.removeAttribute('role');
   if (filtered.length === 0) return;
   if (helpCurrentArticleId && !filtered.some(function(a){ return a.id === helpCurrentArticleId; })) {
     selectHelpArticle(filtered[0].id);
@@ -402,4 +572,4 @@ function selectHelpArticle(id) {
   drawHelpListNow();
 }
 
-export { openQuickHelp, onHelpSearchInput, onHelpSearchKeydown, onHelpListKeydown };
+export { A_CARGO_ARTICLES, openQuickHelp, onHelpSearchInput, onHelpSearchKeydown, onHelpListKeydown };

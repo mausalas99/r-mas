@@ -34,7 +34,7 @@ export function ProfileModal() {
   return (
     <div class="modal profile-modal profile-modal--perfil wb-modal" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
       <header class="wb-modal-head">
-        <h3 id="profile-modal-title" class="profile-modal-title wb-modal-title">Mi Perfil</h3>
+        <h3 id="profile-modal-title" class="profile-modal-title wb-modal-title">Mi perfil</h3>
         <button type="button" class="wb-btn wb-btn-ghost wb-btn-icon wb-modal-close" data-wb-close aria-label="Cerrar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12" /></svg></button>
       </header>
       <div class="wb-modal-body">
@@ -45,23 +45,30 @@ export function ProfileModal() {
                 <span class="settings-perfil-avatar" data-perfil-avatar aria-hidden="true">?</span>
                 <div class="settings-perfil-id-text">
                   <p class="settings-perfil-name" data-perfil-name>—</p>
-                  <p class="settings-perfil-meta" data-perfil-meta></p>
+                  <p class="settings-perfil-meta" data-perfil-meta data-nube-only></p>
                 </div>
                 <span class="settings-perfil-saved" data-perfil-saved role="status" aria-live="polite">Se guarda solo</span>
                 <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" data-onclick="closeSettingsDropdown" data-onclick-2="resetAndStartOnboarding">Ver tutorial de inicio</button>
               </div>
-              <div class="settings-perfil-sala-host" data-perfil-sala-host></div>
+              <div class="settings-perfil-sala-host" data-perfil-sala-host data-nube-only></div>
             </div>
             <section class="profile-row" id="profile-nube-session" hidden>
               <div class="profile-row-head">
                 <h4 class="profile-row-title">Cuenta Nube</h4>
-                <p class="profile-hint">Tu sesión expiró. Tus cambios se guardan en este equipo, pero no se comparten con tu equipo.</p>
+                <p class="profile-hint">Tu sesión expiró. Tus cambios se guardan en esta computadora, pero no se comparten con tu equipo.</p>
               </div>
               <div class="profile-row-body">
                 <div class="profile-actions"><button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" data-onclick="openNubeLogin">Entrar a Nube →</button></div>
               </div>
             </section>
-            <div class="settings-perfil-hosts">
+            <section class="profile-row settings-perfil-nube-off" data-local-only>
+              <div class="profile-row-head">
+                <h4 class="profile-row-title">Nube apagada</h4>
+                <p class="profile-hint">Equipos y sala compartida piden Nube.</p>
+              </div>
+              <div class="profile-actions"><button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" data-onclick="enableClinicalLanFromSettings">Activar Nube</button></div>
+            </section>
+            <div class="settings-perfil-hosts" data-nube-only>
               <div class="settings-perfil-sala-host" data-perfil-equipo-host></div>
             </div>
             <div class="settings-perfil-col">
@@ -84,7 +91,7 @@ export function ProfileModal() {
                     <input class="profile-input" id="settings-default-servicio" type="text" placeholder="MEDICINA INTERNA" style="text-transform:uppercase;" data-onblur="onDefaultServicioBlur" />
                   </Action>
                 </Card>
-                <Card forId="profile-doctor-pick" title="Médico tratante" desc="Firma tus documentos. Elige de tu equipo en Nube.">
+                <Card forId="profile-doctor-pick" title="Médico tratante" desc="Firma tus documentos.">
                   <Action class="settings-perfil-doctor">
                     <select class="profile-input profile-select" id="profile-doctor-pick" data-perfil-doctor-pick></select>
                     <input class="profile-input" id="profile-doctor" type="text" placeholder="Dr. Nombre Apellido" aria-label="Médico tratante (otro)" hidden />
@@ -100,8 +107,8 @@ export function ProfileModal() {
             </div>
             <div class="settings-perfil-col" data-profile-mode="sala">
               <div class="settings-section-head">
-                <p class="settings-section-label">Equipo en el censo</p>
-                <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" data-perfil-fill-team>Llenar desde mi equipo</button>
+                <p class="settings-section-label">Firmas de documentos</p>
+                <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" data-perfil-fill-team data-nube-only>Llenar desde mi equipo</button>
               </div>
               <div class="settings-card-stack settings-perfil-team">
                 {TEAM_ROWS.map(([id, label]) => (

@@ -206,12 +206,12 @@ await r.finish('Nube sync + bad timing: volume, big note, same-patient edits, of
   const B = await launchDevice('b', 3792);
   await onboardNube(B.page, USER_B);
 
-  await A.page.getByRole('button', { name: 'Abrir Mi rotación' }).click();
+  await A.page.getByRole('button', { name: 'Abrir Equipo' }).click();
   await A.page.locator('#btn-clinical-team-create-open').click();
   await A.page.locator('#clinical-team-create-name').fill('EQUIPO DEMO SYNC');
   await A.page.locator('#clinical-team-create-sala').selectOption('Sala 1').catch(() => {});
   await A.page.locator('#clinical-team-create-form [type="submit"]').click();
-  await B.page.getByRole('button', { name: 'Abrir Mi rotación' }).click();
+  await B.page.getByRole('button', { name: 'Abrir Equipo' }).click();
   const joinBtn = B.page.getByRole('button', { name: 'Unirme' });
   check('B sees A\'s team and joins', await until(() => joinBtn.isVisible(), 20000));
   await joinBtn.click();

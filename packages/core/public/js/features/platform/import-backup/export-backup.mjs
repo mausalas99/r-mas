@@ -18,6 +18,7 @@ async function exportDataBackup() {
   var n = (payload.data.patients || []).length;
   downloadJsonPayload(payload, 'R-plus-respaldo-' + formatDateSlug(new Date()) + '.json');
   addAuditEntry('backup-full-export', 'ok', n, '');
+  localStorage.setItem('rpc-last-backup-at', String(Date.now()));
   if (n === 0) {
     rt.showToast(
       'Respaldo descargado sin pacientes. Si esperabas datos, revisa la lista y exporta de nuevo.',

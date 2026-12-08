@@ -72,7 +72,7 @@ function rowFor(t, status, username, now) {
     priority: normalizeTodoPriority(t.priority),
     handoff,
     trigger: t && t.triggerValue ? String(t.triggerValue).trim() : '',
-    who: handoff ? 'De ' + creator : creator,
+    who: handoff && creator ? 'De ' + creator : creator,
     vence: status === 'listo' ? formatClosedVenceLabel(t, now) : formatOpenVenceLabel(t, now),
     bell: !!t.reminderAt,
     inProgress: !!t.inProgress,

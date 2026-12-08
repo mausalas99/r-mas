@@ -76,7 +76,7 @@ export function GuardiaCensusTable({ model, onChip, onRowClick, on3d, is3d }) {
         <div class="wb-table-card-actions">
           {on3d && (
             <button type="button" class="wb-btn wb-btn-secondary" id="guardia-btn-labs3d" aria-pressed={String(!!is3d)} onClick={on3d}>
-              {is3d ? 'Censo' : 'Labs 3 días'}
+              {is3d ? 'Vista censo' : 'Labs 3 días'}
             </button>
           )}
           <button type="button" class="wb-btn wb-btn-secondary" id="guardia-btn-cambiar-sala">Cambiar</button>

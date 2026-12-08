@@ -71,6 +71,15 @@ import {
   getClinicalScopeContextForEvaluate,
 } from '../../clinical-access-runtime.mjs';
 
+/** A-53: a doctor who is not admin yet sees the next step, not a red error, before doing anything. */
+function showAdminLoadError(el, err, fallback) {
+  if (err?.status === 403 && (err?.data?.error === 'forbidden' || err?.data?.code === 'forbidden')) {
+    drawAdminHint(el, 'Solo para administradores. Abajo: guarda la clave de administración y luego toca «Promover a admin».');
+    return;
+  }
+  drawAdminError(el, err?.data?.message || err?.message || fallback);
+}
+
 /**
  * @param {HTMLElement} root
  * @param {() => ReturnType<import('./api-client.mjs').createCloudSyncApi>} getApi
@@ -84,7 +93,7 @@ export async function loadAdminResumen(root, getApi) {
     setAdminCount(root, 'equipos', Number(data?.counts?.users ?? 0));
     renderAdminResumenExtras(root);
   } catch (err) {
-    drawAdminError(el, err?.data?.message || err?.message || 'No se pudo cargar el resumen.');
+    showAdminLoadError(el, err, 'No se pudo cargar el resumen.');
   }
 }
 
@@ -110,7 +119,7 @@ export async function loadAdminSalas(root, getApi, ctx) {
     renderAdminResumenExtras(root);
     if (ctx.openRoomDetailId) await ctx.loadRoomDetail(ctx.openRoomDetailId);
   } catch (err) {
-    drawAdminError(el, err?.data?.message || err?.message || 'No se pudieron cargar las salas.');
+    showAdminLoadError(el, err, 'No se pudieron cargar las salas.');
   }
 }
 
@@ -127,7 +136,7 @@ export async function loadAdminRoomDetail(root, getApi, roomId) {
     const data = await getApi().adminRoom(roomId);
     drawAdminRoomDetail(el, roomDetailModel(data));
   } catch (err) {
-    drawAdminError(el, err?.data?.message || err?.message || 'No se pudo cargar el detalle.');
+    showAdminLoadError(el, err, 'No se pudo cargar el detalle.');
   }
 }
 
@@ -153,7 +162,7 @@ export async function loadAdminNetworkCensus(root, deps) {
     applyCachedLabVerifications(root);
     void autoVerifyStaleNetworkLabs(root).then(() => syncNetworkStaleFromDom(root));
   } catch (err) {
-    drawAdminError(el, err?.data?.message || err?.message || 'No se pudo recorrer la red.');
+    showAdminLoadError(el, err, 'No se pudo recorrer la red.');
   }
 }
 
@@ -243,6 +252,6 @@ export async function loadAdminMutations(root, getApi, toast) {
     }
     drawAdminMutations(list, mutationsModel(mutations, await nubeAccountsForNames(root, getApi)));
   } catch (err) {
-    drawAdminError(list, err?.data?.message || err?.message || 'No se pudo cargar el registro.');
+    showAdminLoadError(list, err, 'No se pudo cargar el registro.');
   }
 }

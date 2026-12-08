@@ -6,6 +6,9 @@
 import { render } from 'preact';
 import { Collapsible, JoinedTeamCard, MemberHint, DirectorySection } from './teams-roster-cards-view.jsx';
 import { NewTeamCard } from './teams-roster-create-view.jsx';
+import { clinicalWardLabel } from '../../../../lib/clinical-scope/shared.mjs';
+// Same boot chunk as clinico-access and clinical-scope (app-boot-imports chunk budget).
+import '../../clinico-access.mjs';
 
 const Hint = ({ children }) => <p class="clinical-teams-hint">{children}</p>;
 
@@ -65,8 +68,8 @@ export function ProfileSection(p) {
     <div class="clinical-teams-profile-panel clinical-teams-rank-section">
       <h5 class="clinical-teams-subsection-title">Mi perfil y rango</h5>
       {p.legacyUsername ? <p class="clinical-teams-legacy-banner">Registra tu @usuario (obligatorio). Sin esto no apareces en equipos ni entregas.</p> : null}
-      {p.displayHandle ? <p class="clinical-teams-profile-handle">Visible en R+ Cloud como <strong>@{p.displayHandle}</strong></p> : null}
-      {p.directoryNote ? <p class="clinical-teams-lan-directory-note">El directorio completo de usuarios lo abren <strong>R4</strong>, <strong>Admin</strong> o quien tenga <strong>privilegios de administración</strong>. Al registrar <strong>@usuario</strong> conéctate a <strong>R+ Cloud</strong> en ⇄; R+ publica tu perfil al guardar.</p> : null}
+      {p.displayHandle ? <p class="clinical-teams-profile-handle">Visible en Nube como <strong>@{p.displayHandle}</strong></p> : null}
+      {p.directoryNote ? <p class="clinical-teams-lan-directory-note">El directorio completo de usuarios lo abren <strong>R4</strong>, <strong>Admin</strong> o quien tenga <strong>privilegios de administración</strong>. Al registrar <strong>@usuario</strong> conéctate a <strong>Nube</strong> en ⇄; R+ publica tu perfil al guardar.</p> : null}
       <form id="clinical-profile-form" class="clinical-teams-create-form" noValidate>
         <div class="field-group">
           <label for="clinical-profile-username">Usuario (@usuario) *</label>
@@ -92,13 +95,13 @@ export function ProfileSection(p) {
             <span>Privilegios de administración</span>
           </label>
           <Hint>Requiere tu código al activar. Acceso total al programa: rotación, censo global y directorio de usuarios.</Hint>
-          {p.programAdmin ? <button type="button" class="wb-btn wb-btn-secondary" id="btn-clinical-admin-code-change">Cambiar código de administración</button> : null}
+          {p.programAdmin ? <button type="button" class="wb-btn wb-btn-secondary" id="btn-clinical-admin-code-change">Cambiar PIN de administrador</button> : null}
         </div>
         <div class="field-group">
           <label for="clinical-profile-sala">{p.programAdmin ? 'Mi sala (rango clínico)' : 'Sala'}</label>
           <select id="clinical-profile-sala" class="profile-input" required>
             <option value="">— Seleccionar —</option>
-            {p.salas.map((s) => <option value={s} selected={p.sala === s}>{s}</option>)}
+            {p.salas.map((s) => <option value={s} selected={p.sala === s}>{clinicalWardLabel(s)}</option>)}
           </select>
           {p.programAdmin ? <Hint>Tu equipo y entregas usan esta sala; abajo puedes explorar otras.</Hint> : null}
         </div>

@@ -38,7 +38,7 @@ await r.finish('Nube leave: team and sala', async () => {
 
   const A = await launchDevice('a', 3791);
   await onboardNube(A.page, { username: `demo_a_${tag}`, name: 'Dr. Demo Alfa' });
-  await A.page.getByRole('button', { name: 'Abrir Mi rotación' }).click();
+  await A.page.getByRole('button', { name: 'Abrir Equipo' }).click();
   await A.page.locator('#btn-clinical-team-create-open').click();
   await A.page.locator('#clinical-team-create-name').fill('EQUIPO DEMO ALFA');
   await A.page.locator('#clinical-team-create-sala').selectOption('Sala 1').catch(() => {});
@@ -50,7 +50,7 @@ await r.finish('Nube leave: team and sala', async () => {
   const memberRows = () => JSON.parse(d1Query(`SELECT COUNT(*) AS n FROM room_members WHERE room_id='${roomG?.id}' AND user_id=(SELECT id FROM users WHERE username='demo_g_${tag}')`))[0]?.results?.[0]?.n;
   check('G is a member of the Sala 1 room before leaving', memberRows() === 1, memberRows());
 
-  await G.page.getByRole('button', { name: 'Abrir Mi rotación' }).click();
+  await G.page.getByRole('button', { name: 'Abrir Equipo' }).click();
   const join = G.page.getByRole('button', { name: 'Unirme' });
   check('G sees A\'s team through Nube', await until(() => join.isVisible().catch(() => false), 20000));
   await join.click();

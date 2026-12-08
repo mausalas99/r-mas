@@ -66,7 +66,8 @@ await r.finish('Resumen labs card: today envíos, altered chips only', async () 
       ds.map((d) => ({
         caption: ((d.querySelector('.draw-head-label') || {}).textContent || meta || '').toLowerCase(),
         wide: d.classList.contains('is-wide'),
-        cells: [...d.querySelectorAll('.draw-cell')].map((c) => ({
+        // `.draw-more` is the «+N» overflow chip: a draw-cell with no label/value/delta.
+        cells: [...d.querySelectorAll('.draw-cell:not(.draw-more)')].map((c) => ({
           label: c.querySelector('.draw-label').textContent.trim(),
           value: c.querySelector('.draw-value').textContent.trim(),
           delta: c.querySelector('.draw-delta').textContent.trim(),

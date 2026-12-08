@@ -91,10 +91,16 @@ function wireVpoCopyActions(mount, state) {
       } else if (action === 'copy-farm') {
         copyText('Fármacos', buildFarmacosCopyText(state.farmacos));
       } else if (action === 'copy-full') {
+        if (!vpoHasAnyData(state)) { toast('Sin datos para copiar', 'error'); return; }
         copyText('Valoración completa', buildVpoFullCopyFromState(state));
       }
     });
   });
+}
+
+const vpoFilled = (v) => Array.isArray(v) ? v.some(vpoFilled) : v && typeof v === 'object' ? Object.values(v).some(vpoFilled) : String(v ?? '').trim() !== '';
+function vpoHasAnyData(state) {
+  return vpoFilled([state.ekgText, state.fcLpm, state.rxText, state.diagnosticosText, state.valoracionIntro, state.farmacos, state.scaleResults]);
 }
 
 function wireVpoImportActions(mount, state, patientId) {

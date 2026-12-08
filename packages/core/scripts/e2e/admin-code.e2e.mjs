@@ -17,7 +17,7 @@
  *
  * Also drives the Mi rotación admin-code modal itself (clinical-teams/shared.mjs),
  * which only exists behind a Nube profile: check "Privilegios de administración"
- * → setup mode (no code yet) → «Cambiar código de administración» → change mode,
+ * → setup mode (no code yet) → «Cambiar PIN de administrador» → change mode,
  * wrong current code and a confirm mismatch both show inline errors.
  *
  * Artifact: e2e-artifacts/admin-code/<run-id>/ with report.json.
@@ -83,7 +83,7 @@ await r.finish('Admin code set + change in app', async () => {
   const tag = Date.now().toString(36).slice(-6);
   const D = await launchDevice('nube-admin', 3795);
   await onboardNube(D.page, { username: `demo_admin_${tag}`, name: 'Dra. Demo Admin', rank: 'R2' });
-  await D.page.getByRole('button', { name: 'Abrir Mi rotación' }).click();
+  await D.page.getByRole('button', { name: 'Abrir Equipo' }).click();
   // The profile form lives in the Mi perfil window (person icon, top bar).
   await D.page.locator('#btn-connection-dropdown-close').evaluate((b) => b.click());
   await D.page.locator('#profile-toggle-btn').evaluate((b) => b.click());
@@ -107,7 +107,7 @@ await r.finish('Admin code set + change in app', async () => {
   await cb.evaluate((el) => el.dispatchEvent(new globalThis.Event('change', { bubbles: true })));
   await D.page.locator('.toast', { hasText: 'Privilegios de administración activos' }).waitFor({ timeout: 5000 });
   const changeBtn = D.page.locator('#btn-clinical-admin-code-change');
-  check('«Cambiar código de administración» button appears once admin', await changeBtn.waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false));
+  check('«Cambiar PIN de administrador» button appears once admin', await changeBtn.waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false));
   await changeBtn.evaluate((b) => b.click());
   await modal.waitFor({ state: 'visible' });
   const changeLead = await D.page.locator('#clinical-admin-code-lead').textContent();
@@ -123,11 +123,11 @@ await r.finish('Admin code set + change in app', async () => {
   await D.page.locator('#clinical-admin-code-confirm').fill('mi-clave-3-does-not-match');
   await D.page.locator('#btn-clinical-admin-code-submit').click();
   await err.waitFor({ state: 'visible', timeout: 3000 });
-  check('mismatched confirm shows an inline error, modal stays open', /no coinciden/i.test(await err.textContent()) && (await modal.isVisible()), await err.textContent());
+  check('mismatched confirm shows an inline error, modal stays open', /no son iguales/i.test(await err.textContent()) && (await modal.isVisible()), await err.textContent());
   await D.page.locator('#clinical-admin-code-confirm').fill('mi-clave-2');
   await D.page.locator('#btn-clinical-admin-code-submit').click();
   await modal.waitFor({ state: 'hidden' });
-  await D.page.locator('.toast', { hasText: 'Código de administración actualizado' }).waitFor({ timeout: 5000 });
+  await D.page.locator('.toast', { hasText: 'PIN de administrador actualizado' }).waitFor({ timeout: 5000 });
   check('old code no longer verifies (UI change)', (await api(D.page, 'adminCodeVerify', { code: 'mi-clave-1' }))?.valid === false);
   check('new code verifies (UI change)', (await api(D.page, 'adminCodeVerify', { code: 'mi-clave-2' }))?.valid === true);
   await D.app.close();

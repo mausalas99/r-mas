@@ -2,6 +2,8 @@
  * Encabezado del PDF de censo: ubicación (sala o torre) y equipo de guardia.
  */
 
+import { clinicalWardLabel } from '../../lib/clinical-scope/shared.mjs';
+
 export const CENSO_UBICACION_TORRE = 'torre';
 export const CENSO_TORRE_HU_LABEL = 'Torre HU';
 export const DEFAULT_CENSO_FIMI_LABEL = 'FIMI';
@@ -50,7 +52,7 @@ export function normalizeCensoUbicacionValue(settings) {
 export function formatCensoSalaTitleLine(settings) {
   var ubic = normalizeCensoUbicacionValue(settings);
   if (ubic === CENSO_UBICACION_TORRE) return 'Censo de ' + CENSO_TORRE_HU_LABEL;
-  if (ubic) return 'Censo de Sala ' + ubic;
+  if (ubic) return 'Censo de Sala ' + clinicalWardLabel(ubic);
   return 'Censo de Sala';
 }
 
@@ -99,8 +101,8 @@ export function buildCensoDocumentHeader(settings) {
   return {
     titleLine: formatCensoSalaTitleLine(settings),
     equipoLine: formatCensoEquipoLine(settings),
-    ubicacion: isTorre ? CENSO_TORRE_HU_LABEL : ubic,
-    sala: isTorre ? '' : ubic,
+    ubicacion: isTorre ? CENSO_TORRE_HU_LABEL : clinicalWardLabel(ubic),
+    sala: isTorre ? '' : clinicalWardLabel(ubic),
     torre: isTorre ? CENSO_TORRE_HU_LABEL : '',
   };
 }

@@ -113,10 +113,10 @@ export function NubePopover({ v }) {
           <b>{room.sala || 'Sin sala'}</b>
           {meta ? <span>{meta}</span> : null}
         </span>
-        {room.code ? <code class="nube-pop-code" aria-label="Código de sala">{room.code}</code> : null}
+        {room.code ? <span class="nube-pop-code-wrap"><span>Código para invitar</span> <code class="nube-pop-code" aria-label="Código para invitar">{room.code}</code></span> : null}
       </div>
       <div class="nube-pop-stats">
-        <Stat label="En espera" value={String(Number(v.pending) || 0)} />
+        <Stat label="Cambios por enviar" value={String(Number(v.pending) || 0)} />
         <Stat label="Envío" value={when(v.lastPushAt, now)} />
         <Stat label="Descarga" value={when(v.lastPullAt, now)} />
       </div>

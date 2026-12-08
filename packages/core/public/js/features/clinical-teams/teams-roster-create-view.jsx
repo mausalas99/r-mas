@@ -11,7 +11,7 @@ const Options = ({ values, selected }) =>
 /** @param {{ show: boolean }} p show = canViewUserDirectory(user) */
 export function DirectoryUsersTopButton({ show }) {
   if (!show) return null;
-  return <button type="button" class="wb-btn wb-btn-secondary clinical-teams-open-lan-users-btn" id="btn-open-lan-users-directory">Directorio LAN</button>;
+  return <button type="button" class="wb-btn wb-btn-secondary clinical-teams-open-lan-users-btn" id="btn-open-lan-users-directory">Directorio de usuarios</button>;
 }
 
 const FormActions = ({ submit }) => (
@@ -24,7 +24,7 @@ const FormActions = ({ submit }) => (
 /** @param {{ homeSala: string, salas: string[] }} p */
 export function CreateTeamFormElevated({ homeSala, salas }) {
   return (
-    <form id="clinical-team-create-form" class="clinical-teams-create-form clinical-teams-create-form--elevated">
+    <form id="clinical-team-create-form" class="clinical-teams-create-form clinical-teams-create-form--elevated" novalidate>
       <div class="field-group">
         <label for="clinical-team-create-name">Nombre del equipo</label>
         <input id="clinical-team-create-name" type="text" class="profile-input" placeholder="Equipo A · Dr. Gutiérrez" required />
@@ -50,7 +50,7 @@ export function CreateTeamFormElevated({ homeSala, salas }) {
 export function CreateTeamFormStandard({ userSala, salas, services, defaultService, letters, meta, showR1Line, compositionParts }) {
   const hidden = showR1Line ? {} : { hidden: true, style: 'display:none' };
   return (
-    <form id="clinical-team-create-form" class="clinical-teams-create-form">
+    <form id="clinical-team-create-form" class="clinical-teams-create-form" novalidate>
       <div class="field-group" id="clinical-team-sala-group">
         <label for="clinical-team-create-sala">Sala</label>
         <select id="clinical-team-create-sala" class="profile-input">
@@ -59,8 +59,10 @@ export function CreateTeamFormStandard({ userSala, salas, services, defaultServi
         </select>
       </div>
       <div class="field-group">
-        <label for="clinical-team-create-name">Nombre del equipo (residente líder)</label>
-        <input id="clinical-team-create-name" type="text" class="profile-input" placeholder="Dr. Gutiérrez" required />
+        <label for="clinical-team-create-name">Nombre del equipo</label>
+        <input id="clinical-team-create-name" type="text" class="profile-input" placeholder="Ej. Equipo Dr. Gutiérrez" required />
+        <Hint>Ej. Equipo Dr. Gutiérrez</Hint>
+        <Hint>Usa el nombre del residente líder.</Hint>
       </div>
       <div class="field-group" id="clinical-team-r1-line-group" {...hidden}>
         <label for="clinical-team-create-r1-line">Línea R1 en el equipo</label>
@@ -102,7 +104,7 @@ export function CompositionHint({ parts }) {
 export function JoinWithCodeForm({ letters }) {
   return (
     <>
-      <p class="clinical-teams-hint clinical-teams-join-code-warn"><strong>No</strong> pegues aquí el enlace ⇄ de sala (<code>http://…/join/req_…</code>) — ese va en <strong>Wi‑Fi → Conexión guardia</strong>.</p>
+      <p class="clinical-teams-hint clinical-teams-join-code-warn"><strong>No</strong> pegues aquí el enlace ⇄ de sala (<code>http://…/join/req_…</code>) — ese va en <strong>Wi‑Fi → Nube</strong>.</p>
       <form id="clinical-team-join-code-form" class="clinical-teams-join-code-form">
         <div class="field-group">
           <label for="clinical-team-join-code-input">Código de equipo</label>

@@ -210,6 +210,94 @@ describe('db-manager', () => {
     mgr.lock();
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
+
+  const bakFiles = (dir) => fs.readdirSync(dir).filter((f) => f.endsWith('.bak'));
+
+  it('changePassphrase leaves no backup copy after a good rekey', async () => {
+    const tmpDir = makeUserDataDir();
+    const mgr = createManager(tmpDir);
+    await mgr.unlockWithPassphrase('original-pass-phrase', { remember: false });
+    await mgr.changePassphrase({
+      currentPassphrase: 'original-pass-phrase',
+      newPassphrase: 'updated-pass-phrase',
+      remember: false,
+    });
+    assert.deepEqual(bakFiles(tmpDir), []);
+    mgr.lock();
+    await mgr.unlockWithPassphrase('updated-pass-phrase', { remember: false });
+    assert.equal(mgr.isUnlocked(), true);
+    mgr.lock();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  it('changePassphrase restores the old database when it fails after the rekey', async () => {
+    const tmpDir = makeUserDataDir();
+    const mgr = createManager(tmpDir);
+    await mgr.unlockWithPassphrase('original-pass-phrase', { remember: false });
+    await mgr.withTransaction((db) =>
+      db.prepare("INSERT INTO app_meta (key, value) VALUES ('probe', 'kept')").run()
+    );
+    const db = mgr.getDb();
+    const realPragma = db.pragma.bind(db);
+    db.pragma = (sql, ...rest) => {
+      const out = realPragma(sql, ...rest);
+      if (String(sql).startsWith('rekey')) throw new Error('simulated crash after rekey');
+      return out;
+    };
+    await assert.rejects(
+      () =>
+        mgr.changePassphrase({
+          currentPassphrase: 'original-pass-phrase',
+          newPassphrase: 'updated-pass-phrase',
+          remember: false,
+        }),
+      (err) => err.code === 'DB_REKEY_FAILED' && /simulated crash/.test(err.cause.message)
+    );
+    assert.equal(mgr.isUnlocked(), true);
+    assert.deepEqual(bakFiles(tmpDir), []);
+    mgr.lock();
+    await mgr.unlockWithPassphrase('original-pass-phrase', { remember: false });
+    const probe = mgr.getDb().prepare("SELECT value FROM app_meta WHERE key = 'probe'").get();
+    assert.equal(probe.value, 'kept');
+    mgr.lock();
+    await assert.rejects(
+      () => mgr.unlockWithPassphrase('updated-pass-phrase', { remember: false }),
+      (err) => err.code === 'DB_UNLOCK_FAILED'
+    );
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  it('withTransaction queued before lock fails with DB_LOCKED, not a closed-handle error', async () => {
+    const tmpDir = makeUserDataDir();
+    const mgr = createManager(tmpDir);
+    await mgr.ensureUnlocked();
+    const pending = mgr.withTransaction((db) =>
+      db.prepare("INSERT INTO app_meta (key, value) VALUES ('late', 'x')").run()
+    );
+    mgr.lock();
+    await assert.rejects(pending, (err) => err.code === 'DB_LOCKED');
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  it('copies the database before a schema migration and keeps the last 3 copies', async () => {
+    const tmpDir = makeUserDataDir();
+    const mgr = createManager(tmpDir);
+    await mgr.ensureUnlocked();
+    assert.deepEqual(bakFiles(tmpDir), []);
+    for (let i = 0; i < 4; i += 1) {
+      mgr.getDb().prepare("UPDATE app_meta SET value = '30' WHERE key = 'schema_version'").run();
+      mgr.lock();
+      await mgr.ensureUnlocked();
+    }
+    const baks = bakFiles(tmpDir);
+    assert.equal(baks.length, 3);
+    assert.ok(baks.every((f) => /^rplus-clinical\.db\.pre-migration-.+-v30\.bak$/.test(f)));
+    mgr.lock();
+    await mgr.ensureUnlocked();
+    assert.equal(bakFiles(tmpDir).length, 3);
+    mgr.lock();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
 });
 
 // Guards the on-disk format: a bsmc/Electron bump must not change the default cipher,

@@ -17,6 +17,7 @@ import { chartsShellCloseProxies } from './lazy-feature-routes.mjs';
 import { closeLabSomeTablesModal } from './features/lab-some-tables-modal.mjs';
 import { closeLabDiagramsModal } from './features/diagrams-render.mjs';
 import { closeLabPasteModal } from './features/lab-paste-modal.mjs';
+import { closeCensoModal } from './censo-export.mjs';
 import { closeLabBulkPreviewModal } from './features/lab-bulk-preview-modal.mjs';
 import {
   closeUnifiedSearch,
@@ -148,6 +149,9 @@ function wireModalDismissLayers(registry) {
     chartsShellCloseProxies.closeLabDisplayPrefsModal,
     { panelSelector: '.lab-display-prefs-modal' }
   );
+  regOpenClass(registry, 'censo-export-modal', closeCensoModal, {
+    panelSelector: '.censo-export-dialog',
+  });
   regOpenClass(registry, 'lab-bulk-preview-backdrop', closeLabBulkPreviewModal, {
     panelSelector: '.lab-bulk-preview-modal',
   });

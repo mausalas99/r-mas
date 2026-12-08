@@ -100,3 +100,18 @@ test('removing a rewritten gasometry line works; an exact one keeps the other ga
   assert.equal(dropLabLine(sets, 'GASES: pH 7.2 AG 8', sets), 1);
   assert.deepEqual(sets.map((s) => s.resLabs), [[], []]);
 });
+
+test('a lab set that already carries its gas does not take a later, different gas (W-36)', () => {
+  const G = (ph) => `GASES\tpH ${ph} pCO2 35 pO2 60 Lactato 0.7 Bica 21.2`;
+  const at = (id, fecha, hora, resLabs) => ({ id, fecha, hora, resLabs, sourceText: 'x' });
+  const ids = (sets) => clusterDayLabSets(sets).map((g) => g.sets.map((s) => s.id));
+  // Labs 08:00 + gas 08:30 saved as one set; gases 09:30 and 12:00 are draws of their own.
+  assert.deepEqual(ids([at('labs', '24/03/2026', '08:30', ['BH\tHb 9.7*', G('7.33')]),
+    at('g2', '24/03/2026', '09:30', [G('7.34')]), at('g3', '24/03/2026', '12:00', [G('7.35')])]), [['g3'], ['g2'], ['labs']]);
+  // Gas 17:01 + labs 17:09 saved as one set; the 18:05 gas stays apart.
+  assert.deepEqual(ids([at('labs', '05/03/2026', '17:09', ['BH\tHb 11', G('7.39')]),
+    at('g2', '05/03/2026', '18:05', [G('7.41')])]), [['g2'], ['labs']]);
+  // The same gas again (lean copy) still joins its set.
+  assert.deepEqual(ids([at('lean', '25/03/2026', '08:00', [G('7.36')]),
+    at('rich', '25/03/2026', '08:05', [G('7.36'), 'ESC\tNa 140 Cl 104'])]), [['lean', 'rich']]);
+});

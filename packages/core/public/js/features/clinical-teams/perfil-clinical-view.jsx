@@ -30,9 +30,9 @@ export function PerfilSala({ sala, salas, collapseKey, open, hint }) {
   );
 }
 
-function Card({ title, desc, labelFor, children }) {
+function Card({ title, desc, labelFor, nube, children }) {
   return (
-    <div class="settings-card">
+    <div class="settings-card" data-nube-only={nube || undefined}>
       <div class="settings-card__copy">
         <label class="settings-card__title" for={labelFor}>{title}</label>
         {desc && <p class="settings-card__desc settings-acc-hint settings-acc-hint--tight">{desc}</p>}
@@ -54,25 +54,25 @@ export function PerfilAccount({ legacyUsername, usernameForInput, clinicalName, 
       )}
       <p class="settings-section-label">Mi cuenta</p>
       <div class="settings-card-stack">
-        <Card title="Usuario" desc="@usuario en minúsculas, sin espacios." labelFor="clinical-profile-username">
+        <Card nube title="Usuario" desc="@usuario en minúsculas, sin espacios." labelFor="clinical-profile-username">
           <input id="clinical-profile-username" type="text" class="profile-input" value={usernameForInput} placeholder="drmendoza"
             autocomplete="off" spellcheck="false" pattern="[a-z][a-z0-9_]{2,31}" required />
         </Card>
         <Card title="Nombre en guardia" labelFor="clinical-profile-name">
           <input id="clinical-profile-name" type="text" class="profile-input" value={clinicalName} required />
         </Card>
-        <Card title="Rango clínico" desc="Equipos, entregas y alcance." labelFor="clinical-profile-rank">
+        <Card title="Rango clínico" desc={ranks.includes('R4') ? 'Equipos, entregas y alcance.' : 'Equipos, entregas y alcance. R4 aparece al activar Privilegios de administración.'} labelFor="clinical-profile-rank">
           <select id="clinical-profile-rank" class="profile-input">
             {ranks.map((r) => <option value={r} selected={r === rank}>{r}</option>)}
           </select>
         </Card>
-        <Card title="Privilegios de administración" desc="Requiere tu código. Rotación, censo global y directorio." labelFor="clinical-profile-admin">
+        <Card nube title="Privilegios de administración" desc="Requiere tu código. Rotación, censo global y directorio." labelFor="clinical-profile-admin">
           <input type="checkbox" id="clinical-profile-admin" checked={programAdmin} />
           {programAdmin && <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" id="btn-clinical-admin-code-change">Cambiar código</button>}
         </Card>
       </div>
       {directoryNote && (
-        <p class="settings-acc-hint settings-acc-hint--tight">El directorio completo lo abren R4, Admin o quien tenga privilegios de administración.</p>
+        <p class="settings-acc-hint settings-acc-hint--tight" data-nube-only>El directorio completo lo abren R4, Admin o quien tenga privilegios de administración.</p>
       )}
     </form>
   );

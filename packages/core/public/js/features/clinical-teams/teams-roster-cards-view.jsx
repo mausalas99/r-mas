@@ -1,3 +1,6 @@
+import { clinicalWardLabel } from '../../../../lib/clinical-scope/shared.mjs';
+// Same boot chunk as clinico-access and clinical-scope (app-boot-imports chunk budget).
+import '../../clinico-access.mjs';
 /**
  * Mi rotación team cards: «Estás en» card, directory card, the directory section and the LAN hint.
  * Preact: same DOM, classes, ids and data-* hooks the string builders in teams-roster-team-cards.mjs
@@ -108,7 +111,7 @@ function EditPanel({ teamId, name, sala, salas, staged, cycleLetter, succeedsId,
         <div class="field-group">
           <label for={`clinical-edit-sala-${teamId}`}>Sala</label>
           <select id={`clinical-edit-sala-${teamId}`} class="profile-input clinical-teams-edit-sala" required>
-            {salas.map((s) => <option value={s} selected={sala === s}>{s}</option>)}
+            {salas.map((s) => <option value={s} selected={sala === s}>{clinicalWardLabel(s)}</option>)}
           </select>
         </div>
         <div class="field-group">
@@ -279,7 +282,7 @@ export function DirectorySection({ title, descSegs, salas, browseSala, emptySegs
           <div class="clinical-teams-section-head-actions">
             <label class="clinical-teams-browse-label" for="clinical-browse-sala">Sala</label>
             <select id="clinical-browse-sala" class="profile-input clinical-teams-browse-select" aria-label="Explorar equipos por sala">
-              {salas.map((s) => <option value={s} selected={browseSala === s}>{s}</option>)}
+              {salas.map((s) => <option value={s} selected={browseSala === s}>{clinicalWardLabel(s)}</option>)}
               <option value="__all__" selected={browseSala === '__all__'}>Todas las salas</option>
             </select>
           </div>

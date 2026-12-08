@@ -107,6 +107,11 @@ export function noteCloudSyncPull() {
 
 export function noteCloudSyncPush() {
   lastPushAt = new Date().toISOString();
+  try {
+    localStorage.setItem('rpc-last-cloud-push-at', lastPushAt);
+  } catch {
+    // no storage (Worker, tests): the time lives only in memory
+  }
 }
 
 /** @returns {string | null} ISO timestamp of the last successful pull, or null. */
@@ -116,7 +121,11 @@ export function getLastCloudPullAt() {
 
 /** @returns {string | null} ISO timestamp of the last successful push, or null. */
 export function getLastCloudPushAt() {
-  return lastPushAt;
+  try {
+    return lastPushAt || localStorage.getItem('rpc-last-cloud-push-at');
+  } catch {
+    return lastPushAt;
+  }
 }
 
 /** @param {'ws' | 'poll' | 'offline'} transport */
@@ -180,6 +189,11 @@ export function clearCloudSyncDiagnostics() {
   syncTrace.length = 0;
   lastPullAt = null;
   lastPushAt = null;
+  try {
+    localStorage.removeItem('rpc-last-cloud-push-at');
+  } catch {
+    // no storage: nothing was kept
+  }
   lastCycleAt = null;
   lastCycleOk = null;
   lastTransport = null;

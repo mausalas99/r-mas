@@ -272,6 +272,8 @@ export function createModalDismissRegistry() {
 
   function onKeydown(ev) {
     if (ev.key === 'Escape' || ev.key === 'Esc') {
+      // A native modal <dialog> on top closes itself on Escape: leave the layer under it open.
+      try { if (document.querySelector('dialog[open]:modal')) return; } catch { /* no :modal support (test DOM) */ }
       closeTopmost(ev);
       return;
     }

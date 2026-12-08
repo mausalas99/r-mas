@@ -1,50 +1,76 @@
-import { describe, it } from 'node:test';
+/* global Request -- Node 18+ has the Fetch API; the Worker tests build real Requests. */
+import { describe, it, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  CLOUD_SALAS,
-  isCloudSala,
-  normalizeCloudSala,
-} from './sala-allowlist.js';
+import { applyClinicalWardConfig } from '../../../lib/clinical-salas.mjs';
+import { defaultServiceConfig, addWard } from '../../../lib/clinical-ward-config.mjs';
+import { handleServiceConfigAdmin, isCloudSala, loadCloudSalas, normalizeCloudSala } from './sala-allowlist.js';
+import { salaFromSlug } from './interno/sala-slug.js';
 
-describe('normalizeCloudSala', () => {
-  it('normalizes Sala family to individual wards', () => {
-    assert.equal(normalizeCloudSala('Sala 1'), 'Sala 1');
-    assert.equal(normalizeCloudSala('sala 2'), 'Sala 2');
-    assert.equal(normalizeCloudSala('Sala E'), 'Sala E');
-    assert.equal(normalizeCloudSala('sala e'), 'Sala E');
+/** One-row D1 stub for the service_config table. */
+function fakeD1(initial = null, { fail = false } = {}) {
+  const state = { row: initial ? { config: JSON.stringify(initial) } : null, reads: 0 };
+  return {
+    state,
+    prepare(sql) {
+      const s = String(sql);
+      const stmt = (args = []) => ({
+        async first() {
+          state.reads += 1;
+          if (fail) throw new Error('D1_ERROR: no such table: service_config');
+          return s.includes('SELECT') ? state.row : null;
+        },
+        async run() {
+          if (s.includes('INSERT')) state.row = { config: args[0] };
+          return { success: true };
+        },
+      });
+      return { ...stmt(), bind: (...args) => stmt(args) };
+    },
+  };
+}
+
+function withNorte() {
+  return addWard(defaultServiceConfig(), { label: 'Sala Norte', kind: 'sala' });
+}
+
+afterEach(() => applyClinicalWardConfig(defaultServiceConfig()));
+
+describe('sync Worker ward list from D1', () => {
+  it('loads the saved list, so a ward added in Ajustes is a Nube sala', async () => {
+    assert.equal(isCloudSala('Sala Norte'), false);
+    const DB = fakeD1(withNorte());
+    await loadCloudSalas({ DB }, 1_000_000);
+    assert.equal(isCloudSala('Sala Norte'), true);
+    assert.equal(normalizeCloudSala('sala norte'), 'Sala Norte');
+    assert.equal(salaFromSlug('sala-norte'), 'Sala Norte');
+    await loadCloudSalas({ DB }, 1_000_000 + 5_000);
+    assert.equal(DB.state.reads, 1, 'reads D1 at most once a minute per isolate');
   });
 
-  it('does not treat bare Sala as a cloud ward', () => {
-    assert.equal(normalizeCloudSala('sala'), 'sala');
-    assert.equal(isCloudSala('Sala'), false);
+  it('keeps the code list when the table is missing (before the D1 upgrade)', async () => {
+    await loadCloudSalas({ DB: fakeD1(null, { fail: true }) }, 2_000_000);
+    assert.equal(isCloudSala('Sala 1'), true);
+    assert.equal(isCloudSala('Sala Norte'), false);
   });
 
-  it('normalizes all clinical ward aliases', () => {
-    assert.equal(normalizeCloudSala('torre'), 'Torre HU');
-    assert.equal(normalizeCloudSala('interconsultas'), 'Interconsultas');
-    assert.equal(normalizeCloudSala('UX'), 'UX');
-    assert.equal(normalizeCloudSala('eme'), 'Eme');
-    assert.equal(normalizeCloudSala('Área A/Pensionistas'), 'Área A/Pensionistas');
-    assert.equal(normalizeCloudSala('area a'), 'Área A/Pensionistas');
-    assert.equal(normalizeCloudSala('rotacion uci'), 'UCI');
-    assert.equal(normalizeCloudSala('ROTACIÓN UCI'), 'UCI');
-    assert.equal(normalizeCloudSala('rotación postqx'), 'PostQx');
-    assert.equal(normalizeCloudSala('rotacion sub'), 'Subespecialidad');
-    assert.equal(normalizeCloudSala('rotacion subespecialidad'), 'Subespecialidad');
-    assert.equal(normalizeCloudSala('Subespecialidad'), 'Subespecialidad');
-  });
-});
+  it('admin PUT validates, stores and applies; GET returns it', async () => {
+    const DB = fakeD1();
+    const bad = await handleServiceConfigAdmin(
+      new Request('https://x/api/v1/admin/service-config', { method: 'PUT', body: JSON.stringify({ config: { wards: [] } }) }),
+      { DB }
+    );
+    assert.equal(bad.status, 400);
+    assert.equal(DB.state.row, null);
 
-describe('isCloudSala', () => {
-  it('allows all clinical wards on Nube', () => {
-    for (const sala of CLOUD_SALAS) {
-      assert.equal(isCloudSala(sala), true, sala);
-    }
-    assert.equal(isCloudSala('torre-hu'), true);
-  });
+    const res = await handleServiceConfigAdmin(
+      new Request('https://x/api/v1/admin/service-config', { method: 'PUT', body: JSON.stringify({ config: withNorte() }) }),
+      { DB }
+    );
+    assert.equal(res.status, 200);
+    assert.ok(JSON.parse(DB.state.row.config).wards.some((w) => w.id === 'Sala Norte'));
+    assert.equal(isCloudSala('Sala Norte'), true);
 
-  it('rejects unknown sala labels', () => {
-    assert.equal(isCloudSala('Sala'), false);
-    assert.equal(isCloudSala(''), false);
+    const got = await (await handleServiceConfigAdmin(new Request('https://x/api/v1/admin/service-config'), { DB })).json();
+    assert.ok(got.config.wards.some((w) => w.id === 'Sala Norte'));
   });
 });

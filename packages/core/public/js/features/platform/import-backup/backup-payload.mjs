@@ -1,7 +1,7 @@
 /** In-memory backup snapshot and full payload persistence. */
 import { writeRpcSettings } from '../../../clinical-settings.mjs';
 import { storage } from '../../../storage.js';
-import { getPatients, getNotes, getIndicaciones, getLabHistory, getMedRecetaByPatient, getMedPharmProfileByPatient, getListadoProblemas, replaceAppStateFromBackupData, persistClinicalState } from '../../../app-state.mjs';
+import { getPatients, getNotes, getIndicaciones, getLabHistory, getMedRecetaByPatient, getMedPharmProfileByPatient, getListadoProblemas, getVpoByPatient, replaceAppStateFromBackupData, persistClinicalState } from '../../../app-state.mjs';
 import { GUIDED_TOUR_LS_KEY } from '../../settings-help/tour-state.mjs';
 import { getPlatformRuntime } from '../runtime.mjs';
 
@@ -36,6 +36,10 @@ function buildBackupDataFromMemory() {
   Object.keys(getListadoProblemas() || {}).forEach(function (k) {
     if (getListadoProblemas()[k] && !String(k).startsWith('demo-')) listPersist[k] = getListadoProblemas()[k];
   });
+  var vpoPersist = {};
+  Object.keys(getVpoByPatient() || {}).forEach(function (k) {
+    if (getVpoByPatient()[k] && !String(k).startsWith('demo-')) vpoPersist[k] = getVpoByPatient()[k];
+  });
   var settings = rt.getSettings();
   if (!settings || typeof settings !== 'object' || !Object.keys(settings).length) {
     settings = storage.getSettings();
@@ -48,6 +52,7 @@ function buildBackupDataFromMemory() {
     medRecetaByPatient: medPersist,
     medPharmProfileByPatient: medPharmPersist,
     listadoProblemas: listPersist,
+    vpoByPatient: vpoPersist,
     scheduledProcedures: storage.getScheduledProcedures(),
     settings: settings,
     medCatalog: storage.getMedCatalog(),

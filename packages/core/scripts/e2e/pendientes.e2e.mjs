@@ -171,9 +171,11 @@ await r.finish('Pendientes: add, dates, priority, edit, listo/deshacer, delete, 
   // ── Add: empty text refused, Escape adds nothing ──────────────────────
   await page.locator('.todo-toolbar-add-btn:visible').click();
   const m = page.locator('.wb-todo-add-modal');
-  // Rendered uppercase by CSS (innerText reflects that); the source labels are Title Case.
+  // The form body is a lazy import: wait for it (allInnerTexts does not wait).
+  await m.locator('.wb-todo-add-label').first().waitFor({ state: 'visible' });
   const addLabels = await m.locator('.wb-todo-add-label').allInnerTexts();
-  check('add form shows the three field labels', ['QUÉ HAY QUE HACER', 'PRIORIDAD', 'VENCE'].every((l) => addLabels.includes(l)), addLabels);
+  // Sentence case since the uppercase-label cleanup; compare without case.
+  check('add form shows the three field labels', ['QUÉ HAY QUE HACER', 'PRIORIDAD', 'VENCE'].every((l) => addLabels.map((x) => x.toLocaleUpperCase('es')).includes(l)), addLabels);
   await m.locator('[data-wb-todo-add-ok]').click();
   check('empty text: form stays open, nothing added', (await m.isVisible()) && (await listState(page)).length === 0);
   check('primary button reads «Agregar pendiente»', (await m.locator('[data-wb-todo-add-ok]').innerText()).trim() === 'Agregar pendiente');
@@ -398,7 +400,7 @@ await r.finish('Pendientes: add, dates, priority, edit, listo/deshacer, delete, 
     chrome.listoCount === '1' && chrome.closedAccion === 0, chrome);
   check('the Pendientes tab badge is a number-free dot', chrome.badgeText.every((t) => t === ''), chrome.badgeText);
   await (await row(pg, RX)).locator('.wb-todo-del-btn').click();
-  check('the delete confirm is the destructive kind', await pg.locator('.wb-confirm-modal--destructive', { hasText: '¿Eliminar este pendiente?' }).isVisible());
+  check('the delete confirm is the destructive kind', await pg.locator('.wb-confirm-modal--destructive', { hasText: '¿Eliminar este pendiente?' }).waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false));
   await confirmPg.getByRole('button', { name: 'Cancelar' }).click();
   await addPendiente(pg, { text: TMP });
   await pg.evaluate(() => {
@@ -428,6 +430,7 @@ await r.finish('Pendientes: add, dates, priority, edit, listo/deshacer, delete, 
     { row: rowOf(s, EARLY)?.vence, picked: early.due, hoy: rowOf(s, HC2)?.vence });
   await pg.locator('.todo-toolbar-add-btn:visible').click();
   const mm = pg.locator('.wb-todo-add-modal');
+  await mm.locator('.todo-due-preset-chip').first().waitFor({ state: 'visible' });
   const chipLabels = (await mm.locator('.todo-due-preset-chip').allInnerTexts()).map((t) => t.trim());
   check('quick chips read Hoy 18:00, Mañana 08:00, En 3 h, En 24 h', JSON.stringify(chipLabels) === JSON.stringify(['Hoy 18:00', 'Mañana 08:00', 'En 3 h', 'En 24 h']), chipLabels);
   const picked = {};
@@ -492,7 +495,8 @@ await r.finish('Pendientes: add, dates, priority, edit, listo/deshacer, delete, 
   await p4Card.hover();
   await p4Card.locator('.btn-delete-card').click();
   const okBtn = pg.locator('.wb-confirm-modal [data-wb-confirm-ok]');
-  if (await okBtn.isVisible({ timeout: 1500 }).catch(() => false)) await okBtn.click();
+  // W-01: × asks first. isVisible() does not wait, so wait for the confirm to open.
+  if (await okBtn.waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false)) await okBtn.click();
   await pg.waitForTimeout(600);
   check('deleting a patient that has pendientes removes the patient', (await pg.locator(`.p-name[title*="${P4.exp}"]`).count()) === 0);
 
@@ -570,11 +574,11 @@ await r.finish('Pendientes: add, dates, priority, edit, listo/deshacer, delete, 
   await onboardNube(A.page, RA);
   const B = await launchDevice('nube-b', 3794);
   await onboardNube(B.page, RB);
-  await A.page.getByRole('button', { name: 'Abrir Mi rotación' }).click();
+  await A.page.getByRole('button', { name: 'Abrir Equipo' }).click();
   await A.page.locator('#btn-clinical-team-create-open').click();
   await A.page.locator('#clinical-team-create-name').fill('EQUIPO DEMO PENDIENTES');
   await A.page.locator('#clinical-team-create-form [type="submit"]').click();
-  await B.page.getByRole('button', { name: 'Abrir Mi rotación' }).click();
+  await B.page.getByRole('button', { name: 'Abrir Equipo' }).click();
   const joinBtn = B.page.getByRole('button', { name: 'Unirme' });
   check('R1 sees the R2\'s team through Nube', await until(() => joinBtn.isVisible(), 20000));
   await joinBtn.click();

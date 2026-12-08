@@ -9,13 +9,14 @@ import { render } from 'preact';
 export function SettingsLab() {
   return (
     <div class="settings-card-stack">
-      <div class="settings-card">
+      <div class="settings-card settings-lab-portal">
         <div class="settings-card__copy">
           <p class="settings-card__title">Dirección del portal de laboratorio</p>
           <p class="settings-card__desc settings-acc-hint settings-acc-hint--tight">Se guarda solo en esta computadora. Necesaria para «Actualizar labs», la actualización masiva de equipo y el alta por registro.</p>
         </div>
         <div class="settings-card__action">
           <input id="settings-lab-portal-url" class="profile-input settings-acc-select" type="url" autocomplete="off" placeholder="https://…/index.aspx" aria-label="Dirección del portal de laboratorio" data-onblur="onLabPortalUrlBlur" />
+          <p class="settings-card__desc settings-acc-hint settings-acc-hint--tight">Mientras esté vacía, no funcionan «Actualizar labs», la actualización masiva de equipo ni el alta por registro.</p>
         </div>
       </div>
     </div>

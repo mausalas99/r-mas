@@ -81,7 +81,7 @@ function renderMedPanelEmptyNoContent(activeId, cacheKey, els) {
   resetMedTurnoHeader(els);
   els.hintEl.hidden = false;
   els.hintEl.textContent =
-    "Aún no hay medicamentos. Pulsa Importar SOME, pega el bloque del hospital y procesa la receta.";
+    "Aún no hay medicamentos. Pulsa Pegar receta, pega el bloque del hospital y procesa la receta.";
   setMedActiveLeadVisible(false);
   if (els.fechaEl) els.fechaEl.hidden = true;
   drawMedRecetaList(els.listEl, null);

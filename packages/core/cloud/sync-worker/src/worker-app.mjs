@@ -5,6 +5,9 @@ import { isD1OverloadError } from './d1-errors.js';
 import { syncErrorStatus } from './errors.js';
 import { salaFromSlug } from './interno/sala-slug.js';
 import { API_PREFIX, handleApiRoute, normalizePath } from './routes.js';
+// Namespace import: R+ core loads the ward list from D1; HF/Neumo copies of
+// sala-allowlist.js have no loadCloudSalas, so the call below is a no-op there.
+import * as salaAllowlist from './sala-allowlist.js';
 
 /** @param {Request} request @param {import('@cloudflare/workers-types').ExecutionContext} env */
 export async function handleSyncWorkerRequest(request, env, ctx) {
@@ -23,6 +26,7 @@ export async function handleSyncWorkerRequest(request, env, ctx) {
     return applyCors(request, ping);
   }
 
+  await salaAllowlist.loadCloudSalas?.(env);
   const apiResponse = await handleApiRoute(request, env, ctx);
   if (apiResponse) return applyCors(request, apiResponse);
 

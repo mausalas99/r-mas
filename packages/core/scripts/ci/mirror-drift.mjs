@@ -108,19 +108,7 @@ export function runChecks() {
     results.push({ name, left, right, problems });
   };
 
-  check('sala allowlist (app vs Worker)',
-    'public/js/features/cloud-sync/sala-allowlist.mjs', 'cloud/sync-worker/src/sala-allowlist.js',
-    () => compareSets('sala allowlist (app vs Worker)',
-      stringArray(read('public/js/features/cloud-sync/sala-allowlist.mjs'), 'CLOUD_SALAS'),
-      stringArray(read('cloud/sync-worker/src/sala-allowlist.js'), 'CLOUD_SALAS')));
-
-  check('Nube salas are clinical salas',
-    'cloud/sync-worker/src/sala-allowlist.js', 'lib/clinical-salas.mjs',
-    () => {
-      const known = new Set(stringArray(read('lib/clinical-salas.mjs'), 'CLINICAL_SALA_VALUES'));
-      const missing = stringArray(read('cloud/sync-worker/src/sala-allowlist.js'), 'CLOUD_SALAS').filter((s) => !known.has(s));
-      return missing.length ? [`Nube allows salas that lib/clinical-salas.mjs (and the DB CHECK) does not: ${missing.join(', ')}`] : [];
-    });
+  // Ward list: app and Worker share one module (cloud/sync-worker/src/sala-allowlist.js re-exports it).
 
   check('clinical blob keys (renderer vs DB)',
     'public/js/db-storage-bridge.mjs', 'lib/db/clinical-blob-keys.mjs',

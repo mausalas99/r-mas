@@ -1,5 +1,6 @@
 /** LAN directorio data for the view (props); markup lives in teams-roster-directory-view.jsx. */
 import { getCycleLetterOptionsForRank } from '../../clinico-access.mjs';
+import { clinicalWardLabel } from '../../../../lib/clinical-scope/shared.mjs';
 import { getClinicalOpsTrace } from '../../clinical-ops-sync.mjs';
 import { isValidUsernameFormat, normalizeUsername } from '../../clinical-username.mjs';
 import {
@@ -30,7 +31,7 @@ export function assignTeamOptions(teams, selectedTeamId) {
       const id = String(team.team_id || '');
       const staged = Number(team.rotation_active) === 0;
       const label =
-        `${String(team.name || 'Equipo').trim()} · ${String(team.sala || '').trim() || 'Sala'}` +
+        `${String(team.name || 'Equipo').trim()} · ${clinicalWardLabel(String(team.sala || '').trim()) || 'Sala'}` +
         (staged ? ' · Próxima rotación, aún no activo' : '');
       const members = Array.isArray(team.members) ? team.members.length : 0;
       return { value: id, label: `${label} (${members})`, selected: !!selected && id === selected };

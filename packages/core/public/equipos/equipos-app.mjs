@@ -245,10 +245,16 @@ function renderLoadError(kind = 'unavailable') {
     `</div>`;
 }
 
+/** Ward picker: the server list from the last board (Ajustes › Servicio), else the code list. */
+function rotacionOptions() {
+  const list = Array.isArray(board?.rotaciones) ? board.rotaciones.filter((r) => r && r.id) : [];
+  return list.length ? list : EQUIPOS_ROTACIONES.map((r) => ({ id: r, label: r }));
+}
+
 function renderIdentityForm() {
   const id = identity();
-  const opts = EQUIPOS_ROTACIONES.map(
-    (r) => `<option value="${esc(r)}" ${id.rotation === r ? 'selected' : ''}>${esc(r)}</option>`
+  const opts = rotacionOptions().map(
+    (r) => `<option value="${esc(r.id)}" ${id.rotation === r.id ? 'selected' : ''}>${esc(r.label)}</option>`
   ).join('');
   return (
     `<div class="equipos-identity">

@@ -10,5 +10,5 @@ test('Plantillas keeps the four cards and their data-onclick hooks', async () =>
     assert.ok(html.includes(`data-onclick="${action}"`), action);
   }
   assert.equal((html.match(/class="settings-card"/g) || []).length, 4);
-  assert.ok(html.includes('class="wb-btn wb-btn-ghost wb-btn-sm"'));
+  assert.ok(html.includes('class="wb-btn wb-btn-danger-outline wb-btn-sm"'));
 });

@@ -1067,10 +1067,8 @@ html.dark .lab-late-status { color: #d27127; }
 .lab-altered-chips[hidden] { display: none; }
 .lab-altered-chips-lbl {
   flex-shrink: 0;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--text-muted);
   margin-right: 4px;
 }
@@ -1350,8 +1348,6 @@ html.electron-windows .lab-copy-fab:not([hidden]) {
   flex: 1;
   min-width: 0;
   font: 700 11.5px/1 var(--font-sans, inherit);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--text);
 }
 /* 8.4.4 «J1»: one shape for the whole day-tools row: every control 34px high and round
@@ -1376,10 +1372,8 @@ html.electron-windows .lab-copy-fab:not([hidden]) {
   min-width: 0;
 }
 .lab-history-date-picker-label {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
   color: var(--text-muted);
   flex-shrink: 0;
 }
@@ -1535,8 +1529,13 @@ html.electron-windows .lab-copy-fab:not([hidden]) {
   background: var(--lab-chip-bg);
   color: var(--action);
 }
+/* Deletes read as deletes, apart from the view toggles above them. */
 .lab-output-more-item--danger {
-  color: var(--text-muted);
+  color: var(--color-danger-deep);
+}
+.lab-output-more-item--danger:hover {
+  background: var(--color-danger-tint);
+  color: var(--color-danger-deep);
 }
 /* Labs bar (board «Main»): Actualizar labs is the one loud pill, ⋯ holds the rest. */
 .lab-refresh-btn {
@@ -1583,10 +1582,8 @@ html.electron-windows .lab-copy-fab:not([hidden]) {
 }
 .lab-bar-menu-h {
   padding: 8px 12px 4px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--text-muted);
 }
 .lab-bar-menu-sep {
@@ -1751,9 +1748,7 @@ html.lab-some-tables-modal-open .lab-copy-fab {
 .lab-some-dept-summary-label {
   flex: 1;
   font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-weight: 600;
   color: var(--text-muted);
 }
 .lab-some-dept-summary-actions {
@@ -2434,10 +2429,8 @@ html.dark .lab-copy-fab:hover {
   margin: 0 auto 8px;
 }
 .lab-repo-batch-queue-title {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 600;
   color: var(--text-muted);
   min-width: 0;
   flex: 1;
@@ -2534,7 +2527,6 @@ html.dark .lab-copy-fab:hover {
 }
 .lab-repo-batch-queue-meta {
   font-size: 11.5px;
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
   font-variant-numeric: tabular-nums;
   color: var(--text-muted);
   white-space: nowrap;
@@ -2697,9 +2689,9 @@ html.dark .rpc-switch-input:checked + .rpc-switch-track .rpc-switch-thumb {
 .rpc-proc-agenda-block:hover { transform: scale(1.02); z-index: 5; }
 #appcontent-agenda .rpc-proc-agenda-block.rpc-proc-flag { border-color: rgba(217, 119, 6, 0.65); box-shadow: 0 0 0 1px rgba(217,119,6,0.25) inset; }
 html.dark #appcontent-agenda .rpc-proc-agenda-block.rpc-proc-flag { border-color: rgba(251, 191, 36, 0.55); }
-.rpc-proc-agenda-block .rpc-proc-name { font-weight: 600; letter-spacing: -0.01em; }
+.rpc-proc-agenda-block .rpc-proc-name { font-weight: 600; letter-spacing: -0.01em; overflow-wrap: anywhere; line-clamp: 2; -webkit-line-clamp: 2; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
 .rpc-proc-agenda-block .rpc-proc-sub { margin-top: 2px; font-size: 10px; color: var(--text-muted); font-weight: 600; }
-.rpc-proc-agenda-block .rpc-proc-pat { margin-top: 4px; font-size: 10px; color: var(--primary); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rpc-proc-agenda-block .rpc-proc-pat { margin-top: 4px; font-size: 10px; color: var(--primary); font-weight: 700; overflow-wrap: anywhere; }
 
 .toast-stack {
   position: fixed;
@@ -2819,9 +2811,7 @@ html.dark .lab-output-fecha { color: var(--color-accent-soft-text); border-botto
 .lab-hour-group-h {
   font-family: inherit;
   font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 600;
   color: var(--text-muted);
   margin: 12px 0 8px;
   padding-bottom: 4px;
@@ -2849,8 +2839,6 @@ html.dark .lab-hour-group-h { border-bottom-color: rgba(148, 163, 184, 0.28); }
 }
 #lab-output-box .lab-hour-label {
   font: 700 10.5px/1 var(--font-sans, inherit);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--text-muted);
 }
 .lab-some-tables {
@@ -3526,7 +3514,7 @@ html.motion-sobrio .paste-loader-ring {
   outline: 0;
   background: transparent;
   color: var(--text);
-  font: 16px/1 var(--font-mono, ui-monospace, monospace);
+  font-size: 16px; line-height: 1;
 }
 .lab-search-count {
   font: 12px/1 var(--font-mono, ui-monospace, monospace);

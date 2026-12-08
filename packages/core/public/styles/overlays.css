@@ -63,6 +63,14 @@ html.no-blur #tour-dock .tour-dock-inner {
   bottom: var(--space-4);
   right: var(--space-4);
 }
+/* Long file names wrap inside the toast. */
+.toast {
+  overflow-wrap: anywhere;
+}
+.toast:has(.toast-action) {
+  max-width: min(480px, calc(100vw - 2 * var(--space-4)));
+}
+
 .toast,
 .toast.material-glass {
   -webkit-backdrop-filter: none !important;

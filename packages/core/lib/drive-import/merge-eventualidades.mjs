@@ -6,8 +6,7 @@ import { toClinicalHistoryText } from '../clinical-text.mjs';
  */
 export function dedupeEventualidadKey(entry) {
   const day = String(entry.at || '').slice(0, 10);
-  const prefix = toClinicalHistoryText(entry.text).trim().slice(0, 160);
-  return day + '|' + prefix;
+  return day + '|' + toClinicalHistoryText(entry.text).trim();
 }
 
 /**

@@ -50,7 +50,8 @@ export function populateProfileUserDataBlock() {
       .getUserDataPath()
       .then(function (p) {
         if (udEl) {
-          udEl.textContent = p || "—";
+          // A-26: the folder name only; the full path stays in the tooltip and «Abrir carpeta».
+          udEl.textContent = p ? String(p).split(/[\\/]/).filter(Boolean).pop() : "—";
           udEl.title = p || "";
         }
       })

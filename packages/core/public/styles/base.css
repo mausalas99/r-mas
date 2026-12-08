@@ -51,7 +51,6 @@ html:not(.ui-density-normal) .sidebar-ronda-hint { display: flex; }
   flex-shrink: 0;
 }
 .sidebar-ronda-hint kbd {
-  font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 600;
   padding: 2px 4px;

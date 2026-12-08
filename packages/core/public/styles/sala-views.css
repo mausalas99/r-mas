@@ -25,6 +25,7 @@ body[data-sala-home] #sala-view-home {
 
 .sv-home-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin-bottom: 16px;
@@ -42,6 +43,8 @@ body[data-sala-home] #sala-view-home {
 
 .sv-home-actions {
   display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
   gap: 8px;
   margin-left: auto;
 }
@@ -140,8 +143,6 @@ body[data-sala-home] #sala-view-home {
   margin-top: 4px;
   font-size: 0.68rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--text-muted);
 }
 
@@ -199,7 +200,6 @@ body[data-sala-view]:not([data-sala-home]) #sala-view-rail {
 
 #sala-view-rail button {
   font: inherit;
-  font-family: var(--font-mono);
   font-size: 0.72rem;
   font-weight: 600;
   padding: 4px 2px;

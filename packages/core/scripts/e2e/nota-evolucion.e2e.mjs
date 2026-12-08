@@ -28,7 +28,7 @@
  *     - a typed field is lost when the patient changes and comes back
  *     - a diagnosis is not upper case, or «×» removes the wrong row
  *     - «+ Agregar indicación» / «×» lose or reorder treatment rows
- *     - «Desde censo» replaces without asking, or the ask is not a
+ *     - «Traer diagnósticos» replaces without asking, or the ask is not a
  *       consequence confirm; Cancelar still replaces; Reemplazar does not
  *     - one patient's note shows on another patient
  *   Word file
@@ -41,7 +41,7 @@
  *   Indicaciones
  *     - the fecha is not today
  *     - «+ Agregar sección» / «×» lose or keep the wrong extra section
- *     - «Generar Indicaciones (.docx)» misses a field or the extra section
+ *     - «Generar indicaciones (.docx)» misses a field or the extra section
  *     - leaving Interconsulta with no patient open does not bring back the
  *       empty state; an empty activo slot is still a drop target
  *   Restart
@@ -299,7 +299,9 @@ await r.finish('Nota de evolución + Indicaciones: profile, census dx, rows, Wor
   await svcPanel.waitFor({ state: 'visible' });
   const svcHtml = await svcPanel.innerHTML();
   check('«Servicio solicitante» never offers «Sala» as a consulting service', !/>Sala<\/button>/i.test(svcHtml));
-  const svcHues = [...svcHtml.matchAll(/--h:(\d+)"\s+data-svc-pick="([^"]+)"/g)].map((m) => m[1]);
+  // Read each chip's --h from the live DOM: the browser may reorder attributes and write "--h: 210;".
+  const svcHues = await svcPanel.locator('[data-svc-pick]').evaluateAll((els) =>
+    els.map((el) => el.style.getPropertyValue('--h').trim()).filter(Boolean));
   check('each requesting service in the picker has its own hue (not shared by category)',
     svcHues.length > 0 && new Set(svcHues).size === svcHues.length, svcHues.length);
   await svcPanel.locator('[data-svc-pick="cxgen"]').click();
@@ -431,19 +433,19 @@ await r.finish('Nota de evolución + Indicaciones: profile, census dx, rows, Wor
   s = await noteState(page);
   check('dx typed in lower case is kept upper case; «×» removes the right row', s.dx.join('|') === `${DX_A}|${DX_C}`, s.dx);
 
-  // «Desde censo»: Cancelar keeps, Reemplazar replaces.
-  await page.getByRole('button', { name: 'Desde censo' }).click();
+  // «Traer diagnósticos»: Cancelar keeps, Reemplazar replaces.
+  await page.getByRole('button', { name: 'Traer diagnósticos' }).click();
   const confirmModal = await page.locator('[data-wb-confirm-backdrop]').innerHTML();
-  check('«Desde censo» asks first, as a consequence confirm',
+  check('«Traer diagnósticos» asks first, as a consequence confirm',
     /wb-confirm-modal--consequence/.test(confirmModal) && /¿Reemplazar los diagnósticos de la nota con los del censo del paciente\?/.test(confirmModal));
   await page.locator('[data-wb-confirm-cancel]').click();
   await page.locator('[data-wb-confirm-cancel]').waitFor({ state: 'detached' });
   const afterCancel = (await noteState(page)).dx;
-  await page.getByRole('button', { name: 'Desde censo' }).click();
+  await page.getByRole('button', { name: 'Traer diagnósticos' }).click();
   await page.locator('[data-wb-confirm-ok]').click();
   await page.locator('[data-wb-confirm-ok]').waitFor({ state: 'detached' });
   const afterReplace = (await noteState(page)).dx;
-  check('«Desde censo»: Cancelar keeps the note dx, Reemplazar brings the census dx',
+  check('«Traer diagnósticos»: Cancelar keeps the note dx, Reemplazar brings the census dx',
     afterCancel.join('|') === `${DX_A}|${DX_C}` && afterReplace.join('|') === `${DX_A}|${DX_B}`, { afterCancel, afterReplace });
   await page.locator('#dx-list .btn-add-row').click();
   await page.locator('#dx-list input').nth(2).fill(DX_C);
@@ -540,7 +542,7 @@ await r.finish('Nota de evolución + Indicaciones: profile, census dx, rows, Wor
   const toastI = (await page.locator('.toast').allInnerTexts()).join(' | ');
   const wantI = ['DEMO DIETA BLANDA', 'DEMO SV CADA 4 H', 'DEMO BH QS MAÑANA', 'DEMO OMEPRAZOL 40 MG IV CADA 24 H', 'DEMO CARDIOLOGIA', 'DEMO OXIGENO', 'DEMO PUNTAS 2 L', 'R2 DEMO / R1 DEMO'];
   const missingI = wantI.filter((w) => !ind.text.toUpperCase().includes(w.toUpperCase()));
-  check('«Generar Indicaciones (.docx)» writes a file with every field', !!ind.name && /Indicaciones guardadas/.test(toastI) && missingI.length === 0, { name: ind.name, toastI, missingI });
+  check('«Generar indicaciones (.docx)» writes a file with every field', !!ind.name && /Indicaciones guardadas/.test(toastI) && missingI.length === 0, { name: ind.name, toastI, missingI });
   check('the indicaciones .docx drops the removed section', !ind.text.toUpperCase().includes('DEMO SECCION QUITAR'));
   await r.shot(page, 'indicaciones');
 
@@ -577,7 +579,7 @@ await r.finish('Nota de evolución + Indicaciones: profile, census dx, rows, Wor
   const otherLetter = [...'ABCD'].find((x) => x !== gLetter && x !== pLetter);
   const createIcTeam = async (name, letter, first) => {
     await closeToasts(ic);
-    if (first) await ic.getByRole('button', { name: 'Abrir Mi rotación' }).click();
+    if (first) await ic.getByRole('button', { name: 'Abrir Equipo' }).click();
     else await openNubeView(ic, 'equipo');
     await ic.locator('#btn-clinical-team-create-open').click();
     await ic.locator('#clinical-team-create-sala').selectOption('Interconsultas');

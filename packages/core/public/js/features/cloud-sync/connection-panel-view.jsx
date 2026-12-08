@@ -9,7 +9,7 @@ import { mount } from './panel-admin-view.jsx';
 export const FALLBACK_COPY = {
   'local-only': {
     title: 'Solo este equipo',
-    body: <>Este modo no usa R+ Cloud ni ⇄ Conexión. Para sincronizar censo y equipos, activa guardia en <strong>Ajustes → Respaldos, sync y recuperación</strong>.</>,
+    body: <>Este modo no usa Nube. Para sincronizar censo y equipos, activa guardia en <strong>Ajustes → Respaldos</strong>.</>,
   },
   'unsupported-sala': {
     title: 'Conexión no disponible',
@@ -32,7 +32,7 @@ export const drawConnectionFallback = (root, kind) => mount(root, <ConnectionFal
 export const NextStep = () => (
   <div class="cloud-sync-next-step">
     <p class="cloud-sync-next-step-lead">Siguiente paso</p>
-    <p class="cloud-sync-hint">Configura tu equipo en ⇄ Conexión → Opciones → Equipo.</p>
+    <p class="cloud-sync-hint">Configura tu equipo en ⇄ Nube → Opciones → Equipo.</p>
     <button type="button" class="cloud-sync-btn cloud-sync-btn--primary" data-cloud-action="open-rotation">Ir a Equipo</button>
   </div>
 );

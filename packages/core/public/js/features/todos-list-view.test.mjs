@@ -119,3 +119,10 @@ test('patient switch: whole panel swaps, no row enter or leave; no patient keeps
   assert.equal(none.kind, 'nopatient');
   assert.equal(none.patientId, 'p2');
 });
+
+test('W-11: a local-only device id never shows as the creator; a real username does', async () => {
+  const { formatTodoCreatorLabel } = await import('../todos-handoff.mjs');
+  assert.equal(formatTodoCreatorLabel('local_89b1b98f22'), '');
+  assert.equal(formatTodoCreatorLabel('@local_89b1b98f22'), '');
+  assert.equal(formatTodoCreatorLabel('demo_ana'), '@demo_ana');
+});

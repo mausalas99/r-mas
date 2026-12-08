@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadAllBlobs, upsertBlob, getBlob } from './clinical-blobs.mjs';
-import { clinicalDbPath, clinicalUnlockMetaPath } from './db-path.mjs';
+import { clinicalDbPath, clinicalUnlockMetaPath, eraseLocalClinicalFiles } from './db-path.mjs';
 import { readHostState } from './host-state-persistence.mjs';
 import { verifyChainRows } from './forensic-audit.mjs';
 import { touchClinicalUserActivity } from './clinical-access-db.mjs';
@@ -375,6 +375,22 @@ function registerDbCoreBackupHandlers(ctx) {
       audit(getClientId(), 'clinical.backup.export', { format: 'db', path: path.basename(filePath) });
     });
     return { ok: true, path: filePath };
+  });
+
+  // «Borrado completo» (offline.mjs executeWipeAll), only after the typed BORRAR
+  // confirm. Close the DB, erase it and R+'s own copies beside it, then relaunch
+  // in the same tick: no renderer save can reopen the file in between.
+  bindIpcHandler(ipcMain, 'db:wipe-local-and-relaunch', async (payload) => {
+    if (!payload || payload.confirm !== 'BORRAR') return { ok: false, code: 'NOT_CONFIRMED' };
+    try {
+      dbManager.lock();
+      eraseLocalClinicalFiles(ctx.userDataPath());
+    } catch (err) {
+      return { ok: false, error: err && err.message ? err.message : 'wipe_failed' };
+    }
+    app.relaunch();
+    app.exit(0);
+    return { ok: true };
   });
 
   bindIpcHandler(ipcMain, 'db:change-passphrase', async (payload) => {

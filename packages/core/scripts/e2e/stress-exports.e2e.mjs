@@ -191,7 +191,7 @@ await r.finish('Worst-case input through every export: Word x3, census PDF, VPO 
   await page.locator('#m-servicio').fill('CARDIOLOGIA');
   await page.locator('#m-cuarto').fill(MAIN.room);
   await page.locator('#m-cama').fill('01');
-  await page.getByRole('button', { name: 'Agregar Paciente' }).click();
+  await page.locator('#modal-save-btn').click();
   await page.locator('#m-servicio').waitFor({ state: 'hidden' });
 
   // ── Census preview + PDF ─────────────────────────────────────────────────

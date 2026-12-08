@@ -1287,7 +1287,8 @@ html.dark .med-pharm-adh-panel {
 .med-admin-panel .some-grid-unified td {
   border: none;
 }
-.med-admin-panel .med-admin-col-med { width: 220px; min-width: 220px; max-width: 220px; }
+/* The drug name gets the room; the time columns hold one mark each. */
+.med-admin-panel .med-admin-col-med { width: 40%; min-width: 220px; }
 .med-admin-panel .some-grid-unified .col-day,
 .med-admin-panel .some-grid-unified th.day-hdr {
   width: auto;
@@ -1332,9 +1333,8 @@ html.dark .med-pharm-adh-panel {
 .med-admin-panel .some-grid-unified .med-cell-name {
   flex: 1 1 auto;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* Wrap, never «…»: three «INSULINA HUMANA RA...» rows could not be told apart. */
+  overflow-wrap: anywhere;
   font-size: 13px;
   font-weight: 600;
 }
@@ -1345,23 +1345,63 @@ html.dark .med-pharm-adh-panel {
   color: var(--text-muted);
   white-space: nowrap;
 }
-.med-admin-hide-btn {
+.med-admin-row-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.med-admin-row-head {
+  position: relative;
+}
+.med-admin-menu-btn {
   flex: 0 0 auto;
-  width: max(14px, calc(var(--some-day-band-h) * 0.45));
-  height: max(14px, calc(var(--some-day-band-h) * 0.45));
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   border: none;
   background: transparent;
   color: var(--text-muted);
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1;
   cursor: pointer;
-  opacity: 0.45;
+  opacity: 0.6;
 }
-.med-admin-hide-btn:hover {
+.med-admin-menu-btn:hover,
+.med-admin-menu-btn[aria-expanded="true"] {
   opacity: 1;
-  background: color-mix(in oklab, var(--error) 18%, transparent);
-  color: var(--error);
+  background: color-mix(in oklab, var(--text-muted) 14%, transparent);
+}
+.med-admin-menu-btn:focus-visible,
+.med-admin-row-menu-item:focus-visible {
+  outline: 2px solid var(--accent, currentColor);
+  outline-offset: 2px;
+}
+.med-admin-row-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 5;
+  margin-top: 4px;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+}
+.med-admin-row-menu-item {
+  display: block;
+  width: 100%;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  white-space: nowrap;
+  text-align: left;
+  cursor: pointer;
+}
+.med-admin-row-menu-item:hover {
+  background: color-mix(in oklab, var(--text-muted) 14%, transparent);
 }
 .med-admin-panel .some-grid-unified td.day-pad,
 .med-admin-panel .some-grid-unified td.day-pad-empty {
@@ -1457,12 +1497,10 @@ html.dark .med-pharm-adh-panel {
 
 .med-admin-prn { margin-top: 16px; padding-top: 8px; border-top: 1px solid var(--border); }
 .med-admin-prn-title {
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+  font-size: 12px;
   color: var(--text-muted);
   margin-bottom: 4px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .med-admin-prn-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; font-size: 12px; border-bottom: 1px solid var(--border); }
 .med-admin-prn-row:last-child { border-bottom: none; }

@@ -2,6 +2,7 @@
  * Shared <select> options for clinical teams (patient assign + Filtros censo).
  */
 import { CLINICAL_SALA_VALUES } from '../../../../lib/clinical-salas.mjs';
+import { clinicalWardLabel } from '../../../../lib/clinical-scope/shared.mjs';
 import { esc } from '../../dom-escape.mjs';
 
 function teamOptionHtml(team, selectedTeamId) {
@@ -46,7 +47,7 @@ export function teamSelectGroups(teams, groupBySala) {
       .filter((s) => !CLINICAL_SALA_VALUES.includes(s))
       .sort((a, b) => a.localeCompare(b, 'es')),
   ];
-  return salaOrder.map((sala) => ({ label: sala, teams: sortTeamsForSelect(bySala.get(sala) || []) }));
+  return salaOrder.map((sala) => ({ label: clinicalWardLabel(sala), teams: sortTeamsForSelect(bySala.get(sala) || []) }));
 }
 
 /** Label shown for a team in the select. */

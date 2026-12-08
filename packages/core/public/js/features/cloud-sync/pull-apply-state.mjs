@@ -201,8 +201,8 @@ function foldTombstone(fold, patientId, value, op) {
 }
 
 /**
- * Same rule as the Worker's tryClearTombstoneForResurrection: an identity op
- * (root or /fields) not older than the delete re-admits the patient. Without
+ * The Worker only logs a post-delete identity op when it was a real re-admit
+ * (`readmit`), so any one seen here (root or /fields) re-admits. Without
  * it, one ops batch holding a delete and its undo drops the patient again.
  * @param {OpFold} fold @param {string} patientId @param {unknown} op
  */

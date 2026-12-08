@@ -441,7 +441,6 @@ html.dark .patient-dash .svc.is-on {
 
 .patient-dash .card-h-meta {
   font: var(--type-wb-metadata);
-  font-family: var(--font-mono);
   text-transform: none;
   letter-spacing: 0;
   color: var(--color-ink-muted);
@@ -735,7 +734,7 @@ html.dark .patient-dash .bento.meds-band .soap-pack .z[data-soap] em {
 
 .patient-dash .rows li.is-overdue .due-tag {
   color: var(--color-danger-deep);
-  font: 700 10px/1.3 var(--font-mono);
+  font-weight: 700; font-size: 10px; line-height: 1.3;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   margin-right: 4px;

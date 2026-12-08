@@ -1,27 +1,11 @@
 /**
  * Shared mobile lab history window (3 calendar days) — used by renderer + sync worker.
  */
-export const MOBILE_LAB_HISTORY_DAYS = 3;
-const DAY_MS = 24 * 60 * 60 * 1000;
+import { parseFechaLabToMs } from '../public/js/tend-core.mjs';
+import { MOBILE_LAB_HISTORY_DAYS } from '../public/js/features/cloud-mobile/origin.mjs';
 
-const TEND_MESES_MAP = {
-  ene: '01',
-  feb: '02',
-  mar: '03',
-  abr: '04',
-  may: '05',
-  jun: '06',
-  jul: '07',
-  ago: '08',
-  sep: '09',
-  oct: '10',
-  nov: '11',
-  dic: '12',
-  jan: '01',
-  apr: '04',
-  aug: '08',
-  dec: '12',
-};
+export { MOBILE_LAB_HISTORY_DAYS };
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** @param {Date} d */
 function startOfLocalDayMs(d) {
@@ -38,45 +22,12 @@ export function mobileLabHistoryCutoffMs(now, days) {
   return startOfLocalDayMs(ref) - (n - 1) * DAY_MS;
 }
 
-/** @param {number} ms @param {unknown} horaStr */
-function applyHoraToMs(ms, horaStr) {
-  if (!horaStr) return ms;
-  const hm = String(horaStr).trim().match(/^(\d{1,2}):(\d{2})/);
-  if (!hm) return ms;
-  return ms + (parseInt(hm[1], 10) * 60 + parseInt(hm[2], 10)) * 60 * 1000;
-}
-
 /** @param {string} fechaStr @param {unknown} [horaStr] */
 export function parseLabSetFechaToMs(fechaStr, horaStr) {
-  if (!fechaStr) return null;
-  const t = String(fechaStr).trim();
-  if (!t || t === 'Anterior') return null;
-
-  const mEn = t.match(/([A-Za-z]{3})\s+(\d{1,2})\s+(\d{4})/i);
-  if (mEn) {
-    const monStr = TEND_MESES_MAP[mEn[1].toLowerCase().slice(0, 3)];
-    if (monStr) {
-      const mo = parseInt(monStr, 10) - 1;
-      const ms = new Date(parseInt(mEn[3], 10), mo, parseInt(mEn[2], 10)).getTime();
-      return applyHoraToMs(ms, horaStr);
-    }
-  }
-
+  const t = String(fechaStr || '').trim();
+  // ISO is only used here; every other format follows the desktop parser.
   const mIso = t.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (mIso) {
-    const ms = new Date(parseInt(mIso[1], 10), parseInt(mIso[2], 10) - 1, parseInt(mIso[3], 10)).getTime();
-    return applyHoraToMs(ms, horaStr);
-  }
-
-  const mNum = t.match(/^(\d{1,2})[/-](\d{1,2})(?:[/-](\d{2,4}))?$/);
-  if (mNum) {
-    let y = mNum[3] ? parseInt(mNum[3], 10) : new Date().getFullYear();
-    if (y < 100) y += 2000;
-    const ms = new Date(y, parseInt(mNum[2], 10) - 1, parseInt(mNum[1], 10)).getTime();
-    return applyHoraToMs(ms, horaStr);
-  }
-
-  return null;
+  return parseFechaLabToMs(mIso ? `${mIso[3]}/${mIso[2]}/${mIso[1]}` : t, horaStr);
 }
 
 /** @param {unknown} set */

@@ -29,6 +29,12 @@ import {
   equiposAdminPurgeQueue,
 } from './actions.js';
 import { equiposAdminWipeHistory } from './admin-wipe.js';
+import {
+  equiposRotacionLabels,
+  loadEquiposRotaciones,
+  parseEquiposRotaciones,
+  saveEquiposRotaciones,
+} from './constants.js';
 import { savePhotoFromBase64, readPhotoObject } from './photos.js';
 import { EquiposError, equiposErrorStatus, jsonEquiposError } from './errors.js';
 import { getEquiposDevice } from './board.js';
@@ -105,6 +111,8 @@ export async function handleEquiposApi(req, env, subpath, execCtx) {
   const vapidJwk = env.EQUIPOS_VAPID_PRIVATE_JWK;
 
   try {
+    await loadEquiposRotaciones(db);
+
     if (method === 'GET' && subpath === '/push/vapid-public-key') {
       const row = getVapidPublicKey(env);
       if (!row) throw new EquiposError('push_unconfigured', 'Notificaciones no configuradas.');
@@ -142,7 +150,7 @@ export async function handleEquiposApi(req, env, subpath, execCtx) {
     if (method === 'GET' && subpath === '/board') {
       await assertEquiposAuth(db, auth);
       const board = await buildEquiposBoard(db);
-      return jsonOk({ ok: true, ...board });
+      return jsonOk({ ok: true, ...board, rotaciones: equiposRotacionLabels() });
     }
 
     if (method === 'GET' && subpath === '/reports') {
@@ -205,6 +213,14 @@ export async function handleEquiposApi(req, env, subpath, execCtx) {
       const credential = resolveAdminCredential(req, env, body);
       assertAdminAuth(env, credential);
       return jsonOk({ ok: true, admin: true });
+    }
+
+    if (method === 'PUT' && subpath === '/admin/rotaciones') {
+      assertAdminAuth(env, auth);
+      const list = parseEquiposRotaciones(body.rotaciones);
+      if (!list) throw new EquiposError('invalid_rotation', 'Lista de salas inválida.');
+      await saveEquiposRotaciones(db, list);
+      return jsonOk({ ok: true, rotaciones: equiposRotacionLabels() });
     }
 
     if (method === 'POST' && subpath === '/admin/access/rotate') {

@@ -6,6 +6,7 @@
  */
 import { CLINICAL_SALA_VALUES, ROTACION_SALA_SLUGS } from '../../../lib/clinical-salas.mjs';
 import { escapeHtml, escapeAttr } from '../dom-escape.mjs';
+import { clinicalWardLabel } from '../../../lib/clinical-scope/shared.mjs';
 
 /** `select.value` while «Otra rotación» is chosen but no service is picked yet. */
 export const ROTACION_PENDING = 'Rotación';
@@ -14,7 +15,7 @@ export const ROTACION_PENDING_MSG = 'Elige tu servicio.';
 export const PILL_LABELS = { 'UCI': 'UCI', 'PostQx': 'PostQx', 'Subespecialidad': 'Subespecialidad' };
 
 export const isRotacion = (sala) => Object.hasOwn(ROTACION_SALA_SLUGS, sala);
-export const hintText = (sala) => (isRotacion(sala) ? `Tu sala Nube será ${PILL_LABELS[sala]}.` : '');
+export const hintText = (sala) => (isRotacion(sala) ? `Tu sala Nube será ${clinicalWardLabel(sala)}.` : '');
 
 /** Salas listed one by one in the picker (the three rotation salas fold into «Otra rotación»). */
 export const SALA_OPTION_VALUES = CLINICAL_SALA_VALUES.filter((s) => !isRotacion(s));
@@ -24,7 +25,7 @@ export function salaPickerOptionsHtml(prefilled = '') {
   const rot = isRotacion(prefilled);
   return (
     CLINICAL_SALA_VALUES.filter((s) => !isRotacion(s))
-      .map((s) => `<option value="${escapeAttr(s)}" ${prefilled === s ? 'selected' : ''}>${escapeHtml(s)}</option>`)
+      .map((s) => `<option value="${escapeAttr(s)}" ${prefilled === s ? 'selected' : ''}>${escapeHtml(clinicalWardLabel(s))}</option>`)
       .join('') +
     `<option value="${escapeAttr(rot ? prefilled : ROTACION_PENDING)}" data-rotacion ${rot ? 'selected' : ''}>Otra rotación (fuera de MI)</option>`
   );
@@ -35,8 +36,8 @@ export function salaPickerRotacionHtml(prefilled = '') {
   const rot = isRotacion(prefilled);
   const pills = Object.entries(PILL_LABELS)
     .map(
-      ([sala, label]) =>
-        `<button type="button" class="settings-perfil-chip" data-rotacion-sala="${escapeAttr(sala)}" aria-pressed="${prefilled === sala}">${label}</button>`
+      ([sala]) =>
+        `<button type="button" class="settings-perfil-chip" data-rotacion-sala="${escapeAttr(sala)}" aria-pressed="${prefilled === sala}">${clinicalWardLabel(sala)}</button>`
     )
     .join('');
   return `<fieldset class="sala-rotacion-pick" data-rotacion-pick ${rot ? '' : 'hidden'}>

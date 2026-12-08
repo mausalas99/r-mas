@@ -127,7 +127,7 @@ export function validateRegisterForm(form, toast) {
 /** @param {Error & { data?: { message?: string } }} err @param {(msg: string, kind?: string) => void} toast */
 export function toastRegisterError(err, toast) {
   const msg = err?.data?.message || err?.message || 'No se pudo registrar.';
-  toast(/not found/i.test(msg) ? 'URL nube incorrecta o vacía. Revisa Avanzado → URL del servicio.' : msg, 'error');
+  toast(/not found/i.test(msg) ? 'Dirección del servidor incorrecta o vacía. Revisa Avanzado → Dirección del servidor.' : msg, 'error');
 }
 
 /**

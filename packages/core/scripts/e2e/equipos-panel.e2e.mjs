@@ -87,7 +87,7 @@ await r.finish('Equipo panel: pick a published team, then the joined view', asyn
 
   const A = await launchDevice('a', 3791);
   await onboardNube(A.page, R2);
-  await A.page.getByRole('button', { name: 'Abrir Mi rotación' }).click();
+  await A.page.getByRole('button', { name: 'Abrir Equipo' }).click();
   await A.page.locator('#btn-clinical-team-create-open').click();
   check('R2: «Crear equipo» opens its dialog', await until(() => A.page.locator('#clinical-team-create-panel[open]').isVisible(), 4000));
   await A.page.locator('#clinical-team-create-name').fill(TEAM);
@@ -96,7 +96,7 @@ await r.finish('Equipo panel: pick a published team, then the joined view', asyn
   const B = await launchDevice('b', 3792);
   await setWindow(B.app, 1400, 950);
   await onboardNube(B.page, R1);
-  await B.page.getByRole('button', { name: 'Abrir Mi rotación' }).click();
+  await B.page.getByRole('button', { name: 'Abrir Equipo' }).click();
   const joinBtn = B.page.getByRole('button', { name: 'Unirme' });
   check('R1 sees the R2\'s team through Nube', await until(() => joinBtn.isVisible(), 20000));
   await B.page.waitForTimeout(800);

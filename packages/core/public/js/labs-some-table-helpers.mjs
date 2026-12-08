@@ -144,6 +144,7 @@ function skipSectionDividerBlock(lines, startIdx) {
 
 function pruneSomeCultureRows(rows) {
   return (rows || []).filter(function (r) {
+    if (r && r.raw) return true;
     if (!r || !r.estudio || isSectionDividerRow(r)) return false;
     var res = String(r.resultado || '').trim();
     if (/^MICROORGANISMO|^CUENTA|^COMENTARIO/i.test(r.estudio)) {
@@ -157,17 +158,12 @@ function pruneSomeCultureRows(rows) {
 function pruneSomeRows(rows) {
   var out = [];
   (rows || []).forEach(function (r) {
+    if (r && r.raw) { out.push(r); return; }
     if (!r || !r.estudio || isSectionDividerRow(r)) return;
     var res = String(r.resultado || '').trim();
     if (!res || res === ':' || res === '—') return;
     var key = r.estudio.toUpperCase();
-    var idx = -1;
-    for (var k = 0; k < out.length; k++) {
-      if (out[k].estudio.toUpperCase() === key) {
-        idx = k;
-        break;
-      }
-    }
+    var idx = out.findIndex(function (o) { return o.estudio.toUpperCase() === key; });
     if (idx >= 0) {
       var prevRes = String(out[idx].resultado || '').trim();
       if (!prevRes || prevRes === '—') out[idx] = r;

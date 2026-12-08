@@ -86,12 +86,15 @@ async function pushClinicalOpsAfterTeamAssign(teamSala) {
   if (!teamSala) return;
   const { syncClinicalOpsForSala } = await import('./features/cloud-sync/cloud-clinical-ops-sala.mjs');
   for (let attempt = 0; attempt < 2; attempt += 1) {
+    let failed = false;
     try {
-      await syncClinicalOpsForSala(teamSala);
-      return;
+      const res = await syncClinicalOpsForSala(teamSala);
+      failed = res?.reason === 'pull_failed';
     } catch {
-      if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 1500));
+      failed = true;
     }
+    if (!failed) return;
+    if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 1500));
   }
 }
 

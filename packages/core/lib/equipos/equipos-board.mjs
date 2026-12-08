@@ -3,6 +3,8 @@ import {
   normalizeEquiposDeviceType,
   newEquiposId,
 } from './equipos-constants.mjs';
+import { CLINICAL_SALA_VALUES } from '../clinical-salas.mjs';
+import { clinicalWardLabel } from '../clinical-scope/shared.mjs';
 
 /** @param {import('better-sqlite3').Database} db @param {string} eventType @param {object} fields */
 export function insertEquiposEvent(db, eventType, fields = {}) {
@@ -76,7 +78,9 @@ export function buildEquiposBoard(db) {
   }));
   const alerts = listActiveTeamReports(db);
   const lease = db.prepare(`SELECT * FROM equipos_host_lease WHERE id = 1`).get();
-  return { devices, alerts, lease };
+  // Ward picker for the device page: the same live list the host validates against.
+  const rotaciones = CLINICAL_SALA_VALUES.map((id) => ({ id, label: clinicalWardLabel(id) }));
+  return { devices, alerts, lease, rotaciones };
 }
 
 /** @param {import('better-sqlite3').Database} db @param {number} [limit] */

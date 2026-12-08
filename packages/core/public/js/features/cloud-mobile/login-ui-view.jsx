@@ -32,21 +32,22 @@ function AuthBody({ prefilled }) {
       </div>
       <div class="cloud-sync-tab-panels">
         <div class="cloud-sync-tab-panel" data-cloud-tab-panel="login" role="tabpanel">
-          <div class="cloud-sync-field"><label>Usuario (@usuario)</label>
-            <input type="text" class="profile-input" data-cloud-login-user="" autocomplete="username" placeholder="ej. drmendoza" spellcheck={false} value={user} /></div>
-          <div class="cloud-sync-field"><label>Contraseña</label>
-            <input type="password" class="profile-input" data-cloud-login-pass="" autocomplete="current-password" /></div>
-          <button type="button" class="cloud-sync-btn ui-pressable" data-cloud-action="login">Entrar</button>
+          <div class="cloud-sync-field"><label for="cloud-login-user">Usuario (@usuario)</label>
+            <input type="text" id="cloud-login-user" class="profile-input" data-cloud-login-user="" autocomplete="username" placeholder="ej. drmendoza" spellcheck={false} value={user} /></div>
+          <div class="cloud-sync-field"><label for="cloud-login-pass">Contraseña</label>
+            <input type="password" id="cloud-login-pass" class="profile-input" data-cloud-login-pass="" autocomplete="current-password" /></div>
+          <p class="cloud-sync-error" role="alert" data-cloud-login-error="" hidden></p>
+          <button type="button" class="cloud-sync-btn cloud-sync-btn--primary ui-pressable" data-cloud-action="login">Entrar</button>
         </div>
         <div class="cloud-sync-tab-panel" data-cloud-tab-panel="register" role="tabpanel" hidden>
-          <div class="cloud-sync-field"><label>Usuario (@usuario)</label>
-            <input type="text" class="profile-input" data-cloud-reg-user="" autocomplete="username" placeholder="ej. drmendoza" spellcheck={false} value={user} />
+          <div class="cloud-sync-field"><label for="cloud-reg-user">Usuario (@usuario)</label>
+            <input type="text" id="cloud-reg-user" class="profile-input" data-cloud-reg-user="" autocomplete="username" placeholder="ej. drmendoza" spellcheck={false} value={user} />
             <p class="cloud-sync-hint"><UsernameHint /></p></div>
-          <div class="cloud-sync-field"><label>Nombre en guardia</label>
-            <input type="text" class="profile-input" data-cloud-reg-display="" autocomplete="name" placeholder="ej. Dr. Mendoza" />
+          <div class="cloud-sync-field"><label for="cloud-reg-display">Nombre en guardia</label>
+            <input type="text" id="cloud-reg-display" class="profile-input" data-cloud-reg-display="" autocomplete="name" placeholder="ej. Dr. Mendoza" />
             <p class="cloud-sync-hint"><DisplayNameHint /></p></div>
-          <div class="cloud-sync-field"><label>Contraseña</label>
-            <input type="password" class="profile-input" data-cloud-reg-pass="" autocomplete="new-password" /></div>
+          <div class="cloud-sync-field"><label for="cloud-reg-pass">Contraseña</label>
+            <input type="password" id="cloud-reg-pass" class="profile-input" data-cloud-reg-pass="" autocomplete="new-password" /></div>
           <button type="button" class="cloud-sync-btn ui-pressable" data-cloud-action="register">Crear cuenta</button>
         </div>
       </div>
@@ -57,8 +58,8 @@ function AuthBody({ prefilled }) {
 const JoinBody = ({ prefilled }) => (
   <>
     <p class="cloud-sync-lead">Ingresa el código que compartió el equipo en escritorio.</p>
-    <div class="cloud-sync-field"><label>Código de sala</label>
-      <input type="text" class="profile-input" data-cloud-join-code="" placeholder="ABC123" value={prefilled || undefined} /></div>
+    <div class="cloud-sync-field"><label for="cloud-join-code">Código de sala</label>
+      <input type="text" id="cloud-join-code" class="profile-input" data-cloud-join-code="" placeholder="ABC123" value={prefilled || undefined} /></div>
     <button type="button" class="cloud-sync-btn ui-pressable" data-cloud-action="join-room">Unirse al turno</button>
   </>
 );

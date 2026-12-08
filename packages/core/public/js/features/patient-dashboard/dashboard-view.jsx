@@ -38,9 +38,10 @@ function lastGlu(glucometrias) {
 }
 
 function ioBalance(io) {
-  var ing = Number(io.ing);
-  var egr = Number(io.egr);
-  if (!Number.isFinite(ing) && !Number.isFinite(egr)) return '';
+  // null and '' mean no data (Number(null) is 0, so test them first).
+  var ing = io.ing == null || io.ing === '' ? NaN : Number(io.ing);
+  var egr = io.egr == null || io.egr === '' ? NaN : Number(io.egr);
+  if (!Number.isFinite(ing) && !Number.isFinite(egr)) return '—';
   var a = Number.isFinite(ing) ? ing : 0;
   var b = Number.isFinite(egr) ? egr : 0;
   var delta = a - b;
@@ -121,7 +122,9 @@ function vitalsAtLabel(vitalsAt) {
   if (!vitalsAt) return '';
   var d = new Date(vitalsAt);
   if (Number.isNaN(d.getTime())) return '';
-  return 'toma ' + d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+  // 00:00 is the Registro «Turno en curso» placeholder, not a real clock time.
+  if (d.getHours() === 0 && d.getMinutes() === 0) return '';
+  return 'toma ' + d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 }
 
 function taLabel(v) {

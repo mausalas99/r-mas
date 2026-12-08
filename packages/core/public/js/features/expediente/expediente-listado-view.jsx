@@ -6,6 +6,7 @@
  * meet nodes Preact is tracking.
  */
 import { render } from 'preact';
+import { QuickExportButton } from '../notes-indicaciones-view.jsx';
 
 // Same blanks as the old esc(): null, undefined and 0 print as nothing.
 const s = (v) => String(v || '');
@@ -41,24 +42,8 @@ function Seccion({ seccion, label, lst }) {
 function MedicoField({ k, label, full, medicos }) {
   return (
     <label class={'listado-field-group' + (full ? ' listado-field-group--full' : '')}>{label}
-      <input type="text" class="listado-input" value={s(medicos[k])} data-oninput="updateListadoMedico" data-oninput-args={args([k])} data-oninput-pass="value" />
+      <input type="text" class="listado-input" aria-label={label} value={s(medicos[k])} data-oninput="updateListadoMedico" data-oninput-args={args([k])} data-oninput-pass="value" />
     </label>
-  );
-}
-
-function MedicosCard({ medicos }) {
-  return (
-    <div class="listado-meta">
-      <div class="listado-meta-title">Médicos (firma)</div>
-      <div class="listado-meta-hint">Pre-llena desde Mi Perfil</div>
-      <div class="listado-medicos-grid">
-        <MedicoField k="profesor" label="Profesor" full medicos={medicos} />
-        <MedicoField k="r4" label="R4" medicos={medicos} />
-        <MedicoField k="r2" label="R2" medicos={medicos} />
-        <MedicoField k="r1a" label="R1 (1)" medicos={medicos} />
-        <MedicoField k="r1b" label="R1 (2)" medicos={medicos} />
-      </div>
-    </div>
   );
 }
 
@@ -74,27 +59,34 @@ export function ListadoForm({ patient, lst, medicos, hideAiPrompt }) {
     (patient.cuarto || patient.cama) ? ('Cto ' + [patient.cuarto, patient.cama].filter(Boolean).join('-')) : '',
   ].filter(Boolean).map(s).join(' · ');
   return (
-    <div class="listado-layout">
-      <div class="listado-main">
-        <Seccion seccion="activos" label="Activos" lst={lst} />
-        <Seccion seccion="inactivos" label="Inactivos" lst={lst} />
+    <div class="fit-screen">
+      <div class="fit-head">
+        <span class="fit-title">Listado</span>
+        <span class="fit-spacer"></span>
+        <QuickExportButton id="btn-quick-export-listado" />
+        <button type="button" class="wb-btn wb-btn-primary rpc-doc-export" data-onclick="previewListado" id="btn-gen-listado">Generar listado</button>
       </div>
-      <div class="listado-side">
-        <div class="listado-patient-line">{patientLine}</div>
-        <div class="listado-meta">
-          <div class="listado-meta-title">Fecha y hora</div>
-          <div class="listado-meta-grid-2">
-            <input type="text" class="listado-input" value={s(lst.fecha)} placeholder="DD/MM/AAAA" data-oninput="updateListadoMeta" data-oninput-args='["fecha"]' data-oninput-pass="value" aria-label="Fecha del listado" />
-            <input type="text" class="listado-input" value={s(lst.hora)} placeholder="HH:MM" data-oninput="updateListadoMeta" data-oninput-args='["hora"]' data-oninput-pass="value" aria-label="Hora del listado" />
-          </div>
+      <div class="fit-subhead">
+        <label class="fit-inline">Fecha<input type="text" class="listado-input" value={s(lst.fecha)} placeholder="DD/MM/AAAA" data-oninput="updateListadoMeta" data-oninput-args='["fecha"]' data-oninput-pass="value" aria-label="Fecha" /></label>
+        <label class="fit-inline fit-inline--short">Hora<input type="text" class="listado-input" value={s(lst.hora)} placeholder="HH:MM" data-oninput="updateListadoMeta" data-oninput-args='["hora"]' data-oninput-pass="value" aria-label="Hora" /></label>
+      </div>
+      <div class="listado-layout">
+        <div class="listado-main">
+          <Seccion seccion="activos" label="Activos" lst={lst} />
+          <Seccion seccion="inactivos" label="Inactivos" lst={lst} />
         </div>
-        <MedicosCard medicos={medicos} />
-        <div class="listado-actions">
-          <button type="button" class="listado-link rpc-doc-export" data-onclick="quickExportCurrentPatient" id="btn-quick-export-listado">Salida rápida</button>
-          {!hideAiPrompt && <button type="button" class="listado-link" data-onclick="copyListadoProblemasAiPrompt" title="Copia el prompt para usar en un chat de IA">Copiar prompt IA</button>}
-          <button type="button" class="wb-btn wb-btn-primary wb-btn-block rpc-doc-export" data-onclick="previewListado" id="btn-gen-listado">Generar Listado</button>
+        <div class="listado-side">
+          <div class="listado-patient-line">{patientLine}</div>
+          {!hideAiPrompt && <div class="listado-actions"><button type="button" class="listado-link" data-onclick="copyListadoProblemasAiPrompt" title="Copia el prompt para usar en un chat de IA">Copiar prompt IA</button></div>}
         </div>
       </div>
+      <section class="fit-block fit-sign"><h4>Firma</h4><div class="listado-medicos-grid">
+        <MedicoField k="profesor" label="Profesor" full medicos={medicos} />
+        <MedicoField k="r4" label="R4" medicos={medicos} />
+        <MedicoField k="r2" label="R2" medicos={medicos} />
+        <MedicoField k="r1a" label="R1 (1)" medicos={medicos} />
+        <MedicoField k="r1b" label="R1 (2)" medicos={medicos} />
+      </div></section>
     </div>
   );
 }

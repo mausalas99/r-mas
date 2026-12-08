@@ -115,14 +115,14 @@ await r.finish('Guardia handoff: R2 → on-call R1 over Nube, both ways, restart
   await onboardNube(A.page, R2);
   const B = await launchDevice('b', 3792);
   await onboardNube(B.page, R1);
-  await A.page.getByRole('button', { name: 'Abrir Mi rotación' }).click();
+  await A.page.getByRole('button', { name: 'Abrir Equipo' }).click();
   await A.page.locator('#btn-clinical-team-create-open').click();
   await A.page.locator('#clinical-team-create-name').fill('EQUIPO DEMO GUARDIA');
   // The R2 must NOT be on call today (the form defaults to A, which is today's R2 letter on days 1, 7, 13…): then the entrega suggests the on-call R1.
   const r2Off = activeCycleLetterForDate('Sala', 'R2', new Date()) === 'B' ? 'C' : 'B';
   await A.page.locator('#clinical-team-create-day').selectOption(r2Off);
   await A.page.locator('#clinical-team-create-form [type="submit"]').click();
-  await B.page.getByRole('button', { name: 'Abrir Mi rotación' }).click();
+  await B.page.getByRole('button', { name: 'Abrir Equipo' }).click();
   const joinBtn = B.page.getByRole('button', { name: 'Unirme' });
   check('R1 sees the R2\'s team through Nube', await until(() => joinBtn.isVisible(), 20000));
   await joinBtn.click();
@@ -240,7 +240,7 @@ await r.finish('Guardia handoff: R2 → on-call R1 over Nube, both ways, restart
   await m.locator('#btn-entrega-save').click();
   check('R2: «Entrega registrada.»', await until(() => A.page.locator('.toast', { hasText: 'Entrega registrada' }).isVisible(), 10000));
   await m.waitFor({ state: 'hidden', timeout: 10000 });
-  check('R2 census card shows 🚫 (No reanimar)', await until(async () => (await card(A.page, P1).textContent()).includes('🚫'), 10000));
+  check('R2 census card shows «No reanimar»', await until(async () => (await card(A.page, P1).locator('.gct-chip[title="Esfuerzo: No reanimar"]').count()) === 1, 10000));
 
   // Sender reopens their own handoff: it must still be filled in.
   const p1Info = {};
@@ -339,7 +339,7 @@ await r.finish('Guardia handoff: R2 → on-call R1 over Nube, both ways, restart
     (await handoffs(B.page)).map((g) => g.covering_user_id));
   await closeToasts(B.page);
   await enterGuardia(B.page);
-  check('R1 census card shows 🚫 (No reanimar set by the R2)', await until(async () => (await card(B.page, P1).textContent()).includes('🚫'), 30000));
+  check('R1 census card shows «No reanimar» (set by the R2)', await until(async () => (await card(B.page, P1).locator('.gct-chip[title="Esfuerzo: No reanimar"]').count()) === 1, 30000));
   {
     const cardHtml = await card(B.page, P1).innerHTML();
     check('R1 census card keeps the real bed (cuarto/cama), not «Cama —» (enrichPatientForGuardiaCard)',
@@ -432,8 +432,8 @@ await r.finish('Guardia handoff: R2 → on-call R1 over Nube, both ways, restart
     salaAfterCambiar);
   const picker = B2.page.locator('#guardia-sala-picker-select');
   const salaOpts = await picker.locator('option').evaluateAll((os) => os.map((o) => o.value));
-  check('picker says the profile has no sala, and preselects one of the offered salas',
-    /Tu perfil no tiene sala/.test(await B2.page.locator('.guardia-sala-picker').textContent()) && salaOpts.includes(await picker.inputValue()),
+  check('picker says the profile has no sala, starts on «Elige una sala» and keeps «Empezar guardia» disabled',
+    /Tu perfil no tiene sala/.test(await B2.page.locator('.guardia-sala-picker').textContent()) && await picker.inputValue() === '' && await B2.page.locator('#guardia-sala-picker-start').isDisabled(),
     { salaOpts, value: await picker.inputValue() });
 
   // A sala other than the team's: «Empezar guardia» saves it and the census narrows to it (empty)
@@ -481,7 +481,7 @@ await r.finish('Guardia handoff: R2 → on-call R1 over Nube, both ways, restart
   await p2Card.hover();
   await p2Card.locator('.btn-delete-card').click();
   const delOk = B3.page.locator('.wb-confirm-modal [data-wb-confirm-ok]');
-  if (await delOk.isVisible({ timeout: 1500 }).catch(() => false)) await delOk.click();
+  if (await delOk.waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false)) await delOk.click();
   check('R1 deleted P2 locally', await until(async () => !(await patientVisible(B3.page, P2)), 10000));
   await enterGuardia(B3.page);
   const strip = B3.page.locator('#guardia-orphan-entregas-strip');

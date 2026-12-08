@@ -60,7 +60,7 @@ export async function enableClinicalLanFromSettings() {
   if (!isClinicalLocalOnlyMode(readRpcSettings())) {
     toast(
       shouldShowNubePanel(settingsSala())
-        ? 'Ya usas sincronización por Nube (⇄ Conexión).'
+        ? 'Ya usas sincronización por Nube (⇄).'
         : 'Ya usas guardia en red (LAN).',
       'info'
     );
@@ -74,15 +74,15 @@ export async function enableClinicalLanFromSettings() {
       stacked: true, // opened from Ajustes — must sit above it
       title: 'Activar sincronización del turno',
       question:
-        'Tu sala usa Nube (⇄ Conexión), no LAN. ' +
-        'Los expedientes en esta Mac se conservan.',
+        'Tu sala usa Nube (⇄), no LAN. ' +
+        'Los expedientes en esta computadora se conservan.',
       confirmLabel: 'Activar',
       cancelLabel: 'Cancelar',
     });
     if (!okNube) return;
     setClinicalSyncModeLocalOnly(false);
     await refreshChromeAfterLocalOnlyExit();
-    toast('Sincronización por Nube. Abre ⇄ Conexión para unirte a la sala del turno.', 'success');
+    toast('Sincronización por Nube. Abre ⇄ Nube para unirte a la sala del turno.', 'success');
     return;
   }
 
@@ -91,8 +91,8 @@ export async function enableClinicalLanFromSettings() {
     stacked: true,
     title: 'Activar guardia en red (LAN)',
     question:
-      'Configurarás usuario @usuario, sala y podrás usar Mi rotación y ⇄ LiveSync. ' +
-      'Los expedientes en esta Mac se conservan.',
+      'Configurarás usuario @usuario, sala y podrás usar Mi rotación y Nube. ' +
+      'Los expedientes en esta computadora se conservan.',
     confirmLabel: 'Activar',
     cancelLabel: 'Cancelar',
   });

@@ -151,7 +151,7 @@ function unlockHintForMode(status, probe, needsConfirm) {
     return 'Hay datos locales por migrar a la base cifrada. Elige una contraseña maestra (mínimo 8 caracteres) y confírmala.';
   }
   if (needsConfirm) {
-    return 'Primera vez: crea una contraseña maestra para cifrar pacientes, notas y labs en este equipo (mínimo 8 caracteres). No es la contraseña de Mi Perfil.';
+    return 'Primera vez: crea una contraseña maestra para cifrar pacientes, notas y labs en esta computadora (mínimo 8 caracteres). No es la contraseña de Mi Perfil.';
   }
   return 'Ingresa la contraseña maestra que elegiste al activar la base cifrada. No es la contraseña de Mi Perfil ni el PIN de bloqueo por inactividad.';
 }

@@ -1,4 +1,5 @@
 import { esc } from '../../dom-escape.mjs';
+import { clinicalWardLabel } from '../../../../lib/clinical-scope/shared.mjs';
 import { readRpcSettings } from '../../clinical-settings.mjs';
 import { normalizeUsername } from '../../clinical-username.mjs';
 import { clinicalSessionContext } from '../../clinical-session-context.mjs';
@@ -139,7 +140,7 @@ export function statusHeroState({ status, detail, displaySala, room, tokenPresen
       ? humanizeCloudSyncErrorMessage(reason) || 'Tus cambios están a salvo aquí.'
       : status === 'pending' && reason
         ? reason
-        : [String(displaySala || '').trim(), formatTurnMonth(room?.turnKey)]
+        : [clinicalWardLabel(String(displaySala || '').trim()), formatTurnMonth(room?.turnKey)]
           .filter(Boolean)
           .concat(lastPush ? ['último envío ' + formatCloudDiagWhen(lastPush, now)] : [])
           .join(' · ');

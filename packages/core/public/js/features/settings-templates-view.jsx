@@ -10,7 +10,7 @@ const CARDS = [
   { title: 'Plantillas de indicaciones', desc: 'Combinaciones de dieta, cuidados y medicamentos aplicables desde Indicaciones.', label: 'Administrar…', action: 'openExtraTemplatesManager', kind: 'secondary' },
   { title: 'Formatos de nota', desc: 'Plantilla en blanco de la nota. Solo llena secciones vacías.', label: 'Editar…', action: 'openNoteFormatsFromProfile', kind: 'secondary' },
   { title: 'Formatos de indicaciones', desc: 'Plantilla en blanco de las indicaciones.', label: 'Editar…', action: 'openIndicaFormatsFromProfile', kind: 'secondary' },
-  { title: 'Restablecer formatos', label: 'Restablecer en blanco', action: 'resetProfileTemplates', kind: 'ghost' },
+  { title: 'Restablecer formatos', label: 'Restablecer en blanco', action: 'resetProfileTemplates', kind: 'danger-outline' },
 ];
 
 export function SettingsTemplates() {

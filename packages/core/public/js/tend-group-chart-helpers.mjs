@@ -51,6 +51,12 @@ function spreadEndLabels(ys, minGap, top, bottom) {
   return out;
 }
 
+/** Axis stops at `cap` unless a plotted value goes past it: a point is never cut off. */
+function percentBounds(cap, max, pad) {
+  var top = roundAxisBound(max + pad, 'up');
+  return { min: 0, max: max > cap ? top : Math.min(cap, top) };
+}
+
 function yScaleBoundsForDatasets(datasets, family) {
   var min = Infinity;
   var max = -Infinity;
@@ -77,10 +83,10 @@ function yScaleBoundsForDatasets(datasets, family) {
   }
   var pad = Math.max((max - min) * 0.12, 0.35);
   if (family === 'percent-diff' || family === 'bh-diff' || family === 'bh-diff-manual') {
-    return { min: 0, max: Math.min(100, roundAxisBound(max + pad, 'up')) };
+    return percentBounds(100, max, pad);
   }
   if (family === 'percent-rbc' || family === 'bh-quality') {
-    return { min: 0, max: Math.min(60, roundAxisBound(max + pad, 'up')) };
+    return percentBounds(60, max, pad);
   }
   if (min === max) {
     var padEq = Math.abs(min) * 0.12 || 1;

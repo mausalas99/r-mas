@@ -236,3 +236,13 @@ test('the list state is a plain object: archived collapse hides the zone, the to
   assert.deepEqual(idsInHtml(view.html(shut)), ['d1']);
   assert.match(view.html(shut), /aria-expanded="false">Archivados <span>\(1\)<\/span>/);
 });
+
+// W-01/W-07 review 2026-12-07: a first-plus-last-word rule showed «DEMO GARZA» for two different patients.
+test('sidebar card shows the full name, so two patients never share one short name', () => {
+  const env = variantEnv({});
+  const a = view.buildCardModel({ id: 'a', nombre: 'DEMO REVISION MARIA FERNANDA LOPEZ GARZA', registro: '7000001-1' }, env);
+  const b = view.buildCardModel({ id: 'b', nombre: 'DEMO ANA GARZA', registro: '7000002-2' }, env);
+  assert.equal(a.name, 'DEMO REVISION MARIA FERNANDA LOPEZ GARZA');
+  assert.notEqual(a.name, b.name);
+  assert.match(a.title, /^DEMO REVISION MARIA FERNANDA LOPEZ GARZA · 7000001-1/);
+});

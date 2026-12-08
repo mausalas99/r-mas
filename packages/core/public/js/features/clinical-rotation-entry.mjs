@@ -16,7 +16,7 @@ export async function openMiRotacion() {
   }
   if (isClinicalLocalOnlyMode(readRpcSettings())) {
     notify(
-      'Mi rotación no está disponible en modo solo este equipo (ajeno a medicina interna).',
+      'Mi rotación no está disponible en modo Solo esta computadora (ajeno a medicina interna).',
       'info'
     );
     return;

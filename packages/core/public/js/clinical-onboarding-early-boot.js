@@ -119,7 +119,7 @@
       modeCard(
         'nube',
         [['path', { d: 'M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z' }]],
-        'Guardia con R+ Cloud',
+        'Guardia con Nube',
         [
           'Crea tu @usuario, elige rotación y sincroniza censo y equipos por ',
           el('strong', {}, ['Nube']),
@@ -136,7 +136,7 @@
         ],
         'Ya tengo cuenta',
         [
-          'Inicia sesión en Nube, recuerda este dispositivo y restaura tu censo y ',
+          'Inicia sesión en Nube, recuerda esta computadora y restaura tu censo y ',
           el('strong', {}, ['Mi rotación']),
           '.',
         ]
@@ -148,8 +148,8 @@
           ['path', { d: 'M8 21h8' }],
           ['path', { d: 'M12 17v4' }],
         ],
-        'Solo este equipo',
-        ['Sin Nube: expedientes y notas solo en esta Mac. Sin rotaciones ni sala compartida.']
+        'Solo esta computadora',
+        ['Sin Nube: expedientes y notas solo en esta computadora. Sin rotaciones ni sala compartida.']
       ),
     ]);
   }
@@ -177,11 +177,26 @@
         el('h3', { class: 'clinical-onboarding-title' }, ['¿Cómo usarás R+?']),
         el('div', { class: 'clinical-onboarding-lead' }, [
           el('p', {}, [
-            'Elige cómo usarás R+ en este equipo. Con Nube creas cuenta o entras si ya tienes una; en solo equipo trabajas sin sincronizar.',
+            'Elige cómo usarás R+ en esta computadora. Con Nube creas cuenta o entras si ya tienes una; sin Nube trabajas solo en esta computadora.',
           ]),
         ]),
         buildSyncModeBody(),
+        buildBackupOption(),
       ]),
+    ]);
+  }
+
+  /** A-03: same box and setting as SyncModeChoice in clinical-onboarding-view.jsx. Starts unticked. */
+  function buildBackupOption() {
+    var box = el('input', { type: 'checkbox', id: 'onboard-auto-backup' });
+    box.addEventListener('change', function () {
+      try {
+        localStorage.setItem('rpc-auto-backup-settings', JSON.stringify({ frequency: box.checked ? 'daily' : 'off', retention: 7, lastRunAt: 0 }));
+      } catch (_e) { void _e; }
+    });
+    return el('label', { class: 'cloud-sync-remember clinical-onboard-remember' }, [
+      box,
+      ' Guardar cada día una copia de mis pacientes en la carpeta Descargas. El archivo va sin contraseña.',
     ]);
   }
 

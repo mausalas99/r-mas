@@ -222,7 +222,7 @@ body > .tend-drag-hovercard {
 .tend-pane .tend-detail-compare-slot { margin: 0; }
 .tend-detail-readings { margin-top: 12px; }
 .tend-rd-row { display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: center; height: 36px; font-size: 13.5px; border-top: 1px solid color-mix(in oklab, var(--text) 8%, transparent); }
-.tend-rd-row.tend-rd-head { height: 26px; border-top: 0; font-size: 12.5px; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+.tend-rd-row.tend-rd-head { height: 26px; border-top: 0; font-size: 12px; font-weight: 600; color: var(--text-muted); }
 .tend-rd-val { font-family: var(--font-mono, ui-monospace, Menlo, monospace); font-weight: 600; }
 .tend-rd-chg { font-weight: 600; color: var(--text-muted); }
 .tend-rd-chg--good { color: #146c3e; }
@@ -443,7 +443,6 @@ body > .tend-drag-hovercard {
 .tend-pane .tend-group-table thead th.is-last { color: var(--primary); }
 .tend-tbl-last-tag { font-weight: 500; }
 .tend-pane .tend-group-table tr.tend-tbl-sec td {
-  height: 28px; padding-left: 16px; text-align: left; font-size: 11px; letter-spacing: .1em; font-weight: 600; text-transform: uppercase;
   color: var(--primary); background: color-mix(in oklab, var(--primary) 7%, var(--surface));
 }
 .tend-val { display: inline-block; padding: 4px 8px; border-radius: 999px; }

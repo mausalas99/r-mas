@@ -28,7 +28,7 @@ test('tunnel confirm equals the old markup', () => {
 const GHOST = 'background:transparent;border:1px solid var(--border);border-radius:6px;padding:8px 14px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;color:var(--text);';
 const exportHtml = (list) =>
   '<div class="lab-conflict-modal" style="max-width:560px;max-height:92vh;overflow:hidden;display:flex;flex-direction:column;"><h3 style="margin:0 0 8px;">Exportar pacientes</h3>' +
-  '<p style="font-size:13px;line-height:1.45;margin:0 0 10px;color:var(--text-muted);">Marca los pacientes que quieres incluir. El archivo JSON se puede importar con <strong>Importar paciente…</strong> o <strong>Importar rango…</strong>.</p>' +
+  '<p style="font-size:13px;line-height:1.45;margin:0 0 10px;color:var(--text-muted);">Marca los pacientes que quieres incluir. El archivo se restaura en Ajustes › Respaldos › <strong>Por rango o varios</strong>.</p>' +
   '<div style="overflow-y:auto;flex:0 1 auto;max-height:42vh;padding-right:4px;"><ul style="margin:0;padding-left:0;list-style:none;font-size:13px;">' + list + '</ul></div>' +
   '<p id="export-patients-count" style="font-size:12px;color:var(--text-muted);margin:10px 0 6px;">Ningún paciente seleccionado</p>' +
   '<div style="display:flex;gap:10px;margin-top:14px;justify-content:flex-end;flex-wrap:wrap;">' +

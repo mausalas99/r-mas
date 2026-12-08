@@ -88,7 +88,7 @@ async function runGuardiaModule(page, chapter) {
         // guardia" sala picker gate before the census table (and its filter
         // chips) render at all.
         const salaStart = page.locator('#guardia-sala-picker-start');
-        if (await salaStart.isVisible().catch(() => false)) await salaStart.click().catch(() => {});
+        if (await salaStart.isVisible().catch(() => false)) { await page.locator('#guardia-sala-picker-select').selectOption({ index: 1 }).catch(() => {}); await salaStart.click().catch(() => {}); }
         const chip = page.locator('.guardia-census-table [data-wb-chip-id="pendiente"]');
         await chip.waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
         guardiaChipFound = (await chip.count()) > 0;
@@ -112,7 +112,7 @@ await r.finish('Learn Hub: guardia-v7 track, gating, progress, tour demo data', 
   await onboardNube(page, R2);
   // A team whose sala matches the profile's: its patients resolve into the
   // guardia census (buildGuardiaCensusPatients → filterPatientsByTeamSala).
-  await page.getByRole('button', { name: 'Abrir Mi rotación' }).click();
+  await page.getByRole('button', { name: 'Abrir Equipo' }).click();
   await page.locator('#btn-clinical-team-create-open').click();
   await page.locator('#clinical-team-create-name').fill('EQUIPO DEMO TOUR');
   await page.locator('#clinical-team-create-form [type="submit"]').click();

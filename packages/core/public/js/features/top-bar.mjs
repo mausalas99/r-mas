@@ -232,13 +232,14 @@ function buildHelpMenu(header) {
   menu.className = 'topbar-help-menu';
   menu.setAttribute('role', 'menu');
   menu.hidden = true;
-  [['btn-header-shortcuts', 'Atajos de teclado'], ['btn-open-learn', 'Aprender R+']].forEach(function (pair) {
+  [['', 'Centro de ayuda'], ['btn-header-shortcuts', 'Atajos de teclado'], ['btn-open-learn', 'Aprender R+']].forEach(function (pair) {
     var item = document.createElement('button');
     item.type = 'button';
     item.setAttribute('role', 'menuitem');
     item.textContent = pair[1];
     item.addEventListener('click', function () {
       close();
+      if (!pair[0]) { if (typeof window.openQuickHelp === 'function') window.openQuickHelp(); return; }
       var orig = document.getElementById(pair[0]);
       if (orig) orig.click();
     });

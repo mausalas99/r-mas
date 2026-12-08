@@ -4,6 +4,7 @@
  * those hooks. Every draw replaces the host's contents (see `mount`).
  */
 import { CLOUD_SALAS } from './sala-allowlist.mjs';
+import { clinicalWardLabel } from '../../../../lib/clinical-scope/shared.mjs';
 import { mount } from './panel-admin-view.jsx';
 
 const WHEN = new Intl.DateTimeFormat('es-MX', { dateStyle: 'short', timeStyle: 'short' });
@@ -30,11 +31,11 @@ function Row({ r, pending }) {
   return (
     <tr data-sol-id={r.id}>
       <td><b>{r.who}</b><br /><span class="cloud-sync-hint">@{r.username} · {r.when}</span></td>
-      <td>{r.requested}</td>
+      <td>{clinicalWardLabel(r.requested)}</td>
       <td>
         {pending ? (
           <select class="cloud-sync-select" data-sol-sala="" aria-label="Sala asignada">
-            {CLOUD_SALAS.map((s) => <option selected={s === r.requested}>{s}</option>)}
+            {CLOUD_SALAS.map((s) => <option value={s} selected={s === r.requested}>{clinicalWardLabel(s)}</option>)}
           </select>
         ) : r.status}
       </td>

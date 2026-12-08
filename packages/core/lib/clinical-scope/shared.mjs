@@ -15,3 +15,20 @@ export function toMillis(value, fallbackIso) {
   if (fallbackIso) return new Date(String(fallbackIso)).getTime();
   return NaN;
 }
+
+/** id → shown name, set from Ajustes › Servicio. Empty in apps that never set it. */
+let wardLabels = new Map();
+
+/** @param {Record<string, string>} labels */
+export function setClinicalWardLabels(labels) {
+  wardLabels = new Map(Object.entries(labels || {}));
+}
+
+/**
+ * Shown name of a ward. Stored data keeps the ward id; a rename in Ajustes changes only this.
+ * @param {unknown} id
+ */
+export function clinicalWardLabel(id) {
+  const key = String(id ?? '');
+  return wardLabels.get(key) || key;
+}

@@ -5,6 +5,8 @@
  * rebuilt from scratch like the old `innerHTML` swap.
  */
 import { render } from 'preact';
+import { useState } from 'preact/hooks';
+import { clinicalWardLabel } from '../../../lib/clinical-scope/shared.mjs';
 
 const SKELETON_GROUP_SIZES = [4, 2, 3, 2];
 
@@ -23,6 +25,7 @@ export function GuardiaCensusEmpty({ copy, onShowAll }) {
 }
 
 export function GuardiaSalaPicker({ salas, selected, onStart }) {
+  const [sala, setSala] = useState(selected || '');
   return (
     <div class="empty-state guardia-sala-picker" role="status">
       <h3 class="empty-state-title">Activar guardia</h3>
@@ -31,12 +34,13 @@ export function GuardiaSalaPicker({ salas, selected, onStart }) {
       </p>
       <div class="guardia-sala-picker-field">
         <label for="guardia-sala-picker-select">Sala</label>
-        <select id="guardia-sala-picker-select" class="profile-input">
-          {salas.map((s) => <option value={String(s)} selected={String(s) === selected}>{String(s)}</option>)}
+        <select id="guardia-sala-picker-select" class="profile-input" value={sala} onChange={(e) => setSala(e.currentTarget.value)}>
+          <option value="">Elige una sala</option>
+          {salas.map((s) => <option value={String(s)}>{clinicalWardLabel(s)}</option>)}
         </select>
       </div>
       <div class="empty-state-actions">
-        <button type="button" class="wb-btn wb-btn-primary" id="guardia-sala-picker-start" onClick={onStart}>Empezar guardia</button>
+        <button type="button" class="wb-btn wb-btn-primary" id="guardia-sala-picker-start" disabled={!sala} onClick={onStart}>Empezar guardia</button>
       </div>
     </div>
   );

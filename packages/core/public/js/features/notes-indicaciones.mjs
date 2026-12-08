@@ -19,6 +19,7 @@ import {
 } from "../patient-diagnosticos.mjs";
 import {
   exportWithOutputDirFallback,
+  showSavedDocToast,
   guardDocExportBlocked,
   syncApprovedOutputDir,
 } from "../document-export-client.mjs";
@@ -189,7 +190,7 @@ function generateWord() {
       archiveCopy(note);
       persistClinicalState();
       renderNoteForm();
-      rt.showToast('Nota guardada: ' + name, 'success');
+      showSavedDocToast(rt, 'Nota guardada', data, name);
       rt.guidedTourAdvanceAfterNotaGenerated();
     },
     onPrompt: function() { rt.showToast('Selecciona una carpeta para guardar el documento.', 'error'); },
@@ -362,7 +363,7 @@ function generateIndicaciones() {
       archiveCopy(ind);
       persistClinicalState();
       renderIndicaForm();
-      rt.showToast('Indicaciones guardadas: ' + name, 'success');
+      showSavedDocToast(rt, 'Indicaciones guardadas', data, name);
       rt.guidedTourAdvanceAfterIndicaGenerated();
     },
     onPrompt: function() { rt.showToast('Selecciona una carpeta para guardar el documento.', 'error'); },

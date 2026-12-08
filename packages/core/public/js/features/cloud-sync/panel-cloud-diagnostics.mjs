@@ -273,7 +273,7 @@ export function mountCloudSyncDiagnostics(host, deps) {
   const technical = document.createElement('details');
   technical.className = 'cloud-sync-diag-technical';
   const technicalSummary = document.createElement('summary');
-  technicalSummary.textContent = 'Informe técnico (soporte)';
+  technicalSummary.textContent = 'Informe técnico';
   technical.appendChild(technicalSummary);
   const reportPre = document.createElement('pre');
   reportPre.className = 'cloud-sync-diagnostics-pre';

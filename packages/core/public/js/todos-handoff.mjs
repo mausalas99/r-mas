@@ -40,7 +40,8 @@ export function countHandoffTodos(todos, currentUsername) {
 
 export function formatTodoCreatorLabel(createdBy) {
   var u = normalizeTodoUsername(createdBy);
-  if (!u) return '';
+  // W-11: a local-only device id (localOnlyUsernameForUserId) is not a name a doctor knows.
+  if (!u || /^@*local_[a-z0-9]+$/i.test(u)) return '';
   return u.charAt(0) === '@' ? u : '@' + u.replace(/^@+/, '');
 }
 

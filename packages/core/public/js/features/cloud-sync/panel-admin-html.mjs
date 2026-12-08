@@ -554,13 +554,19 @@ function mutationItems(list, who, now) {
   return items;
 }
 
+/** Human name for the top path segment; ids stay out of doctor text. ponytail: 3 known prefixes, rest → «Dato». */
+function opLabel(path) {
+  const top = String(path || '').split('/')[0];
+  return { settings: 'Ajustes', entries: 'Paciente', labSidecars: 'Labs' }[top] || (top ? 'Dato' : '');
+}
+
 /** @param {Record<string, unknown>} m @param {string} name @param {string} time */
 function mutationEvent(m, name, time) {
   return {
     initials: initials(name),
     who: name,
     verb: mutationVerb(m),
-    meta: ['Rev. ' + String(m.revision ?? '—'), kb(m.totalBytes), String(m.maxOpPath || '')].filter(Boolean).join(' · '),
+    meta: ['Rev. ' + String(m.revision ?? '—'), kb(m.totalBytes), opLabel(m.maxOpPath)].filter(Boolean).join(' · '),
     time,
     path: String(m.maxOpPath || '—'),
     opCount: String(m.opCount ?? '—'),

@@ -10,6 +10,7 @@ import { TEND_SECTION_ORDER } from './tendencias-constants.mjs';
 import { syncAbgLabPrefRowVisibility, isAbgAnalysisHidden } from './tendencias-lab-prefs.mjs';
 import { tendAbnormalOnlyRead, tendHiddenSeriesRead, tendSectionIsExpanded, tendRefForSeries } from './tendencias-series.mjs';
 import * as tc from './tendencias-core.mjs';
+import { openLabPasteModal } from './lab-paste-modal.mjs';
 import { drawTendGrid, drawTendNote, drawTendSkeleton } from './tendencias-render-view.jsx';
 import { tendSectionModel, tendSummaryModel } from './tendencias-grid-model.mjs';
 
@@ -27,11 +28,11 @@ function tendExpandedSectionsKey() {
   }).join(',');
 }
 
-function resetTendRenderEmpty(container, message) {
+function resetTendRenderEmpty(container, message, action) {
   tc.tendStore._tendRenderState.key = null;
   tc.tendStore._tendRenderState.seriesKeys = [];
   tc.closeTendHiddenModal();
-  drawTendNote(container, null, { text: message });
+  drawTendNote(container, null, { text: message, action: action });
 }
 
 function collectSeriesAvailability(mergedCatalog, seriesIndex, abnormalOnly) {
@@ -145,7 +146,7 @@ function renderTendenciasBody(container) {
   }
   var historyDesc = tc.tendParsedHistoryDesc(tc.aid());
   if (historyDesc.length < 2) {
-    resetTendRenderEmpty(container, 'Agrega al menos 2 sets de laboratorio para ver tendencias.');
+    resetTendRenderEmpty(container, 'Aún no hay laboratorios para graficar.', { label: 'Pegar labs', onClick: openLabPasteModal });
     return;
   }
   var mergedCatalog = tc.buildMergedTrendSeriesCatalog(historyDesc);

@@ -22,12 +22,17 @@ function PastDocsButton({ kind, count }) {
   return (
     <button
       type="button"
-      class="wb-btn wb-btn-ghost"
+      class="wb-btn wb-btn-secondary"
       data-onclick="openPastDocs"
       data-onclick-args={jsonArgs(kind)}
       {...(count ? {} : { disabled: true, title: 'Se guarda una copia cada vez que imprimes o generas el documento' })}
     >{`Anteriores (${count})`}</button>
   );
+}
+
+/** Same secondary export button on Nota, Indicaciones and Listado (W-12/W-14). */
+export function QuickExportButton({ id }) {
+  return <button type="button" class="wb-btn wb-btn-secondary rpc-doc-export" data-onclick="quickExportCurrentPatient" id={id}>Exportar paciente (Word)</button>;
 }
 
 function Field({ type = 'text', value, placeholder, handler, args, ...rest }) {
@@ -36,9 +41,9 @@ function Field({ type = 'text', value, placeholder, handler, args, ...rest }) {
   );
 }
 
-function Area({ value, placeholder, handler, args, rows }) {
+function Area({ value, placeholder, handler, args, rows, label }) {
   return (
-    <textarea rows={rows} placeholder={placeholder} data-oninput={handler} data-oninput-args={args} data-oninput-pass="value">{v(value)}</textarea>
+    <textarea rows={rows} placeholder={placeholder} aria-label={label} data-oninput={handler} data-oninput-args={args} data-oninput-pass="value">{v(value)}</textarea>
   );
 }
 
@@ -47,26 +52,29 @@ function NoteForm({ note, dxs, txs, pastCount }) {
     <div class="fit-screen">
       <div class="fit-head">
         <span class="fit-title">Nota de evolución</span>
-        <label class="fit-inline">Fecha<Field value={note.fecha} handler="updateNote" args={jsonArgs('fecha')} placeholder="DD/MM/AAAA" /></label>
-        <label class="fit-inline fit-inline--short">Hora<Field value={note.hora} handler="updateNote" args={jsonArgs('hora')} placeholder="HH:MM" /></label>
+        <span class="fit-spacer"></span>
+        <button type="button" class="wb-btn wb-btn-secondary" data-onclick="estadoActualEnviarANota" title="Llena Evolución y Signos vitales con el Estado actual">Traer de estado actual</button>
+        <QuickExportButton id="btn-quick-export-note" />
+        <button type="button" class="wb-btn wb-btn-primary rpc-doc-export" data-onclick="previewNota" id="btn-gen">Generar nota</button>
+      </div>
+      <div class="fit-subhead">
+        <label class="fit-inline">Fecha<Field aria-label="Fecha" value={note.fecha} handler="updateNote" args={jsonArgs('fecha')} placeholder="DD/MM/AAAA" /></label>
+        <label class="fit-inline fit-inline--short">Hora<Field aria-label="Hora" value={note.hora} handler="updateNote" args={jsonArgs('hora')} placeholder="HH:MM" /></label>
         <span class="fit-spacer"></span>
         <PastDocsButton kind="nota" count={pastCount} />
-        <button type="button" class="wb-btn wb-btn-ghost" data-onclick="estadoActualEnviarANota" title="Llena Evolución y Signos vitales con el Estado actual">Traer de estado actual</button>
-        <button type="button" class="wb-btn wb-btn-ghost rpc-doc-export" data-onclick="quickExportCurrentPatient" id="btn-quick-export-note">Salida rápida</button>
-        <button type="button" class="wb-btn wb-btn-primary rpc-doc-export" data-onclick="previewNota" id="btn-gen">Generar nota</button>
       </div>
       <div class="fit-grid nota-fit-grid">
         <section class="fit-block" style="grid-area:s"><h4>Interrogatorio, exploración y estado mental</h4>
-          <Area value={note.interrogatorio} placeholder="Refiere / niega…" handler="updateNote" args={jsonArgs('interrogatorio')} /></section>
+          <Area label="Interrogatorio, exploración y estado mental" value={note.interrogatorio} placeholder="Refiere / niega…" handler="updateNote" args={jsonArgs('interrogatorio')} /></section>
         <section class="fit-block" style="grid-area:o"><h4>Evolución · N / V / HD / HI / NM</h4>
-          <Area value={note.evolucion} placeholder="Estructura N / V / HD / HI / NM. Edita los formatos en Mi Perfil." handler="updateNote" args={jsonArgs('evolucion')} /></section>
+          <Area label="Evolución · N / V / HD / HI / NM" value={note.evolucion} placeholder="Estructura N / V / HD / HI / NM. Edita los formatos en Mi Perfil." handler="updateNote" args={jsonArgs('evolucion')} /></section>
         <section class="fit-block" style="grid-area:lab"><h4>Estudios auxiliares</h4>
-          <Area value={note.estudios} placeholder="Fecha, luego un estudio por renglón" handler="updateNote" args={jsonArgs('estudios')} /></section>
-        <section class="fit-block" style="grid-area:dx"><h4>Diagnósticos<button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" data-onclick="syncNoteDxFromCenso" title="Traer los diagnósticos del censo a la nota">Desde censo</button></h4>
+          <Area label="Estudios auxiliares" value={note.estudios} placeholder="Fecha, luego un estudio por renglón" handler="updateNote" args={jsonArgs('estudios')} /></section>
+        <section class="fit-block" style="grid-area:dx"><h4>Diagnósticos<button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" data-onclick="syncNoteDxFromCenso" title="Traer los diagnósticos del censo a la nota">Traer diagnósticos</button></h4>
           <div class="fit-list list-rows" id="dx-list">
             {dxs.map((dx, i) => (
               <div class="list-row">
-                <Field value={dx} placeholder={`Diagnóstico ${i + 1}`} handler="updateDx" args={`[${i}]`} style="text-transform:uppercase;" />
+                <Field aria-label={`Diagnóstico ${i + 1}`} value={dx} placeholder={`Diagnóstico ${i + 1}`} handler="updateDx" args={`[${i}]`} style="text-transform:uppercase;" />
                 <button class="btn-remove" data-onclick="removeDx" data-onclick-args={`[${i}]`} {...(dxs.length <= 1 ? HIDDEN : {})} aria-label="Eliminar">×</button>
               </div>
             ))}
@@ -77,7 +85,7 @@ function NoteForm({ note, dxs, txs, pastCount }) {
             {txs.map((tx, i) => (
               <div class="list-row">
                 <span class="list-num">{`${i + 1}.`}</span>
-                <Field value={tx} placeholder="Indicación, dosis, vía y periodicidad" handler="updateTx" args={`[${i}]`} />
+                <Field aria-label={`Indicación ${i + 1}`} value={tx} placeholder="Indicación, dosis, vía y periodicidad" handler="updateTx" args={`[${i}]`} />
                 <button class="btn-remove" data-onclick="removeTx" data-onclick-args={`[${i}]`} {...(txs.length <= 1 ? HIDDEN : {})} aria-label="Eliminar">×</button>
               </div>
             ))}
@@ -85,14 +93,14 @@ function NoteForm({ note, dxs, txs, pastCount }) {
           </div></section>
         <div class="fit-stack" style="grid-area:side">
           <section class="fit-block"><h4>Signos vitales</h4><div class="fit-vitals">
-            {VITALS.map((s) => <label>{s[1]}<Field value={note[s[0]]} placeholder={s[2]} handler="updateNote" args={jsonArgs(s[0])} /></label>)}
-          </div></section>
-          <section class="fit-block"><h4>Firma</h4><div class="fit-pair">
-            <label>Médico tratante<Field value={note.medico} placeholder="Nombre completo" handler="updateNote" args={jsonArgs('medico')} /></label>
-            <label>Profesor responsable<Field value={note.profesor} placeholder="Nombre completo" handler="updateNote" args={jsonArgs('profesor')} /></label>
+            {VITALS.map((s) => <label>{s[1]}<Field aria-label={s[1]} value={note[s[0]]} placeholder={s[2]} handler="updateNote" args={jsonArgs(s[0])} /></label>)}
           </div></section>
         </div>
       </div>
+      <section class="fit-block fit-sign"><h4>Firma</h4><div class="fit-pair">
+        <label>Médico tratante<Field aria-label="Médico tratante" value={note.medico} placeholder="Nombre completo" handler="updateNote" args={jsonArgs('medico')} /></label>
+        <label>Profesor responsable<Field aria-label="Profesor responsable" value={note.profesor} placeholder="Nombre completo" handler="updateNote" args={jsonArgs('profesor')} /></label>
+      </div></section>
     </div>
   );
 }
@@ -118,18 +126,21 @@ function IndicaForm({ ind, templates, pastCount }) {
     <div class="fit-screen">
       <div class="fit-head">
         <span class="fit-title">Indicaciones</span>
-        <label class="fit-inline">Fecha<Field value={ind.fecha} placeholder="DD/MM/AAAA" handler="updateIndica" args={jsonArgs('fecha')} /></label>
-        <label class="fit-inline fit-inline--short">Hora<Field value={ind.hora} placeholder="HH:MM" handler="updateIndica" args={jsonArgs('hora')} /></label>
-        <label class="fit-inline fit-inline--grow">Médicos<Area rows="3" value={ind.medicos} placeholder="Grado y nombre" handler="updateIndica" args={jsonArgs('medicos')} /></label>
+        <span class="fit-spacer"></span>
+        <QuickExportButton id="btn-quick-export-indica" />
+        <button type="button" class="wb-btn wb-btn-primary rpc-doc-export" data-onclick="previewIndicaciones" id="btn-gen-ind">Generar indicaciones</button>
+      </div>
+      <div class="fit-subhead">
+        <label class="fit-inline">Fecha<Field aria-label="Fecha" value={ind.fecha} placeholder="DD/MM/AAAA" handler="updateIndica" args={jsonArgs('fecha')} /></label>
+        <label class="fit-inline fit-inline--short">Hora<Field aria-label="Hora" value={ind.hora} placeholder="HH:MM" handler="updateIndica" args={jsonArgs('hora')} /></label>
         <ExtraTemplates templates={templates} />
+        <span class="fit-spacer"></span>
         <PastDocsButton kind="indica" count={pastCount} />
-        <button type="button" class="wb-btn wb-btn-secondary rpc-doc-export" data-onclick="quickExportCurrentPatient" id="btn-quick-export-indica">Salida rápida</button>
-        <button type="button" class="wb-btn wb-btn-primary rpc-doc-export" data-onclick="previewIndicaciones" id="btn-gen-ind">Generar Indicaciones</button>
       </div>
       <div class="fit-grid indica-fit-grid">
         {SECTIONS.map((s) => (
           <section class="fit-block" style={`grid-area:${s.area}`}><h4>{s.label}</h4>
-            <Area value={ind[s.key]} placeholder={s.placeholder} handler="updateIndica" args={jsonArgs(s.key)} /></section>
+            <Area label={s.label} value={ind[s.key]} placeholder={s.placeholder} handler="updateIndica" args={jsonArgs(s.key)} /></section>
         ))}
         <section class="fit-block" style="grid-area:otr"><h4>Otros<button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" data-onclick="addOtro">+ Agregar sección</button></h4>
           <div class="fit-list" id="otros-list">
@@ -137,13 +148,16 @@ function IndicaForm({ ind, templates, pastCount }) {
               ? otros.map((o, i) => (
                 <div class="otros-item">
                   <button class="btn-remove-otro" data-onclick="removeOtro" data-onclick-args={`[${i}]`} aria-label="Quitar sección">×</button>
-                  <Field value={o.titulo} placeholder="TÍTULO DE LA SECCIÓN" handler="updateOtro" args={jsonArgs(i, 'titulo')} />
-                  <Area rows="2" value={o.contenido} placeholder="Indicaciones..." handler="updateOtro" args={jsonArgs(i, 'contenido')} />
+                  <Field aria-label={`Título sección ${i + 1}`} value={o.titulo} placeholder="TÍTULO DE LA SECCIÓN" handler="updateOtro" args={jsonArgs(i, 'titulo')} />
+                  <Area label={`Contenido sección ${i + 1}`} rows="2" value={o.contenido} placeholder="Indicaciones..." handler="updateOtro" args={jsonArgs(i, 'contenido')} />
                 </div>
               ))
               : <p class="fit-empty">Sin secciones extra.</p>}
           </div></section>
       </div>
+      <section class="fit-block fit-sign"><h4>Firma</h4>
+        <label>Médicos<Area label="Médicos" rows="3" value={ind.medicos} placeholder="Grado y nombre" handler="updateIndica" args={jsonArgs('medicos')} /></label>
+      </section>
     </div>
   );
 }

@@ -84,13 +84,13 @@ export function describePatientImportRejection(raw) {
     return 'Bundle demo: actualiza R+ (npm run build:ui) o usa demo-perez.json.';
   }
   if (format === 'r-plus-backup') {
-    return 'Es un respaldo completo. Usa «Importar copia de seguridad…», no «Importar paciente…».';
+    return 'Es un respaldo completo. Usa Respaldo completo › «Restaurar…», no Un paciente.';
   }
   if (format === 'r-plus-purge-ghosts-backup') {
-    return 'Es un respaldo de fantasmas (formato anterior). Usa «Importar copia de seguridad…».';
+    return 'Es un respaldo de fantasmas (formato anterior). Usa Respaldo completo › «Restaurar…».';
   }
   if (format === RANGE_EXPORT_FORMAT) {
-    return 'Es export por rango: también puedes usar «Importar paciente…» (versión reciente) o «Importar rango…».';
+    return 'Es un archivo por rango. Usa Por rango o varios › «Restaurar…».';
   }
   if (!root.format && root.patient) {
     return 'Tiene "patient" pero falta format; vuelve a generar con npm run export:demo-patients.';

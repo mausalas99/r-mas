@@ -65,3 +65,16 @@ export function serializeUnlockMeta(data) {
   }
   return safe;
 }
+
+/**
+ * Copies the clinical DB beside itself before a schema migration and keeps only the
+ * newest `keep` copies. The caller checkpoints the WAL first so the main file is whole.
+ */
+export function snapshotClinicalDbBeforeMigration(userDataPath, fromVersion, keep = 3) {
+  const base = clinicalDbPath(userDataPath);
+  const prefix = `${path.basename(base)}.pre-migration-`;
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  fs.copyFileSync(base, `${base}.pre-migration-${stamp}-v${fromVersion}.bak`);
+  const copies = fs.readdirSync(userDataPath).filter((f) => f.startsWith(prefix) && f.endsWith('.bak'));
+  for (const old of copies.sort().slice(0, -keep)) fs.rmSync(path.join(userDataPath, old), { force: true });
+}

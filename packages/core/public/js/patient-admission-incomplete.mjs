@@ -8,7 +8,7 @@ import { isModeSala } from './mode-features.mjs';
  * @param {object | null | undefined} [settings]
  */
 export function isPatientAdmissionIncomplete(patient, settings) {
-  if (!patient || patient.isDemo) return false;
+  if (!patient || patient.isDemo || patient.archived) return false;
   var cuarto = String(patient.cuarto || '').trim();
   var cama = String(patient.cama || '').trim();
   var servicio = String(patient.servicio || '').trim();

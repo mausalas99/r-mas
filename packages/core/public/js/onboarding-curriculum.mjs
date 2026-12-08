@@ -117,7 +117,7 @@ export const GUARDIA_V7_CHAPTERS = [
   },
   {
     id: 'ch-guardia-nube',
-    title: 'R+ Cloud y equipos',
+    title: 'Nube y equipos',
     stepIds: [
       'gv7_lan_wifi',
       'gv7_lan_directorio',
@@ -170,7 +170,7 @@ export const SALA_HUB_MODULES = [
   { id: 'mod-ch3', chapterId: 'ch-chart', label: 'Paciente · Clínico', branch: 'sala' },
   { id: 'mod-ch4', chapterId: 'ch-salida', label: 'Medicamentos y salida', branch: 'sala' },
   { id: 'mod-ch5', chapterId: 'ch-agenda', label: 'Agenda del turno', branch: 'sala' },
-  { id: 'mod-ch6', chapterId: 'ch-team', label: 'Equipo (R+ Cloud + móvil)', branch: 'sala' },
+  { id: 'mod-ch6', chapterId: 'ch-team', label: 'Equipo (Nube + móvil)', branch: 'sala' },
 ];
 
 export const IC_HUB_MODULES = IC_CHAPTERS.map((ch) => ({

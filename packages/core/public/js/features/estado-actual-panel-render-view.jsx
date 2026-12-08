@@ -41,7 +41,7 @@ export function ActionBarButtons({ sala }) {
   return (
     <>
       <button type="button" class="ea-btn ea-btn--primary" data-onclick="openEstadoActualRegistroModal">Registro manual</button>
-      {sala ? null : <button type="button" class="ea-btn ea-btn--success" data-onclick="estadoActualEnviarANota">Enviar a nota</button>}
+      {sala ? null : <button type="button" class="ea-btn ea-btn--primary" data-onclick="estadoActualEnviarANota">Enviar a nota</button>}
     </>
   );
 }

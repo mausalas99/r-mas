@@ -16,9 +16,11 @@ const { createWriteQueue } = require('../write-queue.js');
 function createTransactionHelpers({ queue, getDb, assertUnlocked, getClientId }) {
   function withTransaction(fn) {
     assertUnlocked();
-    const db = getDb();
-    return queue.enqueue(() =>
-      db.transaction(() =>
+    return queue.enqueue(() => {
+      // Resolve the handle when the write runs: a lock in between closes the old one.
+      assertUnlocked();
+      const db = getDb();
+      return db.transaction(() =>
         fn(db, {
           audit(clientId, eventType, meta) {
             appendAuditInTransaction(db, {
@@ -28,8 +30,8 @@ function createTransactionHelpers({ queue, getDb, assertUnlocked, getClientId })
             });
           },
         })
-      )()
-    );
+      )();
+    });
   }
 
   async function auditOnly(eventType, meta = {}, clientId = getClientId()) {

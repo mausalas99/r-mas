@@ -6,6 +6,7 @@ import { projectMomentum, rubberband } from './ui-physics.mjs';
 const MAX_TOASTS = 3;
 const TOAST_MS = 3500;
 const TOAST_MS_WARN = 5500;
+const TOAST_MS_ERROR = 10000;
 const GLYPH = { success: '\u2713', error: '\u2715', warn: '!', info: '\u00b7' };
 export const TOAST_SWIPE_DISMISS_VELOCITY = 0.11;
 
@@ -198,13 +199,14 @@ function scheduleDismiss(entry, ms) {
   }, ms);
 }
 
-/** Errors and action-carrying toasts (e.g. undo) stay on screen until the
+/** Errors and action-carrying toasts (e.g. undo) stay on screen, unless durationMs is set, until the
  * user dismisses them — returns null to mean "no auto-dismiss timer". */
 function dismissMsForKind(kind, opts) {
-  if (kind === 'error' || (opts && opts.action)) return null;
+  if (opts && opts.action && !(opts.durationMs > 0)) return null;
   if (opts && typeof opts.durationMs === 'number' && opts.durationMs > 0) {
     return opts.durationMs;
   }
+  if (kind === 'error') return TOAST_MS_ERROR;
   return kind === 'warn' ? TOAST_MS_WARN : TOAST_MS;
 }
 

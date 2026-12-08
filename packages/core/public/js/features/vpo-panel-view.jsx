@@ -37,7 +37,7 @@ function ScaleRows({ state, calc, lines }) {
             <button type="button" class="wb-btn" data-vpo-complete={miss.join('|')}>Completar</button>
           </>
         ) : (
-          <input type="text" class="vpo-row-val" data-vpo-scale={s.key} value={t(sr[s.key])} placeholder={calc ? 'Calcular todo' : ''} autocomplete="off" aria-label={s.label} />
+          <input type="text" class="vpo-row-val" data-vpo-scale={s.key} value={t(sr[s.key])} placeholder={calc ? 'Calcular todo' : '—'} autocomplete="off" aria-label={s.label} />
         )}
       </div>
     );
@@ -141,7 +141,7 @@ function DxSection({ state }) {
     <>
       <div class="vpo-dx-list"><DxRows rows={dxRows(state)} /></div>
       <div class="vpo-dx-actions">
-        <button type="button" class="ea-io-link" data-vpo-action="dx-add-row">+ Agregar</button>
+        <button type="button" class="ea-io-link" data-vpo-action="dx-add-row">+ Diagnóstico</button>
         <details class="vpo-dx-paste">
           <summary class="ea-io-link">Pegar lista</summary>
           <textarea class="ea-input vpo-dx-paste-input" data-vpo-dx-paste placeholder="DX1 + DX2 + DX3…"></textarea>

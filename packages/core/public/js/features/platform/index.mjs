@@ -22,7 +22,6 @@ import {
   submitIdleLockPin,
   openWipeDataModal,
   closeWipeDataModal,
-  wipeCacheConfirmed,
   wipeAllConfirmed,
 } from './offline.mjs';
 import {
@@ -90,7 +89,6 @@ export {
   initIdleLockFeature,
   openWipeDataModal,
   closeWipeDataModal,
-  wipeCacheConfirmed,
   wipeAllConfirmed,
   openUserDataFolderFromSettings,
   safeExportSlug,
@@ -181,7 +179,6 @@ export const platformWindowHandlers = {
   submitIdleLockPin,
   openWipeDataModal,
   closeWipeDataModal,
-  wipeCacheConfirmed,
   wipeAllConfirmed,
   checkForAppUpdates,
   checkForRepairUpdate,

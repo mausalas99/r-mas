@@ -133,7 +133,6 @@ export async function completeCloudOnboardingSync(opts) {
     startCloudPushAndRuntime(chosenUser);
     await scheduleOptionalPush();
     setStatus('Nube lista.');
-    toast('Nube sincronizada.', 'success');
     return { ok: true };
   } catch (err) {
     const msg = err?.data?.message || err?.message || 'Error de Nube';

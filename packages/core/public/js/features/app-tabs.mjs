@@ -3,6 +3,7 @@
  */
 import { isGuardiaMode } from './chrome.mjs';
 import { resumeLabBulkPreviewModalIfSuspended } from './lab-bulk-preview-modal.mjs';
+import { closeCensoModal } from '../censo-export.mjs';
 import { refreshEaCopyFabVisibility } from './estado-actual-panel.mjs';
 import {
   ensureChartsLoaded,
@@ -276,6 +277,7 @@ export function switchAppTab(tab) {
   if (tab === 'lan') tab = 'lab';
   if (isMobileWeb()) tab = normalizeMobileAppTab(tab);
   if (tab !== 'med') closeMedRecetaPasteModal();
+  closeCensoModal();
   cancelExpedienteWarm();
   cancelDeferredIdleWork();
   var prevAppTab = rt.getActiveAppTab();

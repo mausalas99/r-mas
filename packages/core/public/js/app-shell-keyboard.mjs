@@ -348,8 +348,11 @@ function sync() {
   const app = [...document.querySelectorAll(APP_SEL)];
   if (!app.length) return;
   const block = blockingModalOpen();
-  if (block === app[0].inert) return;
-  app.forEach((el) => { el.inert = block; });
+  // One writer for both: first-run setup also keeps the header inert (A-11).
+  const setup = document.documentElement.classList.contains('clinical-onboarding-active');
+  const want = (el) => block || (setup && el.matches('body > header'));
+  if (app.every((el) => el.inert === want(el))) return;
+  app.forEach((el) => { el.inert = want(el); });
   if (block) return;
   // Focus is still in the panel that just closed (or already fell to <body>),
   // and a close handler that refocused its opener in the same tick hit an

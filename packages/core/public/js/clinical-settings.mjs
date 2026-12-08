@@ -35,7 +35,7 @@ export const CLINICAL_LAN_PROFILE_GATE_VERSION = '7.9.0';
 
 /** Spanish copy when the device must confirm @usuario vs nombre en guardia (R+ Cloud). */
 export const CLINICAL_LAN_PROFILE_GATE_LEAD_HTML =
-  'Confirma tu <strong>@usuario</strong> de R+ Cloud y tu <strong>nombre en guardia</strong>. ' +
+  'Confirma tu <strong>@usuario</strong> de Nube y tu <strong>nombre en guardia</strong>. ' +
   '<strong>Pacientes y labs se conservan</strong>. ' +
   'En salas clínicas también registras tu <strong>contraseña de Nube</strong> aquí — ' +
   'no copies el nombre en guardia en el campo de usuario.';

@@ -179,7 +179,7 @@ function Tools({ v }) {
       <div class="cloud-sync-inset-row cloud-sync-inset-row--static cloud-nube-dash-card-head">
         <span class="cloud-nube-dash-label">Herramientas de reparación</span>
       </div>
-      <ToolRow action="sync" title="Forzar sync" body="Descarga y envía todo otra vez." label="Forzar" />
+      <ToolRow action="sync" title="Forzar sincronización" body="Descarga y envía todo otra vez." label="Forzar" />
       <ToolRow action="repair-team-salas" title="Reenviar censo a salas de equipo" body="Úsalo si un compañero no ve a un paciente." label="Reenviar" />
       {labs ? (
         <ToolRow action="prune-labs" title="Descartar labs en espera" body={'Borra ' + labs + (labs === 1 ? ' lab' : ' labs') + ' sin enviar. No se puede deshacer.'} label="Descartar…" danger />

@@ -10,6 +10,7 @@ import {
   getChapterProgressLabel,
 } from '../../onboarding-curriculum.mjs';
 import { loadTourProgress } from '../../onboarding-progress.mjs';
+import { wireFocusTrap } from '../../modal-dismiss.mjs';
 import {
   loadGuardiaV7Progress,
   resetGuardiaV7Chapter,
@@ -254,6 +255,8 @@ export function syncLearnAprenderChrome() {
   btn.hidden = isMobileWeb() || needsClinicalOnboarding();
 }
 
+let learnHubTrap = null;
+
 export function openLearnHub(opts = {}) {
   if (isMobileWeb()) return;
   wireLearnHubDismiss();
@@ -263,6 +266,7 @@ export function openLearnHub(opts = {}) {
   learnHubLastFocus = document.activeElement;
   bd.classList.add('open');
   bd.setAttribute('aria-hidden', 'false');
+  if (!learnHubTrap) learnHubTrap = wireFocusTrap(bd.querySelector('.learn-hub-sheet'));
   const closeBtn = bd.querySelector('.learn-hub-close');
   if (closeBtn && typeof closeBtn.focus === 'function') {
     try {

@@ -1,11 +1,10 @@
 /**
  * R+ Móvil / Nube — diagnóstico del pipeline labSidecars → labHistory local.
  */
-import { isCloudMobileClient } from './origin.mjs';
+import { isCloudMobileClient, MOBILE_LAB_HISTORY_DAYS } from './origin.mjs';
 import { getLabHistory, getPatients } from '../../app-state.mjs';
 import { getCloudSyncRevision, getCloudSyncRoomId } from '../cloud-sync/settings.mjs';
 import { hasActiveCloudNetworkFailure } from '../cloud-sync/cloud-sync-diagnostics.mjs';
-import { MOBILE_LAB_HISTORY_DAYS } from '../../../../lib/lab-mobile-history-window.mjs';
 
 const MAX_TRACE = 12;
 
@@ -143,7 +142,7 @@ export function summarizeLocalLabHistory(activePatientId) {
 function buildCloudNetworkLabIssues() {
   if (!hasActiveCloudNetworkFailure()) return [];
   return [
-    'Sin contacto estable con Nube (Failed to fetch / red intermitente). Revisa Wi‑Fi o VPN, recarga R+ Móvil y usa Forzar pull cuando la red esté bien. Hasta entonces los labs no bajarán ni la cola local se enviará.',
+    'No hay conexión estable con la nube. Revisa el Wi‑Fi o la VPN y recarga R+ Móvil. Cuando la red esté bien, pulsa «Actualizar labs». Mientras tanto, los labs no se bajarán y tus cambios no se enviarán.',
   ];
 }
 
@@ -154,7 +153,7 @@ function buildCloudNetworkLabIssues() {
  */
 function addPullMissingIssue(ingress, networkBlocking, issues) {
   if (!ingress.at) {
-    if (!networkBlocking) issues.push('Aún no hay un pull Nube registrado en esta sesión.');
+    if (!networkBlocking) issues.push('Aún no se ha actualizado con la nube en esta sesión.');
     return;
   }
   if (
@@ -163,7 +162,7 @@ function addPullMissingIssue(ingress, networkBlocking, issues) {
     Number(ingress.rawSidecars?.sets || 0) === 0
   ) {
     issues.push(
-      'El último pull no trajo labSidecars. En escritorio: reinicia R+ con el código nuevo, reconecta Nube y procesa o re-sincroniza labs.'
+      'La última actualización no trajo los labs de tus pacientes. En el Mac del turno: cierra y abre R+, vuelve a conectar la nube y pulsa «Actualizar labs».'
     );
   }
 }
@@ -194,14 +193,14 @@ function addLocalHistoryIssues(local, apply, issues) {
     );
   }
   if (apply.at && Number(apply.labSetsReceived || 0) > 0 && local.activeSets === 0 && local.activePatientId) {
-    issues.push('Se aplicaron labSidecars en pull pero el paciente activo sigue sin historial local.');
+    issues.push('Llegaron labs de Nube, pero el paciente abierto sigue sin labs aquí.');
   }
 }
 
 /** @param {string[]} issues */
 function addPushFailedIssue(issues) {
   if (lastPush.at && !lastPush.ok) {
-    issues.push('Último push de labs desde escritorio falló: ' + (lastPush.reason || 'desconocido') + '.');
+    issues.push('El último envío de labs desde el Mac del turno falló: ' + (lastPush.reason || 'desconocido') + '.');
   }
 }
 
@@ -222,7 +221,7 @@ export function buildLabSyncDiagnosticsIssues(opts) {
   addPushFailedIssue(issues);
 
   if (!issues.length && local.activeSets === 0 && local.activePatientId) {
-    issues.push('Sin estudios locales para el paciente activo tras el último pull.');
+    issues.push('El paciente abierto no tiene labs aquí después de la última descarga.');
   }
 
   return issues;

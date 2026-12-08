@@ -83,8 +83,6 @@ const MEDS = [
   ['nm', 'INSULINA GLARGINA 10 UI SC C/24 H'],
   ['nm', 'ACIDO FOLICO 5 MG VO C/24 H'],
 ];
-const ACUTE_CATS = ['abx', 'antitromboticos', 'analgesia'];
-const CHRONIC_CATS = ['antihta', 'diureticos', 'nm'];
 
 async function launch() {
   const app = await electron.launch({
@@ -135,10 +133,10 @@ async function admitDemoPatient(page) {
     await page.locator('#patient-registro-tunnel-confirm').waitFor({ state: 'hidden' });
   }
   await closeToasts(page);
-  await page.locator('.p-name', { hasText: 'DEMO JUAN' }).locator('visible=true').first().click();
+  await page.locator('.p-name', { hasText: 'DEMO PÉREZ JUAN' }).locator('visible=true').first().click();
   await page.locator('#m-servicio').waitFor({ state: 'visible' });
   await page.locator('#m-servicio').fill('MEDICINA INTERNA');
-  await page.getByRole('button', { name: 'Agregar Paciente' }).click();
+  await page.locator('#modal-save-btn').click();
   const inline = await page.evaluate(() => {
     const f = document.getElementById('m-cuarto');
     const msg = f && document.getElementById(f.getAttribute('aria-describedby') || '');
@@ -149,7 +147,7 @@ async function admitDemoPatient(page) {
   await page.locator('#m-cuarto').fill('412');
   check('typing in the field clears its error', (await page.locator('#m-cuarto').getAttribute('aria-invalid')) === null);
   await page.locator('#m-cama').fill('02');
-  await page.getByRole('button', { name: 'Agregar Paciente' }).click();
+  await page.locator('#modal-save-btn').click();
   await page.locator('#m-servicio').waitFor({ state: 'hidden' });
 }
 
@@ -192,43 +190,25 @@ async function checkSalaActionBar(page) {
 
 async function addMeds(page) {
   for (const [cat, text] of MEDS) {
-    const block = page.locator(`[data-ea-med-cat="${cat}"]`);
-    if (!(await block.count())) {
-      await page.locator('[data-ea-med-pick-category]').selectOption(cat);
-      await block.waitFor({ state: 'visible' });
-    }
-    await block.locator(`[data-ea-med-manual-toggle="${cat}"]`).click();
-    await block.locator(`[data-ea-med-manual-input="${cat}"]`).fill(text);
-    await block.locator(`[data-ea-med-manual-save="${cat}"]`).click();
-    await page.locator(`[data-ea-med-cat="${cat}"]`, { hasText: text }).waitFor({ state: 'visible' });
+    await addMed(page, cat, text);
+    await page.locator(`[data-ea-med-cat="${cat}"]`, { hasText: text }).first().waitFor({ state: 'visible' });
   }
 }
 
-/** Acute categories in the left column, chronic on the right; name / dose split; NM subgroups. */
+/** Name / dose split; one row per category; NM split into Antidiabéticos and NM rows (redesign 8885f6fb). */
 async function checkMedGrid(page) {
-  const colOf = (cat) => page.locator(`[data-ea-med-cat="${cat}"]`).evaluate((el) => el.closest('[data-ea-med-col]')?.getAttribute('data-ea-med-col'));
-  const acute = await Promise.all(ACUTE_CATS.map(colOf));
-  const chronic = await Promise.all(CHRONIC_CATS.map(colOf));
-  check('abx / antitrombóticos / analgesia sit in the left (acute) med column', acute.every((c) => c === '0'), acute);
-  check('antihta / diuréticos / NM sit in the right (chronic) med column', chronic.every((c) => c === '1'), chronic);
-  const ceftri = page.locator('[data-ea-med-cat="abx"] .ea-med-item-text', { hasText: 'CEFTRIAXONA' }).first();
+  const ceftri = page.locator('[data-ea-med-cat="abx"] .ea-med-chip-text', { hasText: 'CEFTRIAXONA' }).first();
   const split = {
     name: (await ceftri.locator('.ea-med-item-name').innerText().catch(() => '')).trim(),
     dose: (await ceftri.locator('.ea-med-item-dose').innerText().catch(() => '')).trim(),
   };
   check('CEFTRIAXONA row splits drug name and dose', split.name === 'CEFTRIAXONA' && /^1 G IV C\/24 H/.test(split.dose), split);
-  // The panel never folds a group by a title click and hides the preview with CSS,
-  // so fold it programmatically and read the preview text it would show.
-  const preview = await page.locator('[data-ea-med-cat="antihta"]').evaluate((el) => {
-    el.open = false;
-    const text = el.querySelector('.ea-med-cat-preview')?.textContent || '';
-    el.open = true;
-    return text;
-  });
-  check('folded group preview lists drug names only, no doses', /LOSARTÁN/.test(preview) && /AMLODIPINO/.test(preview) && !/\d|MG|VO/.test(preview), preview);
-  const subcats = await page.locator('[data-ea-med-cat="nm"] .ea-med-subcat-title').allInnerTexts();
-  check('NM group: Antidiabéticos subgroup, then an NM row for the rest', subcats.map((t) => t.trim().toUpperCase()).join('|') === 'ANTIDIABÉTICOS|NM', subcats);
-  const nmRest = await page.locator('[data-ea-med-cat="nm"] .ea-med-subcat--otros').innerText().catch(() => '');
+  const antihta = await page.locator('[data-ea-med-cat="antihta"]').innerText();
+  check('antihipertensivos row lists LOSARTÁN and AMLODIPINO', /LOSARTÁN/.test(antihta) && /AMLODIPINO/.test(antihta), antihta);
+  const nmRows = page.locator('[data-ea-med-cat="nm"]');
+  const labels = (await nmRows.locator('.ea-med-row-label').allInnerTexts()).map((t) => t.trim().toUpperCase());
+  check('NM group: Antidiabéticos row, then an NM row for the rest', labels.join('|') === 'ANTIDIABÉTICOS|NM', labels);
+  const nmRest = await nmRows.nth(1).innerText().catch(() => '');
   check('ACIDO FOLICO sits under the NM row, not Antidiabéticos', /ACIDO FOLICO/.test(nmRest) && !/INSULINA/.test(nmRest), nmRest);
 }
 
@@ -705,15 +685,13 @@ async function keyboardAndHd(page) {
   await page.getByRole('button', { name: 'Cancelar', exact: true }).locator('visible=true').first().click();
 }
 
+/** One «+ Agregar» panel takes the drug and its category (redesign 8885f6fb). Each save redraws the grid with the panel closed. */
 async function addMed(page, cat, text) {
-  const block = page.locator(`[data-ea-med-cat="${cat}"]`);
-  if (!(await block.count())) {
-    await page.locator('[data-ea-med-pick-category]').selectOption(cat);
-    await block.waitFor({ state: 'visible' });
-  }
-  await block.locator(`[data-ea-med-manual-toggle="${cat}"]`).click();
-  await block.locator(`[data-ea-med-manual-input="${cat}"]`).fill(text);
-  await block.locator(`[data-ea-med-manual-save="${cat}"]`).click();
+  const panel = page.locator('[data-ea-med-add-panel]');
+  if (await panel.isHidden()) await page.locator('[data-ea-med-add-toggle]').click();
+  await panel.locator('[data-ea-med-add-text]').fill(text);
+  await panel.locator('[data-ea-med-add-cat]').selectOption(cat);
+  await panel.locator('[data-ea-med-add-save]').click();
   await page.waitForTimeout(200);
 }
 async function setEc(page, key, val) {
@@ -743,7 +721,7 @@ async function copyVariants(page, app) {
     ['nm', 'METFORMINA 850 MG VO C/12 H'],
     ['abx', 'CEFTRIAXONA 1 G IV C/24 H'],
   ]) await addMed(page, cat, t);
-  const cef = await page.locator('[data-ea-med-cat="abx"] .ea-med-item-text', { hasText: 'CEFTRIAXONA' }).count();
+  const cef = await page.locator('[data-ea-med-cat="abx"] .ea-med-chip-text', { hasText: 'CEFTRIAXONA' }).count();
   check('adding the same medication twice keeps one row', cef === 1, cef);
   const titles = await page.locator('[data-ea-med-cat="analgesia"] [title]').evaluateAll((els) => els.map((e) => e.getAttribute('title')));
   check('a "<" in a medication is shown as text, tooltips are not double-escaped', (await page.locator('[data-ea-med-cat="analgesia"]').innerText()).includes('<5 DIAS') && !titles.some((t) => /&lt;|&amp;/.test(t || '')), titles);
@@ -752,13 +730,14 @@ async function copyVariants(page, app) {
   check('note copy: BUPRENORFINA stays under ANALGESIA', /ANALGESIA: [^|\n]*BUPRENORFINA/.test(T) && !/ANTIPIRETICOS: [^|\n]*BUPRENORFINA/.test(T), T.match(/ANALGESIA:[^|\n]*/)?.[0]);
   check('note copy: METAMIZOL joins PARACETAMOL under ANALGESIA / ANTIPIRETICOS', /ANALGESIA \/ ANTIPIRETICOS: [^|\n]*PARACETAMOL[^|\n]*METAMIZOL/.test(T), T.match(/ANTIPIRETICOS:[^|\n]*/)?.[0]);
   check('note copy: ONDANSETRON has its own ANTIEMETICOS clause', /ANTIEMETICOS: ONDANSETRON/.test(T) && !/ANALGESIA: [^|\n]*ONDANSETRON/.test(T), T.match(/ANTIEMETICOS:[^|\n]*/)?.[0]);
-  check('note copy: the NM antidiabético METFORMINA is grouped with INSULINA, not with the other NM meds', /METFORMINA/.test(T) && !/ACIDO FOLICO[^|\n]*METFORMINA|METFORMINA[^|\n]*ACIDO FOLICO/.test(T), (await page.locator('[data-ea-med-cat="nm"]').innerText()).slice(0, 400));
+  check('note copy: the NM antidiabético METFORMINA is grouped with INSULINA, not with the other NM meds', /METFORMINA/.test(T) && !/ACIDO FOLICO[^|\n]*METFORMINA|METFORMINA[^|\n]*ACIDO FOLICO/.test(T), (await page.locator('[data-ea-med-cat="nm"]').allInnerTexts()).join(' | ').slice(0, 400));
   check('copy escapes "<" in the HTML but keeps it in the plain text', /&lt;5 DIAS/.test(c.html || '') && T.includes('<5 DIAS'), (c.html || '').match(/.{20}&lt;5.{5}/)?.[0]);
   const lines = T.split('\n');
   check('copy HTML bolds zone labels and meds, but not every line', /<strong>/.test(c.html) && lines.some((l) => l.trim() && !/\*\*/.test(l)) && lines.length > 3, (c.html || '').slice(0, 200));
   // × remove
   const nAna = await page.locator('[data-ea-med-cat="analgesia"] [data-ea-med-remove]').count();
-  await page.locator('[data-ea-med-cat="analgesia"] .ea-med-item', { hasText: 'KETOROLACO' }).locator('[data-ea-med-remove]').click();
+  // The chip text itself is the «Quitar» button since the redesign (8885f6fb).
+  await page.locator('[data-ea-med-cat="analgesia"] [data-ea-med-remove]', { hasText: 'KETOROLACO' }).click();
   await page.waitForTimeout(200);
   check('× removes that medication only', (await page.locator('[data-ea-med-cat="analgesia"] [data-ea-med-remove]').count()) === nAna - 1 && !(await page.locator('[data-ea-med-cat="analgesia"]').innerText()).includes('KETOROLACO'), nAna);
 
@@ -1084,8 +1063,9 @@ async function run() {
   );
 
   await addMeds(page);
-  const medCount = await page.locator('.ea-estado-clinico .ea-med-item-list [data-ea-med-remove]').count();
-  check('8 medications listed in 6 categories', medCount === 8 && (await page.locator('[data-ea-med-cat]').count()) === 6, medCount);
+  const medCount = await page.locator('.ea-estado-clinico [data-ea-med-remove]').count();
+  const medCats = await page.locator('[data-ea-med-cat]:has([data-ea-med-remove])').evaluateAll((els) => [...new Set(els.map((e) => e.dataset.eaMedCat))]);
+  check('8 medications listed in 6 categories', medCount === 8 && medCats.length === 6, { medCount, medCats });
   await checkMedGrid(page);
 
   const medsShown = () => page.locator('.ea-estado-clinico [data-ea-med-remove]').count();

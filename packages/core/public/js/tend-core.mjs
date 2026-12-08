@@ -16,18 +16,35 @@ export function tendEligibleSectionKey(sec) {
   );
 }
 
-export function normalizeFechaLabHistory(fechaRaw) {
+/**
+ * Local midnight of a lab date, or null for an impossible one (31/02).
+ * With no year: the newest of this year / last year that is not after `now`.
+ */
+export function labCalendarDate(day, month, year, now = new Date()) {
+  var d = Number(day);
+  var m = Number(month) - 1;
+  var y = Number(year);
+  var years = year ? [y < 100 ? y + 2000 : y] : [now.getFullYear(), now.getFullYear() - 1];
+  for (var i = 0; i < years.length; i++) {
+    var dt = new Date(years[i], m, d);
+    if (dt.getMonth() === m && dt.getDate() === d && (year || dt <= now)) return dt;
+  }
+  return null;
+}
+
+export function normalizeFechaLabHistory(fechaRaw, now) {
   if (fechaRaw == null || fechaRaw === '') return '';
   if (String(fechaRaw).trim() === 'Anterior') return 'Anterior';
   var t = String(fechaRaw).trim();
   var mEn = t.match(/([A-Za-z]{3})\s+(\d{1,2})\s+(\d{4})/i);
   if (mEn) {
     var mon = TEND_MESES_MAP[mEn[1].toLowerCase().slice(0, 3)];
-    if (mon) return mEn[2].padStart(2, '0') + '/' + mon + '/' + mEn[3];
+    if (mon && labCalendarDate(mEn[2], mon, mEn[3])) return mEn[2].padStart(2, '0') + '/' + mon + '/' + mEn[3];
   }
   var mNum = t.match(/^(\d{1,2})[/-](\d{1,2})(?:[/-](\d{2,4}))?$/);
-  if (mNum) {
-    var y = mNum[3] ? String(mNum[3]) : String(new Date().getFullYear());
+  var date = mNum && labCalendarDate(mNum[1], mNum[2], mNum[3], now);
+  if (date) {
+    var y = mNum[3] ? String(mNum[3]) : String(date.getFullYear());
     if (y.length === 2) y = '20' + y;
     return mNum[1].padStart(2, '0') + '/' + mNum[2].padStart(2, '0') + '/' + y;
   }
@@ -53,7 +70,7 @@ export function normalizeHoraLabHistory(horaRaw) {
   return String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
 }
 
-export function parseFechaLabToMs(fechaStr, horaStr) {
+export function parseFechaLabToMs(fechaStr, horaStr, now) {
   if (!fechaStr) return null;
   var t = String(fechaStr).trim();
   if (t === 'Anterior') return null;
@@ -61,19 +78,13 @@ export function parseFechaLabToMs(fechaStr, horaStr) {
   if (mEn) {
     var monStr = TEND_MESES_MAP[mEn[1].toLowerCase().slice(0, 3)];
     if (monStr) {
-      var mo = parseInt(monStr, 10) - 1;
-      var ms = new Date(parseInt(mEn[3], 10), mo, parseInt(mEn[2], 10)).getTime();
-      return applyHoraToMs(ms, horaStr);
+      var dateEn = labCalendarDate(mEn[2], monStr, mEn[3]);
+      return dateEn && applyHoraToMs(dateEn.getTime(), horaStr);
     }
   }
   var mNum = t.match(/^(\d{1,2})[/-](\d{1,2})(?:[/-](\d{2,4}))?$/);
-  if (mNum) {
-    var y = mNum[3] ? parseInt(mNum[3], 10) : new Date().getFullYear();
-    if (y < 100) y += 2000;
-    var ms2 = new Date(y, parseInt(mNum[2], 10) - 1, parseInt(mNum[1], 10)).getTime();
-    return applyHoraToMs(ms2, horaStr);
-  }
-  return null;
+  var date = mNum && labCalendarDate(mNum[1], mNum[2], mNum[3], now);
+  return date ? applyHoraToMs(date.getTime(), horaStr) : null;
 }
 
 function isAnteriorLabEntry(entry) {

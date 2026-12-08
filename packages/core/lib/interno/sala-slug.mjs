@@ -1,14 +1,14 @@
-import { clinicalSalaRoomSlug } from '../clinical-salas.mjs';
+import { CLINICAL_SALA_VALUES, clinicalSalaRoomSlug } from '../clinical-salas.mjs';
 
-/** @param {string} slug */
+/** Short forms in old interno links. */
+const SHORT_SLUGS = { '1': 'sala-1', '2': 'sala-2', 'e': 'sala-e' };
+
+/** Active ward whose Nube room slug is `slug` ('' when none). @param {string} slug */
 export function salaFromSlug(slug) {
-  const s = String(slug || '').trim().toLowerCase();
-  if (s === 'sala-1' || s === '1') return 'Sala 1';
-  if (s === 'sala-2' || s === '2') return 'Sala 2';
-  if (s === 'sala-e' || s === 'e') return 'Sala E';
-  if (s === 'torre-hu') return 'Torre HU';
-  if (s === 'area-a-pensionistas') return 'Área A/Pensionistas';
-  return '';
+  const raw = String(slug || '').trim().toLowerCase();
+  const s = SHORT_SLUGS[raw] || raw;
+  if (!s) return '';
+  return CLINICAL_SALA_VALUES.find((sala) => clinicalSalaRoomSlug(sala) === s) || '';
 }
 
 /** @param {string} sala */

@@ -30,7 +30,7 @@ export function SettingsSecurity() {
       <div class="settings-status-card" data-settings-security-status="">
         <span class="settings-status-icon" data-state="ok" aria-hidden="true"></span>
         <div class="settings-status-text">
-          <p class="settings-status-title" data-settings-security-title="">Bloqueo de este equipo</p>
+          <p class="settings-status-title" data-settings-security-title="">Bloqueo de esta computadora</p>
           <p class="settings-status-sub" data-settings-security-sub=""></p>
         </div>
         <Button primary class="wb-btn-sm" data-onclick="lockScreenNow">Bloquear ahora</Button>
@@ -45,13 +45,13 @@ export function SettingsSecurity() {
             <option value="30">30 minutos</option>
           </select>
         </Card>
-        <Card title="PIN de bloqueo" desc="Se guarda solo aquí, nunca sale del equipo.">
+        <Card title="PIN de bloqueo" desc="Se guarda solo aquí, nunca sale de esta computadora.">
           <Button class="wb-btn-secondary wb-btn-sm" data-onclick="changeIdleLockPin">Cambiar PIN…</Button>
         </Card>
       </div>
-      <p class="settings-section-label">Datos en este equipo</p>
+      <p class="settings-section-label">Datos en esta computadora</p>
       <div class="settings-card-stack">
-        <Card title="Revisar la bitácora" desc="Confirma que nadie la alteró." data-settings-db-only="" hidden>
+        <Card title="Revisar el registro de cambios" desc="Confirma que nadie lo alteró." data-settings-db-only="" hidden>
           <Button class="wb-btn-secondary wb-btn-sm" data-onclick="verifyForensicAuditChain">Verificar</Button>
         </Card>
         <Card title="Carpeta de datos" desc="—" descClass="settings-card__desc settings-acc-path settings-acc-path--sm" descProps={{ id: 'settings-user-data-path', title: '' }}>

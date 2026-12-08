@@ -28,7 +28,7 @@ await r.finish('R1 leads teams; R2 joins two of them', async () => {
 
   const A = await launchDevice('a', 3791);
   await onboardNube(A.page, R1);
-  await A.page.getByRole('button', { name: 'Abrir Mi rotación' }).click();
+  await A.page.getByRole('button', { name: 'Abrir Equipo' }).click();
   for (const name of TEAMS) {
     await A.page.locator('#btn-clinical-team-create-open').click();
     await until(() => A.page.locator('#clinical-team-create-panel[open]').isVisible(), 4000);
@@ -42,7 +42,7 @@ await r.finish('R1 leads teams; R2 joins two of them', async () => {
 
   const B = await launchDevice('b', 3792);
   await onboardNube(B.page, R2);
-  await B.page.getByRole('button', { name: 'Abrir Mi rotación' }).click();
+  await B.page.getByRole('button', { name: 'Abrir Equipo' }).click();
   const join = B.page.getByRole('button', { name: 'Unirme' });
   check('R2 sees the R1 teams through Nube', await until(async () => (await join.count()) >= 2, 25000));
   const openEquipo = async () => {

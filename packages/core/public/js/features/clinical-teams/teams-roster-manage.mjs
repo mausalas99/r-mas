@@ -74,8 +74,8 @@ export async function handleRemoveMemberClick(btn, confirmFn = openConfirm) {
 
   const result = await confirmFn({
     weight: 'destructive',
-    title: `¿Quitar a «${label}» del equipo y de la base clínica en esta Mac?`,
-    message: 'Desaparecerá de Integrantes al sincronizar clinicalOps con la sala.',
+    title: `¿Quitar a «${label}» del equipo y de la base clínica en esta computadora?`,
+    message: 'Dejará de aparecer en Integrantes cuando la sala se actualice.',
     confirmLabel: 'Quitar',
     cancelLabel: 'Cancelar',
   });

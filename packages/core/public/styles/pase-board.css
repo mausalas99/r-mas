@@ -105,15 +105,18 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.gct-card__marks { display: inline-flex; gap: 4px; flex-shrink: 0; margin-left: auto; }
+/* Marks wrap to a second line instead of running over each other or past the card edge. */
+.gct-card__marks { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; min-width: 0; margin-left: auto; }
+/* Text pills («Sin labs», «No reanimar», «Bueno»): the 20 px circle was sized for the old emoji. */
 .gct-chip {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
+  min-height: 20px;
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-size: 11px;
+  white-space: nowrap;
   flex-shrink: 0;
   background: color-mix(in oklab, var(--color-ink) 12%, transparent);
 }
@@ -1294,8 +1297,6 @@ html.dark #entrega-modal-backdrop .modal.entrega-modal {
   margin-bottom: 0.25rem;
   font-size: 0.72rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--text-muted);
 }
 
@@ -1327,9 +1328,7 @@ html.dark #entrega-modal-backdrop .modal.entrega-modal {
 
 .entrega-time-picker__hint {
   font-size: 0.625rem; /* --type-wb-counter-label scale (10px) */
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-weight: 600;
   color: var(--text-muted);
   text-align: center;
   line-height: 1;
@@ -1863,6 +1862,8 @@ html.dark #entrega-modal-backdrop .modal.entrega-modal {
   max-width: 280px;
   text-align: left;
 }
+.guardia-sala-picker-field label,
+.guardia-sala-picker-field select { font-size: 14px; }
 
 .guardia-panel--census {
   padding: 8px 12px 12px;
@@ -1908,7 +1909,6 @@ html.dark #entrega-modal-backdrop .modal.entrega-modal {
 .guardia-census-panel .patient-chip-symbol {
   display: inline-flex;
   align-items: center;
-  font-family: var(--font-mono);
   font-size: 0.625rem;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -2620,8 +2620,6 @@ body.connection-dropdown-open #clinical-admin-code-backdrop.modal-backdrop {
 .clinical-directory-filter-label {
   font-size: 0.6875rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--text-muted);
 }
 
@@ -3263,7 +3261,6 @@ body.connection-dropdown-open #clinical-admin-code-backdrop.modal-backdrop {
 }
 
 .clinical-teams-invite-code {
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
   font-size: 1rem;
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -4461,8 +4458,6 @@ html.ui-density-guardia #btn-clinical-lan-connect {
   margin: 0;
   font-size: 0.72rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--color-ink-muted, var(--text-muted));
 }
 
@@ -5066,7 +5061,6 @@ html.ui-density-guardia #btn-clinical-lan-connect {
   margin: 0;
   font: var(--type-wb-section-label);
   letter-spacing: var(--tracking-wb-section-label);
-  text-transform: uppercase;
   color: var(--color-ink-muted);
 }
 
@@ -5123,8 +5117,6 @@ html.ui-density-guardia #btn-clinical-lan-connect {
 .clinical-teams-panel-body .clinical-teams-card-members--compact .clinical-teams-members-heading {
   margin: 0 0 4px;
   font: var(--type-wb-section-label);
-  letter-spacing: var(--tracking-wb-section-label);
-  text-transform: uppercase;
   color: var(--color-ink-muted);
 }
 
@@ -5815,13 +5807,14 @@ dialog.clinical-teams-dialog[open] {
   position: static;
 }
 .ic-line .ic-timer__btn {
-  height: auto;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--action);
-  font-weight: 400;
-  text-decoration: underline;
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--color-ink-muted);
+  font-weight: 600;
+  text-decoration: none;
 }
 .ic-line.is-focused {
   background: color-mix(in oklab, var(--action) 8%, transparent);

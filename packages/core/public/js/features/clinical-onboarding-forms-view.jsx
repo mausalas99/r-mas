@@ -7,6 +7,7 @@
 import { render } from 'preact';
 import { Stage } from './clinical-onboarding-view.jsx';
 import { PILL_LABELS, ROTACION_PENDING, SALA_OPTION_VALUES, hintText, isRotacion, setSalaPickerValue } from './sala-picker.mjs';
+import { clinicalWardLabel } from '../../../lib/clinical-scope/shared.mjs';
 
 /** Sala <option>s; same markup as salaPickerOptionsHtml. */
 export function SalaOptions({ prefilled }) {
@@ -14,7 +15,7 @@ export function SalaOptions({ prefilled }) {
   return (
     <>
       {SALA_OPTION_VALUES.map((s) => (
-        <option value={s} selected={prefilled === s}>{s}</option>
+        <option value={s} selected={prefilled === s}>{clinicalWardLabel(s)}</option>
       ))}
       <option value={rot ? prefilled : ROTACION_PENDING} data-rotacion="" selected={rot}>Otra rotación (fuera de MI)</option>
     </>
@@ -36,7 +37,7 @@ export function SalaRotacionPick({ prefilled }) {
   );
 }
 
-function NubePasswordField({ show, upgrade, cloudUrl }) {
+function NubePasswordField({ show, upgrade }) {
   return (
     <div class="field-group clinical-onboard-nube-field" id="onboard-nube-field" hidden={!show}>
       <label for="onboard-nube-password">Contraseña Nube *</label>
@@ -44,7 +45,8 @@ function NubePasswordField({ show, upgrade, cloudUrl }) {
       <p class="clinical-teams-hint">
         {upgrade
           ? 'Tu rotación ahora es Sala/Torre: crea tu cuenta Nube con esta contraseña (misma @usuario).'
-          : <>Obligatoria en <strong>Sala</strong> / <strong>Torre HU</strong>. URL: {cloudUrl}</>}
+          : <>Obligatoria en <strong>Sala</strong> / <strong>Torre HU</strong>.</>}{' '}
+        Mínimo 10 caracteres.
       </p>
       <p id="onboard-nube-status" class="clinical-teams-hint" aria-live="polite"></p>
     </div>
@@ -54,7 +56,7 @@ function NubePasswordField({ show, upgrade, cloudUrl }) {
 const LEADS = {
   gate: () => (
     <p class="clinical-onboard-gate-lead">
-      Confirma tu <strong>@usuario</strong> de R+ Cloud y tu <strong>nombre en guardia</strong>.{' '}
+      Confirma tu <strong>@usuario</strong> de Nube y tu <strong>nombre en guardia</strong>.{' '}
       <strong>Pacientes y labs se conservan</strong>.{' '}
       En salas clínicas también registras tu <strong>contraseña de Nube</strong> aquí — no copies el nombre en guardia en el campo de usuario.
     </p>
@@ -67,17 +69,17 @@ const LEADS = {
   ),
   default: () => (
     <p>
-      Confirma tu @usuario de R+ Cloud, nombre en guardia, rango y rotación.{' '}
-      Para equipos, abre <strong>Mi rotación</strong> después.
+      Confirma tu @usuario de Nube, nombre en guardia, rango y rotación.{' '}
+      Para equipos, abre <strong>Equipo</strong> después.
     </p>
   ),
 };
 
 /**
  * @param {{ title: string, leadKind: 'gate'|'upgrade'|'default', username: string, name: string, rank: string,
- *   sala: string, nubeShow: boolean, upgrade: boolean, cloudUrl: string }} p
+ *   sala: string, nubeShow: boolean, upgrade: boolean }} p
  */
-export function LanProfileStage({ title, leadKind, username, name, rank, sala, nubeShow, upgrade, cloudUrl }) {
+export function LanProfileStage({ title, leadKind, username, name, rank, sala, nubeShow, upgrade }) {
   const Lead = LEADS[leadKind] || LEADS.default;
   return (
     <Stage title={title} stepperIndex={2} lead={<Lead />}>
@@ -119,7 +121,7 @@ export function LanProfileStage({ title, leadKind, username, name, rank, sala, n
               </select>
               <SalaRotacionPick prefilled={sala} />
             </div>
-            <NubePasswordField show={nubeShow} upgrade={upgrade} cloudUrl={cloudUrl} />
+            <NubePasswordField show={nubeShow} upgrade={upgrade} />
           </fieldset>
           <p id="onboard-error" class="clinical-registration-error" hidden></p>
           <div class="modal-actions clinical-onboard-form-actions">
@@ -137,10 +139,10 @@ export function LanProfileStage({ title, leadKind, username, name, rank, sala, n
   );
 }
 
-/** @param {{ username: string, sala: string, remember: boolean, cloudUrl: string }} p */
-export function ExistingLoginStage({ username, sala, remember, cloudUrl }) {
+/** @param {{ username: string, sala: string, remember: boolean }} p */
+export function ExistingLoginStage({ username, sala, remember }) {
   return (
-    <Stage title="Inicia sesión en Nube" stepperIndex={2} lead={<p>Entra con tu @usuario y contraseña de R+ Cloud. Sincronizaremos equipos y censo del turno en este equipo.</p>}>
+    <Stage title="Inicia sesión en Nube" stepperIndex={2} lead={<p>Entra con tu @usuario y contraseña de Nube. Sincronizaremos equipos y censo del turno en esta computadora.</p>}>
       <div class="clinical-onboard-form-shell">
         <form id="clinical-onboard-existing-login-form" class="clinical-teams-create-form clinical-onboard-form" novalidate>
           <div class="field-group">
@@ -153,9 +155,9 @@ export function ExistingLoginStage({ username, sala, remember, cloudUrl }) {
           </div>
           <label class="cloud-sync-remember clinical-onboard-remember">
             <input type="checkbox" id="onboard-existing-remember" data-onboard-existing-remember="" checked={remember} />
-            Recuérdame en este dispositivo
+            Recuérdame en esta computadora
           </label>
-          <p class="clinical-teams-hint">Mantiene la sesión Nube al reiniciar R+. No uses esto en una Mac compartida.</p>
+          <p class="clinical-teams-hint">Mantiene la sesión Nube al reiniciar R+. No uses esto en una computadora compartida.</p>
           <div class="field-group">
             <label for="onboard-existing-sala">Rotación *</label>
             <select id="onboard-existing-sala" class="profile-input" required>
@@ -163,7 +165,7 @@ export function ExistingLoginStage({ username, sala, remember, cloudUrl }) {
               <SalaOptions prefilled={sala} />
             </select>
             <SalaRotacionPick prefilled={sala} />
-            <p class="clinical-teams-hint">Necesaria para unirte a la sala de turno en Nube ({cloudUrl}).</p>
+            <p class="clinical-teams-hint">Necesaria para unirte a la sala de turno en Nube.</p>
           </div>
           <p id="onboard-existing-status" class="clinical-teams-hint" aria-live="polite"></p>
           <p id="onboard-existing-error" class="clinical-registration-error" hidden></p>

@@ -98,7 +98,7 @@ export function buildCardModel(p, env) {
   const registro = String(p.registro || '').trim();
   const nombreDisplay = sidebarNameDisplay(nombreRaw, registro);
   const servicio = env.showServicio ? String(env.requestingService(p) || p.servicio || '').trim() : '';
-  const titleParts = [nombreRaw !== nombreDisplay ? nombreRaw : '', registro, servicio].filter(Boolean);
+  const titleParts = [nombreRaw, registro, servicio].filter(Boolean);
   const { cuarto, cama } = formatPatientBedParts(p);
   const bed = [];
   if (cuarto) bed.push((env.mobile ? '' : 'Cto. ') + cuarto);

@@ -22,7 +22,7 @@ const QUICK_ROUTE = {
     <p style={MAIN}>Ruta rápida: arriba están <strong>Paciente</strong>, <strong>Laboratorio</strong>, <strong>Manejo</strong> y <strong>Agenda</strong>, en una sola píldora; pasa el cursor para verlas todas. Luego das de alta y procesas labs.</p>
   ),
   map_add_patient: () => (
-    <p style={MAIN}><strong>+ Agregar</strong> da de alta. Completa cuarto, cama y servicio para que la tarjeta no quede incompleta. En el siguiente paso procesas labs demo.</p>
+    <p style={MAIN}><strong>+ Nuevo paciente</strong> da de alta. Completa cuarto, cama y servicio para que la tarjeta no quede incompleta. En el siguiente paso procesas labs demo.</p>
   ),
   lab_parse: () => (
     <>
@@ -47,8 +47,8 @@ const STEPS = {
   ) : (
     <p style={MAIN}>Arriba: <strong>Paciente</strong>, <strong>Laboratorio</strong>, <strong>Manejo</strong> y <strong>Agenda</strong>, en una sola píldora que muestra dónde estás; pasa el cursor para ver las demás. <strong>{`${mod}+1…4`}</strong> cambia de pestaña. <strong>{`Repite ${mod}+1`}</strong> cicla Resumen → Clínico → Salida; <strong>{`repite ${mod}+2`}</strong> cicla Labs → Tendencias → Cultivos.</p>
   ),
-  map_add_patient: () => <p style={MAIN}><strong>+ Agregar</strong> da de alta al censo. También puedes agregar desde un laboratorio procesado. Nombre y registro bastan para empezar; cuarto, cama y servicio cierran el censo.</p>,
-  map_incomplete: () => <p style={MAIN}>Sin <strong>cuarto</strong>, <strong>cama</strong> o <strong>servicio</strong> la tarjeta queda <strong>incompleta</strong>. Completa esos campos aquí (o al tocar la tarjeta marcada). Con <strong>R+ Cloud</strong> el alta se comparte con el equipo.</p>,
+  map_add_patient: () => <p style={MAIN}><strong>+ Nuevo paciente</strong> da de alta al censo. También puedes agregar desde un laboratorio procesado. Nombre y registro bastan para empezar; cuarto, cama y servicio cierran el censo.</p>,
+  map_incomplete: () => <p style={MAIN}>Sin <strong>cuarto</strong>, <strong>cama</strong> o <strong>servicio</strong> la tarjeta queda <strong>incompleta</strong>. Completa esos campos aquí (o al tocar la tarjeta marcada). Con <strong>Nube</strong> el alta se comparte con el equipo.</p>,
   ic_board_map: () => <p style={MAIN}>En Interconsultas no hay barra lateral: este <strong>tablero de equipos</strong> es tu punto de partida. Un carril por equipo — <strong>guardia</strong>, <strong>postguardia</strong> y el resto como <strong>activo</strong>: más un carril <strong>Sin equipo</strong> si hay pacientes sin asignar. Solo el carril de guardia tiene <strong>Preop/Nuevas hoy</strong>; todos tienen <strong>Pendientes</strong> y <strong>Under</strong> por paciente.</p>,
   ic_board_drilldown: () => <p style={MAIN}>Toca una tarjeta para abrir el <strong>Resumen</strong> de ese paciente a pantalla completa. <strong>← Tablero</strong> (o <strong>Esc</strong>) regresa al tablero. Los pacientes llegan al tablero desde un laboratorio procesado, como en los siguientes pasos.</p>,
   ic_board_actions: () => <p style={MAIN}><strong>+ Agregar</strong> da de alta un paciente nuevo sin esperar un laboratorio. <strong>Actualizar labs</strong> trae los labs del tablero. En Mi equipo, solo los de ese equipo. También puedes <strong>arrastrar una tarjeta</strong> de un carril a otro para reasignar el equipo de ese paciente.</p>,
@@ -87,7 +87,7 @@ const STEPS = {
   ic_exports: ({ desktop }) => (
     <>
       <p style={MAIN}>En <strong>Ajustes (⚙)</strong>: carpeta de documentos, formato de <strong>salida rápida</strong>, respaldos y sync. En <strong>Laboratorio → duplicados</strong> puedes revisar todos los pacientes.</p>
-      {desktop ? <p style={NOTE_SMALL}>Escritorio: <strong>⇄</strong> junto a Ajustes abre R+ Cloud; respaldos locales en <strong>Respaldos, sync y recuperación</strong>.</p> : null}
+      {desktop ? <p style={NOTE_SMALL}>Escritorio: <strong>⇄</strong> junto a Ajustes abre Nube; respaldos locales en <strong>Respaldos</strong>.</p> : null}
     </>
   ),
   sala_tend: () => <p style={MAIN}>En <strong>Laboratorio → Tendencias</strong> ves mini-gráficas cuando hay varios laboratorios en el tiempo.</p>,
@@ -99,7 +99,7 @@ const STEPS = {
   ),
   sala_med: ({ mod }) => (
     <>
-      <p style={MAIN}>Pulsa <strong>Importar SOME</strong>, pega el bloque TSV del hospital y procesa la receta. Marca filas para <strong>SOAP</strong> o <strong>Tratamiento</strong>; el demo ya trae dos fármacos de ejemplo.</p>
+      <p style={MAIN}>Pulsa <strong>Pegar receta</strong>, pega el bloque TSV del hospital y procesa la receta. Marca filas para <strong>SOAP</strong> o <strong>Tratamiento</strong>; el demo ya trae dos fármacos de ejemplo.</p>
       <p style={NOTE}>Atajos: <strong>{`${mod}+3`}</strong> cicla Manejo ↔ Perfil · <strong>{`${mod}+Shift+3`}</strong> alterna texto Completo / Nombre+Día.</p>
     </>
   ),
@@ -147,7 +147,7 @@ const STEPS = {
   sala_agenda: ({ mod }) => (
     <>
       <p style={MAIN}>La pestaña <strong>Agenda</strong> (arriba) concentra <strong>procedimientos programados</strong> del servicio: cirugías, estudios y pendientes del turno, enlazados al paciente cuando aplica.</p>
-      <p style={NOTE}>Atajos: <strong>{`${mod}+4`}</strong> abre Agenda (repite para semana actual) · <strong>{`${mod}+[ / ]`}</strong> semana anterior/siguiente. Con <strong>R+ Cloud</strong> se comparte en la sala.</p>
+      <p style={NOTE}>Atajos: <strong>{`${mod}+4`}</strong> abre Agenda (repite para semana actual) · <strong>{`${mod}+[ / ]`}</strong> semana anterior/siguiente. Con <strong>Nube</strong> se comparte en la sala.</p>
     </>
   ),
   livesync_desktop: ({ livesyncBtn }) => (
@@ -158,11 +158,11 @@ const STEPS = {
   ),
   livesync_mobile: ({ mobileScope }) => (
     <>
-      <p style={MAIN}>En <strong>⇄ Conexión → Opciones → iPad / R+ Móvil</strong> copia el enlace o escanea el QR. {mobileScope}</p>
-      <p style={NOTE}>Inicia sesión con la <strong>misma cuenta R+ Cloud</strong> y la misma sala que en el escritorio.</p>
+      <p style={MAIN}>En <strong>⇄ Nube → Opciones → iPad / R+ Móvil</strong> copia el enlace o escanea el QR. {mobileScope}</p>
+      <p style={NOTE}>Inicia sesión con la <strong>misma cuenta Nube</strong> y la misma sala que en el escritorio.</p>
     </>
   ),
-  wrap: () => <p style={MAIN}>Listo. Repite el tutorial desde <strong>Mi Perfil</strong> o <strong>Ajustes</strong>. Para el equipo en vivo usa <strong>R+ Cloud</strong> en ⇄ y, si hace falta, el enlace móvil.</p>,
+  wrap: () => <p style={MAIN}>Listo. Repite el tutorial desde <strong>Mi Perfil</strong> o <strong>Ajustes</strong>. Para el equipo en vivo usa <strong>Nube</strong> en ⇄ y, si hace falta, el enlace móvil.</p>,
 };
 
 /**

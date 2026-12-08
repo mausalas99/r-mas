@@ -61,8 +61,8 @@ function createOutboxSync(outbox, setStatus) {
       setStatus(
         'pending',
         tooBig === 1
-          ? 'Una nota pasa el límite de 96 KB. Se queda en este equipo.'
-          : `${tooBig} notas pasan el límite de 96 KB. Se quedan en este equipo.`
+          ? 'Una nota pasa el límite de 96 KB. Se queda en esta computadora.'
+          : `${tooBig} notas pasan el límite de 96 KB. Se quedan en esta computadora.`
       );
       return;
     }

@@ -256,7 +256,7 @@ function agoLabel(ms) {
   return 'hace ' + Math.floor(h / 24) + ' días';
 }
 
-function readAutoBackupStatus() {
+export function readAutoBackupStatus() {
   try {
     var raw = JSON.parse(localStorage.getItem('rpc-auto-backup-settings') || '{}');
     return {
@@ -274,6 +274,8 @@ function syncBackupStatusCard() {
   var card = document.querySelector('[data-settings-backup-status]');
   if (!card) return;
   var st = readAutoBackupStatus();
+  // Manual exports stamp rpc-last-backup-at (export-backup.mjs); same source as Estado de R+.
+  st.lastRunAt = Math.max(st.lastRunAt, Number(localStorage.getItem('rpc-last-backup-at')) || 0);
   var title = card.querySelector('[data-settings-backup-title]');
   var sub = card.querySelector('[data-settings-backup-sub]');
   var stale = !st.lastRunAt || Date.now() - st.lastRunAt > 8 * 24 * 3600000;
@@ -316,7 +318,7 @@ export function syncSettingsStatusCards() {
     el.hidden = !db;
   });
   var secTitle = document.querySelector('[data-settings-security-title]');
-  if (secTitle) secTitle.textContent = db ? 'Datos guardados en este equipo' : 'Bloqueo de este equipo';
+  if (secTitle) secTitle.textContent = db ? 'Datos guardados en esta computadora' : 'Bloqueo de esta computadora';
   syncBackupStatusCard();
   syncSecurityStatusCard();
   syncAppStatusCard();

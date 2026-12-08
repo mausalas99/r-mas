@@ -5,6 +5,7 @@ const {
   fillListadoDocumentXml,
   injectListadoNumbering,
   LIST_NUMID_BASE,
+  LISTADO_SLOT_SENTINELS,
 } = require('./listado-table-body.js');
 
 const CELL_RPR_DEFAULT =
@@ -211,8 +212,20 @@ function buildProblemRow(fecha, num, activosText, inactivosText, numIdAlloc) {
   );
 }
 
-async function generateListadoBuffer({ patient, listado, medicos }) {
-  const { names, files } = await loadDocxTemplate('template_listado.docx');
+/** Slots of the listado template: named tag ({{nombre}}) or old ~~NOMBRE~~. */
+const LISTADO_TEMPLATE = {
+  label: 'la plantilla de la lista de problemas',
+  slots: LISTADO_SLOT_SENTINELS.map(([sentinel, what]) => ({
+    tag: sentinel.slice(2, -2).toLowerCase(),
+    what,
+    sample: sentinel,
+    old: (x) => x.includes(sentinel),
+  })),
+};
+
+/** `template`: a .docx buffer in place of the shipped template_listado.docx. */
+async function generateListadoBuffer({ patient, listado, medicos, template }) {
+  const { names, files } = await loadDocxTemplate('template_listado.docx', LISTADO_TEMPLATE, template);
   const baseXml = files['word/document.xml'].toString('utf-8');
   const { xml, numIdAlloc } = fillListadoDocumentXml(
     baseXml,
@@ -228,6 +241,7 @@ async function generateListadoBuffer({ patient, listado, medicos }) {
 
 module.exports = {
   generateListadoBuffer,
+  LISTADO_TEMPLATE,
   fmtFecha,
   buildProblemRow,
   textToParagraphs,

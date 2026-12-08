@@ -74,19 +74,19 @@ let adminCodeMode = 'verify';
 
 const ADMIN_CODE_MODES = {
   verify: {
-    lead: 'Introduce tu código personal para activar acceso de administración.',
-    currentLabel: 'Código',
+    lead: 'Introduce tu PIN de administrador de esta computadora para activar privilegios de administración.',
+    currentLabel: 'PIN',
     submit: 'Activar',
   },
   setup: {
-    lead: 'Aún no hay código de administración. Crea uno. Te lo pediremos para activar privilegios.',
+    lead: 'Aún no hay PIN de administrador en esta computadora. Crea uno. Con él se abren los privilegios de administración de esta computadora.',
     currentLabel: '',
     submit: 'Guardar y activar',
   },
   change: {
-    lead: 'Cambia el código de administración de este equipo.',
-    currentLabel: 'Código actual',
-    submit: 'Guardar código',
+    lead: 'Cambia el PIN de administrador de esta computadora. Con él se abren los privilegios de administración de esta computadora.',
+    currentLabel: 'PIN actual',
+    submit: 'Guardar PIN',
   },
 };
 
@@ -165,7 +165,7 @@ export async function promptAdminAccessCode() {
 /** Change the saved admin code. Needs the current code. */
 export async function openChangeAdminCodeModal() {
   const code = await openAdminCodeModal('change');
-  if (code) toast('Código de administración actualizado.', 'success');
+  if (code) toast('PIN de administrador actualizado.', 'success');
   return !!code;
 }
 
@@ -193,8 +193,13 @@ async function submitAdminCodeVerify(api) {
 
 async function submitAdminCodeSet(api) {
   const next = adminCodeValue('clinical-admin-code-new');
+  if (next.length < 6) {
+    showAdminCodeError('El PIN debe tener 6 caracteres o más.');
+    adminCodeField('clinical-admin-code-new')?.focus();
+    return;
+  }
   if (next !== adminCodeValue('clinical-admin-code-confirm')) {
-    showAdminCodeError('Los códigos nuevos no coinciden.');
+    showAdminCodeError('Los dos PIN no son iguales.');
     adminCodeField('clinical-admin-code-confirm')?.focus();
     return;
   }
@@ -202,7 +207,7 @@ async function submitAdminCodeSet(api) {
     adminCodeMode === 'change' ? adminCodeValue('clinical-admin-code-input') : undefined;
   const res = await api?.adminCodeSet?.({ userId: currentUserId(), currentCode, newCode: next });
   if (!res?.ok) {
-    showAdminCodeError(res?.error || 'No se pudo guardar el código.');
+    showAdminCodeError(res?.error || 'No se pudo guardar el PIN.');
     return;
   }
   finishAdminCodePrompt(next);

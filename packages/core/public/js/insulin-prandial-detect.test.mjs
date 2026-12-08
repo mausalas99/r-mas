@@ -121,3 +121,24 @@ test('bucketsFromRecetaItems — preprandial consolidada en NM sin líneas suelt
   assert.match(buckets.nm, /RESCATES DE INSULINA/);
   assert.doesNotMatch(buckets.nm, /ANTES DE LA CENA/i);
 });
+
+function prandialFrag(lines) {
+  var text = lines
+    .map(function (l) {
+      return '09/08/2026 11:55:11 a.m.\tMEDICAMENTOS\tINSULINA HUMANA RAPIDA\tVIA SUBCUTANEA\t' + l + '\tUNICA VEZ\tSTBY';
+    })
+    .join('\n');
+  var items = parseIndicacionesPaste(text).items;
+  return insulinPrandialNmSoapFragment(items, items);
+}
+
+test('insulinPrandialNmSoapFragment — dos comidas con dosis igual nombra ambas', () => {
+  assert.equal(
+    prandialFrag(['6 UI // ANTES DEL DESAYUNO', '6 UI // ANTES DE LA CENA']),
+    'INSULINA PREPRANDIAL: 6 UI SC DESAYUNO, 6 UI SC CENA'
+  );
+});
+
+test('insulinPrandialNmSoapFragment — dosis mayor a 50 UI se imprime como está', () => {
+  assert.equal(prandialFrag(['60 UI // ANTES DEL DESAYUNO']), 'INSULINA PREPRANDIAL: 60 UI SC DESAYUNO');
+});

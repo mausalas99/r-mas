@@ -59,7 +59,7 @@ function Row({ r }) {
       <td class="cultivos-cell-org"><OrgCell o={r.org} /></td>
       <td class="cultivos-cell-atb"><HNodes nodes={r.atbNodes} /></td>
       <td class="cultivos-cell-remove">
-        {r.seenKeys && <button type="button" class="cultivo-row-seen-btn" data-cult-keys={r.seenKeys}>Visto</button>}
+        {r.seenKeys && <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm cultivo-row-seen-btn" data-cult-keys={r.seenKeys}>Visto</button>}
         {r.removeId && (
           <button
             type="button"
@@ -132,7 +132,7 @@ function Toolbar({ t }) {
       <h2 class="cultivos-title">Cultivos</h2>
       <span class="cultivos-summary">{t.summary}</span>
       {t.seenAll && (
-        <button type="button" class="cultivo-seen-btn" title="Marcar todos los cultivos nuevos como vistos">Marcar todo como visto</button>
+        <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm cultivo-seen-btn" title="Marcar todos los cultivos nuevos como vistos">Marcar todo como visto</button>
       )}
       <button
         type="button"

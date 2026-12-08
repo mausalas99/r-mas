@@ -34,19 +34,16 @@ const LOGIN = {
   escaped: { username: 'a"b', sala: 'Sala 2', remember: false, cloudUrl: URL },
 };
 
-// The capture ran with the app's default cloud URL; swap it in so the tests stay independent of it.
-const defaultUrl = OLD.lan.defSala1.html.match(/URL: ([^<]+)<\/p>/)[1];
-const oldHtml = (h) => h.split(defaultUrl).join(URL);
 
 for (const [key, props] of Object.entries(LAN)) {
   test(`profile stage equals the old HTML: ${key}`, () => {
-    same(view.lan(props), oldHtml(OLD.lan[key].html), key);
+    same(view.lan(props), OLD.lan[key].html, key);
   });
 }
 
 for (const [key, props] of Object.entries(LOGIN)) {
   test(`existing-login stage equals the old HTML: ${key}`, () => {
-    same(view.login(props), oldHtml(OLD.login[key].html), key);
+    same(view.login(props), OLD.login[key].html, key);
   });
 }
 

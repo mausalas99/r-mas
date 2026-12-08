@@ -289,7 +289,7 @@
   margin: 0;
   flex: 1 1 auto;
   font-size: calc(13px * var(--density-font));
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-variant-numeric: tabular-nums;
   font-weight: 500;
   color: var(--text-muted);
   text-align: right;
@@ -484,7 +484,7 @@
 
 .cloud-sync-options-row-meta {
   font-size: calc(11px * var(--density-font));
-  color: var(--text-muted);
+  color: color-mix(in oklab, var(--color-ink) 78%, var(--surface));
 }
 
 .cloud-sync-options-row-chevron {
@@ -657,15 +657,13 @@
   margin: 0;
   font-size: calc(10px * var(--density-font));
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--text-muted);
 }
 
 .cloud-sync-room-meta dd {
   margin: 2px 0 0;
   font-size: calc(13px * var(--density-font));
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-variant-numeric: tabular-nums;
   color: var(--text);
 }
 
@@ -749,8 +747,7 @@
 /* Mi rotación inline — ⇄ Opciones → Equipo (near full-screen; body scrolls) */
 #connection-dropdown-backdrop
   .connection-dropdown.connection-dropdown-modal.connection-dropdown-modal--equipo {
-  /* Grow only — HARD rule: never shrink below Conexión's min(96vw, 960px). */
-  width: min(98vw, 1280px);
+  /* Same width as every other Nube view (board A49A: the window does not jump); only taller. */
   height: min(98dvh, calc(var(--app-height) - 8px));
   max-height: min(98dvh, calc(var(--app-height) - 8px));
   min-height: 0;
@@ -902,7 +899,6 @@
 
   #connection-dropdown-backdrop
     .connection-dropdown.connection-dropdown-modal.connection-dropdown-modal--equipo {
-    width: min(98vw, 1280px);
     height: min(98dvh, calc(var(--app-height) - 4px));
     max-height: min(98dvh, calc(var(--app-height) - 4px));
   }
@@ -1054,9 +1050,7 @@
 
 .cloud-sync-admin-card-label {
   font-size: calc(11px * var(--density-font));
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-weight: 600;
   color: var(--text-muted);
 }
 
@@ -1204,7 +1198,6 @@
   padding: 4px 8px;
   border-radius: var(--radius-control);
   background: color-mix(in oklab, var(--text) 6%, transparent);
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
   font-size: calc(14px * var(--density-font));
   font-weight: 600;
   letter-spacing: 0.12em;
@@ -1324,9 +1317,7 @@
 .cloud-sync-admin-event-group {
   padding: 12px 16px 4px;
   font-size: calc(11px * var(--density-font));
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-weight: 600;
   color: var(--text-muted);
 }
 
@@ -1358,7 +1349,7 @@
 
 .cloud-sync-admin-event-meta,
 .cloud-sync-admin-event-time {
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-variant-numeric: tabular-nums;
   font-size: calc(11px * var(--density-font));
   color: var(--text-muted);
 }
@@ -1382,7 +1373,7 @@
 
 .cloud-sync-admin-event-kv dd {
   margin: 0;
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 
@@ -1421,7 +1412,6 @@
 }
 
 .cloud-sync-admin-chip b {
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
   font-weight: 600;
   color: var(--text);
 }
@@ -1440,11 +1430,6 @@
   width: 32px;
   height: 32px;
   font-size: calc(11px * var(--density-font));
-}
-
-/* Administración needs room for the side menu. */
-#connection-dropdown-backdrop .connection-dropdown.connection-dropdown-modal.connection-dropdown-modal--admin {
-  width: min(98vw, 1280px);
 }
 
 @media (max-width: 760px) {
@@ -1604,8 +1589,6 @@
   margin: 0;
   font-size: calc(10px * var(--density-font));
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--text-muted);
 }
 
@@ -1733,7 +1716,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
   font-size: calc(10px * var(--density-font));
 }
 
@@ -1975,8 +1957,6 @@
   margin: calc(6px * var(--density-space)) 0 0;
   font-size: calc(11px * var(--density-font));
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
   color: var(--text-muted);
 }
 
@@ -2042,13 +2022,11 @@
   margin: calc(10px * var(--density-space)) 0 calc(4px * var(--density-space));
   font-size: calc(11px * var(--density-font));
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
   color: var(--text-muted);
 }
 
 .cloud-sync-admin-equipos-handle {
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-variant-numeric: tabular-nums;
   font-size: 0.85em;
   color: var(--text-muted);
 }
@@ -2263,9 +2241,7 @@
 .cloud-nube-dash-alerts-head,
 .cloud-nube-dash-label {
   font-size: calc(10px * var(--density-font));
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 600;
   color: var(--text-muted);
 }
 
@@ -2588,7 +2564,6 @@
 
 .cloud-sync-room-code {
   padding: 0;
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
   font-size: var(--fs-30);
   font-weight: var(--fw-strong);
   letter-spacing: 4px;
@@ -2638,7 +2613,7 @@
 }
 
 .cloud-sync-account-row .cloud-sync-status-handle {
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-variant-numeric: tabular-nums;
   font-size: calc(12px * var(--density-font));
   font-weight: 500;
   color: var(--text-muted);
@@ -2713,7 +2688,7 @@
 
 .cloud-nube-dash-count,
 .cloud-nube-dash-outbox-row dd {
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-variant-numeric: tabular-nums;
   font-weight: 600;
   color: var(--text);
 }
@@ -2776,7 +2751,6 @@
 }
 
 .cloud-nube-dash-tech {
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
   font-size: calc(11px * var(--density-font));
   color: var(--text-muted);
 }
@@ -2839,7 +2813,6 @@
 
 .nube-pop-when,
 .nube-pop-code {
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
   font-size: calc(12px * var(--density-font));
   color: var(--text-muted);
 }
@@ -2892,7 +2865,7 @@
 }
 
 .nube-pop-stat b {
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-variant-numeric: tabular-nums;
   font-size: calc(13px * var(--density-font));
   color: var(--text);
 }
@@ -3028,4 +3001,27 @@
   .cloud-sync-auth-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Header Nube «Sin conexión» pill: shown only while the server is unreachable (cloud-sync-header-chrome.mjs). */
+.btn-livesync-header.has-offline-pill {
+  width: auto;
+  min-width: 44px;
+  padding: 0 12px 0 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  border-radius: var(--radius-pill);
+}
+.livesync-offline-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--color-danger);
+  background: color-mix(in oklab, var(--color-danger) 12%, var(--color-elevated));
+  border: 1px solid color-mix(in oklab, var(--color-danger) 35%, var(--divider));
 }

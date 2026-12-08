@@ -1,10 +1,15 @@
 import crypto from 'node:crypto';
-const INTERNO_SALAS = ['Sala 1', 'Sala 2', 'Sala E'];
+import { CLINICAL_SALA_VALUES, clinicalServiceForSala } from '../clinical-salas.mjs';
+
+/** Interno QR works for the active wards with R1 lines (team service 'Sala'). */
+export function internoSalas() {
+  return CLINICAL_SALA_VALUES.filter((s) => clinicalServiceForSala(s) === 'Sala');
+}
 
 /** @param {string} sala */
 export function normalizeInternoSala(sala) {
   const s = String(sala || '').trim();
-  return INTERNO_SALAS.includes(s) ? s : '';
+  return internoSalas().includes(s) ? s : '';
 }
 
 /** @param {import('better-sqlite3').Database} db */

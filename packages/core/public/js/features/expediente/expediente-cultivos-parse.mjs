@@ -15,29 +15,12 @@ import {
   findCultivoChunkInSet,
   classifyCultureTipoKeyFromHeaderLine,
   CULTIVO_TIPO_LABELS,
+  completePartialFechaForCultivo,
 } from '../../cultivo-block-core.mjs';
 import { rt, aid } from './expediente-runtime.mjs';
 
 function isCultureTableHeaderLine(t) {
   return isParsedCultivoHeaderLine(t);
-}
-
-function completePartialFechaForCultivo(dm, set) {
-  if (!dm) return '';
-  var parts = String(dm).trim().split('/');
-  if (parts.length === 3) {
-    var y3 = parts[2].length === 2 ? '20' + parts[2] : parts[2];
-    var joined = parts[0].padStart(2, '0') + '/' + parts[1].padStart(2, '0') + '/' + y3;
-    return normalizeFechaLabHistory(joined) || joined;
-  }
-  if (parts.length !== 2) return dm;
-  var y = new Date().getFullYear();
-  if (set && set.fecha && set.fecha !== 'Anterior') {
-    var fd = normalizeFechaLabHistory(set.fecha) || String(set.fecha);
-    var ms = parseFechaLabToMs(fd, '');
-    if (typeof ms === 'number' && isFinite(ms)) y = new Date(ms).getFullYear();
-  }
-  return parts[0].padStart(2, '0') + '/' + parts[1].padStart(2, '0') + '/' + y;
 }
 
 function cultureBlockLooksNegative(left, right) {

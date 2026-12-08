@@ -55,7 +55,7 @@ function assertCloudBaseUrl(baseUrl) {
     err.status = 0;
     err.data = {
       error: 'missing_url',
-      message: 'Configura la URL del servicio en ⇄ → Avanzado.',
+      message: 'Configura la dirección del servidor en ⇄ → Avanzado.',
     };
     throw err;
   }
@@ -244,6 +244,7 @@ export function createCloudSyncApi({ getBaseUrl, getToken, getAdminKey, getRoomD
       req(`/admin/sala-requests/${id}/approve`, { method: 'POST', body: sala ? { sala } : {} }),
     adminRejectSalaRequest: (id, reason) =>
       req(`/admin/sala-requests/${id}/reject`, { method: 'POST', body: reason ? { reason } : {} }),
+    adminPutServiceConfig: (config) => req('/admin/service-config', { method: 'PUT', body: { config } }),
     adminVersionStats: () => req('/admin/version-stats'),
   };
 }

@@ -27,7 +27,7 @@ export function resolveQuickOutputAction(opts) {
     if (listadoHasProblems(opts.listado)) return { kind: 'listado' };
     return {
       kind: 'listado_empty',
-      message: 'Agrega un problema al Listado para usar Salida rápida en Sala.',
+      message: 'Agrega un problema al Listado para usar Exportar paciente en Sala.',
     };
   }
 

@@ -165,8 +165,13 @@ const NOTES = {
 };
 
 /** The "tend-empty" paragraph: a canned note by kind, or a plain message. */
-export function EmptyNote({ kind, text }) {
-  return <p class="tend-empty">{kind ? NOTES[kind] : text}</p>;
+export function EmptyNote({ kind, text, action }) {
+  return (
+    <div class="tend-empty">
+      <p>{kind ? NOTES[kind] : text}</p>
+      {action && <button type="button" class="tend-toolbar-btn" onClick={action.onClick}>{action.label}</button>}
+    </div>
+  );
 }
 
 export function Grid({ toolbar, summary, sections }) {

@@ -1555,8 +1555,7 @@ html.rpc-topbar .clinical-context-bar #header-mode-seg {
   right: 0;
   height: 8px;
 }
-/* Open: hover, keyboard focus, a click, or the tour / a feature hint points at it. */
-.topbar-area:hover .app-tabs,
+/* Open: a click, keyboard focus, or the tour / a feature hint points at it. Not hover (W-16). */
 .topbar-area.is-open .app-tabs,
 .topbar-area .app-tabs:has(:focus-visible),
 .topbar-area .app-tabs:is(.tour-spotlight-action, :has(.tour-spotlight-action, .tour-spotlight-soap, .fh-target)) {

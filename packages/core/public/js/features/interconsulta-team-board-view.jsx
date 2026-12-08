@@ -97,7 +97,7 @@ export function IcRow({ p, assign = false, grip = false }) {
       <span class="ic-line__motivo">{reason || <span class="sv-none">Sin motivo</span>}</span>
       <span class="ic-line__timer">{assign ? null : <Timer p={p} />}</span>
       {assign
-        ? <button type="button" class="ic-line__assign" data-ic-assign-open={id} aria-haspopup="menu">Asignar ▾</button>
+        ? <button type="button" class="ic-line__assign" data-ic-assign-open={id} aria-haspopup="menu">Asignar a equipo ▾</button>
         : <span class="ic-line__archive"><CornerBtn p={p} /></span>}
     </div>
   );

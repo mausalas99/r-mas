@@ -8,7 +8,7 @@ import { loadSettings } from "./profile-load.mjs";
 import { saveSettings } from "./profile-save.mjs";
 import { clinicalSessionContext } from "../clinical-session-context.mjs";
 import { filterJoinedTeams } from "./clinical-teams/shared.mjs";
-import { readRpcSettings } from "../clinical-settings.mjs";
+import { readRpcSettings, isClinicalLocalOnlyMode } from "../clinical-settings.mjs";
 
 const OTHER = "__otro__";
 const RANK_ORDER = ["R4", "R3", "R2", "R1"];
@@ -174,6 +174,8 @@ async function mountPerfilClinicalForm(root) {
 export function initPerfilPanel() {
   var root = document.getElementById("profile-body");
   if (!root) return;
+  // Local-only install: hide what needs Nube, show the «Nube apagada» row instead.
+  root.classList.toggle("is-local-only", isClinicalLocalOnlyMode());
   loadSettings();
   if (!root.dataset.perfilWired) {
     root.dataset.perfilWired = "1";

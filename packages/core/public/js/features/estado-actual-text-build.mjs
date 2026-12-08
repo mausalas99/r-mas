@@ -21,11 +21,20 @@ import {
 /** Máximo de antigüedad del pico febril para documentarlo en SOAP. */
 export const TEMP_PICO_MAX_AGE_MS = 5 * 24 * 60 * 60 * 1000;
 
-/** Focalización clause for the N: line (`ec.focal` is 'con' or empty; `ec.focalTxt` is the finding). */
+/**
+ * Focalización clause for the N: line. `ec.focal` is 'sin' or 'con' only when the doctor chose it;
+ * unset leaves a ___ gap, so the nota never states a finding nobody checked.
+ */
 export function neuroFocalClause(ec) {
-  if (ec.focal !== 'con') return 'SIN DATOS DE FOCALIZACIÓN';
+  if (ec.focal === 'sin') return 'SIN DATOS DE FOCALIZACIÓN';
+  if (ec.focal !== 'con') return 'FOCALIZACIÓN ___';
   const txt = String(ec.focalTxt || '').trim().toUpperCase();
   return txt ? 'FOCALIZACIÓN: ' + txt : 'CON DATOS DE FOCALIZACIÓN';
+}
+
+/** Nivel de alerta for the N: line: the doctor's choice, or a ___ gap when unset. */
+export function neuroAlertaClause(ec) {
+  return NEURO_ALERTA.indexOf(ec.alerta) >= 0 ? ec.alerta : 'ESTADO DE ALERTA ___';
 }
 
 /**
@@ -370,7 +379,7 @@ export function assembleSoapLines(ec, v, soporte, hiTemp, nmClause, opts) {
       ', ' +
       neuroOrientClause(ec) +
       ', ' +
-      (NEURO_ALERTA.indexOf(ec.alerta) >= 0 ? ec.alerta : 'ALERTA') +
+      neuroAlertaClause(ec) +
       (nMeds ? ' || ' + nMeds : ''),
     b('V:') +
       ' FR ' +

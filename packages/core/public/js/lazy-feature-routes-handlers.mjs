@@ -22,7 +22,6 @@ const platformHandlerNames = {
   submitIdleLockPin: 'submitIdleLockPin',
   openWipeDataModal: 'openWipeDataModal',
   closeWipeDataModal: 'closeWipeDataModal',
-  wipeCacheConfirmed: 'wipeCacheConfirmed',
   wipeAllConfirmed: 'wipeAllConfirmed',
   updateAutoBackupSettingsFromUi: 'updateAutoBackupSettingsFromUi',
   runAutoBackupNow: 'runAutoBackupNow',

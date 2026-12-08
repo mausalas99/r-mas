@@ -32,12 +32,12 @@ export function syncPatientBulkBar() {
 
 export function togglePatientBulkSelect() {
   togglePatientBulkSelectMode();
-  patientsBridge.renderPatientList();
+  patientsBridge.renderPatientList({ silent: true, force: true });
   syncPatientBulkBar();
 }
 
 export function cancelPatientBulkSelect() {
   exitPatientBulkSelectMode();
-  patientsBridge.renderPatientList();
+  patientsBridge.renderPatientList({ silent: true, force: true });
   syncPatientBulkBar();
 }

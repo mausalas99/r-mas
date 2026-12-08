@@ -349,13 +349,13 @@ export function equiposPurgeConfirmMessage(handle, flags) {
     return (
       '¿Quitar a ' +
       at +
-      ' de la nube y de la base clínica en esta Mac?\n\nSe elimina la cuenta Nube y el perfil clínico / equipo.'
+      ' de la nube y de la base clínica en esta computadora?\n\nSe elimina la cuenta Nube y el perfil clínico / equipo.'
     );
   }
   return (
     '¿Quitar a ' +
     at +
-    ' del equipo y de la base clínica en esta Mac?\n\nSe publicará a la sala Nube (clinicalOps). No hay cuenta Nube vinculada.'
+    ' del equipo y de la base clínica en esta computadora?\n\nSe publicará a la sala Nube (clinicalOps). No hay cuenta Nube vinculada.'
   );
 }
 

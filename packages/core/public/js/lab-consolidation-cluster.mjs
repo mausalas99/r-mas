@@ -170,6 +170,10 @@ function assignGasoGroupsToClosestLabClusters(labClusters, gasoGroups, windowMs)
   var assigned = labClusters.map(function () {
     return null;
   });
+  // A lab set saved with its own gas already has one: it only takes another copy of that same gas.
+  var ownGas = labClusters.map(function (cluster) {
+    return cluster.map(function (e) { return defaultGasometriaKey(e.item); }).filter(Boolean);
+  });
   var candidates = [];
   gasoGroups.forEach(function (grp, gi) {
     // Varias gasos ≤2 h entre sí: solo empareja dentro de la ventana (toma inicial).
@@ -178,6 +182,7 @@ function assignGasoGroupsToClosestLabClusters(labClusters, gasoGroups, windowMs)
     labClusters.forEach(function (cluster, ci) {
       var dist = minAbsDistToCluster(grp.rep.ms, cluster);
       if (serial && dist > windowMs) return;
+      if (ownGas[ci].length && ownGas[ci].indexOf(grp.fingerprint) < 0) return;
       candidates.push({ gi: gi, ci: ci, dist: dist, ms: grp.rep.ms });
     });
   });

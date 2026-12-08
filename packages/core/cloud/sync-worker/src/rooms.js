@@ -49,7 +49,7 @@ export function validateCloudSalaForRoom(salaRaw) {
   if (!salaRaw || !isCloudSala(salaRaw)) {
     throw new SyncError(
       'invalid_request',
-      'Sala no disponible en la nube. Solo Sala 1, Sala 2, Sala E y Torre HU.'
+      'Sala no disponible en la nube. Agrégala en Ajustes › Servicio.'
     );
   }
   return normalizeCloudSala(salaRaw);

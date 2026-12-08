@@ -149,9 +149,15 @@ await r.finish('Patient census: search, walk, pin/archive, delete one/many, undo
   await openPatient(page, BETA);
   await cardAction(page, ALFA, '.btn-delete-card');
   const confirmOk = page.locator('.wb-confirm-modal [data-wb-confirm-ok]');
-  if (await confirmOk.isVisible({ timeout: 1500 }).catch(() => false)) await confirmOk.click();
+  // W-01: one misclick on × must not delete a chart. Cancel keeps it, then confirm deletes it.
+  check('× asks before it deletes the patient', await confirmOk.isVisible({ timeout: 3000 }).catch(() => false));
+  await page.locator('.wb-confirm-modal [data-wb-confirm-cancel]').click().catch(() => {});
+  check('Cancelar keeps the patient', (await allRegs(page)).includes(ALFA.exp));
+  await cardAction(page, ALFA, '.btn-delete-card');
+  if (await confirmOk.isVisible({ timeout: 3000 }).catch(() => false)) await confirmOk.click();
   check('× → "1 paciente eliminado"', await toast(page, /1 paciente eliminado/));
-  const afterOne = await allRegs(page);
+  let afterOne = await allRegs(page);
+  for (let i = 0; i < 15 && afterOne.includes(ALFA.exp); i++) { await page.waitForTimeout(200); afterOne = await allRegs(page); }
   check('× removed only that patient', !afterOne.includes(ALFA.exp) && afterOne.length === 4, afterOne);
   check('× did not open the deleted patient (the open one stays)', (await activeCardReg(page)) === BETA.exp, await activeCardReg(page));
 

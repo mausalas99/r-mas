@@ -1,6 +1,6 @@
 'use strict';
 
-const { replaceT, upper } = require('./shared.js');
+const { esc, replaceT, upper, tagNames, fillTags } = require('./shared.js');
 const { cellR0c0, cellR0c1, cellR1c0, cellR1c1 } = require('./indicaciones-cells.js');
 
 function findFirstTable(xml) {
@@ -70,21 +70,28 @@ function fillIndicacionesPatientFields(xml, patient, servicio, constants) {
   const cuarto = patient.cuarto || '';
   const cama = patient.cama || '';
 
+  // [tag, old sample, value at the sample, value at the tag]
   const slots = [
-    [constants.ORIG_NOMBRE, ` ${nombre}`],
-    [constants.ORIG_REGISTRO, registro],
-    [constants.ORIG_EDAD, edad],
-    [constants.ORIG_SEXO, sexo],
-    [constants.ORIG_AREA, area],
-    [constants.ORIG_SERVICIO, servicio],
-    [constants.ORIG_CUARTO, cuarto],
-    [constants.ORIG_CAMA, ` ${cama}`],
+    ['nombre', constants.ORIG_NOMBRE, ` ${nombre}`, nombre],
+    ['registro', constants.ORIG_REGISTRO, registro, registro],
+    ['edad', constants.ORIG_EDAD, edad, edad],
+    ['sexo', constants.ORIG_SEXO, sexo, sexo],
+    ['area', constants.ORIG_AREA, area, area],
+    ['servicio', constants.ORIG_SERVICIO, servicio, servicio],
+    ['cuarto', constants.ORIG_CUARTO, cuarto, cuarto],
+    ['cama', constants.ORIG_CAMA, ` ${cama}`, cama],
   ];
-  // Mark every anchor before writing any value: area "MEDICINA INTERNA" must
-  // not be taken for the servicio anchor.
+  // Mark every slot before writing any value: area "MEDICINA INTERNA" must
+  // not be taken for the servicio anchor. A named tag wins over the sample.
+  const tags = tagNames(xml);
+  const marker = (i) => `\uE000${i}\uE001`;
   let out = xml;
-  slots.forEach(([orig], i) => { out = replaceT(out, orig, `\uE000${i}`); });
-  slots.forEach(([, val], i) => { out = replaceT(out, `\uE000${i}`, val); });
+  slots.forEach(([tag, orig], i) => {
+    out = tags.has(tag) ? fillTags(out, { [tag]: '' }, () => marker(i)) : replaceT(out, orig, marker(i));
+  });
+  slots.forEach(([tag, , oldVal, tagVal], i) => {
+    out = out.split(marker(i)).join(esc(tags.has(tag) ? tagVal : oldVal));
+  });
   return out;
 }
 

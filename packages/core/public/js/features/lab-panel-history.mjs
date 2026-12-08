@@ -100,12 +100,53 @@ function toggleLabHistoryPanel() {}
 
 function findLabHistorySetByRef(sets, setId) {
   var sid = String(setId == null ? '' : setId);
-  if (sid.indexOf('__idx_') === 0) {
-    var idx = parseInt(sid.slice(6), 10);
-    if (Number.isFinite(idx) && idx >= 0 && idx < sets.length) return sets[idx];
-    return null;
-  }
+  // Stored sets always carry a unique id (normalizeLabHistoryPatientSets). An
+  // '__idx_' ref matches none: never guess a set by its position.
   return sets.find(function (s) { return String(s.id) === sid; }) || null;
+}
+
+/** Removes exactly these stored sets (by id) from the history. Returns them for undo. */
+export function removeLabHistorySets(pid, doomed) {
+  var sets = normalizeLabHistoryPatientSets(getLabHistory()[pid]);
+  var kept = filterOutDaySets(sets, { rows: doomed.map(function (s) { return { set: s }; }) });
+  if (kept.length) getLabHistory()[pid] = kept;
+  else delete getLabHistory()[pid];
+  bumpLabHistoryRevision(pid);
+  persistClinicalState({ immediate: true });
+  return doomed.slice();
+}
+
+/** Undo of removeLabHistorySets: puts back the sets that are not stored now. */
+export function restoreLabHistorySets(pid, removed) {
+  var sets = normalizeLabHistoryPatientSets(getLabHistory()[pid]);
+  removed.forEach(function (r) {
+    if (!sets.some(function (s) { return String(s.id) === String(r.id); })) sets.push(r);
+  });
+  if (sets.length) getLabHistory()[pid] = sets;
+  bumpLabHistoryRevision(pid);
+  persistClinicalState({ immediate: true });
+}
+
+function refreshLabHistoryUi_(pid) {
+  rt.rebuildEstudiosFromLabHistory(pid);
+  labPanelBridge.setActiveLab(null);
+  clearLabHistoryDateSelectCache();
+  renderLabHistoryPanel();
+  rt.refreshTendenciasOrCultivosPanel();
+}
+
+/** Shows the workbench undo toast ("Deshacer") for a history change. */
+function offerLabHistoryUndo_(pid, message, undo) {
+  void openConfirm({
+    weight: 'reversible',
+    message: message,
+    undoLabel: 'Deshacer',
+    onUndo: function () {
+      undo();
+      rt.addAuditEntry('lab-history-undo', 'ok', 1, String(pid));
+      refreshLabHistoryUi_(pid);
+    },
+  });
 }
 
 export function dedupeConsolidatedRowsBySection(rows, tipo) {
@@ -584,18 +625,11 @@ async function deleteAllLabHistorySets() {
   if (result !== 'confirm') {
     return;
   }
-  delete getLabHistory()[pid];
-  bumpLabHistoryRevision(pid);
-  
-  persistClinicalState({ immediate: true });
+  var removed = removeLabHistorySets(pid, sets);
   rt.addAuditEntry('lab-history-delete-all', 'ok', sets.length, String(pid));
-  labPanelBridge.setActiveLab(null);
-  clearLabHistoryDateSelectCache();
   _labHistorySelectedSetId[pid] = '';
-  rt.rebuildEstudiosFromLabHistory(pid);
-  renderLabHistoryPanel();
-  rt.refreshTendenciasOrCultivosPanel();
-  rt.showToast('Historial de laboratorio borrado', 'success');
+  refreshLabHistoryUi_(pid);
+  offerLabHistoryUndo_(pid, 'Historial de laboratorio borrado', function () { restoreLabHistorySets(pid, removed); });
 }
 
 function replayLabHistorySet(setId) {
@@ -721,30 +755,65 @@ function reprocessLabHistorySet(setId) {
 async function deleteLabHistorySet(setId) {
   var pid = rt.getActiveId();
   if (!pid) return;
-  var sets = normalizeLabHistoryPatientSets(getLabHistory()[pid]);
-  if (!sets.length) return;
+  var target = findLabHistorySetByRef(normalizeLabHistoryPatientSets(getLabHistory()[pid]), setId);
+  if (!target) {
+    rt.showToast('No se encontró ese estudio', 'error');
+    return;
+  }
   var result = await openConfirm({
     weight: 'destructive',
     title: '¿Eliminar este conjunto del historial? Las tendencias se recalcularán.',
     confirmLabel: 'Eliminar',
   });
   if (result !== 'confirm') return;
-  var sid = String(setId == null ? '' : setId);
-  if (sid.indexOf('__idx_') === 0) {
-    var idx = parseInt(sid.slice(6), 10);
-    if (Number.isFinite(idx) && idx >= 0 && idx < sets.length) sets.splice(idx, 1);
-  } else {
-    sets = sets.filter(function (s) { return String(s.id) !== sid; });
-  }
-  if (sets.length) getLabHistory()[pid] = sets;
-  else delete getLabHistory()[pid];
-  bumpLabHistoryRevision(pid);
-  persistClinicalState({ immediate: true });
+  var removed = removeLabHistorySets(pid, [target]);
   rt.addAuditEntry('lab-history-delete', 'ok', 1, String(setId));
-  labPanelBridge.setActiveLab(null);
-  renderLabHistoryPanel();
-  rt.refreshTendenciasOrCultivosPanel();
-  rt.showToast('Eliminado del historial', 'success');
+  refreshLabHistoryUi_(pid);
+  offerLabHistoryUndo_(pid, 'Eliminado del historial', function () { restoreLabHistorySets(pid, removed); });
+}
+
+function reparseLabSet_(set) {
+  set.parsed = rt.extractParsedValues(set.resLabs);
+  set.parsedBySection = rt.buildParsedBySectionFromResLabs(set.resLabs, set.bhExtras);
+  delete set._parseFingerprint;
+}
+
+/**
+ * Data step of removeLabHistoryLine. Edits only the day's sets (by ref) and
+ * drops only a set this edit left empty. Returns null when no line matched.
+ */
+export function dropLabHistoryLine(pid, ids, text, groupSets) {
+  var sets = normalizeLabHistoryPatientSets(getLabHistory()[pid]);
+  var daySets = ids
+    .map(function (id) { return findLabHistorySetByRef(sets, id); })
+    .filter(function (set) { return set && set.resLabs; });
+  var before = daySets.map(function (set) { return set.resLabs; });
+  var touched = dropLabLine(daySets, text, groupSets);
+  if (!touched) return null;
+  var edited = [];
+  daySets.forEach(function (set, i) {
+    if (set.resLabs === before[i]) return;
+    edited.push({ id: String(set.id), before: before[i], after: set.resLabs.join('\n') });
+    reparseLabSet_(set);
+  });
+  getLabHistory()[pid] = sets;
+  var removed = removeLabHistorySets(pid, daySets.filter(function (set, i) {
+    return set.resLabs !== before[i] && !set.resLabs.length;
+  }));
+  return {
+    touched: touched,
+    undo: function () {
+      var now = normalizeLabHistoryPatientSets(getLabHistory()[pid]);
+      edited.forEach(function (e) {
+        var set = now.concat(removed).find(function (s) { return String(s.id) === e.id; });
+        if (!set || set.resLabs.join('\n') !== e.after) return; // changed again since: keep the newer lines
+        set.resLabs = e.before;
+        reparseLabSet_(set);
+      });
+      if (now.length) getLabHistory()[pid] = now;
+      restoreLabHistorySets(pid, removed);
+    },
+  };
 }
 
 /** Removes one shown result line from the selected day's saved sets. */
@@ -752,34 +821,14 @@ function removeLabHistoryLine(text, groupSets) {
   var pid = rt.getActiveId();
   var ids = selectedDaySetIds();
   if (!pid || !ids.length) return false;
-  var sets = normalizeLabHistoryPatientSets(getLabHistory()[pid]);
-  var daySets = ids
-    .map(function (id) { return findLabHistorySetByRef(sets, id); })
-    .filter(function (set) { return set && set.resLabs; });
-  var before = daySets.map(function (set) { return set.resLabs; });
-  var touched = dropLabLine(daySets, text, groupSets);
-  if (!touched) {
+  var res = dropLabHistoryLine(pid, ids, text, groupSets);
+  if (!res) {
     rt.showToast('No se encontró esa línea', 'error');
     return false;
   }
-  daySets.forEach(function (set, i) {
-    if (set.resLabs === before[i]) return;
-    set.parsed = rt.extractParsedValues(set.resLabs);
-    set.parsedBySection = rt.buildParsedBySectionFromResLabs(set.resLabs, set.bhExtras);
-    delete set._parseFingerprint;
-  });
-  sets = sets.filter(function (s) { return s.resLabs && s.resLabs.length; });
-  if (sets.length) getLabHistory()[pid] = sets;
-  else delete getLabHistory()[pid];
-  bumpLabHistoryRevision(pid);
-  persistClinicalState({ immediate: true });
-  rt.addAuditEntry('lab-history-delete-line', 'ok', touched, String(text).split(/[\t\s]/)[0]);
-  rt.rebuildEstudiosFromLabHistory(pid);
-  labPanelBridge.setActiveLab(null);
-  clearLabHistoryDateSelectCache();
-  renderLabHistoryPanel();
-  rt.refreshTendenciasOrCultivosPanel();
-  rt.showToast('Línea quitada', 'success');
+  rt.addAuditEntry('lab-history-delete-line', 'ok', res.touched, String(text).split(/[\t\s]/)[0]);
+  refreshLabHistoryUi_(pid);
+  offerLabHistoryUndo_(pid, 'Línea quitada', res.undo);
   return true;
 }
 
@@ -796,18 +845,11 @@ async function deleteLabHistoryDay_(day) {
   if (result !== 'confirm') {
     return;
   }
-  var sets = filterOutDaySets(normalizeLabHistoryPatientSets(getLabHistory()[pid]), day);
-  if (sets.length) getLabHistory()[pid] = sets;
-  else delete getLabHistory()[pid];
-  bumpLabHistoryRevision(pid);
-  persistClinicalState({ immediate: true });
+  var removed = removeLabHistorySets(pid, day.rows.map(function (row) { return row.set; }));
   rt.addAuditEntry('lab-history-delete-day', 'ok', n, String(day.dayKey || ''));
-  labPanelBridge.setActiveLab(null);
-  clearLabHistoryDateSelectCache();
   _labHistorySelectedSetId[pid] = '';
-  renderLabHistoryPanel();
-  rt.refreshTendenciasOrCultivosPanel();
-  rt.showToast('Día eliminado del historial', 'success');
+  refreshLabHistoryUi_(pid);
+  offerLabHistoryUndo_(pid, 'Día eliminado del historial', function () { restoreLabHistorySets(pid, removed); });
 }
 
 export function clearLabHistoryDateSelectCache() {

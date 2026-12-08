@@ -73,9 +73,9 @@ const I18N_ES = {
   'settings.checkUpdates': 'Buscar actualizaciones…',
   'settings.open': 'Abrir ajustes',
   'settings.openTitle': 'Ajustes',
-  'settings.teamSyncAria': 'Abrir conexión LAN y LiveSync (salas)',
+  'settings.teamSyncAria': 'Abrir Nube (salas)',
   'settings.teamSyncTitle':
-    'LiveSync: crear o unirse a sala en vivo, copiar invitación. Código del servidor (avanzado): Ajustes → LAN · servidor en esta computadora. Paquete sync JSON: Ajustes → Respaldos, sync y recuperación.',
+    'Nube: crear o unirse a una sala, copiar el código para invitar. Respaldos: Ajustes → Respaldos.',
   'theme.toggle': 'Cambiar tema claro u oscuro',
   'theme.toggleTitle': 'Cambiar tema',
   'appTab.lab': 'Laboratorio',

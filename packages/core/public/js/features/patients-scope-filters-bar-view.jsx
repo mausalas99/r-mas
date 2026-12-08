@@ -6,6 +6,7 @@
  * scratch like the old `innerHTML` swap.
  */
 import { render } from 'preact';
+import { clinicalWardLabel } from '../../../lib/clinical-scope/shared.mjs';
 
 export function CensusFiltersBody({ showSala, salas }) {
   return (
@@ -15,7 +16,7 @@ export function CensusFiltersBody({ showSala, salas }) {
           <span>Sala</span>
           <select id="clinical-filter-sala" class="profile-input">
             <option value="__all__">Todas</option>
-            {salas.map((s) => <option value={s}>{s}</option>)}
+            {salas.map((s) => <option value={s}>{clinicalWardLabel(s)}</option>)}
           </select>
         </label>
       )}

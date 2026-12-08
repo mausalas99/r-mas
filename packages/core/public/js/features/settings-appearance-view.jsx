@@ -43,9 +43,6 @@ export function SettingsAppearance() {
         <Opt id="settings-font-110" action="setFontZoom" arg={110} i18n="settings.fontLarge">Grande</Opt>
         <Opt id="settings-font-125" action="setFontZoom" arg={125} i18n="settings.fontXLarge">Más grande</Opt>
       </Row>
-      <Row label="Modo de vista" i18n="settings.uiDensity" aria={{ label: 'Modo de vista', i18n: 'settings.uiDensity' }}>
-        <Opt id="settings-density-normal" action="setUiDensity" arg="normal" i18n="settings.densityNormal">Normal</Opt>
-      </Row>
       <Row label="Alto contraste" i18n="settings.highContrast" aria={{ label: 'Alto contraste', i18n: 'settings.highContrast' }}>
         <Opt id="settings-hc-off" action="setHighContrast" arg={false} i18n="settings.hcOff">Desactivado</Opt>
         <Opt id="settings-hc-on" action="setHighContrast" arg={true} i18n="settings.hcOn">Activado</Opt>

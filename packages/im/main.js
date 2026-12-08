@@ -223,6 +223,9 @@ let mainWindow;
 
 // Cache update state so renderer can receive it even if events fired before page loaded
 let pendingUpdate = null;
+// «Estado de R+» reads these two.
+let lastUpdaterError = null;
+let moduleSignatureRejected = false;
 
 function serializeReleaseNotes(info) {
   if (info == null) return '';
@@ -514,6 +517,7 @@ async function loadActiveModuleOrClear() {
       publicKeyPem: moduleUpdatePublicKeyPem(),
       bundleDir: pointer.stagingDir,
     });
+    if (!verified.ok) moduleSignatureRejected = true;
     if (verified.ok && isCoreVersionCompatible(app.getVersion(), manifest)) {
       activeModuleDir = pointer.stagingDir;
       rollbackState.pendingVersion = version;
@@ -744,6 +748,7 @@ function onUpdateAvailable(info) {
     const releaseNotes = serializeReleaseNotes(info);
     const version = info && info.version ? info.version : '';
     const prerelease = !!(info && info.prerelease);
+    lastUpdaterError = null;
     pendingUpdate = { type: 'available', version, releaseNotes, prerelease };
     safeSendToRenderer('update-available', { version, releaseNotes, prerelease });
   } catch (e) {
@@ -802,6 +807,7 @@ function onUpdaterError(err) {
   try {
     const baseMsg = (err && err.message) ? err.message : String(err || 'Error desconocido');
     console.error('AutoUpdater error:', baseMsg);
+    lastUpdaterError = baseMsg;
     let msg = baseMsg;
     if (process.platform === 'darwin' && /Code signature|did not pass validation/i.test(msg)) {
       msg +=
@@ -929,6 +935,18 @@ ipcMain.handle('open-external', async (_e, url) => {
 
 ipcMain.handle('get-app-version', () => app.getVersion());
 
+ipcMain.handle('estado-self-check', async () => {
+  const { runSelfCheck } = await import('../core/lib/estado-selfcheck.mjs');
+  const signed = moduleSignatureRejected ? 'rejected' : app.isPackaged ? 'ok' : 'dev';
+  return {
+    ...(await runSelfCheck(getLanDbManager())),
+    version: app.getVersion(),
+    signature: signed,
+    updateError: lastUpdaterError,
+    updateReady: pendingUpdate?.type === 'ready' ? pendingUpdate.version : null,
+  };
+});
+
 // PDF de laboratorio (arrastrado al modal Pegar SOME) → texto plano. Solo %PDF, máx. 15 MB.
 ipcMain.handle('pdf-to-text', async (_e, buf) => {
   try {
@@ -998,6 +1016,7 @@ ipcMain.handle('set-approved-output-dir', async (_e, dir) => {
   }
 });
 
+const savedExportPaths = new Set();
 ipcMain.handle('save-exported-document', async (_e, { fileName, buffer }) => {
   const dir = approvedOutputDir || defaultDownloadsDir();
   const safe = path.basename(String(fileName || ''));
@@ -1013,7 +1032,16 @@ ipcMain.handle('save-exported-document', async (_e, { fileName, buffer }) => {
     await fs.promises.unlink(fullPath).catch(() => {});
     throw new Error('Ruta de exportación no permitida');
   }
+  savedExportPaths.add(resolvedFile);
   return { success: true, path: resolvedFile };
+});
+
+// W-12: «Abrir carpeta» on the saved-document toast. Only paths main just saved.
+ipcMain.handle('show-saved-document', async (_e, filePath) => {
+  const file = String(filePath || '');
+  if (!savedExportPaths.has(file)) return { ok: false };
+  shell.showItemInFolder(file);
+  return { ok: true };
 });
 
 let docExportModule = null;

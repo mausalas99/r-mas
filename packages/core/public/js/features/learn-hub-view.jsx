@@ -27,6 +27,8 @@ function Pill({ completed, inProgress, stepInChapter, chapterSteps }) {
   return <span class="learn-hub-pill learn-hub-pill--live">{stepInChapter > 0 ? `Paso ${stepInChapter} de ${chapterSteps}` : 'En curso'}</span>;
 }
 
+const pasos = (n) => `${n} ${n === 1 ? 'paso' : 'pasos'}`;
+
 function ModuleRow(r) {
   const { chapterId, label, branch, completed, inProgress, stepInChapter, chapterSteps, active, moduleIndex = null, allowReset = false } = r;
   const mins = Math.max(1, Math.round(Math.max(1, Number(chapterSteps) || 1) * 0.75));
@@ -40,7 +42,7 @@ function ModuleRow(r) {
           <span class="learn-hub-module-mark" aria-hidden="true">{completed ? '✓' : moduleIndex != null ? String(moduleIndex) : ''}</span>
           <span class="learn-hub-module-main">
             <span class="learn-hub-module-title">{label}</span>
-            {chapterSteps > 0 ? <span class="learn-hub-module-meta">{`${chapterSteps} pasos · ~${mins} min`}</span> : null}
+            {chapterSteps > 0 ? <span class="learn-hub-module-meta">{`${pasos(chapterSteps)} · ~${mins} min`}</span> : null}
           </span>
           <Pill {...r} />
           <Chevron />
@@ -87,7 +89,7 @@ function QuickRouteCard({ quick }) {
         <span class="learn-hub-module-main">
           <span class="learn-hub-module-kicker">Recomendado para empezar</span>
           <span class="learn-hub-module-title">{quick.label}</span>
-          <span class="learn-hub-module-meta">{`${quick.stepCount} pasos · ~5 min`}</span>
+          <span class="learn-hub-module-meta">{`${pasos(quick.stepCount)} · ~5 min`}</span>
         </span>
         <Chevron />
       </button>
@@ -122,7 +124,7 @@ export function LearnHubBody({ overview, resume, quick, novedades, fundamentos }
           <span class="learn-hub-resume-go">Continuar<Chevron /></span>
         </button>
       ) : null}
-      <Track title="Guardia y R+ Cloud" open={novedades.open} done={novedades.done} total={novedades.total}
+      <Track title="Guardia y Nube" open={novedades.open} done={novedades.done} total={novedades.total}
         lead="Módulos cortos. Haz cualquiera, en cualquier orden.">
         <div class="learn-hub-module-list">
           <QuickRouteCard quick={quick} />

@@ -124,7 +124,7 @@ export async function openCensoExportDialog() {
   modal.setAttribute('aria-hidden', 'false');
 }
 
-function closeCensoModal() {
+export function closeCensoModal() {
   var modal = document.getElementById('censo-export-modal');
   if (!modal) return;
   modal.classList.remove('open');

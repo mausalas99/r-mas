@@ -47,7 +47,7 @@ export function toastTeamPublishResult(lanPush, localOkMessage) {
     toast(localOkMessage, 'success');
     return;
   }
-  toast(`${localOkMessage} (solo en esta Mac hasta conectar sala ⇄).`, 'info');
+  toast(`${localOkMessage} (solo en esta computadora hasta conectar sala ⇄).`, 'info');
 }
 
 const CLOUD_CLINICAL_OPS_PULL_MIN_MS = 12_000;

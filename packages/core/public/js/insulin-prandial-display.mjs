@@ -82,8 +82,7 @@ function formatInsulinPrandialNmBody(bySlot) {
       return u != null;
     });
   var allSameUnits =
-    unitValues.length >= 2 &&
-    unitValues.length === slots.length &&
+    unitValues.length === PRANDIAL_MEAL_ORDER.length &&
     unitValues.every(function (u) {
       return u === unitValues[0];
     });

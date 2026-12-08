@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isLabSetWithinMobileHistoryWindow } from './lab-mobile-history-window.mjs';
+import { isLabSetWithinMobileHistoryWindow, parseLabSetFechaToMs } from './lab-mobile-history-window.mjs';
 
 const now = new Date(2026, 9, 6, 12);
 
@@ -11,4 +11,12 @@ test('old lab set leaves the mobile window, old culture set stays', () => {
   assert.equal(isLabSetWithinMobileHistoryWindow(labs, now), false);
   assert.equal(isLabSetWithinMobileHistoryWindow(cultivo, now), true);
   assert.equal(isLabSetWithinMobileHistoryWindow(sitio, now), true);
+});
+
+test('lab set date: no year is never in the future, impossible day is rejected', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date(2027, 0, 2, 12).getTime() });
+  assert.equal(parseLabSetFechaToMs('30/12'), new Date(2026, 11, 30).getTime());
+  assert.equal(parseLabSetFechaToMs('31/02/2026'), null);
+  assert.equal(parseLabSetFechaToMs('2026-02-31'), null);
+  assert.equal(parseLabSetFechaToMs('2026-12-30'), new Date(2026, 11, 30).getTime());
 });

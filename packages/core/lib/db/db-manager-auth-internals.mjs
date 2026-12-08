@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
-import { applyMigrations } from './schema.mjs';
+import { applyMigrations, readSchemaVersion, SCHEMA_VERSION } from './schema.mjs';
 import { pruneClinicalUserActivityLog } from './clinical-access-users.mjs';
 import { releaseArchivedTeamPatients } from './clinical-access-rotation-migrate-patients.mjs';
 import { appendAuditInTransaction } from './forensic-audit.mjs';
@@ -16,6 +16,7 @@ import {
 import { setAppMeta, assertCipherReadable } from './db-manager-app-meta.mjs';
 import {
   readUnlockMeta,
+  snapshotClinicalDbBeforeMigration,
   writeUnlockMeta,
 } from './db-manager-unlock-meta.mjs';
 
@@ -104,6 +105,11 @@ export async function openDatabaseConnection(ctx, { keyHex } = {}) {
   conn.pragma('journal_mode = WAL');
   conn.pragma('foreign_keys = ON');
   try {
+    const fromVersion = readSchemaVersion(conn);
+    if (fromVersion && fromVersion < SCHEMA_VERSION) {
+      conn.pragma('wal_checkpoint(TRUNCATE)');
+      snapshotClinicalDbBeforeMigration(deps.userDataPath, fromVersion);
+    }
     applyMigrations(conn);
   } catch (migErr) {
     try {

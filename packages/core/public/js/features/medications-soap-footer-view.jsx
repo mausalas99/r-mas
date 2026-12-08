@@ -9,8 +9,8 @@ export function MedNotaFooter({ sala }) {
   return (
     <div class="med-nota-toolbar">
       <div class="med-nota-actions">
-        {sala && <button type="button" class="wb-btn wb-btn-primary wb-btn-lg" data-onclick="mediAnadirATratamiento">Añadir a Tratamiento</button>}
-        <button type="button" class={'wb-btn ' + (sala ? 'wb-btn-secondary' : 'wb-btn-primary wb-btn-lg')} data-onclick="mediLlevarASOAP">Enviar a Estado Actual</button>
+        {sala && <button type="button" class="wb-btn wb-btn-primary wb-btn-lg" data-onclick="mediAnadirATratamiento">Añadir a tratamiento</button>}
+        <button type="button" class={'wb-btn ' + (sala ? 'wb-btn-secondary' : 'wb-btn-primary wb-btn-lg')} data-onclick="mediLlevarASOAP">Enviar a estado actual</button>
         <button type="button" class="wb-btn wb-btn-secondary" data-onclick="limpiarManejoActual">Limpiar</button>
       </div>
     </div>

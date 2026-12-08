@@ -13,3 +13,6 @@ export function isCloudMobileClient() {
   }
   return false;
 }
+
+// Lives here, not in lib/: a reader of the number must not pull in the date parser (boot chunk budget).
+export const MOBILE_LAB_HISTORY_DAYS = 3;

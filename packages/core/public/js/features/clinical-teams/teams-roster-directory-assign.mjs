@@ -86,7 +86,7 @@ export async function handleLanDeleteDirectoryUserClick(btn) {
   }
   const result = await openConfirm({
     weight: 'destructive',
-    title: `¿Eliminar a «${label}» de la base clínica en esta Mac?`,
+    title: `¿Eliminar a «${label}» de la base clínica en esta computadora?`,
     message: 'Desaparecerá del directorio. Las demás R+ en la misma sala Nube lo quitarán al sincronizar.',
     confirmLabel: 'Eliminar',
   });
@@ -103,7 +103,7 @@ export async function handleLanDeleteDirectoryUserClick(btn) {
     return;
   }
 
-  toast('Usuario eliminado de esta Mac.', 'success');
+  toast('Usuario eliminado de esta computadora.', 'success');
   await publishClinicalTeamsToSync();
   document.dispatchEvent(new CustomEvent('rpc-clinical-teams-changed'));
   const { reloadDirectoryUsersAfterMutation } = await import('./teams-roster-directory-load.mjs');

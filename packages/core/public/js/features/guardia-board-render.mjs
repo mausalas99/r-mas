@@ -192,7 +192,7 @@ function wireGuardiaGridBoard({
 export function showGuardiaSalaPicker(settings) {
   renderGuardiaSalaPicker(document.getElementById('guardia-census-grid'), {
     salas: CLINICAL_SALA_VALUES,
-    selected: String(clinicalSessionContext.user?.sala || '').trim(),
+    // W-34: no pre-pick. The doctor chooses the sala they cover tonight.
     onStart: (sala) => {
       writeGuardiaSala(sala);
       renderGuardiaBoard(settings);

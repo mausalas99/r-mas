@@ -195,6 +195,19 @@ async function retryExportAfterOutputDirPrompt(opts, message) {
   return exportWithOutputDirFallback(opts);
 }
 
+/** Success toast after a .docx/.pdf export: file name, its folder, and «Abrir carpeta» on desktop. */
+export function showSavedDocToast(rt, label, data, fallbackName) {
+  const full = data && data.path ? String(data.path) : '';
+  const parts = full.split(/[/\\]/);
+  const name = (data && data.fileName) || (full ? parts.pop() : fallbackName);
+  const folder = full ? parts.pop() : '';
+  const api = typeof window !== 'undefined' && window.electronAPI;
+  const action = full && api && api.showSavedDocument
+    ? { label: 'Abrir carpeta', onClick: function () { api.showSavedDocument(full); } }
+    : null;
+  rt.showToast(label + ': ' + name + (folder ? ' · en ' + folder : ''), 'success', action ? { action: action, durationMs: 8000 } : undefined);
+}
+
 export async function exportWithOutputDirFallback(opts) {
   try {
     const result = await exportGeneratedDocument(opts);

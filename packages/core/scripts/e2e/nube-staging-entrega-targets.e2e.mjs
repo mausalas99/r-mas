@@ -40,14 +40,14 @@ const { check } = r;
 const launchDevice = nubeDevices(r);
 
 const createTeam = async (page, name) => {
-  await page.getByRole('button', { name: 'Abrir Mi rotación' }).click();
+  await page.getByRole('button', { name: 'Abrir Equipo' }).click();
   await page.locator('#btn-clinical-team-create-open').click();
   await page.locator('#clinical-team-create-name').fill(name);
   await page.locator('#clinical-team-create-sala').selectOption(SALA).catch(() => {});
   await page.locator('#clinical-team-create-form [type="submit"]').click();
 };
 const joinTeam = async (page, teamName) => {
-  await page.getByRole('button', { name: 'Abrir Mi rotación' }).click();
+  await page.getByRole('button', { name: 'Abrir Equipo' }).click();
   const row = page.locator('.clinical-teams-row, li, .clinical-team-card', { hasText: teamName }).first();
   const btn = row.getByRole('button', { name: 'Unirme' });
   await btn.waitFor({ state: 'visible', timeout: 30000 });

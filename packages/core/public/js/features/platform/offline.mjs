@@ -1,6 +1,6 @@
 /** Pending jobs, RPC offline/health, idle lock, privacy wipe. */
 import { closeSettingsDropdown } from '../settings-help/settings-dropdown.mjs';
-import { AUDIT_LOG_KEY, IDLE_LOCK_DEBOUNCE_MS, IDLE_LOCK_HASH_LS_KEY, IDLE_LOCK_LS_KEY, IDLE_LOCK_VALID_MINUTES } from './shared.mjs';
+import { IDLE_LOCK_DEBOUNCE_MS, IDLE_LOCK_HASH_LS_KEY, IDLE_LOCK_LS_KEY, IDLE_LOCK_VALID_MINUTES } from './shared.mjs';
 import { addAuditEntry } from './audit.mjs';
 import { getPlatformRuntime } from './runtime.mjs';
 import { promptText } from '../workbench/confirm.mjs';
@@ -294,7 +294,7 @@ function initIdleLockFeature() {
 var wipeModalWired = false;
 
 function showWipeStep(stepId) {
-  var steps = ['choose', 'cache', 'full'];
+  var steps = ['choose', 'full'];
   steps.forEach(function(id) {
     var node = document.getElementById('rpc-wipe-step-' + id);
     if (!node) return;
@@ -302,11 +302,7 @@ function showWipeStep(stepId) {
   });
   var modal = document.getElementById('rpc-wipe-modal');
   if (!modal) return;
-  var titleId = stepId === 'cache'
-    ? 'rpc-wipe-cache-title'
-    : stepId === 'full'
-      ? 'rpc-wipe-full-title'
-      : 'rpc-wipe-title';
+  var titleId = stepId === 'full' ? 'rpc-wipe-full-title' : 'rpc-wipe-title';
   modal.setAttribute('aria-labelledby', titleId);
 }
 
@@ -332,7 +328,6 @@ function wireWipeDataModalOnce() {
     var action = btn.getAttribute('data-wipe-action');
     if (action === 'close') closeWipeDataModal();
     else if (action === 'choose') showWipeStep('choose');
-    else if (action === 'cache-exec') executeWipeCache();
     else if (action === 'full-exec') executeWipeAll();
   });
   var input = document.getElementById('rpc-wipe-full-input');
@@ -364,19 +359,6 @@ function closeWipeDataModal() {
   resetWipeConfirmUi();
 }
 
-function collectCacheWipeKeys() {
-  var keys = [];
-  for (var i = 0; i < localStorage.length; i += 1) {
-    var k = localStorage.key(i);
-    if (!k) continue;
-    if (k.indexOf('rpc-preimport-') === 0) keys.push(k);
-    else if (k === AUDIT_LOG_KEY) keys.push(k);
-    else if (k.indexOf('rpc-auto-backup-') === 0) keys.push(k);
-    else if (k === IDLE_LOCK_LS_KEY) keys.push(k);
-  }
-  return keys;
-}
-
 function collectFullWipeKeys() {
   var keys = [];
   for (var i = 0; i < localStorage.length; i += 1) {
@@ -389,31 +371,11 @@ function collectFullWipeKeys() {
   return keys;
 }
 
-function wipeCacheConfirmed() {
-  wireWipeDataModalOnce();
-  showWipeStep('cache');
-}
-
 function wipeAllConfirmed() {
   wireWipeDataModalOnce();
   showWipeStep('full');
   var input = document.getElementById('rpc-wipe-full-input');
   if (input) setTimeout(function() { try { input.focus(); } catch (_e) { void _e; } }, 60);
-}
-
-function executeWipeCache() {
-  var keys = collectCacheWipeKeys();
-  addAuditEntry('data-wipe-cache', 'ok', keys.length, 'pre-wipe');
-  keys.forEach(function(k) {
-    try { localStorage.removeItem(k); } catch (_e) { void _e; }
-  });
-  idleLockEnabledMinutes = 0;
-  if (idleLockTimerId) { clearTimeout(idleLockTimerId); idleLockTimerId = null; }
-  if (idleLockDebounceId) { clearTimeout(idleLockDebounceId); idleLockDebounceId = null; }
-  addAuditEntry('data-wipe-cache', 'ok', keys.length, 'completed');
-  closeWipeDataModal();
-  syncIdleLockSelectUi();
-  rt.showToast('Se eliminaron ' + keys.length + ' elementos temporales.', 'success');
 }
 
 function executeWipeAll() {
@@ -439,6 +401,14 @@ function executeWipeAll() {
     try { localStorage.removeItem(k); } catch (_e) { void _e; }
   });
   closeWipeDataModal();
+  // Patients, notes and labs live in rplus-clinical.db, not localStorage: main
+  // erases it (and its copies) and relaunches. On success this never returns.
+  if (window.electronAPI && typeof window.electronAPI.wipeLocalDataAndRelaunch === 'function') {
+    window.electronAPI.wipeLocalDataAndRelaunch(typed).then(function(res) {
+      if (!res || !res.ok) rt.showToast('No se pudo borrar la base de pacientes de este equipo. Cierra R+ y vuelve a intentar.', 'error');
+    }, function() { /* the app is restarting */ });
+    return;
+  }
   if (window.electronAPI && typeof window.electronAPI.relaunchApp === 'function') {
     try { window.electronAPI.relaunchApp(); return; } catch (_e) { void _e; }
   }
@@ -480,7 +450,6 @@ export {
   initIdleLockFeature,
   openWipeDataModal,
   closeWipeDataModal,
-  wipeCacheConfirmed,
   wipeAllConfirmed,
   openUserDataFolderFromSettings,
   safeExportSlug,

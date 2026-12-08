@@ -39,12 +39,12 @@ await r.finish('Nube on staging: two devices, both ways', async () => {
   check('B: same room as A', roomB?.id === roomA?.id, { a: roomA?.id, b: roomB?.id });
 
   // Team gate: A creates a team, B joins it (same walk as nube-sync.e2e.mjs).
-  await A.page.getByRole('button', { name: 'Abrir Mi rotación' }).click();
+  await A.page.getByRole('button', { name: 'Abrir Equipo' }).click();
   await A.page.locator('#btn-clinical-team-create-open').click();
   await A.page.locator('#clinical-team-create-name').fill('EQUIPO DEMO ALFA');
   await A.page.locator('#clinical-team-create-sala').selectOption(SALA).catch(() => {});
   await A.page.locator('#clinical-team-create-form [type="submit"]').click();
-  await B.page.getByRole('button', { name: 'Abrir Mi rotación' }).click();
+  await B.page.getByRole('button', { name: 'Abrir Equipo' }).click();
   const joinBtn = B.page.getByRole('button', { name: 'Unirme' });
   check('B: sees A\'s team through staging', await until(() => joinBtn.isVisible(), 30000));
   await joinBtn.click();

@@ -135,6 +135,7 @@ export function renderMedAdminPanel(mountEl) {
   drawMedAdminPanel(mountEl, {
     items: visible, times: times, medAdmin: medAdmin, fecha: fechaActualizacion,
     prnCount: prn.length, hiddenItems: hiddenItems, expanded: expanded,
+    menuOpenId: mountEl.dataset.medAdminMenu || '',
   });
   wireMedAdminClicks(mountEl);
   wireMedAdminResize(mountEl);
@@ -244,9 +245,19 @@ function wireMedAdminClicks(mountEl) {
       openMedAdminPrnModal();
       return;
     }
+    var menuBtn = e.target.closest('[data-med-admin-menu-toggle]');
+    var openId = mountEl.dataset.medAdminMenu || '';
+    if (menuBtn) {
+      var toggleId = menuBtn.getAttribute('data-med-admin-menu-toggle');
+      mountEl.dataset.medAdminMenu = openId === toggleId ? '' : toggleId;
+      renderMedAdminPanel(mountEl);
+      if (mountEl.dataset.medAdminMenu) mountEl.querySelector('.med-admin-row-menu-item')?.focus();
+      return;
+    }
     var hideBtn = e.target.closest('[data-med-admin-hide]');
     if (hideBtn) {
       var hideId = hideBtn.getAttribute('data-med-admin-hide');
+      mountEl.dataset.medAdminMenu = '';
       var nameEl = hideBtn.closest('tr')?.querySelector('.med-cell-name');
       setMedAdminHidden(hideId, true, mountEl);
       showUndoToast({
@@ -270,6 +281,13 @@ function wireMedAdminClicks(mountEl) {
     if (cell) toggleMedAdminCell(cell, mountEl);
   });
   mountEl.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && mountEl.dataset.medAdminMenu) {
+      var closingId = mountEl.dataset.medAdminMenu;
+      mountEl.dataset.medAdminMenu = '';
+      renderMedAdminPanel(mountEl);
+      mountEl.querySelector('[data-med-admin-menu-toggle="' + closingId + '"]')?.focus();
+      return;
+    }
     if (e.key !== 'Enter' && e.key !== ' ') return;
     var cell = e.target.closest('td.day-pad.indicated[data-med-admin-key]');
     if (!cell) return;

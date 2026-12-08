@@ -182,12 +182,16 @@ export async function quietHints(page) {
 export async function goArea(page, id) {
   const tab = page.locator(`#apptab-${id}`);
   if (await tab.evaluate((el) => el.classList.contains('active'))) return;
-  await page.locator('.topbar-area-btn').hover();
+  // The area menu opens on a click, not on hover (W-16).
+  // Check the open class, not visibility: a closing menu still looks visible while it fades out.
+  if (!(await page.locator('.topbar-area.is-open').count())) await page.locator('.topbar-area-btn').click();
   await tab.click();
+  // Let the area panel finish its slide-in before the next click lands on it.
+  await page.locator(`#appcontent-${id}`).evaluate((el) => Promise.all(el.getAnimations().map((x) => x.finished))).catch(() => {});
 }
 
 /**
- * Fresh install → "Solo este equipo" → app ready, help sheet closed. An app
+ * Fresh install → "Solo esta computadora" → app ready, help sheet closed. An app
  * that opens without onboarding (R+ Neumo) goes straight to the ready check.
  */
 export async function onboardLocalOnly(page) {
@@ -238,7 +242,7 @@ export async function visiblePatientCount(page) {
   return page.locator('.p-name, .ic-line .ic-line__name').evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().width > 0).length);
 }
 
-/** Open the "Pegar SOME" box if needed, paste, press Procesar. */
+/** Open the "Pegar labs" box if needed, paste, press Procesar. */
 export async function pasteAndProcess(page, text) {
   await closeToasts(page);
   // #btn-lab-paste lives on the Laboratorio tab, not the Paciente tab (left
@@ -357,7 +361,7 @@ export async function openPatient(page, p) {
     else await servicio.fill('MEDICINA INTERNA');
     await page.locator('#m-cuarto').fill(p.room || '301');
     await page.locator('#m-cama').fill('01');
-    await page.getByRole('button', { name: 'Agregar Paciente' }).click();
+    await page.locator('#modal-save-btn').click();
     await page.locator('#m-cuarto').waitFor({ state: 'hidden' });
   }
 }

@@ -70,8 +70,8 @@ export function SessionBlock({ lead, retry }) {
 
 export function LocalOnlyConfirm() {
   return (
-    <Stage title="Solo este equipo" stepperIndex={2}>
-      <div class="clinical-onboarding-lead"><p>Los expedientes y notas quedan solo en esta Mac. Sin Nube, rotaciones ni sala compartida.</p></div>
+    <Stage title="Solo esta computadora" stepperIndex={2}>
+      <div class="clinical-onboarding-lead"><p>Los expedientes y notas quedan solo en esta computadora. Sin Nube, rotaciones ni sala compartida.</p></div>
       <p id="onboard-local-only-error" class="clinical-registration-error" hidden></p>
       <div class="modal-actions clinical-onboard-form-actions">
         <Button primary class="wb-btn-lg" id="clinical-onboard-local-confirm-btn">Entrar a R+</Button>
@@ -96,20 +96,29 @@ function ModeCard({ mode, icon, title, desc, primary }) {
   );
 }
 
+/** A-03: the first-run box writes the same setting as Ajustes › Respaldos (AUTO_BACKUP_SETTINGS_KEY in platform/shared.mjs, not imported: it would add an eager chunk). Unticked = never stored = off. */
+function saveFirstRunBackupChoice(on) {
+  try { localStorage.setItem('rpc-auto-backup-settings', JSON.stringify({ frequency: on ? 'daily' : 'off', retention: 7, lastRunAt: 0 })); } catch { /* storage full: stays off, Estado de R+ warns */ }
+}
+
 /** Step 1: Nube / ya tengo cuenta / solo este equipo. */
 export function SyncModeChoice() {
   return (
-    <Stage title="¿Cómo usarás R+?" stepperIndex={1} lead={<p>Elige cómo usarás R+ en este equipo. Con Nube creas cuenta o entras si ya tienes una; en solo equipo trabajas sin sincronizar.</p>}>
+    <Stage title="¿Cómo usarás R+?" stepperIndex={1} lead={<p>Elige cómo usarás R+ en esta computadora. Con Nube creas cuenta o entras si ya tienes una; sin Nube trabajas solo en esta computadora.</p>}>
       <div class="clinical-onboard-mode-grid" role="group" aria-label="Modo de uso">
-        <ModeCard mode="nube" primary title="Guardia con R+ Cloud" icon={<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />}
+        <ModeCard mode="nube" primary title="Guardia con Nube" icon={<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />}
           desc={<>Crea tu @usuario, elige rotación y sincroniza censo y equipos por <strong>Nube</strong>.</>} />
         <ModeCard mode="existing" title="Ya tengo cuenta"
           icon={<><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" /><polyline points="10 17 15 12 10 7" /><line x1="15" y1="12" x2="3" y2="12" /></>}
-          desc={<>Inicia sesión en Nube, recuerda este dispositivo y restaura tu censo y <strong>Mi rotación</strong>.</>} />
-        <ModeCard mode="local" title="Solo este equipo"
+          desc={<>Inicia sesión en Nube, recuerda esta computadora y restaura tu censo y <strong>Mi rotación</strong>.</>} />
+        <ModeCard mode="local" title="Solo esta computadora"
           icon={<><rect x="2" y="3" width="20" height="14" rx="2" /><path d="M8 21h8" /><path d="M12 17v4" /></>}
-          desc="Sin Nube: expedientes y notas solo en esta Mac. Sin rotaciones ni sala compartida." />
+          desc="Sin Nube: expedientes y notas solo en esta computadora. Sin rotaciones ni sala compartida." />
       </div>
+      <label class="cloud-sync-remember clinical-onboard-remember">
+        <input type="checkbox" id="onboard-auto-backup" onChange={(e) => saveFirstRunBackupChoice(e.currentTarget.checked)} />
+        Guardar cada día una copia de mis pacientes en la carpeta Descargas. El archivo va sin contraseña.
+      </label>
     </Stage>
   );
 }
@@ -119,18 +128,18 @@ export function TeamStep({ who, cloudSala, skipCloudSync }) {
   return (
     <Stage title="Únete a un equipo" stepperIndex={3}
       lead={<>
-        {who ? <p>Tu perfil y Nube están listos (<strong>{who}</strong>). Elige tu equipo de guardia.</p> : <p>Tu perfil y Nube están listos. Elige tu equipo de guardia.</p>}
+        {who ? <p>Tu perfil está listo (<strong>{who}</strong>). Elige tu equipo de guardia.</p> : <p>Tu perfil está listo. Elige tu equipo de guardia.</p>}
         <ul class="clinical-onboard-team-hints">
           {cloudSala ? <>
-            <li>En <strong>Mi rotación → Explorar</strong> verás equipos de tu sala sincronizados por Nube; pulsa <strong>Unirme</strong>.</li>
+            <li>En <strong>Equipo</strong> verás los equipos de tu sala sincronizados por Nube; pulsa <strong>Unirme</strong>.</li>
             <li>Si no hay ninguno, <strong>Crear nuevo equipo</strong> (queda publicado a la sala).</li>
             <li>O pega el <strong>código de invitación</strong> de tu R2.</li>
-          </> : <li>En <strong>Mi rotación</strong> explora equipos de tu sala o pide código a tu R2.</li>}
+          </> : <li>En <strong>Equipo</strong> busca equipos de tu sala o pide código a tu R2.</li>}
         </ul>
       </>}>
-      <p class="clinical-onboarding-status" id="clinical-onboard-team-status">{skipCloudSync ? 'Listo. Abre Mi rotación para unirte o crear equipo.' : 'Buscando equipos en tu sala…'}</p>
+      <p class="clinical-onboarding-status" id="clinical-onboard-team-status">{skipCloudSync ? 'Pulsa Abrir Equipo para unirte o crear un equipo.' : 'Buscando equipos en tu sala…'}</p>
       <div class="clinical-onboard-team-actions">
-        <button type="button" class="wb-btn wb-btn-primary wb-btn-lg" data-team-onboard-open="">Abrir Mi rotación</button>
+        <button type="button" class="wb-btn wb-btn-primary wb-btn-lg" data-team-onboard-open="">Abrir Equipo</button>
       </div>
     </Stage>
   );

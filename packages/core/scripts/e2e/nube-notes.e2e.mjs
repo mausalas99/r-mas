@@ -134,13 +134,13 @@ await r.finish('Nube notes: nota + indicaciones sync, last write wins, restart, 
   await onboardNube(B.page, USER_B);
 
   // Same team, so B receives A's patient.
-  await A.page.getByRole('button', { name: 'Abrir Mi rotación' }).click();
+  await A.page.getByRole('button', { name: 'Abrir Equipo' }).click();
   await A.page.locator('#btn-clinical-team-create-open').click();
   await A.page.locator('#clinical-team-create-name').fill(TEAM);
   await A.page.locator('#clinical-team-create-sala').selectOption(SALA).catch(() => {});
   await A.page.locator('#clinical-team-create-form [type="submit"]').click();
   if (STAGING) await B.page.waitForTimeout(10000); // A's team takes a moment to publish on staging
-  await B.page.getByRole('button', { name: 'Abrir Mi rotación' }).click();
+  await B.page.getByRole('button', { name: 'Abrir Equipo' }).click();
   // Staging keeps teams from earlier runs: join this run's team only.
   const joinBtn = B.page.locator('div:has(.clinical-teams-join-btn)', { hasText: TEAM }).last().locator('.clinical-teams-join-btn').first();
   check('B: sees A\'s team through Nube', await until(() => joinBtn.isVisible(), 20000));

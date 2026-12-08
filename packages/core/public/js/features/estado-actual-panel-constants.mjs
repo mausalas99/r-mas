@@ -23,7 +23,7 @@ export const VITAL_UNITS = {
   sat: '%',
 };
 
-/** Nivel de alerta values stored in `ec.alerta`; empty means ALERTA. */
+/** Nivel de alerta values stored in `ec.alerta`; empty means not chosen (the nota shows ___). */
 export const NEURO_ALERTA = ['ALERTA', 'SOMNOLIENTO', 'ESTUPOROSO', 'COMA'];
 
 /** Esferas: letter stored in `ec.orient` when the patient is oriented in it, and its label. */

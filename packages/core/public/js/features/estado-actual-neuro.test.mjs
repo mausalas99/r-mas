@@ -1,11 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { neuroFocalClause, neuroOrientClause } from './estado-actual-text-build.mjs';
+import { neuroFocalClause, neuroOrientClause, neuroAlertaClause } from './estado-actual-text-build.mjs';
 import { NEURO_ALERTA } from './estado-actual-panel-constants.mjs';
 
-test('neuroFocalClause: sin datos por defecto', () => {
-  assert.equal(neuroFocalClause({}), 'SIN DATOS DE FOCALIZACIÓN');
-  assert.equal(neuroFocalClause({ focal: '', focalTxt: 'ignorado' }), 'SIN DATOS DE FOCALIZACIÓN');
+// W-06 review 2026-12-07: a value the doctor never chose must not reach the nota as a finding.
+test('neuroFocalClause: sin elección deja un hueco, «Sin datos» solo si el médico lo eligió', () => {
+  assert.equal(neuroFocalClause({}), 'FOCALIZACIÓN ___');
+  assert.equal(neuroFocalClause({ focal: '', focalTxt: 'ignorado' }), 'FOCALIZACIÓN ___');
+  assert.equal(neuroFocalClause({ focal: 'sin' }), 'SIN DATOS DE FOCALIZACIÓN');
 });
 
 test('neuroFocalClause: con datos usa el hallazgo en mayúsculas', () => {
@@ -13,8 +15,12 @@ test('neuroFocalClause: con datos usa el hallazgo en mayúsculas', () => {
   assert.equal(neuroFocalClause({ focal: 'con', focalTxt: '' }), 'CON DATOS DE FOCALIZACIÓN');
 });
 
-test('NEURO_ALERTA empieza con ALERTA (valor por defecto)', () => {
-  assert.equal(NEURO_ALERTA[0], 'ALERTA');
+test('neuroAlertaClause: sin elección deja un hueco, no «ALERTA»', () => {
+  assert.equal(neuroAlertaClause({}), 'ESTADO DE ALERTA ___');
+  assert.equal(neuroAlertaClause({ alerta: 'otra cosa' }), 'ESTADO DE ALERTA ___');
+  assert.equal(neuroAlertaClause({ alerta: 'ALERTA' }), 'ALERTA');
+  assert.equal(neuroAlertaClause({ alerta: 'SOMNOLIENTO' }), 'SOMNOLIENTO');
+  assert.deepEqual(NEURO_ALERTA, ['ALERTA', 'SOMNOLIENTO', 'ESTUPOROSO', 'COMA']);
 });
 
 test('neuroOrientClause: sin orient usa el número viejo', () => {

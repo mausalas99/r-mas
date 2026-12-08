@@ -66,8 +66,16 @@ function wireTeamsChangedListenerOnce() {
   });
 }
 
+/** Keeps the app header (⌘K, Atajos, Ajustes…) out of the tab order while onboarding covers the screen. */
+/** The header goes inert with the setup class; `initModalInert` (app-shell-keyboard) owns the attribute. */
+function setAppHeaderInert(on) {
+  const header = document.querySelector('body > header');
+  if (header && !document.querySelector('body > .modal-backdrop.open')) header.inert = on;
+}
+
 export function hideMainClinicalOnboarding() {
   document.documentElement.classList.remove(CLINICAL_ONBOARDING_ACTIVE_CLASS);
+  setAppHeaderInert(false);
   const host = getClinicalOnboardingMainHost();
   if (host) host.remove();
   if (typeof document !== 'undefined') {
@@ -103,7 +111,7 @@ export async function readClinicalDbGateKind() {
 /** User-facing copy when onboarding cannot load the clinical session. */
 export async function describeOnboardingSessionBlock() {
   if (typeof window === 'undefined') {
-    return 'Abre la base de datos local de R+ para continuar. No necesitas R+ Cloud ni ⇄.';
+    return 'Abre la base de datos local de R+ para continuar. No necesitas Nube ni ⇄.';
   }
   const gate = await readClinicalDbGateKind();
   if (gate === 'native_blocked') {
@@ -120,14 +128,14 @@ export async function describeOnboardingSessionBlock() {
   }
   if (gate === 'locked') {
     return (
-      'R+ está preparando el almacenamiento local de este equipo. ' +
-      'Pulsa Reintentar en unos segundos; no necesitas R+ Cloud ni ⇄.'
+      'R+ está preparando el almacenamiento local de esta computadora. ' +
+      'Pulsa Reintentar en unos segundos; no necesitas Nube ni ⇄.'
     );
   }
   if (gate === 'no_api') {
     return 'R+ no detectó el acceso a la base local. Reinicia la aplicación.';
   }
-  return 'Abre la base de datos local de R+ para continuar. No necesitas R+ Cloud ni ⇄.';
+  return 'Abre la base de datos local de R+ para continuar. No necesitas Nube ni ⇄.';
 }
 
 /** Draw the card shown when session bootstrap failed (auto-unlock retries; no manual DB gate). */
@@ -173,6 +181,7 @@ function ensureOnboardingMainHost() {
   }
 
   document.documentElement.classList.add(CLINICAL_ONBOARDING_ACTIVE_CLASS);
+  setAppHeaderInert(true);
   return host;
 }
 
@@ -221,6 +230,7 @@ export async function refreshTeamOnboardingShellOnly() {
   }
 
   document.documentElement.classList.add(CLINICAL_ONBOARDING_ACTIVE_CLASS);
+  setAppHeaderInert(true);
   if (host.querySelector('[data-team-onboard-open]')) return;
 
   const { renderTeamOnboardingInto, wireTeamOnboardingInteractions } = await import(

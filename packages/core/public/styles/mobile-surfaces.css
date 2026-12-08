@@ -435,13 +435,13 @@ html[data-cloud-mobile='1'] #lan-connection-banner {
   position: fixed;
   left: 12px;
   right: 12px;
-  top: max(56px, calc(env(safe-area-inset-top) + 48px));
+  bottom: max(12px, calc(env(safe-area-inset-bottom) + 12px));
   z-index: 11000;
   padding: 12px 12px;
   border-radius: var(--radius-container);
-  background: color-mix(in oklab, var(--color-accent, #4a52e8) 14%, var(--color-surface-elevated, #fff));
+  background: var(--color-elevated, #ffffff);
   border: 1px solid color-mix(in oklab, var(--color-accent, #4a52e8) 35%, transparent);
-  color: var(--color-ink, #0b0d12);
+  color: var(--text);
   font-size: 0.875rem;
   line-height: 1.35;
   box-shadow: 0 8px 24px color-mix(in oklab, var(--color-ink) 18%, transparent);
@@ -537,6 +537,18 @@ body.rpc-cloud-mobile-gated main {
   grid-template-columns: 1fr 1fr;
   gap: 4px;
   margin: 0;
+}
+
+.rpc-cloud-mobile-modal .cloud-sync-tab-panel:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rpc-cloud-mobile-modal .cloud-sync-error {
+  margin: 0;
+  color: var(--color-danger, #c62828);
+  font-size: 0.875rem;
 }
 
 .rpc-cloud-mobile-modal .cloud-sync-btn {

@@ -84,6 +84,7 @@ export function dismissCloudMobileGate(gate) {
   gate.hidden = true;
   gate.replaceChildren();
   document.body.classList.remove('rpc-cloud-mobile-gated');
+  for (const el of document.body.children) el.inert = false;
 }
 
 /**
@@ -157,11 +158,20 @@ async function continueAfterAuth(onConnected) {
   }
 }
 
+/** Login errors show inside the card, next to the fields (a toast sits behind the card). @param {HTMLElement} section @param {string} msg */
+function showLoginError(section, msg) {
+  const el = section.querySelector('[data-cloud-login-error]');
+  if (!el) return;
+  el.textContent = msg;
+  el.hidden = !msg;
+}
+
 /** @param {HTMLElement} section @param {() => void} onConnected */
 async function handleLogin(section, onConnected) {
   const form = readLoginForm(section);
+  showLoginError(section, '');
   if (!form.username || !form.password) {
-    toast('Usuario y contraseña requeridos.', 'error');
+    showLoginError(section, 'Escribe tu usuario y tu contraseña.');
     return;
   }
   try {
@@ -178,7 +188,7 @@ async function handleLogin(section, onConnected) {
       renderShell(section, 'join', readCloudMobileJoinCode());
     }
   } catch (err) {
-    toast(err?.data?.message || err?.message || 'No se pudo iniciar sesión.', 'error');
+    showLoginError(section, err?.data?.message || 'No se pudo iniciar sesión. Revisa tu conexión e intenta de nuevo.');
   }
 }
 
@@ -224,6 +234,8 @@ async function handleJoinRoom(section, onConnected) {
 export function mountCloudMobileLoginShell(root, { onConnected }) {
   document.body.classList.add('rpc-cloud-mobile-gated');
   root.hidden = false;
+  // Keep the app behind the card out of Tab order and out of screen readers.
+  for (const el of document.body.children) if (el !== root) el.inert = true;
 
   const section = document.createElement('section');
   section.className = 'rpc-cloud-mobile-modal material-solid-elevated ui-overlay-dialog';

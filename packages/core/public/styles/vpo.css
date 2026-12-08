@@ -275,7 +275,7 @@
 
 .vpo-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto;
+  grid-template-columns: minmax(14rem, 1fr) minmax(0, 1.3fr) auto;
   align-items: center;
   gap: var(--space-3);
   min-height: 36px;

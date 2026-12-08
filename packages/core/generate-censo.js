@@ -306,35 +306,20 @@ function pickSection(row, label) {
 }
 
 /**
+ * Lines that fit in a cell of height rowH: the last baseline stays above the bottom padding.
  * @param {number} rowH
+ * @param {string} colKey
  * @returns {number}
  */
-function maxLinesInRow(rowH) {
-  return Math.max(1, Math.floor((rowH - ROW_PAD * 2) / LINE_H));
+function maxLinesInRow(rowH, colKey) {
+  return Math.max(1, Math.floor((rowH - ROW_PAD * 2 - colFontSize(colKey)) / colLineHeight(colKey)) + 1);
 }
 
-/**
- * @param {import('pdf-lib').PDFFont} font
- * @param {string} text
- * @param {number} innerW
- * @param {number} rowH
- * @returns {string[]}
- */
-function cellLines(font, fontBold, text, innerW, rowH, colKey) {
-  if (isOptionalCol(colKey) && !String(text || '').trim()) return [];
-  if (FULL_WRAP_COLS[colKey] || colKey === 'paciente') {
-    return wrapCensusCellLines(font, fontBold, text, innerW, maxLinesInRow(rowH), colKey);
-  }
-  if (SHRINK_FIT_COLS[colKey] || NO_WRAP_COLS[colKey]) {
-    var lines = splitCellLinesNoWrap(text, colKey);
-    var max = maxLinesInRow(rowH);
-    if (max > 0 && lines.length > max) {
-      return lines.slice(0, max);
-    }
-    return lines;
-  }
-  var measureFont = BOLD_COLS[colKey] ? fontBold : font;
-  return wrapCell(measureFont, text, innerW, maxLinesInRow(rowH), colFontSize(colKey));
+/** Cut lines that do not fit; the last kept line becomes «+N más», N = lines hidden. */
+function cutLinesWithMark(lines, max) {
+  if (lines.length <= max) return lines;
+  var keep = lines.slice(0, max - 1);
+  return keep.concat(['+' + (lines.length - keep.length) + ' más']);
 }
 
 function cellLinesUnbounded(font, fontBold, text, innerW, colKey) {
@@ -785,11 +770,16 @@ function drawCellText(page, lines, tx, colW, innerW, yTop, rowH, font, fontBold,
   if (!lines || !lines.length) return;
   var centered = !!CENTER_COLS[colKey];
   var lineStep = colLineHeight(colKey);
-  var minY = yTop - rowH + ROW_PAD;
-  var maxLines = valignTop ? lines.length : maxLinesInRow(rowH);
+  var shown = cutLinesWithMark(lines, maxLinesInRow(rowH, colKey));
+  var markAt = shown === lines ? -1 : shown.length - 1;
   var toDraw = [];
-  lines.forEach(function (ln, idx) {
-    if (toDraw.length >= maxLines) return;
+  shown.forEach(function (ln, idx) {
+    if (idx === markAt) {
+      var markText = fitLineToWidth(font, ln, innerW, colFontSize(colKey));
+      var markSize = colFontSize(colKey);
+      toDraw.push({ mark: true, fitted: markText, textW: font.widthOfTextAtSize(markText, markSize), style: { font: font, color: COLORS.muted, size: markSize } });
+      return;
+    }
     var role = classifyCensoTableLine(ln, colKey, idx);
     var style = cellLineStyle(font, fontBold, colKey, role, idx);
     if (valignTop && colKey === 'labs' && isCensoLab3Header(ln)) style = { font: fontBold, color: COLORS.ink, size: style.size };
@@ -836,9 +826,8 @@ function drawCellText(page, lines, tx, colW, innerW, yTop, rowH, font, fontBold,
   var innerH = rowH - ROW_PAD * 2;
   var y = yTop - ROW_PAD - (valignTop ? 0 : (innerH - blockH) / 2) - toDraw[0].style.size;
   toDraw.forEach(function (item) {
-    if (y < minY) return;
     var x = centered ? tx + (colW - item.textW) / 2 : tx + CELL_PAD_X;
-    if (colKey === 'labs' || colKey === 'signos') {
+    if (!item.mark && (colKey === 'labs' || colKey === 'signos')) {
       // Negrita solo en valores anormales: se dibuja por tramos.
       censoEmphasisSegments(colKey, item.fitted).forEach(function (sg) {
         var f = sg.bold ? fontBold : item.style.font;
@@ -914,7 +903,7 @@ function drawTableRow(page, row, yTop, rowH, font, fontBold, zebra, layout) {
       tx += col.w;
       return;
     }
-    var lines = cellLines(font, fontBold, cellText, innerW, rowH, col.key);
+    var lines = cellLinesUnbounded(font, fontBold, cellText, innerW, col.key);
     drawCellText(page, lines, tx, col.w, innerW, yTop, rowH, font, fontBold, col.key);
     tx += col.w;
   });
@@ -1063,7 +1052,8 @@ function layoutRows(rows, font, fontBold, layout) {
     }
 
     current.rows.push(row);
-    current.heights.push(Math.max(minRowH, rowH));
+    // A row taller than one page is drawn page-high; drawCellText marks its cut cells «+N más».
+    current.heights.push(Math.min(availH, Math.max(minRowH, rowH)));
   });
 
   flush();

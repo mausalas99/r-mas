@@ -12,7 +12,7 @@ const FIX_GUIDES = {
     steps: [
       'Revisa Wi‑Fi o cable en la Mac de guardia.',
       'Si usas VPN hospitalaria, confirma que está conectada.',
-      'Cuando vuelva la red, abre Diagnóstico Nube y toca Forzar sync.',
+      'Cuando vuelva la red, abre Diagnóstico Nube y toca Forzar sincronización.',
     ],
   },
   cloud_not_active: {
@@ -58,10 +58,10 @@ const FIX_GUIDES = {
   sync_not_active: {
     id: 'sync_not_active',
     title: 'Sync no está activo',
-    summary: 'Tienes sesión y sala, pero el motor de sync no arrancó.',
+    summary: 'Tienes sesión y sala, pero el envío a Nube no arrancó.',
     steps: [
       'En Conexión, confirma que ves la sala y el chip de estado de Nube.',
-      'Vuelve aquí y toca Forzar sync.',
+      'Vuelve aquí y toca Forzar sincronización.',
       'Si sigue fallando: Conexión → Cerrar sesión → entra de nuevo.',
       'Como último recurso, reinicia R+ con la Mac conectada a red.',
     ],
@@ -74,7 +74,7 @@ const FIX_GUIDES = {
       'Confirma que hay internet y sesión activa en Conexión.',
       'Toca Reintentar cola en este panel.',
       'Si la cola es solo labs y ya están en Nube, usa Descartar labs en cola.',
-      'Si no baja el número de la cola, toca Forzar sync.',
+      'Si no baja el número de la cola, toca Forzar sincronización.',
       'Revisa las alertas de error: pueden bloquear el envío.',
     ],
   },
@@ -84,7 +84,7 @@ const FIX_GUIDES = {
     summary:
       'Los laboratorios ya parseados no deberían re-subirse si Nube ya los tiene. Puedes vaciar solo labs sin tocar censo ni signos.',
     steps: [
-      'Toca Forzar sync una vez (pull actualiza el índice de labs en servidor).',
+      'Toca Forzar sincronización una vez (actualiza el índice de labs del servidor).',
       'Si la cola sigue con labs, toca Descartar labs en cola.',
       'Los labs siguen en tu Mac; solo se descarta el envío pendiente.',
       'Labs nuevos o re-parseados con cambios reales se volverán a encolar solos.',
@@ -92,11 +92,11 @@ const FIX_GUIDES = {
   },
   toxic_legacy_lab_backfill: {
     id: 'toxic_legacy_lab_backfill',
-    title: 'Labs en un solo push (R+ antiguo)',
+    title: 'Labs enviados de una vez (R+ antiguo)',
     summary:
       'Un cliente está intentando enviar muchos labs en un solo lote (`cloud-lab-backfill`). Eso satura el servidor y bloquea la sala.',
     steps: [
-      'Actualiza R+ en esta Mac (versión 8.0.8+ con fix de labs por paciente).',
+      'Actualiza R+ en esta computadora (versión 8.0.8+ con fix de labs por paciente).',
       'Reinicia R+ y abre Diagnóstico Nube → Reintentar cola (divide el lote).',
       'Si otro Mac o iPad en la misma sala usa R+ viejo, actualízalo también.',
       'Si los labs ya están en Nube: Descartar labs en cola.',
@@ -106,7 +106,7 @@ const FIX_GUIDES = {
   toxic_outbox_chunk: {
     id: 'toxic_outbox_chunk',
     title: 'Lote demasiado grande en cola',
-    summary: 'Hay un push local que excede el tamaño que el servidor acepta (~2 MB por lote).',
+    summary: 'Hay un envío local que excede el tamaño que el servidor acepta (~2 MB por lote).',
     steps: [
       'Revisa «Lotes pesados en cola» en este panel: anota el path más grande.',
       'Toca Reintentar cola (R+ actual divide o recorta el lote).',
@@ -118,11 +118,11 @@ const FIX_GUIDES = {
   sync_error: {
     id: 'sync_error',
     title: 'Error de sincronización',
-    summary: 'El último ciclo de sync reportó un problema.',
+    summary: 'La última sincronización reportó un problema.',
     steps: [
       'Lee la alerta con el detalle del error (toca para ver pasos específicos).',
-      'Toca Forzar sync una vez.',
-      'Si el error se repite, copia el informe técnico y contacta soporte.',
+      'Toca Forzar sincronización una vez.',
+      'Si el error se repite, copia el informe técnico y guárdalo.',
     ],
   },
   cloud_offline: {
@@ -131,9 +131,9 @@ const FIX_GUIDES = {
     summary: 'No se puede contactar el servicio de sync en la nube.',
     steps: [
       'Revisa internet en la Mac.',
-      'En Conexión → Avanzado, confirma que la URL del servicio es correcta.',
+      'En Conexión → Avanzado, confirma que la dirección del servidor es correcta.',
       'Si el hospital bloquea workers.dev, avisa a soporte TI.',
-      'Reintenta con Forzar sync cuando la red responda.',
+      'Reintenta con Forzar sincronización cuando la red responda.',
     ],
   },
   cycle_failed: {
@@ -141,7 +141,7 @@ const FIX_GUIDES = {
     title: 'Ciclo de sync falló',
     summary: 'El intento automático de sincronizar no terminó bien.',
     steps: [
-      'Toca Forzar sync en este panel.',
+      'Toca Forzar sincronización en este panel.',
       'Si hay cola pendiente, usa también Reintentar cola.',
       'Abre la alerta de error más reciente para ver la causa.',
     ],
@@ -149,21 +149,21 @@ const FIX_GUIDES = {
   ws_error: {
     id: 'ws_error',
     title: 'Error en canal en vivo',
-    summary: 'Las notificaciones instantáneas fallaron; el sondeo HTTP puede seguir activo.',
+    summary: 'Los avisos al instante fallaron. Nube sigue revisando cada pocos segundos.',
     steps: [
       'Normal si la red es intermitente — espera 1–2 minutos.',
-      'Toca Forzar sync para confirmar que pull/push responden.',
+      'Toca Forzar sincronización para confirmar que la Nube responde.',
       'Si persiste, reinicia R+ o cierra sesión y vuelve a entrar.',
     ],
   },
   ws_close: {
     id: 'ws_close',
     title: 'Canal en vivo interrumpido',
-    summary: 'La conexión WebSocket se cortó; R+ reintenta y usa sondeo HTTP.',
+    summary: 'La conexión en vivo se cortó. R+ reintenta y revisa cada pocos segundos.',
     steps: [
       'No es grave si Cola está vacía y Pull/Push dicen «ahora» o «hace X min».',
       'Evita cerrar R+ en segundo plano por largos periodos en guardia.',
-      'Si el sync se detiene, toca Forzar sync.',
+      'Si la sincronización se detiene, toca Forzar sincronización.',
     ],
   },
   sync_client_not_ready: {
@@ -173,7 +173,7 @@ const FIX_GUIDES = {
     steps: [
       'Ve a Conexión y confirma sala + equipo visibles.',
       'Espera 10 s y vuelve a Diagnóstico Nube.',
-      'Toca Forzar sync.',
+      'Toca Forzar sincronización.',
       'Si persiste: Cerrar sesión → volver a entrar → reiniciar R+ si hace falta.',
     ],
   },
@@ -182,7 +182,7 @@ const FIX_GUIDES = {
     title: 'Revisión desactualizada',
     summary: 'Tu copia local quedó detrás de la sala; R+ debería reintentar solo.',
     steps: [
-      'Toca Forzar sync (hace pull y reintenta el envío).',
+      'Toca Forzar sincronización (descarga los cambios y reintenta el envío).',
       'No edites el mismo paciente en dos Macs al mismo tiempo.',
       'Si se repite en bucle, cierra sesión y vuelve a entrar.',
     ],
@@ -194,7 +194,7 @@ const FIX_GUIDES = {
     steps: [
       'Toca Reintentar cola.',
       'Revisa internet y que la sesión siga activa en Conexión.',
-      'Toca Forzar sync.',
+      'Toca Forzar sincronización.',
       'Si hay código de error en la alerta, ábrela para más detalle.',
     ],
   },
@@ -204,7 +204,7 @@ const FIX_GUIDES = {
     summary: 'No se pudieron traer cambios del servidor.',
     steps: [
       'Revisa internet y VPN.',
-      'Toca Forzar sync.',
+      'Toca Forzar sincronización.',
       'Confirma en Conexión que la sala es la del turno actual.',
     ],
   },
@@ -215,7 +215,7 @@ const FIX_GUIDES = {
     steps: [
       'Conexión → Cerrar sesión.',
       'Vuelve a iniciar sesión con tu usuario.',
-      'Confirma sala y equipo; luego Forzar sync.',
+      'Confirma sala y equipo; luego Forzar sincronización.',
     ],
   },
   generic_sync_error: {
@@ -223,7 +223,7 @@ const FIX_GUIDES = {
     title: 'Error de sincronización',
     summary: 'Ocurrió un error al sincronizar con Nube.',
     steps: [
-      'Toca Forzar sync.',
+      'Toca Forzar sincronización.',
       'Si hay cola, Reintentar cola.',
       'Cierra sesión y vuelve a entrar si el error se repite.',
       'Copia el informe técnico para soporte si sigue fallando.',

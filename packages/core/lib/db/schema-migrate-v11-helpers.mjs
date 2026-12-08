@@ -2,7 +2,10 @@ import crypto from 'node:crypto';
 import { CLINICAL_SALA_VALUES } from '../clinical-salas.mjs';
 import { tableExists } from './schema-primitives.mjs';
 
-/** SQL CASE remapping any sala value outside CLINICAL_SALA_VALUES to the first current value (NULL stays NULL). */
+/**
+ * SQL CASE remapping any sala value outside CLINICAL_SALA_VALUES to the first current value (NULL stays NULL).
+ * Only used when the rebuilt table still has a sala CHECK (HF/Neumo forks); with no CHECK the value is kept.
+ */
 function salaRemapCase() {
   const salaList = CLINICAL_SALA_VALUES.map((s) => `'${String(s).replace(/'/g, "''")}'`).join(', ');
   const fallback = String(CLINICAL_SALA_VALUES[0]).replace(/'/g, "''");
@@ -34,7 +37,7 @@ export function migrateUsersTableV11(db, salaCheck) {
     )
     SELECT
       user_id, username, password_hash, rank, public_key, encrypted_private_key,
-      created_at, clinical_name, ${salaRemapCase()}, is_program_admin${lastActivityList}
+      created_at, clinical_name, ${salaCheck ? salaRemapCase() : 'sala'}, is_program_admin${lastActivityList}
     FROM users;
     DROP TABLE users;
     ALTER TABLE users_v11 RENAME TO users;
@@ -68,7 +71,7 @@ export function migrateTeamsTableV11(db, salaCheck) {
     )
     SELECT
       team_id, name, service, sub_area_fraction, on_call_day_index, created_by,
-      ${salaRemapCase()}, team_leader_name, leader_user_id, rotation_active, archived_at${updatedAtList}
+      ${salaCheck ? salaRemapCase() : 'sala'}, team_leader_name, leader_user_id, rotation_active, archived_at${updatedAtList}
     FROM teams;
     DROP TABLE teams;
     ALTER TABLE teams_v11 RENAME TO teams;
@@ -95,7 +98,7 @@ export function migrateSalaInternoAccessV11(db, salaCheckNotNull) {
       );
       INSERT OR IGNORE INTO sala_interno_access_v11 (sala, access_token, is_active, rotated_at, rotated_by)
       SELECT
-        CASE WHEN sala IN (${salaList}) THEN sala ELSE '${fallback}' END,
+        ${salaCheckNotNull ? `CASE WHEN sala IN (${salaList}) THEN sala ELSE '${fallback}' END` : 'sala'},
         access_token, is_active, rotated_at, rotated_by
       FROM sala_interno_access
       ORDER BY is_active DESC, rotated_at DESC;

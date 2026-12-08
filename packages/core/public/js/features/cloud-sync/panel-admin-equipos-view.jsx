@@ -6,6 +6,7 @@
  * host's contents, so edits made after a draw are dropped on the next one, as they were with innerHTML.
  */
 import { Head, Refresh, mount } from './panel-admin-view.jsx';
+import { clinicalWardLabel } from '../../../../lib/clinical-scope/shared.mjs';
 
 const Options = ({ list }) => list.map((o) => <option value={o.value} selected={o.selected}>{o.label}</option>);
 
@@ -13,7 +14,7 @@ const Options = ({ list }) => list.map((o) => <option value={o.value} selected={
 export const TeamOptions = ({ teamOptions }) => (
   <>
     <Options list={teamOptions.options} />
-    {teamOptions.groups.map((g) => <optgroup label={g.sala}><Options list={g.options} /></optgroup>)}
+    {teamOptions.groups.map((g) => <optgroup label={clinicalWardLabel(g.sala)}><Options list={g.options} /></optgroup>)}
   </>
 );
 
@@ -25,14 +26,14 @@ export const drawCycleOptions = (select, list) => mount(select, <Options list={l
 function NubeActions({ id, handle }) {
   return (
     <div class="cloud-sync-admin-row-actions cloud-sync-admin-row-actions--compact">
-      <button type="button" class="cloud-sync-btn cloud-sync-btn--ghost cloud-sync-btn--compact" data-admin-action="revoke-sessions" data-user-id={id} data-user-handle={handle}>Revocar</button>
+      <button type="button" class="cloud-sync-btn cloud-sync-btn--compact" data-admin-action="revoke-sessions" data-user-id={id} data-user-handle={handle}>Revocar</button>
       <select class="profile-input cloud-sync-admin-role-select" data-admin-promote-role="" data-user-id={id} title="Rol nube" aria-label="Rol nube">
         <option value="admin">Admin</option>
         <option value="program_admin">Admin programa</option>
         <option value="member" selected>Miembro</option>
       </select>
-      <button type="button" class="cloud-sync-btn cloud-sync-btn--ghost cloud-sync-btn--compact" data-admin-action="promote-user" data-user-id={id} data-user-handle={handle}>Rol</button>
-      <button type="button" class="cloud-sync-btn cloud-sync-btn--ghost cloud-sync-btn--compact" data-admin-action="disable-user" data-user-id={id} data-user-handle={handle}>Deshabilitar</button>
+      <button type="button" class="cloud-sync-btn cloud-sync-btn--compact" data-admin-action="promote-user" data-user-id={id} data-user-handle={handle}>Rol</button>
+      <button type="button" class="cloud-sync-btn cloud-sync-btn--compact" data-admin-action="disable-user" data-user-id={id} data-user-handle={handle}>Deshabilitar</button>
       <button type="button" class="cloud-sync-btn cloud-sync-btn--danger cloud-sync-btn--compact" data-admin-action="delete-user" data-user-id={id} data-user-handle={handle}>Eliminar Nube</button>
     </div>
   );
@@ -74,7 +75,7 @@ function EquiposRow({ m }) {
               {m.placement == null ? <span class="cloud-sync-admin-equipos-unassigned">Sin equipo</span> : m.placement}
             </span>
             {m.history ? (
-              <button type="button" class="cloud-sync-btn cloud-sync-btn--ghost cloud-sync-btn--compact cloud-sync-admin-equipos-history-btn" data-admin-action="equipos-activity-history" data-equipos-handle={m.history.handle} data-equipos-display={m.history.display} data-equipos-history={m.history.json}>
+              <button type="button" class="cloud-sync-btn cloud-sync-btn--compact cloud-sync-admin-equipos-history-btn" data-admin-action="equipos-activity-history" data-equipos-handle={m.history.handle} data-equipos-display={m.history.display} data-equipos-history={m.history.json}>
                 Historial<span class="cloud-sync-admin-equipos-history-count">{m.history.total}</span>
               </button>
             ) : null}
@@ -191,7 +192,7 @@ export const drawEquiposList = (host, groups) => mount(host, <EquiposList groups
 export const SalaOptions = ({ salas }) => (
   <>
     <option value="">Todas las salas</option>
-    {salas.map((s) => <option value={String(s)}>{String(s)}</option>)}
+    {salas.map((s) => <option value={String(s)}>{clinicalWardLabel(s)}</option>)}
   </>
 );
 export const drawSalaOptions = (select, salas) => mount(select, <SalaOptions salas={salas} />);

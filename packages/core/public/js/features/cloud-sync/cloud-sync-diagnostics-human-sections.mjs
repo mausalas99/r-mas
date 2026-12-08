@@ -127,7 +127,7 @@ export function buildVerdict(status, transport, issues, recentErrors) {
     return verdict(
       'ok',
       STATUS_LABELS.idle,
-      transport === 'ws' ? 'Canal en vivo conectado; la cola está vacía.' : 'Sync por sondeo HTTP; la cola está vacía.'
+      transport === 'ws' ? 'Conexión en vivo. No hay cambios por enviar.' : 'Nube revisa cada pocos segundos. No hay cambios por enviar.'
     );
   }
   return verdict('ok', STATUS_LABELS.idle, 'Los cambios locales coinciden con la sala en Nube.');

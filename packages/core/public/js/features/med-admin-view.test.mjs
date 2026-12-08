@@ -30,7 +30,11 @@ test('grid keeps the hooks the click delegation and the E2E use', async () => {
   const { panel } = await load();
   const html = panel({ items: [med], times: ['06:00', '18:00'], medAdmin, fecha: '', prnCount: 1, hiddenItems: [prn], expanded: true });
   assert.match(html, /class="med-pharm-grid-scope med-admin-panel"/);
-  assert.match(html, /data-med-admin-hide="a1"/);
+  assert.match(html, /data-med-admin-menu-toggle="a1"[^>]*aria-expanded="false"/);
+  assert.doesNotMatch(html, /data-med-admin-hide="a1"/);
+  assert.match(html, /med-admin-row-sub">IV · 1 G · CADA 12 HORAS</);
+  const open = panel({ items: [med], times: ['18:00'], medAdmin, fecha: '', prnCount: 0, hiddenItems: [], expanded: false, menuOpenId: 'a1' });
+  assert.match(open, /role="menuitem"[^>]*data-med-admin-hide="a1"[^>]*>Quitar de la lista</);
   assert.match(html, /data-med-admin-key="a1\|06:00"[^>]*aria-pressed="true"/);
   assert.match(html, /class="day-pad indicated not-admin"[^>]*data-med-admin-key="a1\|18:00"[^>]*aria-pressed="false"/);
   assert.match(html, /data-med-admin-open-prn/);

@@ -37,12 +37,17 @@ export function wireOnboardingSubsteps(form, validate = () => '') {
     .closest('.clinical-onboarding-stage')
     ?.querySelector('.clinical-onboarding-progress');
   const finalLabel = submitBtn?.textContent || '';
+  const stepLabel = form.closest('.clinical-onboarding-stage')?.querySelector('.clinical-onboarding-progress-label');
+  const stepLabelBase = stepLabel?.textContent || '';
+  const altRow = form.parentElement?.querySelector('.clinical-onboard-alt-actions');
   let current = 0;
   const show = (i) => {
     current = i;
     steps.forEach((s, n) => {
       s.hidden = n !== i;
     });
+    if (stepLabel) stepLabel.textContent = `${stepLabelBase} (${i + 1} de ${steps.length})`;
+    if (altRow) altRow.hidden = i !== 0;
     if (submitBtn) submitBtn.textContent = i === steps.length - 1 ? finalLabel : 'Siguiente';
     if (backBtn) backBtn.hidden = i === 0;
     progress?.style.setProperty('--substep-fill', String((i + 1) / steps.length));

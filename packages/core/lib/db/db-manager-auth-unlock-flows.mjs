@@ -11,7 +11,7 @@ import {
   unwrapDek,
   wrapDek,
 } from './crypto.mjs';
-import { getAppMeta, setAppMeta } from './db-manager-app-meta.mjs';
+import { assertCipherReadable, getAppMeta, setAppMeta } from './db-manager-app-meta.mjs';
 import {
   archiveClinicalDbFiles,
   readUnlockMeta,
@@ -403,9 +403,75 @@ export async function changePassphraseImpl(
   const newKeyHex = await deriveSqlcipherKeyHex(newPassphrase, newSaltBuf);
   const saltB64 = newSaltBuf.toString('base64');
   const db = deps.getDb();
+  if (!db) {
+    const err = new Error('Database locked');
+    err.code = 'DB_LOCKED';
+    throw err;
+  }
 
-  db.pragma('journal_mode = DELETE');
+  const dbPath = clinicalDbPath(deps.userDataPath);
+  const backupPath = `${dbPath}.pre-rekey.bak`;
+  db.pragma('journal_mode = DELETE'); // folds the WAL into the main file before the copy
+  try {
+    fs.copyFileSync(dbPath, backupPath);
+  } catch (copyErr) {
+    db.pragma('journal_mode = WAL');
+    throw copyErr;
+  }
+  try {
+    rekeyAndPersist(ctx, { db, dbPath, newKeyHex, saltB64, bootstrap, remember });
+  } catch (cause) {
+    const err = new Error('Passphrase change failed; database restored');
+    err.code = 'DB_REKEY_FAILED';
+    err.cause = cause;
+    try {
+      await restoreBeforeRekey(ctx, { backupPath, keyHex: currentKeyHex, bootstrap });
+    } catch (restoreErr) {
+      // The backup stays on disk for manual recovery.
+      err.message = `Passphrase change failed; restore failed, backup kept at ${backupPath}`;
+      err.restoreError = restoreErr;
+    }
+    throw err;
+  }
+  // The copy is still readable with the old passphrase: drop it once the new key is proven.
+  fs.rmSync(backupPath, { force: true });
+  deps.setActiveKeyHex(newKeyHex);
+  return true;
+}
+
+/** Throws unless `keyHex` opens the database file on a fresh connection. */
+function assertKeyOpensFile(dbPath, keyHex) {
+  const Database = loadNativeDatabase();
+  const probe = new Database(dbPath, { readonly: true, fileMustExist: true });
+  try {
+    probe.pragma(`key = "x'${keyHex}'"`);
+    assertCipherReadable(probe);
+  } finally {
+    probe.close();
+  }
+}
+
+/** Puts the pre-rekey copy back and reopens the session with the old key. */
+async function restoreBeforeRekey(ctx, { backupPath, keyHex, bootstrap }) {
+  const { deps } = ctx;
+  try {
+    deps.getDb()?.close();
+  } catch (_e) { void _e; }
+  deps.setDb(null);
+  deps.setState('locked');
+  deps.setActiveKeyHex(null);
+  const dbPath = clinicalDbPath(deps.userDataPath);
+  for (const suffix of ['-wal', '-shm']) fs.rmSync(dbPath + suffix, { force: true });
+  fs.copyFileSync(backupPath, dbPath);
+  writeUnlockMeta(deps.userDataPath, bootstrap);
+  await openDatabaseConnection(ctx, { keyHex });
+  fs.rmSync(backupPath, { force: true });
+}
+
+function rekeyAndPersist(ctx, { db, dbPath, newKeyHex, saltB64, bootstrap, remember }) {
+  const { deps } = ctx;
   db.pragma(`rekey = "x'${newKeyHex}'"`);
+  assertKeyOpensFile(dbPath, newKeyHex);
   db.pragma('journal_mode = WAL');
   const nextBootstrap = { ...bootstrap, kdf_salt: saltB64 };
   let rememberPersisted = false;
@@ -430,6 +496,4 @@ export async function changePassphraseImpl(
     });
   })();
   writeUnlockMeta(deps.userDataPath, nextBootstrap);
-  deps.setActiveKeyHex(newKeyHex);
-  return true;
 }

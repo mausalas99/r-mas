@@ -48,8 +48,8 @@ await r.finish('Ajustes A + Mi perfil B', async () => {
       .filter((el) => el.getBoundingClientRect().height > 0 || el.classList.contains('settings-nav-spacer'))
       .map((el) => (el.classList.contains('settings-nav-group') ? '#' : '') + el.textContent.trim()), NAV);
   // Laboratorio holds 8.4.2's lab portal address (kept on top of board A, agreed with the owner).
-  check('menu: Tú · Apariencia · Datos · Respaldos, Laboratorio, Documentos, Plantillas · Equipo y app · Seguridad, Aplicación, Nube ↗ · … Zona de peligro',
-    nav.join('|') === '#Tú|Apariencia|#Datos|Respaldos|Laboratorio|Documentos|Plantillas|#Equipo y app|Seguridad|Aplicación|Nube y equipo ↗||Zona de peligro', nav);
+  check('menu: Estado de R+ · Tú · Apariencia · Datos · Respaldos, Laboratorio, Documentos, Plantillas · Equipo y app · Servicio · Seguridad, Aplicación, Nube y equipo ↗ · … Zona de peligro',
+    nav.join('|') === 'Estado de R+|#Tú|Apariencia|#Datos|Respaldos|Laboratorio|Documentos|Plantillas|#Equipo y app|Servicio|Seguridad|Aplicación|Nube y equipo ↗||Zona de peligro', nav);
   const all = await A.page.locator('#settings-dropdown').innerText();
   check('no «Cuenta y equipo» cards or Rendimiento section',
     !/Cuenta y equipo/.test(all) && !nav.includes('Rendimiento'), nav);

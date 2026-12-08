@@ -805,3 +805,53 @@ test('parseSomeReportTables — el pie de firma del reporte no genera filas', ()
   assert.equal(rows.length, 1);
   assert.equal(rows[0].estudio, 'GLUCOSA');
 });
+
+test('multi-study line becomes one raw row, never split into columns', () => {
+  const text = [
+    'HEMATOLOGIA',
+    'BIOMETRIA HEMATICA COMPLETA',
+    'Estudio\t\tResultado\tUnidades\tValor de Referencia',
+    'RBC 4.71 M/uL 4.04 - 6.13',
+    'HGB * 11.85 g/dL 12.20 - 18.10 HCT',
+    '* 38.4 % 37.7 - 53.7',
+  ].join('\n');
+  const rows = parseSomeReportTables(text).departments[0].groups.flatMap((g) => g.rows);
+  assert.equal(rows.length, 3);
+  rows.forEach((r) => {
+    assert.equal(r.raw, r.raw.trim());
+    assert.equal(r.resultado, '');
+    assert.equal(r.unidades, '');
+    assert.equal(r.ref, '');
+  });
+  assert.equal(rows[0].raw, 'RBC 4.71 M/uL 4.04 - 6.13');
+  assert.equal(rows[1].raw, 'HGB * 11.85 g/dL 12.20 - 18.10 HCT');
+  assert.equal(rows[2].raw, '* 38.4 % 37.7 - 53.7');
+});
+
+// W-03 review 2026-12-07: a report pasted with one study per line («RBC\t\t4.71\tM/uL\t4.04 - 6.13»)
+// put several studies in one row and values under the wrong column.
+test('parseSomeReportTables — one tab-separated line per study gives one row per study', () => {
+  const raw = [
+    'HEMATOLOGIA',
+    'BIOMETRIA HEMATICA COMPLETA',
+    'Estudio\t\tResultado\tUnidades\tValor de Referencia',
+    'RBC\t\t4.71\tM/uL\t4.04 - 6.13',
+    'HGB\t\t*\t11.85\tg/dL\t12.20 - 18.10',
+    'MCH\t\tB\t26.1\tpg\t27.0 - 31.2',
+    'PLT\t\t*\t248\tK/uL\t142.00 - 424.00',
+  ].join('\n');
+  const rows = parseSomeReportTables(raw).departments[0].groups[0].rows;
+  assert.deepEqual(rows.map((r) => [r.estudio, r.flag, r.resultado, r.unidades, r.ref]), [
+    ['RBC', '*', '4.71', 'M/uL', '4.04 - 6.13'],
+    ['HGB', '*', '11.85', 'g/dL', '12.20 - 18.10'],
+    ['MCH', 'B', '26.1', 'pg', '27.0 - 31.2'],
+    ['PLT', '*', '248', 'K/uL', '142.00 - 424.00'],
+  ]);
+  assert.equal(rows[2].abnormal, true);
+});
+
+test('raw row copies as its text only, with no placeholder columns', async () => {
+  const { buildSomeGroupTsv } = await import('./labs-some-table-export.mjs');
+  const tsv = buildSomeGroupTsv({ rows: [{ estudio: 'RBC 4.71 M/uL 4.04 - 6.13', raw: true }] });
+  assert.doesNotMatch(tsv, /—/);
+});

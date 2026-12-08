@@ -115,6 +115,6 @@ export function showCloudMobileEmptyCensusBanner() {
     document.body.appendChild(banner);
   }
   banner.textContent =
-    'Sin pacientes en la nube. En el Mac del turno deja R+ abierto unos 20 s (misma cuenta ⇄) y recarga aquí.';
+    'Sin pacientes en Nube. En la computadora del turno deja R+ abierto unos 20 s (misma cuenta) y recarga aquí.';
   banner.hidden = false;
 }

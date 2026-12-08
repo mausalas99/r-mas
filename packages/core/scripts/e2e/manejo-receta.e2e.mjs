@@ -12,7 +12,8 @@
  *     - oxygen is counted as a medication instead of "apoyo (O₂)"
  *     - the 3 potassium-replacement lines show as 3 medications, not 1
  *     - DIA# does not advance with the days since the SOME list
- *     - an IV medication does not convert to its oral equivalent (dose/units)
+ *     - an IV medication does not convert to its oral equivalent (dose/units) in the
+ *       discharge text, or converts in the turn list (it keeps the hospital route there)
  *     - a subcutaneous medication (ENOXAPARINA) is wrongly converted to oral
  *     - the RHZE combo (DOTBAL) shows the wrong day-of-week schedule or DIA#
  *     - SOAP auto-pick misses a category other than antibiotics (antiHTA, antitrombótico)
@@ -30,7 +31,7 @@
  *       «Excluidos» group is not last, or «Restaurar» does not bring it back
  *     - the potassium group row cannot be excluded / restored
  *     - names show in ALL CAPS, or the dose is not split from the name
- *     - Añadir a Tratamiento adds nothing / wrong count
+ *     - Añadir a tratamiento adds nothing / wrong count
  *   Discharge text
  *     - the raw "||" SOME marker leaks into the window
  *     - "Nombre + Día" loses the advanced day, or the diet line is missing
@@ -168,7 +169,7 @@ await r.finish('Manejo + Perfil histórico', async () => {
 
   // ── Import ─────────────────────────────────────────────────────────────
   await openManejo();
-  check('empty Manejo tells what to do', /Importar SOME/.test(await page.locator('#med-hint').innerText()));
+  check('empty Manejo tells what to do', /Pegar receta/.test(await page.locator('#med-hint').innerText()));
   await importSome('Hola, esto no es SOME\nnada que ver');
   check('non-SOME text refused', await toast(/No parece el bloque de SOME/), await toastTexts());
   await page.getByRole('button', { name: 'Cancelar' }).locator('visible=true').first().click();
@@ -193,9 +194,9 @@ await r.finish('Manejo + Perfil histórico', async () => {
   check('groups: «Falta destino» first, holding the unknown drug XYZ; ceftriaxona under Antibióticos',
     g[0] === 'falta' && (await groupOf('XYZ')) === 'falta' && (await groupOf('CEFTRIAXONA')) === 'abx', g);
   check('«Falta destino» label is amber-classed and counted', /FALTA DESTINO · 1/i.test(flat(await page.locator('[data-med-group="falta"] .med-group-label').innerText())));
-  check('names in sentence case, dose split out (Paracetamol · 1 g VO c/8 h)',
+  check('names in sentence case, dose split out, hospital route kept (Paracetamol · 1 g IV c/8 h)',
     flat(await medRow('PARACETAMOL').locator('.med-row-name').innerText()) === 'Paracetamol' &&
-    flat(await medRow('PARACETAMOL').locator('.med-row-dose').innerText()) === '1 g VO c/8 h',
+    flat(await medRow('PARACETAMOL').locator('.med-row-dose').innerText()) === '1 g IV c/8 h',
     flat(await medRow('PARACETAMOL').innerText()));
   check('PRN tag on ondansetrón, and it sits in «Solo egreso»', (await medRow('ONDANSETR').locator('.med-prn-tag').count()) === 1 && (await groupOf('ONDANSETR')) === 'solo');
   check('Egreso button is in the header', await page.locator('#med-egreso-open-btn').isVisible());
@@ -257,6 +258,9 @@ await r.finish('Manejo + Perfil histórico', async () => {
   await page.locator('#med-egreso-open-btn').click();
   const egreso = page.locator('#med-egreso-modal-backdrop');
   await egreso.waitFor({ state: 'visible' });
+  // The modal body is a lazy-loaded Preact view: wait for it, and for each tab switch to land.
+  const egresoTab = (m, tab) => m.locator(`#med-egreso-modal-tab-${tab}[aria-selected="true"]`).waitFor();
+  await egreso.locator('#med-egreso-modal-list').waitFor();
   const lines = () => egreso.locator('#med-egreso-modal-list li').allInnerTexts();
   let full = await lines();
   await r.shot(page, 'egreso-completa');
@@ -271,6 +275,7 @@ await r.finish('Manejo + Perfil histórico', async () => {
     full.filter((l) => /ENOXAPARINA/.test(l)));
   check('diet line under the list', /BLANDA PICADA ALTA EN FIBRA 1500 kcal · 60 g proteína/.test(await egreso.locator('#med-egreso-modal-summary').innerText()));
   await egreso.locator('#med-egreso-modal-tab-simple').click();
+  await egresoTab(egreso, 'simple');
   const simple = await lines();
   check('"Nombre + Día" shows ceftriaxona (día 5)', simple.some((l) => /CEFTRIAXONA.*\(día 5\)/.test(l)), simple);
   await egreso.getByRole('button', { name: 'Copiar' }).click();
@@ -278,6 +283,7 @@ await r.finish('Manejo + Perfil histórico', async () => {
   const clip = await app.evaluate(({ clipboard }) => clipboard.readText());
   check('Copiar puts the list on the clipboard, without the Excl. med', /CEFTRIAXONA/.test(clip) && !/LOSART/i.test(clip), clip.split('\n').slice(0, 4));
   await egreso.locator('#med-egreso-modal-tab-full').click();
+  await egresoTab(egreso, 'full');
   await egreso.getByRole('button', { name: 'Cerrar' }).click();
 
   const destSelectHtml = await medRow('XYZ').locator('select.med-receta-dest').innerHTML();
@@ -291,16 +297,16 @@ await r.finish('Manejo + Perfil histórico', async () => {
   await medRow('XYZ').locator('[data-med-soap-chk]').click();
   await page.waitForTimeout(200);
   await closeToasts(page);
-  await page.getByRole('button', { name: 'Enviar a Estado Actual' }).click();
+  await page.getByRole('button', { name: 'Enviar a estado actual' }).click();
   check('with a Destino it is sent to Estado Actual', await toast(/Propuesta en Estado Actual/), await toastTexts());
 
   await openManejo();
   await closeToasts(page);
-  await page.getByRole('button', { name: 'Añadir a Tratamiento' }).click();
+  await page.getByRole('button', { name: 'Añadir a tratamiento' }).click();
   const txToast = await page.locator('.toast', { hasText: /línea\(s\) añadidas a Tratamiento/ }).first().innerText().catch(() => '');
   const txN = Number((txToast.match(/(\d+) línea/) || [])[1] || 0);
   // 7 rows carry SOAP; losartán is one of them but is Excl., so 6 lines.
-  check('Añadir a Tratamiento adds the 6 active SOAP meds (Excl. losartán left out)', txN === 6, txToast);
+  check('Añadir a tratamiento adds the 6 active SOAP meds (Excl. losartán left out)', txN === 6, txToast);
 
   // ── Diet-only list (patient B) ──────────────────────────────────────────
   await openPatient(page, B);
@@ -323,10 +329,11 @@ await r.finish('Manejo + Perfil histórico', async () => {
   await openManejo();
   await importSome(IV_ORAL_LIST);
   check('toast counts 4 meds for patient C', await toast(/Manejo actualizado \(4 medicamento\(s\)\)/), await toastTexts());
-  check('IV dexametasona shows the oral dose/units in the turn list (VO c/24 h)',
-    flat(await medRow('DEXAMETASONA').locator('.med-row-dose').innerText()) === '8 mg VO c/24 h', flat(await medRow('DEXAMETASONA').innerText()));
-  check('IV ketorolaco converts 30mg → 10mg oral in the turn list',
-    flat(await medRow('KETOROLACO').locator('.med-row-dose').innerText()) === '10 mg VO c/8 h', flat(await medRow('KETOROLACO').innerText()));
+  // IV→VO is for the discharge text only: the turn list keeps the hospital route and dose.
+  check('IV dexametasona keeps its IV dose in the turn list (8 mg IV c/24 h)',
+    flat(await medRow('DEXAMETASONA').locator('.med-row-dose').innerText()) === '8 mg IV c/24 h', flat(await medRow('DEXAMETASONA').innerText()));
+  check('IV ketorolaco keeps 30 mg IV in the turn list (no 10 mg oral swap)',
+    flat(await medRow('KETOROLACO').locator('.med-row-dose').innerText()) === '30 mg IV c/8 h', flat(await medRow('KETOROLACO').innerText()));
   check('RHZE combo shows as DOTBAL with the LUN-MIE-VIE schedule and its Día pill advanced (DIA# 7, 2 days ago → Día 9)',
     /Dotbal/.test(flat(await medRow('DOTBAL').innerText())) && /4 tabletas lun-mie-vie/.test(flat(await medRow('DOTBAL').innerText())) &&
     /Día 9/.test(await medRow('DOTBAL').locator('.med-receta-dia').innerText()));
@@ -334,6 +341,7 @@ await r.finish('Manejo + Perfil histórico', async () => {
   await page.locator('#med-egreso-open-btn').click();
   const egresoC = page.locator('#med-egreso-modal-backdrop');
   await egresoC.waitFor({ state: 'visible' });
+  await egresoC.locator('#med-egreso-modal-list').waitFor();
   const linesC = await egresoC.locator('#med-egreso-modal-list li').allInnerTexts();
   check('IV ciprofloxacino 400mg converts to 500mg oral tableta in the discharge text',
     linesC.some((l) => /CIPROFLOXACINO 500 MG TABLETA/.test(l)), linesC.filter((l) => /CIPROFLOXACINO/.test(l)));
@@ -423,7 +431,7 @@ await r.finish('Manejo + Perfil histórico', async () => {
   await closeToasts(page);
   await openManejo();
   await page.getByRole('button', { name: 'Limpiar' }).locator('visible=true').first().click();
-  check('Limpiar empties Manejo', (await toast(/Manejo actual limpiado/)) && /Importar SOME/.test(await page.locator('#med-hint').innerText()));
+  check('Limpiar empties Manejo', (await toast(/Manejo actual limpiado/)) && /Pegar receta/.test(await page.locator('#med-hint').innerText()));
 
   // ── Long list (22 meds): dense rows, 3 columns, no scrolling ─────────────
   const LONG = ['ACIDO FOLICO 5 MG TABLETA', 'AZATIOPRINA 50 MG TABLETA', 'BENZONATATO 100 MG PERLA', 'FENAZOPIRIDINA 100 MG TABLETA',
@@ -443,7 +451,8 @@ await r.finish('Manejo + Perfil histórico', async () => {
       tallest: Math.max(...rows.map((x) => x.getBoundingClientRect().height)),
       fits: area.scrollHeight <= area.clientHeight + 2, scroll: area.scrollHeight, view: area.clientHeight };
   });
-  check('22 meds: dense rows (≤44 px) and the list fits with no scrolling', dense.dense && dense.rows === 22 && dense.tallest <= 44 && dense.fits, dense);
+  // W-04: a long name or dose wraps to a 2nd line instead of «…», so one row may pass 44 px.
+  check('22 meds: dense rows (≤64 px, wrap allowed) and the list fits with no scrolling', dense.dense && dense.rows === 22 && dense.tallest <= 64 && dense.fits, dense);
   await r.shot(page, 'manejo-dense');
 
   // ── Rich list (patient E): Stanford, insulin, IV→oral, SOAP families, TB, EA, Medicamentos panel ──
@@ -464,9 +473,9 @@ await r.finish('Manejo + Perfil histórico', async () => {
     (await rowsWith(/Insulina humana/i).count()) === 0);
   check('rescate scale is one «Rescates de insulina» row; the 2 prandial doses are one «Insulina preprandial» row; glargina stays its own row',
     (await rowsWith(/Rescates de insulina/i).count()) === 1 && (await rowsWith(/Insulina preprandial/i).count()) === 1 &&
-    /6 UI SC previo a comidas/i.test(flat(await rowsWith(/Insulina preprandial/i).innerText())) && (await medRow('glargina').count()) === 1);
-  check('IV omeprazol, metronidazol, ondansetrón and furosemida show the oral dose in the turn list',
-    (await Promise.all([['OMEPRAZOL', '40 mg VO c/12 h'], ['METRONIDAZOL', '500 mg VO c/8 h'], ['ONDANSETR', '8 mg VO c/8 h'], ['FUROSEMIDA', '40 mg VO c/12 h']]
+    /6 UI SC desayuno, 6 UI SC cena/i.test(flat(await rowsWith(/Insulina preprandial/i).innerText())) && (await medRow('glargina').count()) === 1);
+  check('IV omeprazol, metronidazol, ondansetrón and furosemida keep the IV route in the turn list',
+    (await Promise.all([['OMEPRAZOL', '40 mg IV c/12 h'], ['METRONIDAZOL', '500 mg IV c/8 h'], ['ONDANSETR', '8 mg IV c/8 h'], ['FUROSEMIDA', '40 mg IV c/12 h']]
       .map(async ([n, d]) => flat(await medRow(n).locator('.med-row-dose').innerText()) === d))).every(Boolean));
   check('IV meropenem and vancomicina stay IV, Día advanced 4 → 6',
     (await Promise.all(['MEROPENEM', 'VANCOMICINA'].map(async (n) => /IV c\/(8|12) h/.test(flat(await medRow(n).locator('.med-row-dose').innerText())) &&
@@ -491,6 +500,7 @@ await r.finish('Manejo + Perfil histórico', async () => {
   await page.locator('#med-egreso-open-btn').click();
   const egE = page.locator('#med-egreso-modal-backdrop');
   await egE.waitFor({ state: 'visible' });
+  await egE.locator('#med-egreso-modal-list').waitFor();
   const fullE = await egE.locator('#med-egreso-modal-list li').allInnerTexts();
   const has = (re) => fullE.some((l) => re.test(l));
   check('discharge: OMEPRAZOL → 2 cápsulas de 20 mg; METRONIDAZOL and ONDANSETRÓN → 1 TABLETA (singular)',
@@ -509,6 +519,7 @@ await r.finish('Manejo + Perfil histórico', async () => {
     has(/^NISTATINA/) && has(/^LIDOCAINA/) && has(/^LORATADINA/), fullE.slice(0, 4));
   check('diet line: «HIPOSODICA PARA DIABETICO 1800 kcal» (no protein part)', /HIPOSODICA PARA DIABETICO 1800 kcal$/.test((await egE.locator('#med-egreso-modal-summary').innerText()).trim()));
   await egE.locator('#med-egreso-modal-tab-simple').click();
+  await egresoTab(egE, 'simple');
   const simpleE = await egE.locator('#med-egreso-modal-list li').allInnerTexts();
   check('«Nombre + Día»: only name, and «(día N)» for dated meds (loratadina día 4, meropenem día 6); no dose text',
     simpleE.some((l) => /^LORATADINA 10 MG TABLETA \(d[ií]a 4\)$/.test(l)) && simpleE.some((l) => /^MEROPENEM.*\(d[ií]a 6\)$/.test(l)) &&
@@ -541,7 +552,8 @@ await r.finish('Manejo + Perfil histórico', async () => {
   await page.waitForTimeout(300);
   check('clicking a dose marks it «no administrado» (aria-pressed false)',
     (await adminRow('AMLODIPINO').locator('td[aria-pressed="false"]').count()) === 1 && (await adminRow('ENALAPRIL').locator('td[aria-pressed="false"]').count()) === 1);
-  await adminRow('ONDANSETRON').locator('.med-admin-hide-btn').click();
+  await adminRow('ONDANSETRON').locator('.med-admin-menu-btn').click();
+  await adminRow('ONDANSETRON').locator('[data-med-admin-hide]').click();
   await page.waitForTimeout(300);
   check('× hides a med from the grid', (await adminRow('ONDANSETRON').count()) === 0);
   check('hiding a med shows «<name> oculto» + Deshacer',
@@ -549,7 +561,8 @@ await r.finish('Manejo + Perfil histórico', async () => {
   await page.locator('.wb-undo-toast [data-wb-undo]').click();
   await page.waitForTimeout(300);
   check('Deshacer brings the med back', (await adminRow('ONDANSETRON').count()) === 1);
-  await adminRow('ONDANSETRON').locator('.med-admin-hide-btn').click();
+  await adminRow('ONDANSETRON').locator('.med-admin-menu-btn').click();
+  await adminRow('ONDANSETRON').locator('[data-med-admin-hide]').click();
   await page.waitForTimeout(300);
   await openPatient(page, A);
   await openPatient(page, E);
@@ -559,26 +572,30 @@ await r.finish('Manejo + Perfil histórico', async () => {
   // Estado Actual proposals, from the Manejo import
   await openManejo();
   await closeToasts(page);
-  await page.getByRole('button', { name: 'Enviar a Estado Actual' }).click();
+  await page.getByRole('button', { name: 'Enviar a estado actual' }).click();
   check('list of patient E is sent to Estado Actual', await toast(/Propuesta en Estado Actual/), await toastTexts());
   await closeToasts(page);
   await goArea(page, 'nota');
   await page.locator('.exp-group-pill[data-group="clinico"]').hover();
   await page.locator('.exp-group-section[data-section="estadoActual"]').click();
   await page.locator('#ea-snapshot').waitFor({ state: 'visible' });
-  const eaPend = (re) => page.locator('.ea-med-pending', { hasText: re });
-  const eaTxt = async (re) => flat(await eaPend(re).first().innerText().catch(() => ''));
+  // Since the 2026-11-11 redesign each proposed drug is its own «de receta» chip (✓ / ×) in its category row.
+  const eaPend = (re) => page.locator('.ea-estado-clinico .ea-med-chip--pending', { hasText: re });
+  const eaConfirmed = (re) => page.locator('.ea-estado-clinico .ea-med-chip--confirmed', { hasText: re });
+  const eaTxt = (cat) => page.locator(`.ea-med-row[data-ea-med-cat="${cat}"] .ea-med-chip--pending .ea-med-chip-text`)
+    .evaluateAll((els) => els.map((e) => e.getAttribute('title')).join(' | '));
+  await eaPend(/MEROPENEM/).first().waitFor();
   await r.shot(page, 'ea-proposals');
-  const nmTxt = await eaTxt(/BOMBA DE INSULINA/);
-  check('EA NM proposal: Stanford in ONE fragment, pump, rescates, prandial, glargina, omeprazol, potassium replacement',
-    /SOLUCIÓN STANFORD: NISTATINA 5ML VO C\/6H \+ LIDOCAINA 10ML VO C\/6H \+ LORATADINA 10MG VO C\/6H/.test(nmTxt) &&
-    /BOMBA DE INSULINA EN ALGORITMO 3/.test(nmTxt) && /RESCATES DE INSULINA/.test(nmTxt) && /INSULINA PREPRANDIAL: 6 UI SC PREVIO A COMIDAS/.test(nmTxt) &&
+  const nmTxt = await eaTxt('nm');
+  check('EA NM proposal: Stanford in ONE chip, pump, rescates, prandial, glargina, omeprazol, potassium replacement',
+    (await eaPend(/SOLUCIÓN STANFORD: NISTATINA 5ML VO C\/6H \+ LIDOCAINA 10ML VO C\/6H \+ LORATADINA 10MG VO C\/6H/).count()) === 1 &&
+    /BOMBA DE INSULINA EN ALGORITMO 3/.test(nmTxt) && /RESCATES DE INSULINA/.test(nmTxt) && /INSULINA PREPRANDIAL: 6 UI SC DESAYUNO, 6 UI SC CENA/.test(nmTxt) &&
     /INSULINA GLARGINA 20UI SC C\/24H/.test(nmTxt) && /OMEPRAZOL 40MG IV C\/12H/.test(nmTxt) && /REPOSICIÓN DE POTASIO 40 MEQ/.test(nmTxt), nmTxt);
-  const abxTxt = await eaTxt(/MEROPENEM/);
+  const abxTxt = await eaTxt('abx');
   check('EA Antibióticos proposal: Día advanced (meropenem DIA 6, rifampicina DIA 7), Stanford parts not inside it',
     /MEROPENEM 1 G IV C\/8H DIA 6/.test(abxTxt) && /RIFAMPICINA 600MG VO C\/24H DIA 7/.test(abxTxt) && /DOTBAL 3 TABLETAS C\/24H DIA 7/.test(abxTxt) &&
-    /METRONIDAZOL 500MG IV C\/8H/.test(abxTxt) && !/^.{0,80}NISTATINA/.test(abxTxt.replace(/^.*?Propuesta/, '')), abxTxt);
-  const htaTxt = await eaTxt(/ENALAPRIL/);
+    /METRONIDAZOL 500MG IV C\/8H/.test(abxTxt) && !/NISTATINA/.test(abxTxt), abxTxt);
+  const htaTxt = await eaTxt('antihta');
   check('doses marked «no administrado» carry into EA: amlodipino «(NO ADMINISTRADA)», enalapril «(NO ADMINISTRADO, 06:00)»',
     /AMLODIPINO 5MG VO C\/24H \(NO ADMINISTRADA\)/.test(htaTxt) && /ENALAPRIL 10MG VO C\/12H \(NO ADMINISTRADO, 06:00\)/.test(htaTxt), htaTxt);
   check('the med hidden in the Medicamentos grid is still a proposal (ondansetrón)', (await eaPend(/ONDANSETR/).count()) >= 1);
@@ -588,27 +605,21 @@ await r.finish('Manejo + Perfil histórico', async () => {
   await page.getByRole('button', { name: 'Confirmar dieta' }).click();
   await page.waitForTimeout(400);
   check('Confirmar dieta closes the proposal', (await page.getByRole('button', { name: 'Confirmar dieta' }).count()) === 0);
-  // Med proposal lifecycle: confirm, discard, reclassify
-  await eaPend(/ENALAPRIL/).getByRole('button', { name: 'Confirmar', exact: true }).click();
+  // Med proposal lifecycle, one drug at a time: ✓ confirms, × discards
+  await eaPend(/ENALAPRIL/).locator('[data-onclick="confirmEaMedProposalItem"]').click();
   await page.waitForTimeout(400);
-  check('Confirmar moves the antiHTA proposal into the confirmed list', (await eaPend(/ENALAPRIL/).count()) === 0 &&
-    (await page.locator('.ea-estado-clinico .ea-med-item-list', { hasText: /ENALAPRIL/ }).count()) >= 1);
-  await eaPend(/FUROSEMIDA/).getByRole('button', { name: 'Descartar' }).click();
+  check('✓ moves the enalapril proposal into the confirmed antiHTA chips', (await eaPend(/ENALAPRIL/).count()) === 0 &&
+    (await eaConfirmed(/ENALAPRIL/).count()) >= 1);
+  await eaPend(/FUROSEMIDA/).locator('[data-onclick="discardEaMedProposalItem"]').click();
   await page.waitForTimeout(400);
-  check('Descartar drops the diuréticos proposal', (await eaPend(/FUROSEMIDA/).count()) === 0 &&
-    (await page.locator('.ea-estado-clinico .ea-med-item-list', { hasText: /FUROSEMIDA/ }).count()) === 0);
-  await eaPend(/ONDANSETR/).locator('[data-onclick="toggleEaMedReclassifyPanel"]').click();
-  await eaPend(/ONDANSETR/).locator('[data-ea-med-reclassify-select]').selectOption({ label: 'Analgésicos / antipiréticos' });
-  await eaPend(/ONDANSETR/).getByRole('button', { name: 'Aplicar reclasificación' }).click();
-  await page.waitForTimeout(400);
-  const analg = await eaTxt(/PARACETAMOL/);
-  check('Reclasificar moves ondansetrón into the analgésicos proposal', /ONDANSETR/.test(analg) && /PARACETAMOL/.test(analg), analg);
+  check('× drops the furosemida (diuréticos) proposal', (await eaPend(/FUROSEMIDA/).count()) === 0 &&
+    (await eaConfirmed(/FUROSEMIDA/).count()) === 0);
   await r.shot(page, 'ea-after-actions');
   // Descartar dieta (patient B has a diet-only import)
   await openPatient(page, B);
   await openManejo();
   await closeToasts(page);
-  await page.getByRole('button', { name: 'Enviar a Estado Actual' }).click().catch(() => {});
+  await page.getByRole('button', { name: 'Enviar a estado actual' }).click().catch(() => {});
   await goArea(page, 'nota');
   await page.locator('.exp-group-pill[data-group="clinico"]').hover();
   await page.locator('.exp-group-section[data-section="estadoActual"]').click();

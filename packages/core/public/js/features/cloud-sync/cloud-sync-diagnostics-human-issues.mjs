@@ -180,7 +180,7 @@ function pushConnectivityIssues(issues, d, syncFailing, recentErrors) {
       severity: 'error',
       title: 'Sin contacto estable con Nube',
       detail:
-        'El dispositivo reporta internet, pero las peticiones a Nube fallan (Failed to fetch). Revisa Wi‑Fi, VPN o firewall; recarga R+ y reintenta cuando la red sea estable.',
+        'El dispositivo reporta internet, pero R+ no logra hablar con Nube. Revisa Wi‑Fi, VPN o firewall; recarga R+ y reintenta cuando la red sea estable.',
       hint: 'El servidor de Nube puede estar bien; el problema suele ser la ruta de red del dispositivo.',
     });
   }
@@ -227,7 +227,7 @@ function pushConnectivityIssues(issues, d, syncFailing, recentErrors) {
       severity: 'error',
       title: 'Sync no está activo',
       detail: CLOUD_SYNC_CLIENT_NOT_READY,
-      hint: 'Tienes sesión y sala, pero el motor de sync no arrancó.',
+      hint: 'Tienes sesión y sala, pero el envío a Nube no arrancó.',
     });
   }
 }
@@ -258,7 +258,7 @@ function pushOutboxIssues(issues, d, outboxCount, toxicRows) {
         : 'Lote pesado bloqueando la cola',
       detail: formatToxicOutboxDetail(worst),
       hint: legacyBackfill
-        ? 'Actualiza R+ en esta Mac y en cualquier otra en la sala; luego «Reintentar cola» divide por paciente.'
+        ? 'Actualiza R+ en esta computadora y en cualquier otra en la sala; luego «Reintentar cola» divide por paciente.'
         : '«Descartar labs en cola» si ya están en Nube, o «Reintentar cola» tras actualizar R+.',
     });
   }
@@ -279,7 +279,7 @@ function pushSyncStatusIssues(issues, d, now, status, recentErrors) {
       fixId: 'cloud_offline',
       severity: 'warn',
       title: 'Sin conexión a Nube',
-      detail: String(d.detail || 'No se puede contactar el servicio de sync.'),
+      detail: String(d.detail || 'No se puede contactar Nube.'),
     });
   }
 
@@ -287,7 +287,7 @@ function pushSyncStatusIssues(issues, d, now, status, recentErrors) {
     issues.push({
       fixId: 'cycle_failed',
       severity: 'error',
-      title: 'El último ciclo de sync falló',
+      title: 'La última sincronización falló',
       detail: 'Último intento: ' + formatCloudDiagWhen(d.lastCycleAt, now) + '.',
     });
   }
@@ -309,7 +309,7 @@ function pushWsIssues(issues, d, transport, wsClose) {
       wsClose.code === 1008 || wsClose.code === 1011 ? 'error' : abnormal && transport === 'poll' ? 'info' : 'warn';
     const hint =
       transport === 'poll'
-        ? 'El sync sigue activo por sondeo HTTP cada pocos segundos.'
+        ? 'Nube sigue enviando y recibiendo cada pocos segundos.'
         : 'Se reintentará la conexión en vivo automáticamente.';
     issues.push({
       fixId: 'ws_close',

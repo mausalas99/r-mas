@@ -1,3 +1,10 @@
+// Ajustes › Servicio (R+ core only; HF/Neumo have their own app-shell): load the
+// saved ward list after unlock, lazily, so it stays out of the boot bundle.
+if (typeof document !== 'undefined') {
+  document.addEventListener('rpc-clinical-db-unlocked', (e) =>
+    e.detail?.pending?.push(import('./service-config-runtime.mjs').then((m) => m.loadServiceConfig()))
+  );
+}
 import { writeRpcSettings } from './clinical-settings.mjs';
 /**
  * Shell de aplicación: chrome de contexto, toast, modales, export clínico, atajos y arranque diferido.
@@ -247,5 +254,11 @@ export function scheduleDeferredShellInits() {
 }
 
 export function scheduleDeferredUiInits() {
+  void import('./features/estado-rplus/index.mjs')
+    .then((mod) => mod.initEstadoRPlus())
+    .catch((err) => console.error('[estado] init failed:', err));
+  void import('./features/settings-service-view.jsx')
+    .then((m) => m.mountSettingsService())
+    .catch((err) => console.error('[servicio] mount failed:', err));
   scheduleDeferredUiInitsImpl(showToast);
 }

@@ -39,7 +39,7 @@ function ExclButtons({ excl }) {
 function DestPicker({ dest }) {
   const { sid, current } = dest;
   return (
-    <label class="med-receta-dest-picker wb-btn wb-btn-ghost wb-btn-icon" title="Cambiar destino">
+    <label class="med-receta-dest-picker wb-btn wb-btn-ghost wb-btn-icon" title="Cambiar destino" aria-label="Cambiar destino">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" />
       </svg>

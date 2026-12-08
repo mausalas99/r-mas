@@ -17,7 +17,7 @@
         <button type="button" class="btn-patient-bulk-select" id="btn-patient-bulk-select" data-onclick="togglePatientBulkSelect" aria-pressed="false" title="Seleccionar varios pacientes" aria-label="Seleccionar varios pacientes">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="6" height="6" rx="1"/><path d="M4.5 8l1.2 1.2L8.5 6.5"/><rect x="3" y="14" width="6" height="6" rx="1"/><path d="M13 8h8"/><path d="M13 17h8"/></svg>
         </button>
-        <button class="btn-add" data-onclick="openAddModal" title="Agregar paciente" aria-label="+ Agregar">+<span class="btn-add-label"> Agregar</span></button>
+        <button class="btn-add" data-onclick="openAddModal" title="Nuevo paciente" aria-label="+ Nuevo paciente">+<span class="btn-add-label"> Nuevo paciente</span></button>
       </div>
       <div id="clinical-census-filters-sidebar-mount" class="clinical-census-filters-mount clinical-census-filters-mount--popover" hidden aria-hidden="true"></div>
     </div>
@@ -41,7 +41,7 @@
 
   <div class="main-col">
     <div id="lan-connection-banner" class="lan-connection-banner" role="status" aria-live="polite" hidden>
-      <span id="lan-connection-banner-text" class="lan-connection-banner-text">Sin conexión a R+ Cloud. La sincronización de sala puede estar limitada hasta reconectar en ⇄.</span>
+      <span id="lan-connection-banner-text" class="lan-connection-banner-text">Sin conexión a Nube. La sincronización de sala puede estar limitada hasta reconectar en ⇄.</span>
       <button type="button" class="lan-connection-banner-dismiss" data-onclick="dismissLanDisconnectBanner" aria-label="Ocultar aviso de desconexión" title="Ocultar aviso">×</button>
     </div>
     <section id="guardia-census-panel" class="guardia-census-panel" aria-label="Censo de guardia" hidden></section>
@@ -76,7 +76,7 @@
         <span class="app-tab-label" data-i18n="appTab.agenda">Agenda</span>
       </button>
       </div>
-      <button type="button" class="nube-session-pill" id="app-nube-session-pill" data-onclick="openNubeLogin" title="Tu sesión de Nube terminó. Tus cambios se guardan solo en este equipo." hidden>Sin sesión Nube</button>
+      <button type="button" class="nube-session-pill" id="app-nube-session-pill" data-onclick="openNubeLogin" title="Tu sesión de Nube terminó. Tus cambios se guardan solo en esta computadora." hidden>Sin sesión Nube</button>
     </div>
     </div>
     <main id="main-area">
@@ -112,7 +112,7 @@
                 </summary>
                 <div class="lab-output-more-menu lab-bar-menu">
                   <div class="lab-bar-menu-h">Datos</div>
-                  <button type="button" id="btn-lab-paste" class="lab-output-more-item" data-onclick="closeLabHistoryMoreMenu" data-onclick-2="openLabPasteModal" title="Pegar reporte SOME y procesar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>Pegar SOME</button>
+                  <button type="button" id="btn-lab-paste" class="lab-output-more-item" data-onclick="closeLabHistoryMoreMenu" data-onclick-2="openLabPasteModal" title="Pegar labs y procesar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>Pegar labs</button>
                   <button type="button" id="lab-diagrams-btn" class="lab-output-more-item" data-onclick="closeLabHistoryMoreMenu" data-onclick-2="openLabDiagramsModal" hidden title="Diagramas de los labs del día"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Diagramas</button>
                   <button type="button" id="lab-some-tables-btn" class="lab-output-more-item" data-onclick="closeLabHistoryMoreMenu" data-onclick-2="openLabSomeTablesModal" hidden title="Tablas del reporte SOME"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Tablas del reporte</button>
                   <button type="button" class="lab-output-more-item" data-onclick="closeLabHistoryMoreMenu" data-onclick-2="openLabHistoryBatchCopyModal" data-lab-needs-history hidden title="Copia el texto de estudios de los días que marques"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copiar varios días…</button>
@@ -223,7 +223,7 @@
         <p class="empty-state-lead">Elige uno en la lista de la izquierda o agrega un paciente con <strong>+ Agregar</strong>. Después podrás importar el listado SOME y procesar la receta.</p>
         <div class="guided-empty-actions">
           <button type="button" class="primary" data-onclick="focusPatientSearchInput">Buscar en la lista</button>
-          <button type="button" data-onclick="openAddModal">Agregar paciente</button>
+          <button type="button" data-onclick="openAddModal">Nuevo paciente</button>
         </div>
       </div>
       <div id="med-active-shell" class="med-active-shell" style="display:none;flex-direction:column;flex:1;overflow:hidden;min-height:0;">
@@ -254,8 +254,8 @@
                 Egreso
               </button>
               <button type="button" class="wb-btn wb-btn-secondary" id="med-import-open-btn" data-onclick="openMedRecetaPasteModal" title="Pegar listado SOME del hospital">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                Importar SOME
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+                Pegar receta
               </button>
             </span>
           </div>
@@ -354,7 +354,7 @@
         <p class="empty-state-lead">Selecciona uno en la lista de la izquierda o pulsa <strong>+ Agregar</strong>. También puedes crear un paciente al procesar un reporte de laboratorio.</p>
         <div class="guided-empty-actions">
           <button type="button" class="primary" data-onclick="focusPatientSearchInput">Buscar en la lista</button>
-          <button type="button" data-onclick="openAddModal">Agregar paciente</button>
+          <button type="button" data-onclick="openAddModal">Nuevo paciente</button>
         </div>
       </div>
       <div id="patient-view" style="display:none;flex-direction:column;flex:1;overflow:hidden;">

@@ -370,6 +370,16 @@ export function renderPatientList(opts) {
   });
 }
 
+/** Empty sala: hide the search hint and the duplicate add button; point to the SOME paste instead. */
+function syncEmptySalaHints(empty) {
+  var hint = document.getElementById('empty-state-paste-hint');
+  var search = document.getElementById('empty-state-search-btn');
+  var add = document.getElementById('empty-state-add-btn');
+  if (hint) hint.hidden = !empty;
+  if (search) search.hidden = empty;
+  if (add) add.hidden = empty;
+}
+
 /** Grey text in place of the list («Sin pacientes aún», …). `tone: 'slate'` is the lighter «Sincronizando equipo…» colour. */
 function renderPatientListMessage(msg, opts, tone) {
   paintList(
@@ -471,12 +481,13 @@ function renderPatientListNow(opts) {
   var list = document.getElementById('patient-list');
   if (!list) return;
   var visiblePatients = patientsVisibleInSidebar();
+  syncEmptySalaHints(!visiblePatients.length);
   if (!visiblePatients.length) {
     if (cloudPullProgress.freshInFlight) {
       renderPatientListMessage('Descargando pacientes…', opts);
     } else if (isCloudMobileClient()) {
       renderPatientListMessage(
-        'Sin pacientes en la nube. En el Mac del turno deja R+ abierto ~20 s y recarga esta página.',
+        'Sin pacientes en Nube. En la computadora del turno deja R+ abierto unos 20 s y recarga esta página.',
         opts
       );
     } else {
@@ -517,7 +528,7 @@ function selectPatientFromListEvent(ev) {
     return p && String(p.id) === String(pid);
   });
   patientsBridge.selectPatient(pid);
-  if (patient && isPatientAdmissionIncomplete(patient, rt.getSettings())) {
+  if (patient && !isPatientBulkSelectMode() && isPatientAdmissionIncomplete(patient, rt.getSettings())) {
     window.setTimeout(function () {
       openCompleteAdmissionModal(pid);
     }, 0);

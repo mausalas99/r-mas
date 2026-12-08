@@ -13,7 +13,7 @@ export function SettingsDanger() {
       <div class="settings-card-stack">
         <div class="settings-card settings-card--danger">
           <div class="settings-card__copy">
-            <p class="settings-card__title">Borrar datos de R+ en este equipo</p>
+            <p class="settings-card__title">Borrar datos de R+ en esta computadora</p>
             <p class="settings-card__desc settings-acc-hint settings-acc-hint--tight">Pacientes, notas, labs y ajustes de esta computadora. Nube no cambia.</p>
           </div>
           <div class="settings-card__action">

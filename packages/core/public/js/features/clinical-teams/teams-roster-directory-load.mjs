@@ -122,7 +122,7 @@ export async function loadDirectoryUsersIntoHost(host, options = {}) {
   if (!api || typeof api.dbClinicalUsersList !== 'function') {
     await renderDirectoryLoadError(
       host,
-      'Directorio solo en la app de escritorio R+ (base clínica desbloqueada). En iPad/móvil usa el censo de R+ Cloud; Mi rotación con directorio requiere Mac.'
+      'Directorio solo en la app de escritorio R+ (base clínica desbloqueada). En iPad/móvil usa el censo de Nube; Mi rotación con directorio requiere Mac.'
     );
     return;
   }

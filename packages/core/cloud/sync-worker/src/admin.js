@@ -8,7 +8,8 @@ import { QUOTAS } from './quotas.js';
 import { randomRoomCode, ROOM_CODE_ALPHABET } from './rooms.js';
 import { readWrappedFields } from './room-dek.js';
 import { ADMIN_ROLES } from './admin-roles.js';
-import { CLOUD_SALAS } from './sala-allowlist.js';
+// Namespace import: only the R+ core copy has handleServiceConfigAdmin (HF/Neumo vendor this file).
+import * as salaAllowlist from './sala-allowlist.js';
 import { decideSalaRequest, listSalaRequests } from './sala-requests.js';
 import { userFromAuthHeader } from './session.js';
 import { loadRoomState, refattenRoomCore } from './sync.js';
@@ -135,7 +136,7 @@ export function currentRoomsBySala(rows) {
   const bySala = new Map();
   for (const row of rows ?? []) {
     const sala = String(row?.sala || '').trim();
-    if (!sala || !CLOUD_SALAS.includes(sala)) continue;
+    if (!sala || !salaAllowlist.CLOUD_SALAS.includes(sala)) continue;
     const prev = bySala.get(sala);
     if (!prev) {
       bySala.set(sala, row);
@@ -189,7 +190,7 @@ export async function handleNetworkCensus(env, db) {
   // endpoint replaced, and it stops one admin click from being the spike
   // that tips D1 over.
   const salas = [];
-  for (const sala of CLOUD_SALAS) {
+  for (const sala of salaAllowlist.CLOUD_SALAS) {
     const room = bySala.get(sala);
     if (!room) {
       salas.push({ sala, error: 'Sin sala activa este mes.' });
@@ -652,6 +653,11 @@ export async function handleAdmin(request, env, subpath) {
   if (subpath === '/overview' && method === 'GET') {
     await requireAdminUser(db, request, env);
     return handleOverview(db);
+  }
+
+  if (subpath === '/service-config' && (method === 'GET' || method === 'PUT') && salaAllowlist.handleServiceConfigAdmin) {
+    await requireAdminUser(db, request, env);
+    return salaAllowlist.handleServiceConfigAdmin(request, env);
   }
 
   if (subpath === '/rooms' && method === 'GET') {

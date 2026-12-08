@@ -3,6 +3,7 @@ import { clinicalSessionContext, refreshClinicalUserProfile } from '../../clinic
 import { hasProgramAdminPrivileges } from '../../clinical-privileges.mjs';
 import { isCloudSyncActive } from '../cloud-sync/nube-sync-policy.mjs';
 import { isCloudSala, normalizeCloudSala } from '../cloud-sync/sala-allowlist.mjs';
+import { clinicalWardLabel } from '../../../../lib/clinical-scope/shared.mjs';
 import { isValidUsernameFormat, normalizeUsername } from '../../clinical-username.mjs';
 import { syncRotationConfigButton } from '../clinical-rotation.mjs';
 import {
@@ -161,7 +162,7 @@ async function runProfileSave(form) {
       c.setAttribute('aria-pressed', String(c.getAttribute('data-perfil-sala') === sala));
     });
     const cur = document.querySelector('#profile-body details.settings-perfil-sala .settings-perfil-sala-current');
-    if (cur) cur.textContent = sala || 'Sin sala';
+    if (cur) cur.textContent = sala ? clinicalWardLabel(sala) : 'Sin sala';
   }
 }
 

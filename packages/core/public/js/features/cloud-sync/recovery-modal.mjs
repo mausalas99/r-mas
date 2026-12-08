@@ -35,6 +35,20 @@ function wireRecoveryModal(overlay, code, resolve, trap, previousFocus, dispose)
     });
   }
 
+  const saveBtn = overlay.querySelector('[data-recovery-save]');
+  if (saveBtn) {
+    saveBtn.addEventListener('click', function () {
+      // A-13: a file is harder to lose than the clipboard. Plain text, the code only.
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(['Código de recuperación de R+ Nube:\n' + code + '\n'], { type: 'text/plain;charset=utf-8' }));
+      a.download = 'R-plus-codigo-de-recuperacion.txt';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(a.href);
+    });
+  }
+
   const continueBtn = overlay.querySelector('[data-recovery-continue]');
   if (!continueBtn) {
     closeOverlay();

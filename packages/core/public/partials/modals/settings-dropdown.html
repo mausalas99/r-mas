@@ -14,11 +14,16 @@
         <input type="search" id="settings-search-input" class="settings-search-input" placeholder="Buscar en ajustes…" autocomplete="off" data-oninput="filterSettingsNav" data-oninput-pass="value" aria-label="Buscar en ajustes">
       </div>
       <div id="settings-clinical-sync-mode" class="settings-clinical-sync-mode" hidden>
-        <p class="settings-acc-hint settings-clinical-sync-mode-lead">R+ está en modo <strong>solo este equipo</strong> (para médicos ajenos a medicina interna): sin ⇄ LiveSync, Mi rotación ni sala compartida.</p>
-        <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" data-onclick="enableClinicalLanFromSettings">Activar guardia con R+ Cloud…</button>
+        <p class="settings-acc-hint settings-clinical-sync-mode-lead">R+ está en modo <strong>Solo esta computadora</strong> (para médicos ajenos a medicina interna): sin Nube, equipos ni sala compartida.</p>
+        <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" data-onclick="enableClinicalLanFromSettings">Activar guardia con Nube…</button>
       </div>
 
       <div class="settings-accordion-grid">
+
+      <details class="settings-accordion settings-accordion--full" id="settings-accordion-estado" data-settings-icon="estado">
+        <summary>Estado de R+</summary>
+        <div class="settings-acc-body" id="settings-estado-body"></div>
+      </details>
 
       <details class="settings-accordion" id="settings-accordion-appearance" data-settings-group="Tú" data-settings-icon="apariencia">
         <summary data-i18n="settings.appearance">Apariencia</summary>
@@ -45,7 +50,12 @@
         <div class="settings-acc-body" id="settings-templates-body"></div>
       </details>
 
-      <details class="settings-accordion settings-accordion--full" id="settings-accordion-security" data-settings-group="Equipo y app" data-settings-icon="seguridad">
+      <details class="settings-accordion settings-accordion--full" id="settings-accordion-service" data-settings-group="Equipo y app" data-settings-icon="servicio">
+        <summary>Servicio</summary>
+        <div class="settings-acc-body" id="settings-service-body"></div>
+      </details>
+
+      <details class="settings-accordion settings-accordion--full" id="settings-accordion-security" data-settings-icon="seguridad">
         <summary>Seguridad</summary>
         <div class="settings-acc-body" id="settings-security-body"></div>
       </details>

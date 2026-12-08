@@ -38,7 +38,7 @@ const rt = getSettingsHelpRuntime();
 var SETTINGS_MINI_TOUR_STEPS = [
   {
     badge: 'Ajustes · panel',
-    body: 'Abrimos el panel de <strong>Ajustes</strong> (icono ⚙ arriba a la derecha). Desde aquí defines la <strong>carpeta de documentos</strong> y el <strong>formato de Salida rápida</strong> (docx / html / txt) para el paciente activo.',
+    body: 'Abrimos el panel de <strong>Ajustes</strong> (icono ⚙ arriba a la derecha). Desde aquí defines la <strong>carpeta de documentos</strong> y el <strong>formato de Exportar paciente</strong> (docx / html / txt) para el paciente activo.',
     before: function(){ ensureSettingsDropdownOpen(); }
   },
   {

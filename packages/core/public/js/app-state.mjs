@@ -240,6 +240,12 @@ export function repairLabHistoryInMemory() {
  * @returns {Promise<void>}
  */
 export async function bootHydrateFromDb() {
+  if (typeof document !== 'undefined') {
+    // Listeners (e.g. R+ core's Ajustes › Servicio ward list) push a promise to finish before first render.
+    const unlocked = { pending: [] };
+    document.dispatchEvent(new CustomEvent('rpc-clinical-db-unlocked', { detail: unlocked }));
+    await Promise.allSettled(unlocked.pending);
+  }
   await ensureStorageHydrated();
   warnIfLocalStorageNearFull();
   initAppState();

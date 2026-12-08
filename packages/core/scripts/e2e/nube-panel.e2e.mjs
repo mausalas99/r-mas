@@ -180,7 +180,7 @@ await r.finish('Nube panel: status home (board A)', async () => {
   check('Diagnóstico, all well: ok hero with «Sincronizar ahora», no steps',
     dg.level === 'ok' && dg.action === 'Sincronizar ahora' && !dg.steps, dg);
   check('Diagnóstico shows repair tools and the tech line',
-    /Forzar sync/.test(dg.tools) && /Reenviar censo/.test(dg.tools) && /^Rev\. \d+ local · /.test(dg.tech), dg);
+    /Forzar sincronización/.test(dg.tools) && /Reenviar censo/.test(dg.tools) && /^Rev\. \d+ local · /.test(dg.tech), dg);
 
   await stopWorker();
   // Force a cycle so the runtime notices the Worker is gone.

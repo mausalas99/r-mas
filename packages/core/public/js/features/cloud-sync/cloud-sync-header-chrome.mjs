@@ -37,6 +37,36 @@ export function cloudHeaderStateWords(status) {
   return HEADER_STATE_WORDS[status] || HEADER_STATE_WORDS.idle;
 }
 
+/**
+ * Pill words shown beside the icon only while the Nube server is unreachable.
+ * '' when online (or when the status is error, which keeps the red square only).
+ * @param {string} status
+ * @param {number} [pending]
+ */
+export function cloudHeaderOfflinePillLabel(status, pending = 0) {
+  if (String(status) !== 'offline') return '';
+  const n = Number(pending) || 0;
+  return n > 0 ? 'Sin conexión · ' + n + ' sin enviar' : 'Sin conexión';
+}
+
+/** @param {HTMLElement} btn @param {string} label '' removes the pill */
+function syncOfflinePill(btn, label) {
+  let pill = btn.querySelector('.livesync-offline-pill');
+  if (!label) {
+    pill?.remove();
+    btn.classList.remove('has-offline-pill');
+    return;
+  }
+  if (!pill) {
+    pill = document.createElement('span');
+    pill.className = 'livesync-offline-pill';
+    pill.setAttribute('role', 'status');
+    btn.appendChild(pill);
+  }
+  pill.textContent = label;
+  btn.classList.add('has-offline-pill');
+}
+
 /** @param {HTMLElement} btn @returns {HTMLElement} */
 function ensureBadge(btn) {
   let badge = btn.querySelector('.livesync-badge');
@@ -64,14 +94,16 @@ export function applyHeaderTeamSyncVisual(status, transport, pending = 0) {
   });
   btn.classList.add('btn-livesync-header--' + mod);
   const count = mod === 'degraded' || mod === 'offline' ? Number(pending) || 0 : 0;
+  const offlineLabel = cloudHeaderOfflinePillLabel(status, pending);
+  syncOfflinePill(btn, offlineLabel);
   const badge = ensureBadge(btn);
   badge.textContent = count > 99 ? '99+' : String(count);
-  badge.hidden = count === 0;
+  badge.hidden = count === 0 || !!offlineLabel; // the pill already carries the count
   const words = cloudHeaderStateWords(String(status || 'idle'));
   // The static i18n label («Abrir conexión LAN…») would overwrite the state on a locale pass.
   btn.removeAttribute('data-i18n-aria-label');
   btn.removeAttribute('data-i18n-title');
-  btn.setAttribute('aria-label', 'Nube: ' + words + (count ? ' · ' + count + ' en espera' : ''));
+  btn.setAttribute('aria-label', offlineLabel ? 'Nube: ' + offlineLabel : 'Nube: ' + words + (count ? ' · ' + count + ' en espera' : ''));
   btn.title = 'Nube · ' + words;
   if (isNubePopoverOpen()) void refreshNubePopover();
 }

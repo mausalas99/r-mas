@@ -348,7 +348,8 @@ export async function buildRestoredPatientOps(patient, labs, actorId, at) {
     ...(await buildPatientCensusMirrorOps({ ...patient, lanUpdatedAt: at }, actorId)),
     ...buildDirtyLabSidecarOpsForPatient(pid, Array.isArray(labs) ? labs : [], { actorId, updatedAt: at }, {}),
   ];
-  return ops.map((op) => ({ ...op, updatedAt: at }));
+  // readmit: the only mark that lets the room revive a deleted patient.
+  return ops.map((op) => ({ ...op, updatedAt: at, readmit: true }));
 }
 
 /**

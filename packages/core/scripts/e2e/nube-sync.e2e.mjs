@@ -151,6 +151,7 @@ const deleteCard = async (page, p) => {
   const card = page.locator('.patient-card, [class*=patient-card]', { has: page.locator(`.p-name[title*="${p.exp}"]`) }).first();
   await card.hover();
   await card.locator('.btn-delete-card').click();
+  await page.locator('.wb-confirm-modal [data-wb-confirm-ok]').click();
 };
 const clinicalOpsOf = (page) => page.evaluate(() => window.electronAPI.dbClinicalOpsExport({})).then((res) => res?.snapshot || res || {});
 const hasTeam = (ops, name) => JSON.stringify(ops.teams || []).includes(name);
@@ -182,7 +183,7 @@ await r.finish('Nube sync: two devices, both ways, offline, restart, delete', as
   check('A: "Continuar" locked until "Lo guardé" is ticked', oa.lockedBeforeCheck);
   check('A: recovery modal shows its default title + save-it copy (recovery-modal, no caller overrides them at sign-up)',
     /C[oó]digo de recuperaci[oó]n/i.test(oa.recovery) && /Guarda este c[oó]digo/i.test(oa.recovery), oa.recovery.slice(0, 250));
-  check('A: sign-up says profile + Nube are ready, Sala 1', /Nube est[aá]n listos/.test(oa.done) && oa.done.includes('Sala 1'), oa.done.slice(0, 200));
+  check('A: sign-up says the profile is ready, Sala 1', /Tu perfil est[aá] listo/.test(oa.done) && oa.done.includes('Sala 1'), oa.done.slice(0, 200));
   const roomA = await until(() => roomMeta(A.page), 15000);
   check('A: joined a Sala 1 ward room', roomA?.sala === 'Sala 1' && !!roomA?.id, roomA);
   await r.shot(A.page, 'a-signed-up');
@@ -193,7 +194,7 @@ await r.finish('Nube sync: two devices, both ways, offline, restart, delete', as
   check('B: same Sala 1 room as A', roomB?.id === roomA?.id, { a: roomA?.id, b: roomB?.id });
 
   // ── Team: A creates it, B finds it through Nube and joins ─────────────
-  await A.page.getByRole('button', { name: 'Abrir Mi rotación' }).click();
+  await A.page.getByRole('button', { name: 'Abrir Equipo' }).click();
   await A.page.locator('#btn-clinical-team-create-open').click();
   const createName = A.page.locator('#clinical-team-create-name');
   check('A: «Crear nuevo equipo» opens the form', await createName.isVisible().catch(() => false));
@@ -204,7 +205,7 @@ await r.finish('Nube sync: two devices, both ways, offline, restart, delete', as
   await A.page.locator('#clinical-team-create-sala').selectOption('Sala 1').catch(() => {});
   await A.page.locator('#clinical-team-create-form [type="submit"]').click();
   await r.shot(A.page, 'a-team-created');
-  await B.page.getByRole('button', { name: 'Abrir Mi rotación' }).click();
+  await B.page.getByRole('button', { name: 'Abrir Equipo' }).click();
   const joinBtn = B.page.getByRole('button', { name: 'Unirme' });
   check('B: sees A\'s team «EQUIPO DEMO ALFA» through Nube', await until(() => joinBtn.isVisible(), 20000));
   await joinBtn.click();
@@ -484,6 +485,7 @@ await r.finish('Nube sync: two devices, both ways, offline, restart, delete', as
   const card = A2.page.locator('.patient-card, [class*=patient-card]', { has: A2.page.locator(`.p-name[title*="${P2.exp}"]`) }).first();
   await card.hover();
   await card.locator('.btn-delete-card').click();
+  await A2.page.locator('.wb-confirm-modal [data-wb-confirm-ok]').click();
   check('A: P2 deleted locally', await until(async () => !(await patientVisible(A2.page, P2)), 10000));
   check('B: P2 removed after A deleted it', await until(async () => !(await patientVisible(B.page, P2)), 45000));
   await B.page.waitForTimeout(8000);
@@ -517,7 +519,7 @@ await r.finish('Nube sync: two devices, both ways, offline, restart, delete', as
   check('A: offline Diagnóstico explains the failure in plain Spanish, no raw JS error (cloud-sync-error-text)',
     await until(async () => /No hubo respuesta de Nube|Sin red hacia Nube/.test(await diagHostA2.innerText()), 20000), (await diagHostA2.innerText()).slice(0, 300));
   const diagTool = (action) => diagHostA2.locator(`[data-cloud-diag-action="${action}"]`);
-  check('A: offline Diagnóstico shows the «Forzar sync» tool', await diagTool('sync').isVisible());
+  check('A: offline Diagnóstico shows the «Forzar sincronización» tool', await diagTool('sync').isVisible());
   check('A: offline Diagnóstico shows the «Reenviar censo a salas de equipo» tool', await diagTool('repair-team-salas').isVisible());
   await r.shot(A2.page, 'a-diagnostico-nube-offline');
   await closeConexion(A2.page);
@@ -612,9 +614,9 @@ await r.finish('Nube sync: two devices, both ways, offline, restart, delete', as
   await cCont.waitFor({ timeout: 20000 });
   await C.page.getByText('Lo guardé en un lugar seguro').click();
   // The room join + first pull start only after the recovery-code modal closes
-  // (and after «Abrir Mi rotación» is already on screen).
+  // (and after «Abrir Equipo» is already on screen).
   await cCont.click();
-  await C.page.getByRole('button', { name: 'Abrir Mi rotación' }).waitFor({ timeout: 15000 });
+  await C.page.getByRole('button', { name: 'Abrir Equipo' }).waitFor({ timeout: 15000 });
   const roomC = await until(() => roomMeta(C.page), 15000);
   const sawDownloading = await until(() => C.page.evaluate(() => window.__sawDownloading), 10000);
   check('C: a late joiner attaches to the SAME existing Sala 1 room, not a new one (register-during-onboarding, sync-runtime late-joiner)',
@@ -627,7 +629,7 @@ await r.finish('Nube sync: two devices, both ways, offline, restart, delete', as
   // E joins before the new patients exist (team scope: a late joiner is its own case above).
   let E = await launchDevice('e', 3795);
   await onboardNube(E.page, { username: `demo_e_${tag}`, name: 'Dr. Demo Eco' });
-  await E.page.getByRole('button', { name: 'Abrir Mi rotación' }).click();
+  await E.page.getByRole('button', { name: 'Abrir Equipo' }).click();
   const eJoinBtn = E.page.getByRole('button', { name: 'Unirme' });
   check('fixes: E joins EQUIPO DEMO ALFA', await until(() => eJoinBtn.isVisible(), 20000));
   await eJoinBtn.click().catch(() => {});
@@ -729,7 +731,7 @@ await r.finish('Nube sync: two devices, both ways, offline, restart, delete', as
   // No key for G: every GET …/dek fails, like a flaky network on first join (room-dek fetch retries, then flags the room).
   await netBlock(G, '^GET .*/dek$');
   await onboardNube(G.page, { username: `demo_g_${tag}`, name: 'Dr. Demo Golf' });
-  await G.page.getByRole('button', { name: 'Abrir Mi rotación' }).click();
+  await G.page.getByRole('button', { name: 'Abrir Equipo' }).click();
   // G cannot open the encrypted team list without the key, so it makes its own team.
   await G.page.locator('#btn-clinical-team-create-open').click();
   await G.page.locator('#clinical-team-create-name').fill('EQUIPO DEMO GOLF');
@@ -784,7 +786,7 @@ await r.finish('Nube sync: two devices, both ways, offline, restart, delete', as
   // J is a fresh team member: one throwaway device holds the injected failures and the fake clock.
   const J = await launchDevice('j', 3799);
   await onboardNube(J.page, { username: `demo_j_${tag}`, name: 'Dra. Demo Juliett' });
-  await J.page.getByRole('button', { name: 'Abrir Mi rotación' }).click();
+  await J.page.getByRole('button', { name: 'Abrir Equipo' }).click();
   const jJoin = alfaJoinBtn(J.page);
   await until(() => jJoin.isVisible(), 20000);
   await jJoin.click().catch(() => {});
@@ -879,11 +881,18 @@ await r.finish('Nube sync: two devices, both ways, offline, restart, delete', as
   const ff = async (ms) => { const t = Date.now(); await J.page.clock.fastForward(ms); await J.page.waitForTimeout(1500); return pulls(t); };
   const streak = async (status, stepMs) => {
     await netBlock(J, '^GET .*/pull$', status);
-    for (let i = 0; i < 7; i += 1) await ff(stepMs);
+    const seen = [];
+    for (let i = 0; i < 7; i += 1) seen.push(await ff(stepMs));
+    return seen;
   };
-  await streak(503, 130000);
+  const streak503 = await streak(503, 130000);
   await netBlock(J, null);
-  check('gaps: after a 503 streak the next sync comes within the 2 min overload cap (sync-runtime-schedule)', (await ff(125000)) > 0);
+  // The timer fires inside the fast-forward, but the pull reaches the main-process log in real
+  // time: on a busy machine that can take longer than ff's 1.5 s settle. Wait for it (no extra fake time).
+  const t503 = Date.now();
+  await ff(125000);
+  const after503 = await until(async () => (await pulls(t503)) > 0, 15000);
+  check('gaps: after a 503 streak the next sync comes within the 2 min overload cap (sync-runtime-schedule)', !!after503, { streak503, after503: await pulls(t503) });
   await streak(404, 310000);
   // The jumps killed J's room socket (heartbeat): its reconnect runs one pull of its own, not the poll timer. Let it happen first.
   // Pulls stay blocked (404): a pull that succeeds resets the streak and polls every 15 s, which hides the cap.
@@ -983,7 +992,7 @@ await r.finish('Nube sync: two devices, both ways, offline, restart, delete', as
   {
     const H = await launchDevice('h', 3798);
     await onboardNube(H.page, { username: `demo_h_${tag}`, name: 'Dr. Demo Hotel' });
-    await H.page.getByRole('button', { name: 'Abrir Mi rotación' }).click();
+    await H.page.getByRole('button', { name: 'Abrir Equipo' }).click();
     const hJoin = alfaJoinBtn(H.page);
     await until(() => hJoin.isVisible(), 20000);
     await hJoin.click().catch(() => {});
@@ -1199,7 +1208,7 @@ await r.finish('Nube sync: two devices, both ways, offline, restart, delete', as
     await until(() => purgeToast.isVisible(), 10000));
   await closeConexion(A2.page);
 
-  // ── Solo este equipo → Nube: Ajustes switch clears the local-only flag ──
+  // ── Solo esta computadora → Nube: Ajustes switch clears the local-only flag ──
   const D = await launchDevice('d', 3794);
   await D.page.locator('[data-sync-mode="local"]').click();
   await D.page.locator('#clinical-onboard-local-confirm-btn').click();
@@ -1213,7 +1222,8 @@ await r.finish('Nube sync: two devices, both ways, offline, restart, delete', as
   });
   await dismissLearnHub(D.page);
   await D.page.locator('#btn-open-settings').click();
-  const lanModeBtn = D.page.locator('[data-onclick="enableClinicalLanFromSettings"]');
+  // Mi perfil has its own «Activar Nube» with the same handler; this check is for the Ajustes banner.
+  const lanModeBtn = D.page.locator('[data-onclick="enableClinicalLanFromSettings"]', { hasText: 'Activar guardia' });
   check('D: local-only Ajustes shows "Activar guardia con R+ Cloud…" (clinical-sync-mode-settings)', await until(() => lanModeBtn.isVisible(), 8000));
   await lanModeBtn.click();
   const nubeConfirm = D.page.locator('#clinical-sync-mode-nube-confirm [data-approval-confirm]');
@@ -1244,12 +1254,12 @@ await r.finish('Nube sync: two devices, both ways, offline, restart, delete', as
     check('B: same Sala 2 room as A', roomB?.id === roomA?.id && !!roomA?.id, { a: roomA?.id, b: roomB?.id });
 
     // A makes three teams; B joins all of them (Mi rotación → Unirme).
-    await A.page.getByRole('button', { name: 'Abrir Mi rotación' }).click();
+    await A.page.getByRole('button', { name: 'Abrir Equipo' }).click();
     await A.page.locator('#btn-clinical-team-create-open').click();
     await A.page.locator('#clinical-team-create-name').fill(TEAMS.alfa);
     await A.page.locator('#clinical-team-create-sala').selectOption('Sala 2').catch(() => {});
     await A.page.locator('#clinical-team-create-form [type="submit"]').click();
-    await B.page.getByRole('button', { name: 'Abrir Mi rotación' }).click();
+    await B.page.getByRole('button', { name: 'Abrir Equipo' }).click();
     const joinBtn = B.page.getByRole('button', { name: 'Unirme' });
     check('B: sees ALFA through Nube', await until(() => joinBtn.first().isVisible(), 20000));
     await joinBtn.first().click();

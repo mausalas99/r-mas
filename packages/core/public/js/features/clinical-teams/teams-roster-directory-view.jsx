@@ -4,6 +4,9 @@
  * Data comes in as props (see directoryUsersModalBodyProps); wiring runs after the draw.
  */
 import { render } from 'preact';
+import { clinicalWardLabel } from '../../../../lib/clinical-scope/shared.mjs';
+// Same boot chunk as clinico-access and clinical-scope (app-boot-imports chunk budget).
+import '../../clinico-access.mjs';
 
 export function DirectoryMessage({ text }) {
   return <p class="clinical-teams-empty">{text}</p>;
@@ -20,10 +23,10 @@ export function DirectoryEmpty({ hostUsers, mergeDeferred }) {
         mergeDeferred ? (
           <p class="clinical-teams-empty">El anfitrión reporta <strong>{hostUsers}</strong> perfil(es) registrados, pero la base clínica no pudo fusionarlos (sesión bloqueada). Desbloquea la base clínica y pulsa <strong>Actualizar desde ⇄</strong>.</p>
         ) : (
-          <p class="clinical-teams-empty">El anfitrión ya tiene <strong>{hostUsers}</strong> perfil(es) en ⇄, pero aún no aparecen en esta Mac. Con LiveSync conectado, pulsa <strong>Actualizar desde ⇄</strong>.</p>
+          <p class="clinical-teams-empty">El anfitrión ya tiene <strong>{hostUsers}</strong> perfil(es) en ⇄, pero aún no aparecen en esta computadora. Con LiveSync conectado, pulsa <strong>Actualizar desde ⇄</strong>.</p>
         )
       ) : null}
-      <p class="clinical-teams-empty">Aún no hay otros @usuario en esta Mac. Cada residente debe conectarse a tu LAN, abrir <strong>⇄ → Unirse</strong> en la misma sala y guardar <strong>Mi rotación → Guardar perfil</strong>. Luego los asignas al equipo desde aquí (no hace falta que ya tengan equipo).</p>
+      <p class="clinical-teams-empty">Aún no hay otros @usuario en esta computadora. Cada residente debe conectarse a tu LAN, abrir <strong>⇄ → Unirse</strong> en la misma sala y guardar <strong>Mi rotación → Guardar perfil</strong>. Luego los asignas al equipo desde aquí (no hace falta que ya tengan equipo).</p>
     </>
   );
 }
@@ -55,7 +58,7 @@ export function DirectoryToolbar({ salas, query, status, activity, sala }) {
         <span class="clinical-directory-filter-label">Sala</span>
         <select id="clinical-directory-sala-filter" class="profile-input">
           <option value="" selected={!sala}>Todas</option>
-          {salas.map((s) => <option value={s} selected={sala === s}>{s}</option>)}
+          {salas.map((s) => <option value={s} selected={sala === s}>{clinicalWardLabel(s)}</option>)}
         </select>
       </label>
       <span class="clinical-directory-match-count" aria-live="polite"></span>
@@ -91,7 +94,7 @@ export function DirectoryUserRow(r) {
         </select>
         <span class="clinical-directory-assign-actions" role="group" aria-label="Acciones">
           <button type="button" class="wb-btn wb-btn-primary wb-btn-lg clinical-directory-assign-btn" data-user-id={r.userId}>Asignar</button>
-          <button type="button" class={`wb-btn wb-btn-danger-outline clinical-directory-delete-user-btn${r.canDelete ? '' : ' clinical-directory-delete-user-btn--placeholder'}`} data-user-id={r.userId} data-user-label={r.deleteLabel} title="Quitar de la base clínica (se publica por R+ Cloud)" {...(r.canDelete ? {} : { disabled: true, tabindex: -1, 'aria-hidden': 'true' })}>Quitar</button>
+          <button type="button" class={`wb-btn wb-btn-danger-outline clinical-directory-delete-user-btn${r.canDelete ? '' : ' clinical-directory-delete-user-btn--placeholder'}`} data-user-id={r.userId} data-user-label={r.deleteLabel} title="Quitar de la base clínica (se publica por Nube)" {...(r.canDelete ? {} : { disabled: true, tabindex: -1, 'aria-hidden': 'true' })}>Quitar</button>
         </span>
       </div>
     </article>
@@ -117,7 +120,7 @@ export function DirectoryUsersModalBody(p) {
   return (
     <>
       <div class="clinical-directory-head">
-        <p class="clinical-directory-users-modal-lead">Asigna residentes a equipos activos en esta Mac. <strong>Actualizar desde ⇄</strong> trae usuarios de todas las salas (Sala 1–E, Interconsultas, UX, Eme, etc.).{' '}
+        <p class="clinical-directory-users-modal-lead">Asigna residentes a equipos activos en esta computadora. <strong>Actualizar desde ⇄</strong> trae usuarios de todas las salas (Sala 1–E, Interconsultas, UX, Eme, etc.).{' '}
           <button type="button" class="wb-btn wb-btn-secondary clinical-directory-refresh-btn">Actualizar desde ⇄</button>
         </p>
         <DirectoryToolbar {...p.toolbar} />

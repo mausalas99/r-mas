@@ -15,6 +15,7 @@ const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct
 const dmy = fc
   .tuple(fc.integer({ min: 1, max: 31 }), fc.integer({ min: 1, max: 12 }), fc.integer({ min: 2000, max: 2099 }), fc.constantFrom('/', '-'), fc.boolean())
   .map(([d, m, y, sep, short]) => d + sep + m + sep + (short ? String(y).slice(2) : y));
+const validDmy = dmy.filter((x) => parseFechaLabToMs(x) != null); // drops 31/02 and the like
 const en = fc
   .tuple(fc.integer({ min: 1, max: 31 }), fc.integer({ min: 0, max: 11 }), fc.integer({ min: 2000, max: 2099 }))
   .map(([d, m, y]) => MON[m] + ' ' + d + ' ' + y);
@@ -34,7 +35,7 @@ test('INV normalizeFecha keeps the instant: parse(n(x)) === parse(x)', () => {
 });
 
 test('INV normalizeFecha output for d/m/y is dd/mm/yyyy', () => {
-  fc.assert(fc.property(dmy, (x) => assert.match(normalizeFechaLabHistory(x), /^\d{2}\/\d{2}\/\d{4}$/)), cfg);
+  fc.assert(fc.property(validDmy, (x) => assert.match(normalizeFechaLabHistory(x), /^\d{2}\/\d{2}\/\d{4}$/)), cfg);
 });
 
 test('INV normalizeHora idempotent and always "" or in range HH:MM', () => {
@@ -53,7 +54,7 @@ test('INV normalizeHora idempotent and always "" or in range HH:MM', () => {
 
 test('INV parseFechaLabToMs is monotone in hora for a fixed valid day', () => {
   fc.assert(
-    fc.property(dmy, fc.integer({ min: 0, max: 1438 }), (d, mins) => {
+    fc.property(validDmy, fc.integer({ min: 0, max: 1438 }), (d, mins) => {
       const hh = (n) => String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0');
       assert.ok(parseFechaLabToMs(d, hh(mins + 1)) > parseFechaLabToMs(d, hh(mins)));
     }),
@@ -68,4 +69,36 @@ test('INV total: never throws on arbitrary input', () => {
     }),
     cfg
   );
+});
+
+// Clock fixed at 2027-01-02: a date with no year is never in the future.
+const jan2 = new Date(2027, 0, 2, 12);
+const yearless = [
+  ['30/12', '30/12/2026'],
+  ['02/01', '02/01/2027'],
+  ['05/01', '05/01/2026'], // later than today, so last year
+];
+
+test('date with no year takes the newest year that is not in the future', () => {
+  for (const [raw, full] of yearless) {
+    assert.equal(normalizeFechaLabHistory(raw, jan2), full);
+    assert.equal(parseFechaLabToMs(raw, '', jan2), parseFechaLabToMs(full, ''));
+  }
+});
+
+test('29/02 with no year takes last year only when that year has it', () => {
+  assert.equal(normalizeFechaLabHistory('29/02', new Date(2029, 0, 2)), '29/02/2028');
+  assert.equal(parseFechaLabToMs('29/02', '', jan2), null);
+});
+
+test('impossible dates are rejected', () => {
+  for (const raw of ['31/02', '31/02/2026', 'Feb 31 2026', '10/13/2026', '00/01/2026']) {
+    assert.equal(parseFechaLabToMs(raw, '', jan2), null, raw);
+    assert.equal(normalizeFechaLabHistory(raw, jan2), raw);
+  }
+});
+
+test('a date with a year does not depend on the clock', () => {
+  assert.equal(normalizeFechaLabHistory('30/12/2027', jan2), '30/12/2027');
+  assert.equal(parseFechaLabToMs('30/12/27', '08:30', jan2), new Date(2027, 11, 30, 8, 30).getTime());
 });

@@ -75,6 +75,7 @@ function someGroupModel_(group, dept, di, gi, options, modalLayout) {
         unidades: r.unidades || '',
         ref: r.ref || '',
         display: formatSomeResultado(r),
+        raw: r.raw || '',
       };
     }),
   };

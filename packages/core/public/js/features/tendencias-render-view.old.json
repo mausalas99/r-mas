@@ -27,9 +27,9 @@
   "none": ""
  },
  "empty": {
-  "abnormal": "<p class=\"tend-empty\">Ningún analito está fuera de rango de referencia (o no tiene referencia en el reporte). Pulsa <strong>Todos</strong> para volver a la vista completa.</p>",
-  "hidden": "<p class=\"tend-empty\">Los analitos con datos están <strong>ocultos</strong>. Pulsa <strong>Ocultos</strong> y restaura con el ojo o <strong>Mostrar todos</strong>.</p>",
-  "nodata": "<p class=\"tend-empty\">No hay parámetros con suficientes datos para graficar.</p>"
+  "abnormal": "<div class=\"tend-empty\"><p>Ningún analito está fuera de rango de referencia (o no tiene referencia en el reporte). Pulsa <strong>Todos</strong> para volver a la vista completa.</p></div>",
+  "hidden": "<div class=\"tend-empty\"><p>Los analitos con datos están <strong>ocultos</strong>. Pulsa <strong>Ocultos</strong> y restaura con el ojo o <strong>Mostrar todos</strong>.</p></div>",
+  "nodata": "<div class=\"tend-empty\"><p>No hay parámetros con suficientes datos para graficar.</p></div>"
  },
  "legend": {
   "two days, manage tags": "<div class=\"tend-event-legend\" role=\"list\"><div class=\"tend-event-legend-item\" role=\"listitem\" data-kind=\"transfusion\"><span class=\"tend-event-legend-date\">01/05</span><div class=\"tend-event-col-tags\"><span class=\"tend-event-tag tend-event-tag--transfusion tend-event-tag--manage\" title=\"Transfusión 2 UCE\"><button type=\"button\" class=\"tend-event-tag__edit\" data-tend-ev-edit=\"e1\" aria-label=\"Editar Transf\">Transf</button><button type=\"button\" class=\"tend-event-tag__del\" data-tend-ev-delete=\"e1\" aria-label=\"Eliminar Transf\">×</button></span></div></div><div class=\"tend-event-legend-item\" role=\"listitem\" data-kind=\"otro\"><span class=\"tend-event-legend-date\">03/05</span><div class=\"tend-event-col-tags\"><span class=\"tend-event-tag tend-event-tag--otro tend-event-tag--manage\" title=\"Nota &quot;x&quot; &amp; y\"><button type=\"button\" class=\"tend-event-tag__edit\" data-tend-ev-edit=\"e&lt;2&gt;\" aria-label=\"Editar Ev\">Ev</button><button type=\"button\" class=\"tend-event-tag__del\" data-tend-ev-delete=\"e&lt;2&gt;\" aria-label=\"Eliminar Ev\">×</button></span><span class=\"tend-event-tag tend-event-tag--biopsia tend-event-tag--manage\" title=\"Biopsia\"><button type=\"button\" class=\"tend-event-tag__edit\" data-tend-ev-edit=\"e3\" aria-label=\"Editar Bx\">Bx</button><button type=\"button\" class=\"tend-event-tag__del\" data-tend-ev-delete=\"e3\" aria-label=\"Eliminar Bx\">×</button></span></div></div></div>",

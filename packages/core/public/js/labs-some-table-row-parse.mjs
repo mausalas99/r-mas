@@ -247,8 +247,36 @@ function handleStandardRowToken_(estudio, t, lines, j, parts, currentGroupTitle,
   return consumeStandardRowPart_(estudio, t, lines, j, parts, currentGroupTitle);
 }
 
+/** Real SOME rows are tab-separated. A tab-less line with a number and a range («4.04 - 6.13») holds several studies flattened together: not splittable with certainty. */
+function isFlattenedMultiStudyLine_(t) {
+  return /\s\d/.test(t) && /\d\s*-\s*\d/.test(t);
+}
+
+/**
+ * One study on one tab-separated line («RBC\t\t4.71\tM/uL\t4.04 - 6.13», optional flag cell after
+ * the name). The multi-line SOME layout puts each cell on its own line; this one must not merge rows.
+ */
+function readSingleLineRow_(rawLine) {
+  var cells = String(rawLine || '').split('\t').map(function (c) { return c.trim(); }).filter(Boolean);
+  if (cells.length < 3) return null;
+  var flag = '*';
+  var k = 1;
+  if (isFlagToken(cells[1])) {
+    flag = cells[1];
+    k = 2;
+  }
+  var rest = cells.slice(k);
+  if (rest.length < 2 || !/^[<>≤≥]?\s*[-+]?\d/.test(rest[0])) return null;
+  return finalizeRow(cells[0], flag, rest);
+}
+
 export function readRowAt(lines, startIdx, currentGroupTitle) {
+  var single = readSingleLineRow_(lines[startIdx]);
+  if (single) return { row: single, nextIdx: startIdx + 1 };
   var estudio = cleanEstudio(lines[startIdx]);
+  if (!/\t/.test(lines[startIdx]) && isFlattenedMultiStudyLine_(estudio)) {
+    return { row: { raw: estudio, estudio: estudio, flag: '', resultado: '', unidades: '', ref: '', abnormal: false }, nextIdx: startIdx + 1 };
+  }
   if (isInvalidStandardRowHeader(estudio, cleanEstudio(lines[startIdx + 1] || ''))) return null;
 
   var j = startIdx + 1;

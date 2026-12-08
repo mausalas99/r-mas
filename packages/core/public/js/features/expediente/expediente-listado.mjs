@@ -5,6 +5,7 @@ import { scheduleCloudSyncPush } from '../cloud-sync/mutate-bridge.mjs';
 import { setAsyncButtonLoading } from '../../ui-motion.mjs';
 import {
   exportWithOutputDirFallback,
+  showSavedDocToast,
   guardDocExportBlocked,
   syncApprovedOutputDir,
 } from '../../document-export-client.mjs';
@@ -58,6 +59,7 @@ function ensureListadoForActive() {
   }
   // Defensive: ensure arrays exist (en caso de datos corruptos).
   var l = getListadoProblemas()[aid()];
+  if (l.fecha !== _todayDDMMYYYY()) { l.fecha = _todayDDMMYYYY(); l.hora = _nowHHMM(); }
   if (!Array.isArray(l.activos)) l.activos = [];
   if (!Array.isArray(l.inactivos)) l.inactivos = [];
   return l;
@@ -257,7 +259,7 @@ function generateListado() {
     saveOutputDir: saveOutputDir,
     onSuccess: function(data) {
       var name = (data && (data.fileName || data.path)) ? (data.fileName || String(data.path).split(/[/\\]/).pop()) : 'listado.docx';
-      rt.showToast('Listado guardado: ' + name, 'success');
+      showSavedDocToast(rt, 'Listado guardado', data, name);
     },
     onPrompt: function() { rt.showToast('Selecciona una carpeta para guardar el documento.', 'error'); },
     onCancel: function() { rt.showToast('No se guardó el documento: no se eligió carpeta.', 'error'); },

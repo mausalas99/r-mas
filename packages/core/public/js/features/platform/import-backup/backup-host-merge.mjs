@@ -83,7 +83,7 @@ export function mergeHostBundleEntriesIntoBackupData(data, bundleEntriesByRoom) 
 }
 
 /**
- * Accept standard backups and legacy purge-ghosts wrappers for «Importar copia de seguridad…».
+ * Accept standard backups and legacy purge-ghosts wrappers for Respaldo completo › «Restaurar…».
  * @param {unknown} raw
  * @returns {object|null}
  */

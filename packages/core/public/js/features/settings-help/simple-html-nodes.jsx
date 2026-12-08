@@ -5,7 +5,7 @@
  */
 import { h } from 'preact';
 
-const TAGS = new Set(['p', 'ul', 'li', 'strong', 'em', 'h4', 'button']);
+const TAGS = new Set(['p', 'ul', 'ol', 'li', 'strong', 'em', 'h4', 'button']);
 const TOKEN = /<(\/?)([a-z0-9]+)((?:\s+[a-z-]+=(?:"[^"]*"|'[^']*'))*)\s*>|([^<]+)/gi;
 const ATTR = /([a-z-]+)=(?:"([^"]*)"|'([^']*)')/gi;
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', '#39': "'" };

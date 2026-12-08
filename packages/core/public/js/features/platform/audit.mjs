@@ -109,7 +109,7 @@ async function lockClinicalDatabaseNow() {
   var lockResult = await openConfirm({
     weight: 'consequence',
     title: '¿Bloquear la base de datos ahora?',
-    consequenceText: 'R+ la volverá a abrir automáticamente en este equipo al reiniciar o recargar.',
+    consequenceText: 'R+ la volverá a abrir automáticamente en esta computadora al reiniciar o recargar.',
     confirmLabel: 'Bloquear',
   });
   if (lockResult !== 'confirm') {
@@ -173,7 +173,7 @@ async function exportRecoverCensusRangeJson() {
       'R-plus-recuperacion-censo-' + formatDateSlug(new Date()) + '.json'
     );
     rt.showToast(
-      'Exportados ' + (res.count || 0) + ' paciente(s). Importa con Importar rango…',
+      'Exportados ' + (res.count || 0) + ' paciente(s). Se restauran en Por rango o varios › Restaurar…',
       'success'
     );
   } catch {
@@ -206,6 +206,7 @@ async function exportClinicalDbBackupJson() {
       envelope,
       'R-plus-respaldo-sqlcipher-' + formatDateSlug(new Date()) + '.json'
     );
+    localStorage.setItem('rpc-last-backup-at', String(Date.now()));
     rt.showToast('Respaldo JSON exportado', 'success');
   } catch {
     rt.showToast('No se pudo exportar el respaldo', 'error');
@@ -233,6 +234,7 @@ async function exportClinicalDbBackupDb() {
       rt.showToast((res && res.error) || 'No se pudo exportar la copia .db', 'error');
       return;
     }
+    localStorage.setItem('rpc-last-backup-at', String(Date.now()));
     rt.showToast('Copia .db guardada' + (res.path ? ': ' + res.path : ''), 'success');
   } catch {
     rt.showToast('No se pudo exportar la copia .db', 'error');

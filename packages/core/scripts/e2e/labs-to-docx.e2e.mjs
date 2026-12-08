@@ -5,7 +5,7 @@
  * the real Electron app with Playwright. Synthetic DEMO fixtures only.
  *
  * Scenario (medium-hard on purpose):
- *   1. Fresh userData → onboarding "Solo este equipo".
+ *   1. Fresh userData → onboarding "Solo esta computadora".
  *   2. Paste two patients WITHOUT the separator → app must refuse, save nothing.
  *   3. Paste again WITH the separator (Pérez = 2 days, García = 1 day) →
  *      preview shows both, admit both, 3 lab sets saved.
@@ -196,7 +196,7 @@ async function run() {
 
   // ── Pérez: two lab days, complete admission ─────────────────────────────
   t0 = performance.now();
-  await page.locator('.p-name', { hasText: 'DEMO JUAN' }).locator('visible=true').first().click();
+  await page.locator('.p-name', { hasText: 'DEMO PÉREZ JUAN' }).locator('visible=true').first().click();
   await page.locator('#m-servicio').waitFor({ state: 'visible' });
   timings['open patient → admission form'] = since(t0);
   // "&" and "<" must reach the .docx escaped, or Word refuses to open it.
@@ -204,7 +204,7 @@ async function run() {
   await page.locator('#m-cuarto').fill('412');
   await page.locator('#m-cama').fill('02');
   t0 = performance.now();
-  await page.getByRole('button', { name: 'Agregar Paciente' }).click();
+  await page.locator('#modal-save-btn').click();
   await page.locator('#m-servicio').waitFor({ state: 'hidden' });
   timings['complete admission → labs screen'] = since(t0);
   const dates = await page.locator('#lab-history-date-select option').allTextContents();
@@ -224,7 +224,7 @@ async function run() {
   await page.waitForTimeout(500); // let the IC screen settle
   await shot(page, 'interconsulta');
   // With a patient already open, IC mode may skip its team board.
-  // The board card shows the full name (DEMO PÉREZ JUAN), the sidebar the short one.
+  // The board card and the sidebar both show the full name (DEMO PÉREZ JUAN).
   await page.mouse.move(0, 600); // close the area menu goArea left open
   const boardCard = page.getByText(/^DEMO (PÉREZ )?JUAN$/i).locator('visible=true').first();
   if (await boardCard.isVisible().catch(() => false)) await boardCard.click();

@@ -409,6 +409,8 @@ function migrateLabHistory() {
   }
   getPatients().forEach(function (p) {
     try {
+      // Never replace real history: the rpc-labHistory key can be gone (full wipe) while the DB still has labs.
+      if ((getLabHistory()[p.id] || []).length) return;
       if (!getNotes()[p.id] || !getNotes()[p.id].estudios) return;
       var lines = getNotes()[p.id].estudios.split('\n');
       var anteriorLines = lines.slice(0, 3).filter(function (l) {

@@ -2,7 +2,7 @@
 /* global document, getComputedStyle, innerWidth, MutationObserver */
 /**
  * E2E: navigation redesign (board 7, owner picks 2026-09-28) — area pill,
- * one flat row of tabs with a gliding pill, «Pegar SOME» beside «Actualizar
+ * one flat row of tabs with a gliding pill, «Pegar labs» beside «Actualizar
  * labs» with a step loader, quick vitals + «Registro completo» side panel,
  * Pendientes hint. Synthetic DEMO patients only.
  *
@@ -20,7 +20,7 @@
  *   Header
  *     - Censo leaves the header; the four right icons are not four buttons
  *   Resumen
- *     - «Pegar SOME» is not beside «Actualizar labs», or is in the sidebar
+ *     - «Pegar labs» is not beside «Actualizar labs», or is in the sidebar
  *     - the paste loader skips a step or never goes away
  *     - a quick tile does not save (or saves a bad value)
  *     - no vitals saved: the side panel does not open by itself, is not on the
@@ -107,15 +107,20 @@ await r.finish('Navigation redesign (board 7)', async () => {
   check('area pill shows only the current area at rest, menu closed', (await activeArea()) === FIRST && !(await menuOpen()), await activeArea());
   await areaBtn.hover();
   await settle();
+  check('hover alone does not open the menu (W-16)', !(await menuOpen()));
+  await areaBtn.click();
+  await settle();
   const order1 = await menuLabels();
-  check('hover opens the four areas in fixed order', (await menuOpen()) && order1.join() === `${FIRST},Laboratorio,Manejo,Agenda`, order1);
+  check('a click opens the four areas in fixed order', (await menuOpen()) && order1.join() === `${FIRST},Laboratorio,Manejo,Agenda`, order1);
+  await page.keyboard.press('Escape');
   await away();
   await goArea(page, 'lab');
   await away();
-  await areaBtn.hover();
+  await areaBtn.click();
   await settle();
   const order2 = await menuLabels();
   check('order does not change with the current area', order2.join() === order1.join() && (await activeArea()) === 'Laboratorio', { order2, now: await activeArea() });
+  await page.keyboard.press('Escape');
   await away();
   await areaBtn.focus();
   await page.keyboard.press('3');
@@ -129,7 +134,7 @@ await r.finish('Navigation redesign (board 7)', async () => {
   await away();
   await settle();
   check('Escape closes the menu', !(await menuOpen()));
-  await areaBtn.hover();
+  await areaBtn.click();
   await page.locator('#apptab-lab').click();
   await away();
   await settle();
@@ -190,7 +195,7 @@ await r.finish('Navigation redesign (board 7)', async () => {
     paste: !!document.querySelector('[data-dash-action="pegar-some"]'),
     refreshPrimary: !!document.querySelector('.id-actions [data-dash-action="actualizar-labs"].wb-btn-primary'),
   }));
-  check('Resumen shows «Actualizar labs» as the main button, no «Pegar SOME»', !btns.paste && btns.refreshPrimary, btns);
+  check('Resumen shows «Actualizar labs» as the main button, no «Pegar labs»', !btns.paste && btns.refreshPrimary, btns);
   await page.evaluate(() => {
     globalThis.__steps = [];
     new MutationObserver(() => {
@@ -226,8 +231,17 @@ await r.finish('Navigation redesign (board 7)', async () => {
   });
   // Back to the centered modal since 8.4.7 (ccea6653), not the right side panel.
   check('no vitals saved: «Registro completo» button opens it', !!panel && panel.title === 'Registro completo', panel && { title: panel.title });
-  check('panel has default slots, «+ Agregar hora» and the three shifts',
-    !!panel && ['08:00', '16:00', '00:00', '+ Agregar hora', 'Matutino', 'Vespertino', 'Nocturno'].every((t) => panel.text.includes(t)), panel && panel.text.slice(0, 400));
+  // Registro por pasos (owner pick E, 2026-11-09): slots and shifts sit on steps 2 and 3, not one page.
+  const stepTexts = [];
+  for (const i of [0, 1, 2]) {
+    await page.locator(`#ea-registro-backdrop.open [data-ea-step-go="${i}"]`).click();
+    await settle();
+    stepTexts.push(await page.evaluate(() => document.querySelector('#ea-registro-backdrop.open .ea-registro-modal')?.innerText ?? ''));
+  }
+  const allSteps = stepTexts.join('\n');
+  const SLOT_TOKENS = ['08:00', '16:00', '00:00', '+ Agregar hora', 'Matutino', 'Vespertino', 'Nocturno'];
+  check('panel has default slots, «+ Agregar hora» and the three shifts (across the registro steps)',
+    !!panel && SLOT_TOKENS.every((t) => allSteps.includes(t)), SLOT_TOKENS.filter((t) => !allSteps.includes(t)));
   await r.shot(page, 'registro-panel');
   await page.keyboard.press('Escape');
   await settle();

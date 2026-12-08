@@ -36,7 +36,7 @@ export const FEATURE_HINTS = [
     title: 'Pegar laboratorios',
     steps: [
       { sel: '#apptab-lab', action: true, text: 'Empieza aquí: los laboratorios del SOME entran por <strong>Laboratorio</strong>.' },
-      { sel: '#lab-bar-more > summary', action: true, text: 'Abre el menú ⋯ y elige <strong>Pegar SOME</strong> para pegar el reporte. Atajo: copia el reporte del SOME y pulsa <strong>⌘V</strong> (Ctrl+V) en cualquier parte de R+, fuera de un campo de texto. R+ lo lleva al paciente correcto.' },
+      { sel: '#lab-bar-more > summary', action: true, text: 'Abre el menú ⋯ y elige <strong>Pegar labs</strong> para pegar el reporte. Atajo: copia el reporte del SOME y pulsa <strong>⌘V</strong> (Ctrl+V) en cualquier parte de R+, fuera de un campo de texto. R+ lo lleva al paciente correcto.' },
       { sel: '#btn-procesar', action: true, text: 'Pega el reporte tal cual y pulsa <strong>Procesar</strong>. Verás los alterados arriba y la tabla con los valores. Los diagramas se abren con <strong>Diagramas</strong>.' },
     ],
   },
@@ -59,7 +59,7 @@ export const FEATURE_HINTS = [
     kind: 'guia',
     title: 'Importar medicamentos',
     steps: [
-      { sel: '#med-import-open-btn', text: 'Pulsa <strong>Importar SOME</strong>, pega el bloque del hospital y procesa. Luego marca filas para SOAP o Tratamiento.' },
+      { sel: '#med-import-open-btn', text: 'Pulsa <strong>Pegar receta</strong>, pega el bloque del hospital y procesa. Luego marca filas para SOAP o Tratamiento.' },
     ],
   },
   {
@@ -84,7 +84,7 @@ export const FEATURE_HINTS = [
     kind: 'guia',
     title: 'Conexión',
     steps: [
-      { sel: '#btn-header-team-sync', text: 'Aquí inicias sesión en R+ Cloud y eliges la sala de tu equipo. Así comparten el censo.' },
+      { sel: '#btn-header-team-sync', text: 'Aquí inicias sesión en Nube y eliges la sala de tu equipo. Así comparten el censo.' },
     ],
   },
   {
@@ -175,7 +175,7 @@ export const FEATURE_HINTS = [
     title: 'Laboratorio: alterados primero',
     steps: [
       { sel: '#lab-altered-chips:not([hidden])', text: 'Los valores alterados salen aquí, uno por estudio. Los críticos van primero y marcados.' },
-      { sel: '#lab-bar-more > summary', text: 'Los diagramas se abren desde el menú ⋯, en <strong>Diagramas</strong>. <strong>Pegar SOME</strong> también está ahí. <strong>Actualizar labs</strong> queda a su lado.' },
+      { sel: '#lab-bar-more > summary', text: 'Los diagramas se abren desde el menú ⋯, en <strong>Diagramas</strong>. <strong>Pegar labs</strong> también está ahí. <strong>Actualizar labs</strong> queda a su lado.' },
     ],
   },
   {

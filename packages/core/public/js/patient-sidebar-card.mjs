@@ -7,18 +7,6 @@ export function escSidebarHtml(s) {
   return escHtml(s);
 }
 
-/**
- * First + last token only, so the sidebar column can stay narrow.
- * Comma-separated "APELLIDOS, NOMBRE" records are already two logical parts — left as-is.
- * @param {string} fullName
- */
-export function shortenPatientDisplayName(fullName) {
-  const name = String(fullName || '').trim();
-  if (!name || name.includes(',')) return name;
-  const parts = name.split(/\s+/).filter(Boolean);
-  if (parts.length <= 2) return name;
-  return `${parts[0]} ${parts[parts.length - 1]}`;
-}
 
 /** @param {{ cuarto?: string, cama?: string }} p */
 import { escHtml } from './dom-escape.mjs';
@@ -58,9 +46,10 @@ function patientCardOpenButtonHtml(opts, nombreRaw, nombreDisplay) {
  * @param {object} p
  * @param {{ roundRow?: boolean, showServicio?: boolean, servicioLabel?: string, openButton?: boolean }|undefined} [opts]
  */
-// Auto-admitted stubs ("PACIENTE SIN NOMBRE (6)") would shorten to "PACIENTE (6)": show the registro instead.
+// The full name, never a short form: a first-plus-last-word rule gave two patients the same name.
+// CSS cuts a long name with «…»; the card title holds it whole. Auto-admitted stubs show the registro.
 export function sidebarNameDisplay(nombreRaw, registro) {
-  if (nombreRaw && !/^SIN NOMBRE$|^PACIENTE( SIN NOMBRE)?( \(\d+\))?$/i.test(nombreRaw)) return shortenPatientDisplayName(nombreRaw);
+  if (nombreRaw && !/^SIN NOMBRE$|^PACIENTE( SIN NOMBRE)?( \(\d+\))?$/i.test(nombreRaw)) return nombreRaw;
   return 'Sin nombre' + (registro ? ' · ' + registro : '');
 }
 
@@ -71,7 +60,7 @@ export function renderPatientSidebarBodyHtml(p, opts) {
   const registro = String(p?.registro || '').trim();
   const nombreDisplay = sidebarNameDisplay(nombreRaw, registro);
   const servicio = showServicio ? String(opts.servicioLabel || p?.servicio || '').trim() : '';
-  const nameTitleParts = [nombreRaw !== nombreDisplay ? nombreRaw : '', registro, servicio].filter(Boolean);
+  const nameTitleParts = [nombreRaw, registro, servicio].filter(Boolean);
   const nameTitleAttr = nameTitleParts.length ? ` title="${escSidebarHtml(nameTitleParts.join(' · '))}"` : '';
 
   const metaParts = formatPatientBedMetaHtml(p);

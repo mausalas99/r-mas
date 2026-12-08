@@ -65,6 +65,7 @@ const today = new Date();
 const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7));
 const wednesday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 2);
 const nextFriday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 11);
+const nextMonday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 7);
 
 const r = createRun('agenda');
 const { check } = r;
@@ -76,6 +77,17 @@ async function goAgenda(page) {
   await page.locator('#procedure-agenda-range').waitFor();
   await until(async () => (await page.locator('#procedure-agenda-range').textContent()).trim().length > 0, 5000);
 }
+
+/**
+ * The board draws after an async import (Preact view), a moment after the click
+ * and after the range label: wait until the head shows that week's Monday.
+ */
+const onWeek = (page, mon) =>
+  until(async () => (await page.locator('#procedure-agenda-grid-mount .rpc-proc-agenda-head-cell strong').first().textContent().catch(() => '')) === String(mon.getDate()), 5000, 100);
+const goWeek = async (page, sel, mon) => {
+  await page.locator(sel).click();
+  await onWeek(page, mon);
+};
 
 /** Every block on the board, as the user sees it: day column (0 = Monday), text, lane box, warning mark. */
 const blocks = (page) =>
@@ -158,11 +170,11 @@ await r.finish('Agenda: week board, new/edit/delete, two devices over Nube, rest
   await onboardNube(A.page, R2);
   const B = await launchDevice('b', 3792);
   await onboardNube(B.page, R1);
-  await A.page.getByRole('button', { name: 'Abrir Mi rotación' }).click();
+  await A.page.getByRole('button', { name: 'Abrir Equipo' }).click();
   await A.page.locator('#btn-clinical-team-create-open').click();
   await A.page.locator('#clinical-team-create-name').fill('EQUIPO DEMO AGENDA');
   await A.page.locator('#clinical-team-create-form [type="submit"]').click();
-  await B.page.getByRole('button', { name: 'Abrir Mi rotación' }).click();
+  await B.page.getByRole('button', { name: 'Abrir Equipo' }).click();
   const joinBtn = B.page.getByRole('button', { name: 'Unirme' });
   check('R1 sees the R2\'s team through Nube', await until(() => joinBtn.isVisible(), 20000));
   await joinBtn.click();
@@ -266,11 +278,11 @@ await r.finish('Agenda: week board, new/edit/delete, two devices over Nube, rest
   // ── Next week ─────────────────────────────────────────────────────────
   await addProcedure(page, { procedure: DRENA, location: 'SALA 1 CAMA 11', date: nextFriday, hh: 8, mm: 30 });
   const thisWeekNames = (await blocks(page)).map((x) => x.name);
-  await page.locator('#procedure-agenda-next').click();
+  await goWeek(page, '#procedure-agenda-next', nextMonday);
   const nextWeek = await blocks(page);
   check('a procedure for next Friday shows only on next week\'s board, on Friday',
     !thisWeekNames.includes(DRENA) && nextWeek.length === 1 && nextWeek[0].name === DRENA && nextWeek[0].day === 4, { thisWeekNames, nextWeek });
-  await page.locator('#procedure-agenda-prev').click();
+  await goWeek(page, '#procedure-agenda-prev', monday);
 
   // ── Delete: Cancelar keeps it, Eliminar removes it ────────────────────
   await openBlock(page, LAPA);
@@ -298,13 +310,14 @@ await r.finish('Agenda: week board, new/edit/delete, two devices over Nube, rest
   const arrived = await until(async () => {
     await B.page.locator('#procedure-agenda-prev').click();
     await B.page.keyboard.press('Meta+4');
+    await onWeek(B.page, monday);
     bb = await blocks(B.page);
     return blockOf(bb, ENDO).length === 1;
   }, 45000, 2000);
   await r.shot(B.page, 'r1-agenda');
   check('R1 receives the endoscopy at 15:00 with its patient name', arrived && blockOf(bb, ENDO)[0].sub === '15:00 · ENDOSCOPIA' && blockOf(bb, ENDO)[0].patient === P2.name, bb);
   check('R1 never sees the deleted procedure', blockOf(bb, LAPA).length === 0, bb);
-  await B.page.locator('#procedure-agenda-next').click();
+  await goWeek(B.page, '#procedure-agenda-next', nextMonday);
   let bNext = await blocks(B.page);
   check('R1 sees next Friday\'s drainage with its patient name', blockOf(bNext, DRENA)[0]?.patient === P1.name, bNext);
 
@@ -313,13 +326,13 @@ await r.finish('Agenda: week board, new/edit/delete, two devices over Nube, rest
   await modal(B.page).locator('#pa-location').fill('QUIROFANO 5');
   await modal(B.page).getByRole('button', { name: 'Guardar' }).click();
   await modal(B.page).locator('#pa-procedure').waitFor({ state: 'hidden' });
-  await B.page.locator('#procedure-agenda-prev').click();
+  await goWeek(B.page, '#procedure-agenda-prev', monday);
   await openBlock(B.page, ENDO);
   await modal(B.page).locator('#pa-btn-delete').click();
   await B.page.locator('[data-wb-confirm-ok]').click();
   await modal(B.page).locator('#pa-procedure').waitFor({ state: 'hidden' });
   bb = await blocks(B.page);
-  await B.page.locator('#procedure-agenda-next').click();
+  await goWeek(B.page, '#procedure-agenda-next', nextMonday);
   bNext = await blocks(B.page);
   check('R1\'s own edit and delete stick on the R1\'s device',
     blockOf(bb, ENDO).length === 0 && blockOf(bNext, DRENA)[0]?.sub === '08:30 · QUIROFANO 5', { bb, bNext });
@@ -329,8 +342,9 @@ await r.finish('Agenda: week board, new/edit/delete, two devices over Nube, rest
   let aNext = [];
   const back = await until(async () => {
     await page.keyboard.press('Meta+4');
+    await onWeek(page, monday);
     aNow = await blocks(page);
-    await page.locator('#procedure-agenda-next').click();
+    await goWeek(page, '#procedure-agenda-next', nextMonday);
     aNext = await blocks(page);
     return blockOf(aNow, ENDO).length === 0 && blockOf(aNext, DRENA)[0]?.sub === '08:30 · QUIROFANO 5';
   }, 45000, 2000);
@@ -346,7 +360,7 @@ await r.finish('Agenda: week board, new/edit/delete, two devices over Nube, rest
   await dismissLearnHub(again.page);
   await goAgenda(again.page);
   const afterNow = await blocks(again.page);
-  await again.page.locator('#procedure-agenda-next').click();
+  await goWeek(again.page, '#procedure-agenda-next', nextMonday);
   const afterNext = await blocks(again.page);
   await r.shot(again.page, 'r2-after-restart');
   check('restart: this week is empty, next Friday keeps the drainage at QUIROFANO 5',

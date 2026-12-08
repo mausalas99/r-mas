@@ -87,7 +87,7 @@ export function SalaHome({ model }) {
               )}
               <button type="button" class="wb-btn wb-btn-secondary" data-sv-view="bar">Barra lateral</button>
               <button type="button" class="wb-btn wb-btn-secondary" data-sv-labs="">Actualizar labs</button>
-              <button type="button" class="wb-btn wb-btn-primary" data-onclick="openAddModal">+ Agregar</button>
+              <button type="button" class="wb-btn wb-btn-primary" data-onclick="openAddModal">+ Nuevo paciente</button>
             </>
           )}
         </span>

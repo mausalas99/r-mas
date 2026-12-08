@@ -38,14 +38,14 @@ export function SettingsDocuments() {
         </div>
         <div class="settings-card">
           <div class="settings-card__copy">
-            <p class="settings-card__title">Salida rápida</p>
+            <p class="settings-card__title">Exportar paciente</p>
             <p class={HINT}>Formato al exportar la nota o indicaciones al instante.</p>
           </div>
           <div class="settings-card__action">
             <select id="settings-quick-output-format" class="settings-acc-select settings-acc-select--compact" data-onchange="saveQuickOutputFormat" data-onchange-pass="value" aria-label="Salida rápida"><option value="docx">DOCX</option><option value="html">HTML</option><option value="txt">Texto</option></select>
           </div>
         </div>
-        <ToggleCard title="Ocultar «Copiar prompt IA»" desc="Quita el botón del listado de problemas." id="settings-hide-listado-ai-prompt" onchange="setHideListadoProblemasAiPrompt" />
+        <ToggleCard title="Quitar el botón «Copiar prompt IA»" desc="Quita el botón del listado de problemas." id="settings-hide-listado-ai-prompt" onchange="setHideListadoProblemasAiPrompt" />
         <ToggleCard title="Calculadora VPO" desc="Calcula las escalas de riesgo preoperatorio con los datos del paciente." id="settings-vpo-calculator" onchange="setVpoCalculator" />
       </div>
       <div data-profile-mode="sala">
@@ -62,14 +62,14 @@ export function SettingsDocuments() {
           <div class="settings-card">
             <div class="settings-card__copy">
               <label class="settings-card__title" for="profile-censo-fimi-label">Etiqueta de ingreso</label>
-              <p class={HINT}>Va bajo el título del PDF. FIUX es fijo.</p>
+              <p class={HINT}>Va bajo el título del PDF. El texto «FIUX» no cambia.</p>
             </div>
             <div class="settings-card__action"><input class="profile-input" id="profile-censo-fimi-label" type="text" placeholder="FIMI" maxlength="24" /></div>
           </div>
           <div class="settings-card" id="btn-export-censo-settings-row" style="display:none;">
             <div class="settings-card__copy">
               <p class="settings-card__title">Exportar censo</p>
-              <p class={HINT}><span id="btn-export-censo-settings-hint">Todos los pacientes activos. Incluye pancenso.</span></p>
+              <p class={HINT}><span id="btn-export-censo-settings-hint">Tu equipo o todos los equipos de la rotación, en un PDF.</span></p>
             </div>
             <div class="settings-card__action">
               <Button class="wb-btn-secondary wb-btn-sm" id="btn-export-censo-settings" data-onclick="closeSettingsDropdown" data-onclick-2="exportCensoPdfFromHelp">Exportar PDF…</Button>

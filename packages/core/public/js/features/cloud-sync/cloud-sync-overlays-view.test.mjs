@@ -1,3 +1,4 @@
+process.env.TZ = 'America/Monterrey'; // history times are local; the fixture was captured in Monterrey (UTC-6)
 import test from 'node:test';
 import { loadJsx } from '../preact-view-test-helpers.mjs';
 import { sameHtml } from '../preact-html-compare.mjs';

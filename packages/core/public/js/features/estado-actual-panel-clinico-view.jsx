@@ -22,11 +22,11 @@ function MacroFields({ ec, kcalDisplay }) {
     <>
       <label class="ea-field">
         <span class="ea-label">Kcal total</span>
-        <input type="number" class="ea-input" data-ea-ec="kcal" step="any" min="0" value={txt(kcalDisplay)} placeholder="Total" />
+        <input type="number" class="ea-input" data-ea-ec="kcal" step="any" min="0" value={txt(kcalDisplay)} placeholder="kcal" />
       </label>
       <label class="ea-field">
         <span class="ea-label">Proteína (g/día)</span>
-        <input type="number" class="ea-input" data-ea-ec="proteinG" step="any" min="0" value={txt(ec.proteinG)} placeholder="Gramos" />
+        <input type="number" class="ea-input" data-ea-ec="proteinG" step="any" min="0" value={txt(ec.proteinG)} placeholder="g/día" />
       </label>
     </>
   );
@@ -164,7 +164,7 @@ function VitalsRow({ p }) {
       <div class="ea-sys-card ea-sys-card--neuro">
         <h4 class="ea-sys-title">Neurológico</h4>
         <div class="ea-sys-fields">
-          <Pills k="alerta" value={NEURO_ALERTA.includes(p.ec.alerta) ? p.ec.alerta : 'ALERTA'} options={NEURO_ALERTA.map((v) => [v, v[0] + v.slice(1).toLowerCase()])} />
+          <Pills k="alerta" value={NEURO_ALERTA.includes(p.ec.alerta) ? p.ec.alerta : ''} options={NEURO_ALERTA.map((v) => [v, v[0] + v.slice(1).toLowerCase()])} />
           <label class="ea-field">
             <span class="ea-label">FOUR</span>
             <input type="number" class="ea-input" data-ea-ec="four" min="0" max="16" step="1" value={num.four} />
@@ -186,7 +186,7 @@ function VitalsRow({ p }) {
       <div class="ea-sys-card ea-sys-card--focal">
         <h4 class="ea-sys-title">Focalización</h4>
         <div class="ea-sys-fields">
-          <Pills k="focal" value={p.ec.focal === 'con' ? 'con' : ''} options={[['', 'Sin datos'], ['con', 'Con datos']]} />
+          <Pills k="focal" value={p.ec.focal === 'con' || p.ec.focal === 'sin' ? p.ec.focal : ''} options={[['sin', 'Sin datos'], ['con', 'Con datos']]} />
           <input type="text" class="ea-input ea-input--focal" data-ea-ec="focalTxt" aria-label="Hallazgo de focalización" placeholder="Hallazgo" hidden={p.ec.focal !== 'con'} value={txt(p.ec.focalTxt)} />
         </div>
       </div>

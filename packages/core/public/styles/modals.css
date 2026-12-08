@@ -370,8 +370,6 @@ html.dark .btn-intro-skip:hover {
 .tour-dock-badge-kicker {
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
   color: var(--action);
 }
 .tour-dock-badge-module {
@@ -530,8 +528,6 @@ html.dark .tour-spotlight-soap { outline-color: var(--color-accent-soft-text) !i
   padding: 4px 8px;
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
   color: var(--text-muted);
 }
 .shortcuts-rows {
@@ -577,7 +573,6 @@ html.dark .tour-spotlight-soap { outline-color: var(--color-accent-soft-text) !i
   flex-shrink: 0;
 }
 .shortcuts-key {
-  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 11px;
   font-weight: 600;
   line-height: 1.2;
@@ -849,10 +844,8 @@ html.dark .help-center-modal { background: var(--surface); color: var(--text); }
   gap: 2px;
 }
 .learn-hub-resume-kicker {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 600;
   opacity: 0.8;
 }
 .learn-hub-resume-title {
@@ -939,10 +932,8 @@ html.dark .help-center-modal { background: var(--surface); color: var(--text); }
 }
 .learn-hub-group-label {
   margin: 4px 0 -2px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 600;
   color: var(--text-muted);
 }
 
@@ -1026,10 +1017,8 @@ html.dark .help-center-modal { background: var(--surface); color: var(--text); }
   gap: 2px;
 }
 .learn-hub-module-kicker {
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 600;
   color: var(--warn);
 }
 .learn-hub-module-title {
@@ -1493,7 +1482,6 @@ html.dark .tend-group-tab.active { color: var(--text); }
 }
 .tend-hidden-panel-head {
   display: flex; align-items: center; justify-content: space-between; padding: 4px 8px 8px;
-  font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
 }
 .tend-hidden-filter {
   width: 100%; box-sizing: border-box; margin: 0 0 4px; padding: 8px 12px; font-family: inherit; font-size: 13px;
