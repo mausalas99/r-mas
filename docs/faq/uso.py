@@ -250,7 +250,7 @@ def seccion_ajustes(add, toc):
         '<b>QR internos</b> (solo R4 y admin): Nube → Opciones → <b>QR internos</b> → <b>Mostrar QR</b>. Los internos lo escanean para ver la sala y cargar signos vitales '
         'desde el celular. También puedes copiar el enlace o descargar el PNG; <b>Rotar token</b> genera un QR nuevo (úsalo si el QR se compartió de más). Cambia cada mes '
         '(ver ' + link('mes', 'cambio de mes') + ').',
-        '<b>iPad / R+ Móvil</b>: ver ' + link('movil', 'iPad y R+ Móvil') + '.',
+        '<b>iPhone y iPad</b>: app ' + link('ios', 'R+ iOS') + ', o ' + link('movil', 'R+ Móvil (web)') + ' en Safari.',
     ]))
 
 
@@ -312,6 +312,15 @@ def seccion_tips(add, toc):
         '<b>Copiar cálculos</b> (menú ⋯ de Laboratorio): por defecto el texto copiado no lleva eTFG, cCa, BUN/CR ni brecha aniónica.',
         '<b>Cultivos</b>: R+ compara la interpretación del laboratorio con CLSI y te avisa si no coinciden.',
         '<b>Modo oscuro</b> en un toque con el ícono de sol; <b>tamaño de texto</b> en Ajustes → Apariencia.',
+    ]))
+    add(h2('tips-ios', 'En el iPhone o iPad (app R+ iOS)', toc))
+    add(bullets([
+        '<b>Pase de signos</b>: chip «Faltan» en el censo → envía → «Siguiente: cama…» sin volver al censo.',
+        '<b>Cambiar de cama</b>: desliza de lado o usa las flechas de arriba.',
+        '<b>Copiar el último valor</b>: toca «= valor» bajo la casilla vacía.',
+        '<b>Siri o botón de acción</b>: «Signos de la siguiente cama en R+».',
+        '<b>Widgets</b>: «R+», «R+ Interconsultas» y «R+ Turno»; muestran camas, no nombres.',
+        '<b>Antes de cerrar sesión</b>: revisa en «Tú» que «En cola» sea 0.',
     ]))
     add(h2('tips-errores', 'Cómo evitar errores comunes', toc))
     add(table([
