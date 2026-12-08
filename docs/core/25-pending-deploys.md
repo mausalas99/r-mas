@@ -1,0 +1,81 @@
+# Pending deploys
+
+Last update: 2026-12-08. The admin session keeps this list. Each session that makes work that needs a deploy reports it, and the admin adds it here.
+
+Nothing in this list is deployed. Only the owner runs these commands.
+
+## When to run
+
+**Run all of it together, just before the next app release.** Order: commit, run the tests, server database steps, Workers, then the app release.
+
+Reasons:
+
+- A deploy sends every file in the Worker folder. Today `main` has uncommitted work from many sessions in `packages/core/cloud/`. A deploy now would send work that is not checked.
+- The new Worker code is safe with the app that doctors use today. The old app never calls the new routes. Until a ward list is saved, each server keeps its built-in list.
+- The Workers must be live before the new app reaches doctors. If the app comes first, «Servicio» saves on the computer but the servers do not get the list, and the screen shows «No se actualizó».
+
+**Hard date: before 2027-01-01.** Item 1a changes how the server reads a lab date that has no year. Without it, the phone lab history can show wrong dates from 1 January 2027.
+
+## The list
+
+| # | What | Why | From | State |
+|---|------|-----|------|-------|
+| 1a | Nube sync Worker, lab date rule | A lab date with no year is never read as a future date. Used by `cloud/sync-worker/src/mobile-lab-window.js` | Phase 1, lab dates | Code built, not committed |
+| 1b | Nube sync Worker, ward list from its database | «Servicio» screen: wards can change with no developer. New table `cloud/sync-worker/schema/017-service-config.sql`, new admin route `/admin/service-config` | Phase 2, «Servicio» | Code built, not committed |
+| 1c | Nube sync Worker, deleted patients stay deleted | A device that missed a delete no longer brings the patient back. Only undo of a delete (marked `readmit`) does. Deploy together with the app release: until a computer has the new app, its undo of a delete does not reach the team | Delete bug, 2026-12-08 | Code built, not committed |
+| 2 | Equipos Worker, rotation list from its database | Same «Servicio» change for the shared-devices server. New file `cloud/equipos-worker/schema/003-rotaciones.sql`, new admin route `PUT /admin/rotaciones` | Phase 2, «Servicio» | Code built, not committed |
+| 3 | Phone pages (R+ Móvil login, lab sync notes, interno page) | UI review fixes for the phone pages. They ship with the sync Worker deploy, which runs the page build | Phase 3, UI fixes | Code built 2026-12-08, not committed (session `p3-ui-around`, note `ui-fixes-stage2-3-report.md`) |
+| 4 | App release (installer and module update) | All Phase 1, 2 and 3 work in the desktop app | All phases | Not committed. Follow `docs/core/09-cicd-release.md` section 3 |
+| 5 | First run of the new CI job `e2e-labs-to-docx` | It has never run on GitHub. It runs on the first push | Phase 2, CI | Waits for a push |
+
+## Commands, in order
+
+Run from the repo root. Read `docs/core/09-cicd-release.md` section 3.5 first.
+
+1. Sync Worker database (adds one table, nothing reads it until a list is saved):
+
+```bash
+(cd packages/core/cloud/sync-worker && npm run db:migrate:remote)
+```
+
+2. Equipos Worker database. This file is not in the `db:migrate:remote` script of that folder, because Neumo copies the script:
+
+```bash
+(cd packages/core/cloud/equipos-worker && npx wrangler d1 execute rplus-equipos --remote --file=./schema/003-rotaciones.sql)
+```
+
+3. Rebuild the app bundle. This also updates the copy of the device page for the cloud:
+
+```bash
+npm run build:ui
+```
+
+4. Deploy the sync Worker (items 1a, 1b, 3):
+
+```bash
+(cd packages/core/cloud/sync-worker && npm run deploy)
+```
+
+5. Deploy the equipos Worker (item 2), then the equipos pages:
+
+```bash
+(cd packages/core/cloud/equipos-worker && npm run deploy)
+```
+
+6. Release the app (item 4): `docs/core/09-cicd-release.md` section 3.
+
+## Check after the deploy
+
+- Open R+ Móvil on a phone, sign in, and look at a patient's lab history: the dates are correct.
+- In the new app: Ajustes › Servicio, rename one ward, save. No «No se actualizó» message.
+- A second computer shows the renamed ward after it syncs. Note: the ward list is not shared between devices yet (open point of the «Servicio» build), so check what the second computer shows and report it.
+
+## Not a deploy, but the owner must do it
+
+- Fill in the "owner must fill in" rows of the accounts table in `docs/core/09-cicd-release.md` section 7.
+- Decide if HF and Neumo get the two Phase 1 fixes (lab date rule in HF, database copy before an upgrade in Neumo). See the handoff row `{#scan-2026-12-07}`.
+
+## Not confirmed
+
+- The equipos pages deploy step: the release guide names no separate command. The «Servicio» session listed "deploy the equipos pages" as the last step. Check `packages/core/cloud/equipos-pages/` before the release.
+- The order "database first, then Worker" for a new schema file is marked "not confirmed" in the release guide. For these two files it is safe: each one only adds a table.
