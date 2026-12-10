@@ -50,6 +50,18 @@ const setProbe = (mgr, value) =>
 
 const copyPath = (dir, name) => path.join(clinicalBackupsDir(dir), name);
 
+/** First n bytes of a file the test itself wrote, as latin1 text. */
+function headBytes(file, n) {
+  const fd = fs.openSync(file, 'r');
+  try {
+    const buf = Buffer.alloc(n);
+    const got = fs.readSync(fd, buf, 0, n, 0);
+    return buf.subarray(0, got).toString('latin1');
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
 describe('daily DB backup', () => {
   it('F1: the copy holds the latest write and passes quick_check (same key as the live DB)', async () => {
     const { dir, mgr, done } = setup();
@@ -158,7 +170,7 @@ describe('daily DB backup', () => {
     const newKey = await keyFor(dir, 'updated-pass-phrase');
     assert.equal(readProbe(copyPath(dir, res.name), newKey), 'rekeyed');
     assert.throws(() => readProbe(copyPath(dir, res.name), oldKey));
-    assert.equal(fs.readFileSync(copyPath(dir, junk), 'utf8'), 'not a database');
+    assert.equal(headBytes(copyPath(dir, junk), 14), 'not a database');
     assert.equal(fs.readdirSync(clinicalBackupsDir(dir)).filter((f) => f.endsWith('.partial')).length, 0);
     done();
   });

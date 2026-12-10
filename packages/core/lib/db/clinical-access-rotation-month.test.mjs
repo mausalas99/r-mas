@@ -260,7 +260,7 @@ describe('merge carries rotation_month / created_at', () => {
     assert.equal(row(b, next.team_id).rotation_month, '2027-01');
     assert.equal(row(b, next.team_id).created_at, DEC_28.toISOString());
 
-    // A pre-v32 peer renames the team: its newer row has neither column.
+    // A pre-v33 peer renames the team: its newer row has neither column.
     const snap = exportClinicalOpsSnapshot(b);
     const oldPeerTeams = snap.teams.map((t) => {
       const rest = { ...t, name: 'Enero (renombrado)', updated_at: '2027-01-15T00:00:00.000Z' };

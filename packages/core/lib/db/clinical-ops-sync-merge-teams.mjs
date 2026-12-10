@@ -2,7 +2,7 @@ import { indexBy, pickTeamMergeWinner, resolveMergeUserFk } from './clinical-ops
 import { effectiveTeamSala } from './clinical-access-teams-core.mjs';
 import { promoteDueStagedTeams } from './clinical-access-rotation-month.mjs';
 
-/** rotation_month / created_at of a row, '' → null. A pre-v32 peer omits both. */
+/** rotation_month / created_at of a row, '' → null. A pre-v33 peer omits both. */
 function optionalTeamText(value) {
   const text = value == null ? '' : String(value).trim();
   return text || null;
@@ -123,7 +123,7 @@ function promoteOrphanStagedTeams(db) {
   const promote = db.prepare(`UPDATE teams SET rotation_active = 1, updated_at = ? WHERE team_id = ?`);
   for (const row of rows) {
     if (Number(row.rotation_active) !== 0) continue;
-    // A team staged for a set month (schema v32) waits for that month's day 1
+    // A team staged for a set month (schema v33) waits for that month's day 1
     // (promoteDueStagedTeams), even in a sala with no live team yet.
     if (row.rotation_month) continue;
     if (activeSalas.has(effectiveTeamSala(db, row))) continue;

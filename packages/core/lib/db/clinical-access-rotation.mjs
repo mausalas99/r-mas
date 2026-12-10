@@ -44,7 +44,7 @@ export function getActiveRotationCycle(db) {
  * «Iniciar nueva rotación» (R4 «forzar»): archive every active team, promote every staged one.
  * `stampIso` is the press time (rotationNuevaAt). A team created after it — e.g. on day 1 by
  * a device that got the stamp late — is neither archived nor promoted: the press predates it.
- * Teams with no created_at (made before schema v32) keep the old behaviour.
+ * Teams with no created_at (made before schema v33) keep the old behaviour.
  * @param {import('better-sqlite3').Database} db
  * @param {{ stampIso?: string }} [opts]
  */

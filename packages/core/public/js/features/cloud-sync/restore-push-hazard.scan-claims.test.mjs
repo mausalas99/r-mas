@@ -255,7 +255,11 @@ describe('restore hazard: clockless docs after a restore', () => {
       await mgr.unlockWithPassphrase('hazard-pass-phrase', { remember: false });
       await writeManejo(OLD('medReceta'));
       const copy = await mgr.createDailyBackup({ keep: 7 });
-      const head = fs.readFileSync(path.join(dir, 'rplus-clinical-backups', copy.name)).subarray(0, 15).toString('latin1');
+      const fd = fs.openSync(path.join(dir, 'rplus-clinical-backups', copy.name), 'r');
+      const headBuf = Buffer.alloc(15);
+      fs.readSync(fd, headBuf, 0, 15, 0);
+      fs.closeSync(fd);
+      const head = headBuf.toString('latin1');
       assert.notEqual(head, 'SQLite format 3', 'setup: the copy is encrypted');
       // The teammate's newer Manejo reached the room and this device before the restore.
       const room = roomWithTeammateCopy('medReceta', id);
