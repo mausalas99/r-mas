@@ -13,6 +13,7 @@ import {
   directoryToolbarProps,
 } from './teams-roster-directory-filters.mjs';
 import { DIRECTORY_USER_RANK_ORDER } from './teams-roster-directory-state.mjs';
+import { rotationMonthNameEs } from '../../../../lib/db/rotation-month.mjs';
 
 export function cycleLettersForAssign(team, userRank) {
   const service = String(team?.service || 'Sala');
@@ -30,9 +31,11 @@ export function assignTeamOptions(teams, selectedTeamId) {
     ...list.map((team) => {
       const id = String(team.team_id || '');
       const staged = Number(team.rotation_active) === 0;
+      const month = rotationMonthNameEs(String(team.rotation_month || ''));
+      const stagedNote = month ? ` · Próxima rotación, desde el 1 de ${month}` : ' · Próxima rotación, aún no activo';
       const label =
         `${String(team.name || 'Equipo').trim()} · ${clinicalWardLabel(String(team.sala || '').trim()) || 'Sala'}` +
-        (staged ? ' · Próxima rotación, aún no activo' : '');
+        (staged ? stagedNote : '');
       const members = Array.isArray(team.members) ? team.members.length : 0;
       return { value: id, label: `${label} (${members})`, selected: !!selected && id === selected };
     }),

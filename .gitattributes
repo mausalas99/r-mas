@@ -1,0 +1,2 @@
+# A PDF is a packed file, not text. Git must not diff it line by line.
+*.pdf binary

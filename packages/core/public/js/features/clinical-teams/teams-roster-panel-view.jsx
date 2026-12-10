@@ -49,7 +49,7 @@ export function RotationAdminSection({ open }) {
         </>}
       >
         <div class="clinical-teams-rotation-card">
-          <p class="clinical-teams-section-desc">Archiva equipos activos y limpia guardias del día; los residentes vuelven a crear o unirse.</p>
+          <p class="clinical-teams-section-desc">El cambio de mes es automático: el día 1 cada residente pasa a su equipo del próximo mes. Usa esto solo para forzar el cambio de todos ahora: archiva los equipos activos y limpia las guardias del día.</p>
           <div class="clinical-teams-advanced-rotation-actions">
             <button type="button" id="btn-nueva-rotacion" class="wb-btn wb-btn-secondary clinical-teams-nueva-rotacion-btn">Iniciar nueva rotación…</button>
             <button type="button" id="btn-rotation-config-open" class="wb-btn wb-btn-secondary">Calendario de vigencia…</button>

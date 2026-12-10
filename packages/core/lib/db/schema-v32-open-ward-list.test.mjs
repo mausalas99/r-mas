@@ -37,7 +37,7 @@ describe('schema v32 open ward list', () => {
   it('fresh DB stores a ward registered in Ajustes and refuses an unknown one', () => {
     const db = new Database(':memory:');
     applyMigrations(db);
-    assert.equal(SCHEMA_VERSION, 32);
+    assert.equal(SCHEMA_VERSION, 33);
     assert.throws(() => db.prepare(insertUser).run('u0', 'dr_x', 'Sala Norte'), /unknown ward/);
     registerClinicalWardIds(db, ['Sala Norte', 'Terapia intermedia']);
     db.prepare(insertUser).run('u1', 'dr_norte', 'Sala Norte');
@@ -61,7 +61,7 @@ describe('schema v32 open ward list', () => {
 
     applyMigrations(db);
 
-    assert.equal(db.prepare("SELECT value FROM app_meta WHERE key='schema_version'").get().value, '32');
+    assert.equal(db.prepare("SELECT value FROM app_meta WHERE key='schema_version'").get().value, '33');
     assert.deepEqual(['users', 'teams', 'sala_interno_access'].map((t) => db.prepare(`PRAGMA table_info(${t})`).all()), colsBefore);
     assert.equal(db.prepare('SELECT COUNT(*) AS n FROM sala_interno_access').get().n, tokensBefore);
     assert.equal(db.prepare('SELECT COUNT(*) AS n FROM team_membership').get().n, 1);

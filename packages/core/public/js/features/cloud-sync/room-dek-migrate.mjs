@@ -287,7 +287,8 @@ const OWNER_KEY_RETRY_MS = 10 * 60 * 1000;
  */
 export async function ensureOwnerRoomKey(api, room, actorId, now = Date.now()) {
   const roomId = String(room?.id || '');
-  if (!NUBE_E2EE_ENABLED || !roomId || room?.role !== 'owner' || !room?.code) return null;
+  if (!NUBE_E2EE_ENABLED || !roomId || !room?.code) return null;
+  if (room?.role !== 'owner') return ensureMemberRoomKey(api, room, now);
   // Keyed already: only a pull that showed a teammate's plaintext needs a sweep.
   const hasKey = !!getCachedRoomDek(roomId);
   if (hasKey && !isRoomPlaintextSeen(roomId)) return null;
@@ -296,6 +297,32 @@ export async function ensureOwnerRoomKey(api, room, actorId, now = Date.now()) {
   if (last != null && now - last < OWNER_KEY_RETRY_MS) return null;
   attempts.set(roomId, now);
   return loggedBackfill(api, room, actorId, hasKey);
+}
+
+const memberKeyAttempts = new Map();
+
+/**
+ * A member's sync cycle: the sala still has no key (its owner never came back,
+ * e.g. opened R+ once on day 1). The Worker lets a member create it once the room
+ * is 10 min old. Key only: the owner sweeps stored plaintext when it next syncs.
+ * Tries at most every 10 min; a 403 (room too young) or 409 (someone else just
+ * created it) is just the next load's job.
+ * @param {ReturnType<import('./api-client.mjs').createCloudSyncApi>} api
+ * @param {{ id?: string, code?: string }} room
+ * @param {number} now
+ */
+async function ensureMemberRoomKey(api, room, now) {
+  const roomId = String(room.id);
+  if (getCachedRoomDek(roomId)) return null;
+  const last = memberKeyAttempts.get(roomId);
+  if (last != null && now - last < OWNER_KEY_RETRY_MS) return null;
+  memberKeyAttempts.set(roomId, now);
+  const roomCode = String(room.code);
+  const dek =
+    (await loadRoomDek(api, roomId, roomCode).catch(() => null)) ||
+    (await ensureRoomDek(api, roomId, roomCode).catch(() => null)) ||
+    (await loadRoomDek(api, roomId, roomCode).catch(() => null));
+  return dek ? { swept: 0, failed: 0, remaining: -1 } : null;
 }
 
 /** A failed try blocks the next one for 10 min, so say so in the log. */
@@ -312,4 +339,5 @@ async function loggedBackfill(api, room, actorId, hasKey) {
 export function resetOwnerRoomKeyAttempts() {
   ownerKeyAttempts.clear();
   ownerSweepAttempts.clear();
+  memberKeyAttempts.clear();
 }

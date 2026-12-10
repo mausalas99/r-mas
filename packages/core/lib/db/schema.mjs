@@ -18,3 +18,4 @@ export { migrateToV27CloudOutbox } from './schema-migrate-v27-cloud-outbox.mjs';
 export { migrateToV28SyncWriteClocks } from './schema-migrate-v28-sync-write-clocks.mjs';
 export { migrateToV29AssignmentTombstone } from './schema-migrate-v29-assignment-tombstone.mjs';
 export { migrateToV30RotacionSala, migrateToV32OpenWardList } from './schema-migrate-v30-rotacion-sala.mjs';
+export { migrateToV33TeamsRotationMonth } from './schema-migrate-v33-teams-rotation-month.mjs';

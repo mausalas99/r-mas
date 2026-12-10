@@ -19,11 +19,13 @@ export async function resolveRoomForSala(db, sala) {
     .bind(normalized, turnKey)
     .first();
   if (!row) {
+    // Current month's room not created yet: use the most recent month, never the
+    // busiest room of any month (an old full room would win over last month's).
     row = await db
       .prepare(
         `SELECT id, revision, sala, turn_key
          FROM rooms WHERE sala = ?
-         ORDER BY revision DESC, updated_at DESC LIMIT 1`
+         ORDER BY (turn_key IS NULL), turn_key DESC, revision DESC, updated_at DESC LIMIT 1`
       )
       .bind(normalized)
       .first();

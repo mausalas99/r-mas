@@ -119,6 +119,29 @@ describe('db IPC handlers — teams', () => {
     assert.ok(listed.teams.some((t) => t.team_id === created.team.team_id));
   });
 
+  it('db:clinical-teams-create takes rotationMonth; db:rotation-month-tick runs for a user', async () => {
+    const boot = await harness.ipc.invoke('db:clinical-access-bootstrap', {
+      clientId: 'ipc-test-client',
+      rank: 'R2',
+      preferredUsername: 'dr_mes_ipc',
+    });
+    const created = await harness.ipc.invoke('db:clinical-teams-create', {
+      name: 'Equipo próximo mes',
+      service: 'Sala',
+      onCallDayIndex: 0,
+      sala: 'Sala 1',
+      createdBy: boot.user.userId,
+      rotationMonth: 'next',
+    });
+    assert.equal(created.ok, true);
+    assert.equal(created.team.rotation_active, 0);
+    assert.match(created.team.rotation_month, /^\d{4}-\d{2}$/);
+    const tick = await harness.ipc.invoke('db:rotation-month-tick', { userId: boot.user.userId });
+    assert.equal(tick.ok, true);
+    assert.equal(tick.changed, false, 'next month has not started');
+    assert.deepEqual(tick.salas, []);
+  });
+
   it('db:clinical-teams-join adds membership', async () => {
     const boot = await harness.ipc.invoke('db:clinical-access-bootstrap', {
       clientId: 'ipc-test-client',

@@ -60,7 +60,9 @@ function applyRotationNuevaIfNeeded(db, incoming, local, stats) {
   const localNueva = local.rotationNuevaAt ? String(local.rotationNuevaAt) : '';
   let localTeamGuardia = local.team_guardia_today || [];
   if (remoteNueva && (!localNueva || remoteNueva > localNueva)) {
-    archiveRotationAndTeams(db);
+    // Guarded by the stamp: a team created after the press (e.g. on day 1, before this
+    // device heard of the press) is not archived here.
+    archiveRotationAndTeams(db, { stampIso: remoteNueva });
     stampRotationNuevaAt(db, remoteNueva);
     localTeamGuardia = [];
     if (stats) stats.rotationNuevaApplied = 1;

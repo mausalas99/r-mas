@@ -11,6 +11,9 @@ import {
   releaseArchivedTeamPatients,
   fetchIncomingAssignments,
   getClinicalScopeContext,
+  runRotationMonthTick,
+  effectiveTeamSala,
+  getTeamById,
 } from './clinical-access-db.mjs';
 import { getClinicalProfile } from './clinical-access-users.mjs';
 import { canConfigureRotation } from './clinical-privileges.mjs';
@@ -139,12 +142,44 @@ function registerDbGuardiaRotationHandlers(ctx) {
         };
       }
       const now = new Date().toISOString();
-      archiveRotationAndTeams(db);
+      archiveRotationAndTeams(db, { stampIso: now });
       const migration = migrateLinkedTeamPatients(db, now);
       releaseArchivedTeamPatients(db, now);
       stampRotationNuevaAt(db, now);
       audit(getClientId(), 'rotation.nueva', { userId });
       return { ok: true, migratedPatients: migration.migrated };
+    });
+  });
+
+  // Day-1 tick: promote staged teams whose month began, move this device's user into
+  // their team for the new month (leaving the old ones), archive emptied old teams.
+  bindIpcHandler(ipcMain, 'db:rotation-month-tick', async (payload) => {
+    const userId = String(payload?.userId || '');
+    return dbManager.withTransaction((db, { audit }) => {
+      const res = runRotationMonthTick(db, userId);
+      const salaOf = (teamId) => {
+        const team = getTeamById(db, teamId);
+        return team ? effectiveTeamSala(db, team) : '';
+      };
+      const salas = [
+        ...new Set(
+          [...res.promoted, ...res.left.map((t) => t.team_id), ...res.teams.map((t) => t.team_id), ...res.archived]
+            .map(salaOf)
+            .filter(Boolean)
+        ),
+      ];
+      if (res.changed) {
+        audit(getClientId(), 'rotation.month_tick', {
+          userId: userId || null,
+          month: res.month,
+          promoted: res.promoted.length,
+          left: res.left.length,
+          archived: res.archived.length,
+          migratedPatients: res.migratedPatients,
+          releasedPatients: res.releasedPatients,
+        });
+      }
+      return { ok: true, ...res, salas };
     });
   });
 

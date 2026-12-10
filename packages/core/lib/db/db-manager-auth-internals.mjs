@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import { applyMigrations, readSchemaVersion, SCHEMA_VERSION } from './schema.mjs';
 import { pruneClinicalUserActivityLog } from './clinical-access-users.mjs';
 import { releaseArchivedTeamPatients } from './clinical-access-rotation-migrate-patients.mjs';
+import { promoteDueStagedTeams } from './clinical-access-rotation-month.mjs';
 import { appendAuditInTransaction } from './forensic-audit.mjs';
 import { clinicalDbPath } from './db-path.mjs';
 import { loadNativeDatabase } from './native-load.mjs';
@@ -126,6 +127,10 @@ export async function openDatabaseConnection(ctx, { keyHex } = {}) {
   } catch (_e) { void _e; }
   try {
     ctx.state.releasedOnUnlock = releaseArchivedTeamPatients(conn, new Date().toISOString()).released;
+  } catch (_e) { void _e; }
+  try {
+    // App start: next month's staged teams go live once their month has begun.
+    promoteDueStagedTeams(conn);
   } catch (_e) { void _e; }
   deps.setDb(conn);
   deps.setState('unlocked');

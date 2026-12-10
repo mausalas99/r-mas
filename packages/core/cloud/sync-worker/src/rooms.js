@@ -93,7 +93,7 @@ function roomPayload(row) {
 }
 
 /** @param {import('@cloudflare/workers-types').D1Database} db */
-async function generateUniqueRoomCode(db) {
+export async function generateUniqueRoomCode(db) {
   for (let attempt = 0; attempt < 12; attempt++) {
     const code = randomRoomCode(6);
     const existing = await db
@@ -105,13 +105,32 @@ async function generateUniqueRoomCode(db) {
   throw new SyncError('error', 'No se pudo generar un código de sala único.');
 }
 
-/** @param {import('@cloudflare/workers-types').D1Database} db @param {string} userId */
-async function countOwnedRooms(db, userId) {
+/** Manual rooms (no turn_key) count toward the quota for this long after creation. */
+const MANUAL_ROOM_QUOTA_WINDOW_MS = 31 * 24 * 60 * 60 * 1000;
+
+/**
+ * Rooms this user created that still count toward maxRoomsCreatedPerUser: only the
+ * current month's turn rooms, plus manual rooms from the last 31 days. Counting every
+ * room ever owned made the users who usually reach the app first on day 1 (and so own
+ * each month's room) hit «Límite de salas creadas» after ~10 months.
+ * @param {import('@cloudflare/workers-types').D1Database} db @param {string} userId
+ * @param {Date} [now]
+ */
+export async function countOwnedRooms(db, userId, now = new Date()) {
+  const since = new Date(now.getTime() - MANUAL_ROOM_QUOTA_WINDOW_MS).toISOString();
   const row = await db
-    .prepare('SELECT COUNT(*) AS n FROM rooms WHERE owner_user_id = ?')
-    .bind(userId)
+    .prepare(
+      `SELECT COUNT(*) AS n FROM rooms
+       WHERE owner_user_id = ? AND (turn_key = ? OR (turn_key IS NULL AND created_at >= ?))`
+    )
+    .bind(userId, defaultTurnKey(now), since)
     .first();
   return Number(row?.n ?? 0);
+}
+
+/** D1/SQLite UNIQUE violation (message text is the only stable signal D1 gives). */
+function isUniqueViolation(err) {
+  return /UNIQUE constraint failed/i.test(String(err?.message || err));
 }
 
 /** @param {import('@cloudflare/workers-types').D1Database} db @param {string} roomId */
@@ -153,7 +172,7 @@ async function setUserActiveRoom(db, userId, roomId) {
 export async function resolveActiveRoomForUser(db, user) {
   const { results } = await db
     .prepare(
-      `SELECT r.id, r.code, r.name, r.sala, r.owner_user_id, r.revision,
+      `SELECT r.id, r.code, r.name, r.sala, r.turn_key, r.owner_user_id, r.revision,
               r.storage_bytes, r.created_at, r.updated_at, rm.role
        FROM room_members rm
        JOIN rooms r ON r.id = rm.room_id
@@ -163,22 +182,33 @@ export async function resolveActiveRoomForUser(db, user) {
     .bind(user.id)
     .all();
 
-  const memberships = results ?? [];
-  if (!memberships.length) return null;
+  const pick = pickActiveRoom(results ?? [], user.active_room_id);
+  if (!pick) return null;
 
-  const activeId = String(user.active_room_id || '').trim();
-  const activeRow = activeId
-    ? memberships.find((row) => String(row.id) === activeId)
-    : null;
-
-  const pick =
-    activeRow && Number(activeRow.revision) > 0 ? activeRow : memberships[0];
-
-  if (pick?.id && String(pick.id) !== activeId) {
+  if (pick.id && String(pick.id) !== String(user.active_room_id || '').trim()) {
     await setUserActiveRoom(db, user.id, String(pick.id));
   }
 
   return roomPayload(pick);
+}
+
+/**
+ * Which membership is the user's active room. Never a turn room from an earlier month
+ * than the newest one they belong to: on day 1 the new month's room starts empty
+ * (revision 0) while last month's is full, and preferring revision sent R+ Móvil and
+ * internos back to last month. Manual rooms (no turn_key) stay eligible.
+ * @param {Array<{ id: string, turn_key?: string|null, revision?: number }>} memberships
+ *   ordered by revision DESC (busiest first)
+ * @param {string|null|undefined} activeRoomId
+ */
+export function pickActiveRoom(memberships, activeRoomId) {
+  if (!memberships.length) return null;
+  const newest = memberships.reduce((max, r) => (r.turn_key && r.turn_key > max ? r.turn_key : max), '');
+  const eligible = memberships.filter((r) => !r.turn_key || r.turn_key === newest);
+  const activeId = String(activeRoomId || '').trim();
+  const activeRow = activeId ? eligible.find((r) => String(r.id) === activeId) : null;
+  if (activeRow && (Number(activeRow.revision) > 0 || activeRow.turn_key === newest)) return activeRow;
+  return eligible.find((r) => r.turn_key === newest) || eligible[0];
 }
 
 /** @param {{ WORKER_DATA_KEY?: string }} env @param {import('@cloudflare/workers-types').D1Database} db @param {Request} request */
@@ -223,9 +253,10 @@ async function handleCreateRoom(env, db, request) {
       .bind(id, ciphertext, iv, now),
   ]);
 
-  await setUserActiveRoom(db, user.id, id);
+  if (setActive) await setUserActiveRoom(db, user.id, id);
 
   return Response.json({
+    activeUnchanged: !setActive,
     room: roomPayload({
       id,
       code,
@@ -325,7 +356,7 @@ async function handleListRooms(db, request) {
 
   const { results } = await db
     .prepare(
-      `SELECT r.id, r.code, r.name, r.sala, r.owner_user_id, r.revision,
+      `SELECT r.id, r.code, r.name, r.sala, r.turn_key, r.owner_user_id, r.revision,
               r.storage_bytes, r.created_at, r.updated_at, rm.role
        FROM room_members rm
        JOIN rooms r ON r.id = rm.room_id
@@ -375,46 +406,16 @@ async function handleEnsureTurn(env, db, request) {
   // Default: calendar month (YYYY-MM). Explicit turnKey allowed for tests/admin.
   const turnKey = String(body?.turnKey ?? '').trim() || defaultTurnKey();
   const name = `${sala} ${turnKey}`;
+  // Another sala's room (census / clinicalOps / interno QR of a sala this user is not
+  // in): join only, and keep the user's active room where it is. Creating it here made
+  // an outsider its owner, and the owner is who creates the room key.
+  const createIfMissing = body?.createIfMissing !== false;
+  const setActive = body?.setActive !== false;
 
-  const existingRoom = await db
-    .prepare(
-      `SELECT id, code, name, sala, turn_key, owner_user_id, revision, storage_bytes, created_at, updated_at
-       FROM rooms WHERE sala = ? AND turn_key = ?`
-    )
-    .bind(sala, turnKey)
-    .first();
-
-  if (existingRoom) {
-    const membership = await db
-      .prepare('SELECT role FROM room_members WHERE room_id = ? AND user_id = ?')
-      .bind(existingRoom.id, user.id)
-      .first();
-
-    if (membership) {
-      await setUserActiveRoom(db, user.id, existingRoom.id);
-      return Response.json({
-        room: roomPayload({ ...existingRoom, role: membership.role }),
-      });
-    }
-
-    const members = await countRoomMembers(db, existingRoom.id);
-    if (members >= QUOTAS.maxMembers) {
-      throw new SyncError('quota_exceeded', `La sala está llena (máx. ${QUOTAS.maxMembers} miembros).`);
-    }
-
-    const now = new Date().toISOString();
-    await db
-      .prepare(
-        `INSERT OR IGNORE INTO room_members (room_id, user_id, role, joined_at) VALUES (?, ?, 'member', ?)`
-      )
-      .bind(existingRoom.id, user.id, now)
-      .run();
-
-    await setUserActiveRoom(db, user.id, existingRoom.id);
-
-    return Response.json({
-      room: roomPayload({ ...existingRoom, role: 'member' }),
-    });
+  const existingRoom = await findTurnRoom(db, sala, turnKey);
+  if (existingRoom) return joinTurnRoom(db, user, existingRoom, { setActive });
+  if (!createIfMissing) {
+    throw new SyncError('not_found', 'Esa sala todavía no tiene sala Nube este mes.');
   }
 
   const owned = await countOwnedRooms(db, user.id);
@@ -431,24 +432,33 @@ async function handleEnsureTurn(env, db, request) {
   const state = emptyRoomState();
   const { ciphertext, iv, storageBytes } = await encodeRoomState(env, state);
 
-  await db.batch([
-    db
-      .prepare(
-        `INSERT INTO rooms (id, code, name, sala, turn_key, owner_user_id, revision, storage_bytes, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?)`
-      )
-      .bind(id, code, name, sala, turnKey, user.id, storageBytes, now, now),
-    db
-      .prepare(
-        `INSERT INTO room_members (room_id, user_id, role, joined_at) VALUES (?, ?, 'owner', ?)`
-      )
-      .bind(id, user.id, now),
-    db
-      .prepare(
-        `INSERT INTO room_state (room_id, ciphertext, iv, updated_at) VALUES (?, ?, ?, ?)`
-      )
-      .bind(id, ciphertext, iv, now),
-  ]);
+  try {
+    await db.batch([
+      db
+        .prepare(
+          `INSERT INTO rooms (id, code, name, sala, turn_key, owner_user_id, revision, storage_bytes, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?)`
+        )
+        .bind(id, code, name, sala, turnKey, user.id, storageBytes, now, now),
+      db
+        .prepare(
+          `INSERT INTO room_members (room_id, user_id, role, joined_at) VALUES (?, ?, 'owner', ?)`
+        )
+        .bind(id, user.id, now),
+      db
+        .prepare(
+          `INSERT INTO room_state (room_id, ciphertext, iv, updated_at) VALUES (?, ?, ?, ?)`
+        )
+        .bind(id, ciphertext, iv, now),
+    ]);
+  } catch (err) {
+    // Day-1 race: another device created this sala's room for the month between our
+    // SELECT and INSERT (UNIQUE(sala, turn_key)). Join it instead of failing with 500.
+    if (!isUniqueViolation(err)) throw err;
+    const raced = await findTurnRoom(db, sala, turnKey);
+    if (!raced) throw err;
+    return joinTurnRoom(db, user, raced, { setActive });
+  }
 
   await setUserActiveRoom(db, user.id, id);
 
@@ -466,6 +476,53 @@ async function handleEnsureTurn(env, db, request) {
       updated_at: now,
       role: 'owner',
     }),
+  });
+}
+
+/** @param {import('@cloudflare/workers-types').D1Database} db @param {string} sala @param {string} turnKey */
+function findTurnRoom(db, sala, turnKey) {
+  return db
+    .prepare(
+      `SELECT id, code, name, sala, turn_key, owner_user_id, revision, storage_bytes, created_at, updated_at
+       FROM rooms WHERE sala = ? AND turn_key = ?`
+    )
+    .bind(sala, turnKey)
+    .first();
+}
+
+/** Make `user` a member of an existing turn room (idempotent) and point them at it. */
+async function joinTurnRoom(db, user, existingRoom, { setActive = true } = {}) {
+  const membership = await db
+    .prepare('SELECT role FROM room_members WHERE room_id = ? AND user_id = ?')
+    .bind(existingRoom.id, user.id)
+    .first();
+
+  if (membership) {
+    if (setActive) await setUserActiveRoom(db, user.id, existingRoom.id);
+    return Response.json({
+      activeUnchanged: !setActive,
+      room: roomPayload({ ...existingRoom, role: membership.role }),
+    });
+  }
+
+  const members = await countRoomMembers(db, existingRoom.id);
+  if (members >= QUOTAS.maxMembers) {
+    throw new SyncError('quota_exceeded', `La sala está llena (máx. ${QUOTAS.maxMembers} miembros).`);
+  }
+
+  const now = new Date().toISOString();
+  await db
+    .prepare(
+      `INSERT OR IGNORE INTO room_members (room_id, user_id, role, joined_at) VALUES (?, ?, 'member', ?)`
+    )
+    .bind(existingRoom.id, user.id, now)
+    .run();
+
+  if (setActive) await setUserActiveRoom(db, user.id, existingRoom.id);
+
+  return Response.json({
+    activeUnchanged: !setActive,
+    room: roomPayload({ ...existingRoom, role: 'member' }),
   });
 }
 

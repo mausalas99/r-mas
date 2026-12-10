@@ -10,7 +10,6 @@ import {
 import {
   effectiveTeamSala,
   listActiveTeams,
-  listRotationVisibleTeams,
   listTeamsForRenderer,
   listArchivedTeams,
   listTeamMembers,
@@ -28,7 +27,12 @@ export function resolveTeamByInviteCode(db, code) {
     .toLowerCase()
     .replace(/[^a-f0-9]/g, '');
   if (norm.length < 6) return null;
-  const matches = listRotationVisibleTeams(db).filter((team) => {
+  // Live teams, plus teams staged for a set month (next month's): their code is how
+  // residents claim a spot ahead of day 1. Legacy staged teams (no month) stay hidden.
+  const joinable = listActiveTeams(db).filter(
+    (team) => Number(team.rotation_active) === 1 || !!team.rotation_month
+  );
+  const matches = joinable.filter((team) => {
     const id = String(team.team_id || '')
       .replace(/-/g, '')
       .toLowerCase();

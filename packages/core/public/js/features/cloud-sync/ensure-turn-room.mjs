@@ -10,17 +10,25 @@ export function currentTurnKey(now = new Date()) {
     .slice(0, 7);
 }
 
+/** A leave this recent still holds after the month changes (left on the 30th ≠ rejoin on the 1st). */
+export const LEFT_TURN_ROOM_GRACE_MS = 3 * 24 * 60 * 60 * 1000;
+
 /**
- * True when the user left this sala's room this month («Salir de la sala»), so an
- * automatic ensure-turn must not re-add them. A marker for another sala or month
- * is stale (profile sala changed, or a new month began) and is dropped here.
+ * True when the user left this sala's room («Salir de la sala»), so an automatic
+ * ensure-turn must not re-add them. The marker holds for the month it was set in and,
+ * across a month change, for LEFT_TURN_ROOM_GRACE_MS after the leave: before, it was
+ * dropped on day 1 and the user was silently put back. A marker for another sala, or an
+ * older one, is stale (profile sala changed, rotation over) and is dropped here.
  * An explicit call (the user chose this sala now) clears it instead.
- * @param {{ explicit?: boolean }} deps @param {string} sala normalized
+ * @param {{ explicit?: boolean }} deps @param {string} sala normalized @param {number} [nowMs]
  */
-function skipLeftTurnRoom(deps, sala) {
+function skipLeftTurnRoom(deps, sala, nowMs = Date.now()) {
   const left = getLeftTurnRoom();
   if (!left) return false;
-  if (!deps.explicit && normalizeCloudSala(left.sala) === sala && left.turnKey === currentTurnKey()) return true;
+  if (!deps.explicit && normalizeCloudSala(left.sala) === sala) {
+    if (left.turnKey === currentTurnKey(new Date(nowMs))) return true;
+    if (left.leftAt && nowMs - left.leftAt < LEFT_TURN_ROOM_GRACE_MS) return true;
+  }
   setLeftTurnRoom(null);
   return false;
 }
@@ -68,6 +76,7 @@ function turnRoomRevision(room) {
 
 /** @param {object} deps @param {object} turnRoom */
 function applyEnsureTurnSuccess(deps, turnRoom) {
+  const roomChanged = String(turnRoom.id) !== String(getCloudSyncRoomId() || '');
   const room = { ...turnRoom, revision: turnRoomRevision(turnRoom) };
   if (typeof deps.setCloudSyncRoomSnapshot === 'function') {
     deps.setCloudSyncRoomSnapshot(room);
@@ -78,8 +87,13 @@ function applyEnsureTurnSuccess(deps, turnRoom) {
   loadDekAfterTurnConnect(deps, room);
   setCloudRoomConnected(true);
   deps.onConnected?.(room);
-  deps.startSyncRuntime?.();
-  deps.toast?.('Nube lista', 'success');
+  if (deps.startSyncRuntime) deps.startSyncRuntime();
+  else if (roomChanged) {
+    // A running runtime is still on the old room (open socket, old seed): restart it.
+    void import('./panel-conexion-runtime.mjs').then((m) => m.restartSharedNubeRuntimeForRoomChange()).catch(() => {});
+  }
+  if (roomChanged) void import('./turn-rollover.mjs').then((m) => m.noteTurnRoomChanged(room)).catch(() => {});
+  deps.toast?.(deps.successToast || 'Nube lista', 'success');
 }
 
 
@@ -132,7 +146,7 @@ export async function ensureTurnRoom(deps) {
 }
 
 /** ensureTurnRoom wired to the stored Nube settings. @param {Function} toast @param {object} extra */
-async function ensureTurnRoomFromSettings(toast, extra) {
+export async function ensureTurnRoomFromSettings(toast, extra) {
   const [settings, { createCloudSyncApi }] = await Promise.all([
     import('./settings.mjs'),
     import('./api-client.mjs'),

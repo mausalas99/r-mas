@@ -468,10 +468,33 @@ describe('ensureOwnerRoomKey — any online moment of the owner keys the sala', 
     assert.ok(getCachedRoomDek('room-k'));
   });
 
-  it('does nothing for a member, or once the device holds the key', async () => {
+  it('a member of a keyless sala creates the key (no sweep), at most every 10 minutes', async () => {
     const api = keyApi();
-    assert.equal(await ensureOwnerRoomKey(api, { ...room, role: 'member' }, 'dev', 1000), null);
+    const member = { ...room, role: 'member' };
+    const res = await ensureOwnerRoomKey(api, member, 'dev', 1000);
+    assert.ok(res, 'ran');
+    assert.ok(api.stored.has('room-k'));
+    assert.ok(getCachedRoomDek('room-k'));
+    assert.equal(api.pushedBatches.length, 0, 'member does not sweep');
+    clearRoomDekCache();
+    api.stored.clear();
+    assert.equal(await ensureOwnerRoomKey(api, member, 'dev', 2000), null, 'gated for 10 min');
     assert.equal(api.stored.size, 0);
+  });
+
+  it('a member that the Worker refuses (room too young) leaves no key', async () => {
+    const api = keyApi();
+    api.setRoomDek = async () => {
+      const e = new Error('forbidden');
+      e.data = { error: 'forbidden' };
+      throw e;
+    };
+    assert.equal(await ensureOwnerRoomKey(api, { ...room, role: 'member' }, 'dev', 1000), null);
+    assert.equal(getCachedRoomDek('room-k'), null);
+  });
+
+  it('does nothing once the device holds the key', async () => {
+    const api = keyApi();
     await ensureOwnerRoomKey(api, room, 'dev', 1000);
     const pulls = api.pushedBatches.length;
     assert.equal(await ensureOwnerRoomKey(api, room, 'dev', 999999999), null, 'key held: no second run');

@@ -6,10 +6,11 @@
 import { render } from 'preact';
 
 /**
- * @param {{ current: string, options: { value: string, label: string, selected: boolean }[],
+ * @param {{ current: string, next?: string, options: { value: string, label: string, selected: boolean }[],
  *   teams: { id: string, name: string, pressed: boolean, disabled: boolean, title: string }[] }} p
+ *   next: the user's team for next month (it goes live on day 1), '' when none
  */
-export function PerfilEquipo({ current, options, teams }) {
+export function PerfilEquipo({ current, next = '', options, teams }) {
   return (
     <section class="settings-perfil-sala settings-perfil-equipo">
       <div class="settings-perfil-equipo-head">
@@ -21,6 +22,7 @@ export function PerfilEquipo({ current, options, teams }) {
           </select>
         </label>
       </div>
+      {next ? <p class="settings-acc-hint settings-acc-hint--tight settings-perfil-equipo-next">Tu equipo del próximo mes: <strong>{next}</strong></p> : null}
       {teams.length ? (
         <div class="settings-perfil-equipo-grid" role="group" aria-label="Equipo">
           {teams.map((t) => (

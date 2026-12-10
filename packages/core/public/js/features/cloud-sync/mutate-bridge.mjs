@@ -169,7 +169,8 @@ let cloudCensusRetryTimer = null;
 
 let cloudCensusPushRetries = 0;
 
-let initialCloudSeedScheduled = false;
+/** Room id the census was last seeded into: a new room (new month, new sala) needs its own seed. */
+let initialCloudSeedRoomId = '';
 
 const CLOUD_CENSUS_PUSH_MAX_RETRIES = 16;
 
@@ -384,9 +385,12 @@ export async function enqueueCloudLabSidecarsBackfill() {
  * Avoids duplicate direct HTTP pushes that saturated D1 / DO on connect.
  */
 export async function scheduleInitialCloudSeed() {
-  if (!isCloudSyncActive() || !bridgeRuntime?.outbox || !getCloudSyncRoomId()) return;
-  if (initialCloudSeedScheduled) return;
-  initialCloudSeedScheduled = true;
+  const roomId = String(getCloudSyncRoomId() || '');
+  if (!isCloudSyncActive() || !bridgeRuntime?.outbox || !roomId) return;
+  // Once per room, not once per session: on day 1 the new month's room starts empty
+  // and only fills when each device seeds it.
+  if (initialCloudSeedRoomId === roomId) return;
+  initialCloudSeedRoomId = roomId;
   await enqueueCloudBundleOps();
   await enqueueCloudLabSidecarsBackfill();
   await bridgeRuntime.flush?.();

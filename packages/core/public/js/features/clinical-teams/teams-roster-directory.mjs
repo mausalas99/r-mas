@@ -8,6 +8,24 @@ import { isCloudSyncActive } from '../cloud-sync/nube-sync-policy.mjs';
 import { dbApi, CLINICAL_SALAS, BROWSE_SALA_LS } from './shared.mjs';
 import { directoryTeamCardProps } from './teams-roster-team-cards.mjs';
 
+/**
+ * Teams the directory last listed, by id. clinicalSessionContext.teams leaves out
+ * next-month teams the user is not in yet, so «Unirme» on one reads it from here.
+ */
+export const directoryTeamsById = new Map();
+
+/** @param {string} teamId */
+export function findDirectoryTeam(teamId) {
+  return directoryTeamsById.get(String(teamId || '')) || null;
+}
+
+/** Teams of a dbClinicalTeamsListBySala result, remembered for findDirectoryTeam. */
+function rememberDirectoryTeams(res) {
+  const teams = res?.ok && Array.isArray(res.teams) ? res.teams : [];
+  for (const team of teams) directoryTeamsById.set(String(team.team_id || ''), team);
+  return teams;
+}
+
 /** Hint when ⇄ is live but roster still shows only you (not rotación nueva). Props for <MemberHint> or null. */
 export async function resolveTeamMemberHintProps(joinedTeams) {
   const teams = Array.isArray(joinedTeams) ? joinedTeams : [];
@@ -107,7 +125,7 @@ export async function directorySectionProps(opts) {
       : { sala: browseSala || homeSala, forUserId: userId };
 
   const res = await api.dbClinicalTeamsListBySala(listOpts);
-  const allSalaTeams = res?.ok && Array.isArray(res.teams) ? res.teams : [];
+  const allSalaTeams = rememberDirectoryTeams(res);
   const directory = allSalaTeams.filter((t) => !t.isMember);
   const salaLabel = browseSala || homeSala;
 

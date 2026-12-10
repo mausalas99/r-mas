@@ -41,19 +41,26 @@ export function getActiveRotationCycle(db) {
 }
 
 /**
+ * «Iniciar nueva rotación» (R4 «forzar»): archive every active team, promote every staged one.
+ * `stampIso` is the press time (rotationNuevaAt). A team created after it — e.g. on day 1 by
+ * a device that got the stamp late — is neither archived nor promoted: the press predates it.
+ * Teams with no created_at (made before schema v32) keep the old behaviour.
  * @param {import('better-sqlite3').Database} db
+ * @param {{ stampIso?: string }} [opts]
  */
-export function archiveRotationAndTeams(db) {
+export function archiveRotationAndTeams(db, opts = {}) {
   const now = new Date().toISOString();
+  const stamp = String(opts.stampIso || '').trim() || now;
+  const beforeStamp = `(created_at IS NULL OR created_at <= ?)`;
   db.prepare(`UPDATE rotation_cycles SET archived_at = ? WHERE archived_at IS NULL`).run(now);
   db.prepare(
     `UPDATE teams SET archived_at = ?, rotation_active = 0, updated_at = ?
-     WHERE archived_at IS NULL AND rotation_active = 1`
-  ).run(now, now);
+     WHERE archived_at IS NULL AND rotation_active = 1 AND ${beforeStamp}`
+  ).run(now, now, stamp);
   db.prepare(
     `UPDATE teams SET rotation_active = 1, updated_at = ?
-     WHERE archived_at IS NULL AND rotation_active = 0`
-  ).run(now);
+     WHERE archived_at IS NULL AND rotation_active = 0 AND ${beforeStamp}`
+  ).run(now, stamp);
   db.prepare(`DELETE FROM active_guardias`).run();
   db.prepare(`DELETE FROM team_guardia_today`).run();
 }

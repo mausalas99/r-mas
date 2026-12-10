@@ -1,3 +1,4 @@
+import { precreateMonthRooms } from './precreate-month-rooms.js';
 import { applyCors, corsPreflight } from './cors.js';
 import { withEdgeCache } from './cache-api.mjs';
 import { runScheduledPurge } from './cron-purge.mjs';
@@ -99,6 +100,16 @@ export default {
       runScheduledPurge(env).catch((err) => {
         console.error('[rplus-sync] scheduled purge failed:', err?.message || err);
       })
+    );
+    // 06:00 UTC = 00:00 Mexico City: on days 1–3 make the month's sala rooms.
+    ctx.waitUntil(
+      precreateMonthRooms(env)
+        .then((r) => {
+          if (r.created.length) console.log('[rplus-sync] month rooms precreated', r.turnKey, r.created.length);
+        })
+        .catch((err) => {
+          console.error('[rplus-sync] month room precreate failed:', err?.message || err);
+        })
     );
   },
 };

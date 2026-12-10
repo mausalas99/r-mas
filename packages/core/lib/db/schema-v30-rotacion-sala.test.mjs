@@ -27,7 +27,7 @@ describe('schema v30 rotation salas', () => {
   it('fresh DB accepts the three rotation salas and the Rotación service', () => {
     const db = new Database(':memory:');
     applyMigrations(db);
-    assert.equal(SCHEMA_VERSION, 32);
+    assert.equal(SCHEMA_VERSION, 33);
     db.prepare(insertUser).run('u1', 'dr_rot', 'UCI');
     db.prepare(insertUser).run('u2', 'dr_pq', 'PostQx');
     db.prepare(insertTeam).run('t1', 'UCI', 'Rotación', 'u1', 'UCI', null);
@@ -57,7 +57,7 @@ describe('schema v30 rotation salas', () => {
 
     applyMigrations(db);
 
-    assert.equal(db.prepare("SELECT value FROM app_meta WHERE key='schema_version'").get().value, '32');
+    assert.equal(db.prepare("SELECT value FROM app_meta WHERE key='schema_version'").get().value, '33');
     assert.deepEqual(['users', 'teams'].map((t) => db.prepare(`PRAGMA table_info(${t})`).all()), colsBefore);
     assert.equal(db.prepare('SELECT COUNT(*) AS n FROM users').get().n, 2);
     assert.equal(db.prepare("SELECT succeeds_team_id FROM teams WHERE team_id='t2'").get().succeeds_team_id, 't1');
