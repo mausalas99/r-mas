@@ -13,6 +13,12 @@ function when(ms) {
   return new Date(ms).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
 }
 
+/** Time of the newest daily copy file that is not empty (list is newest first); 0 when none. */
+export function newestCopyAt(copies) {
+  const copy = (copies || []).find((c) => c && c.size > 0);
+  return copy ? Date.parse(copy.createdAt) || 0 : 0;
+}
+
 function backup({ now, lastBackupAt, patientCount }) {
   const make = (state, line) => row('backup', 'Último respaldo', state, line, 'backup', 'Respaldar ahora');
   if (!lastBackupAt) return make(patientCount ? 'bad' : 'warn', 'Nunca se ha guardado un respaldo en este equipo.');
@@ -27,7 +33,7 @@ function auto({ auto: cfg }) {
     return row('auto', 'Respaldo automático', 'warn', 'Está apagado. R+ no guarda copias solo.', 'enable-auto', 'Activar diario');
   }
   const every = cfg.frequency === 'daily' ? 'Diario' : 'Semanal';
-  return row('auto', 'Respaldo automático', 'ok', `${every}. Las copias llegan a la carpeta Descargas.`, 'open-backups', 'Ver respaldos');
+  return row('auto', 'Respaldo automático', 'ok', `${every}. Las copias se guardan dentro de R+.`, 'open-backups', 'Ver respaldos');
 }
 
 function documents({ system }) {

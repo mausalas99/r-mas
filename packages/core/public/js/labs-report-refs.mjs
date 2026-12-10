@@ -4,7 +4,7 @@ import {
   TROPONINA_HS_NORMAL_MAX_NG_L,
 } from './labs-troponin.mjs';
 import { extraerProcalcitonina_ } from './labs-chemistry.mjs';
-import { bloqueCitoquimicoLiquidosFull } from './labs-fluidos.mjs';
+import { quitarCitoquimicoLiquidos_ } from './labs-fluidos.mjs';
 
 /** Meses abreviados (reportes en inglés o español) → número 01–12 */
 var LAB_FECHA_MESES_ABBREV = { ene:'01', feb:'02', mar:'03', abr:'04', may:'05', jun:'06', jul:'07', ago:'08', sep:'09', oct:'10', nov:'11', dic:'12', jan:'01', apr:'04', aug:'08', dec:'12' };
@@ -118,15 +118,11 @@ function someReportBlocks_(textoBruto) {
     textoBruto.match(/CITOQUIMICO\s+LIQ\.?\s+LCR.*?(?=BACTERIOLOGIA|CUADERNILLO|$)/i) ||
     textoBruto.match(/CITOQUIMICO\s+LCR.*?(?=BACTERIOLOGIA|CUADERNILLO|$)/i);
   var bloqueLCR = mLCR ? mLCR[0] : '';
-  var bloqueCitoLC = bloqueCitoquimicoLiquidosFull(textoBruto);
   var mEGO = tNorm.match(
     /(?:URIANALISIS|EXAMEN GENERAL DE ORINA|ANALISIS DE ORINA).*?(?=BACTERIOLOGIA|CULTIVO|COMENTARIO DE MUESTRA|$)/i
   );
   var bloqueEGO = mEGO ? mEGO[0] : '';
-  var tSinLiqCorp = tNorm;
-  if (bloqueCitoLC) {
-    tSinLiqCorp = tNorm.replace(bloqueCitoLC.replace(/\r/g, '').replace(/\s+/g, ' '), ' ');
-  }
+  var tSinLiqCorp = quitarCitoquimicoLiquidos_(textoBruto, tNorm);
   var textoQS = tSinLiqCorp
     .replace(bloqueGaso, ' ')
     .replace(bloqueEGO, ' ')

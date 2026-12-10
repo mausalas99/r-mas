@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import { buildChecks, summarize, summaryText, signFor } from './checks.mjs';
+import { buildChecks, newestCopyAt, summarize, summaryText, signFor } from './checks.mjs';
 
 const NOW = Date.parse('2026-12-07T09:30:00Z');
 const DAY = 24 * 3600000;
@@ -90,12 +89,41 @@ test('a warning shows a dot on the gear, a failure shows the pill', () => {
   assert.equal(signFor({ bad: 3, warn: 0 }).pill, 'R+: 3 cosas que arreglar');
 });
 
-const source = (rel) => fs.readFileSync(new URL(rel, import.meta.url), 'utf8');
-
-test('every full manual backup leaves a date', () => {
-  const marks = (text) => text.split("setItem('rpc-last-backup-at'").length - 1;
-  assert.equal(marks(source('../platform/import-backup/export-backup.mjs')), 1);
-  assert.equal(marks(source('../platform/audit.mjs')), 2);
+test('a full manual backup («Todo») leaves a date', async () => {
+  const store = new Map();
+  const classList = { add() {}, remove() {}, toggle() {}, contains: () => false };
+  const saved = [];
+  globalThis.localStorage = {
+    getItem: (k) => store.get(k) ?? null,
+    setItem: (k, v) => void store.set(k, String(v)),
+    removeItem: (k) => void store.delete(k),
+    key: (i) => [...store.keys()][i] ?? null,
+    get length() { return store.size; },
+  };
+  globalThis.window ||= globalThis;
+  globalThis.document = {
+    documentElement: { classList, dataset: {} },
+    body: { classList, dataset: {}, appendChild() {}, removeChild() {} },
+    createElement: () => ({ click() { saved.push(this.download); } }),
+    getElementById: () => null,
+    querySelector: () => null,
+    addEventListener() {},
+  };
+  const { createObjectURL, revokeObjectURL } = URL;
+  URL.createObjectURL = () => 'blob:test';
+  URL.revokeObjectURL = () => {};
+  try {
+    const { exportDataBackup } = await import('../platform/import-backup/export-backup.mjs');
+    const before = Date.now();
+    await exportDataBackup();
+    assert.equal(saved.length, 1, 'one backup file is saved');
+    assert.ok(Number(store.get('rpc-last-backup-at')) >= before, 'the backup date is written');
+  } finally {
+    URL.createObjectURL = createObjectURL;
+    URL.revokeObjectURL = revokeObjectURL;
+    delete globalThis.localStorage;
+    delete globalThis.document;
+  }
 });
 
 test('the last send time survives a restart', async () => {
@@ -111,4 +139,14 @@ test('the last send time survives a restart', async () => {
   const second = await import('../cloud-sync/cloud-sync-diagnostics.mjs?b');
   assert.equal(second.getLastCloudPushAt(), sent);
   delete globalThis.localStorage;
+});
+
+test('last backup comes from the newest copy file that is not empty', () => {
+  const copy = (createdAt, size) => ({ name: createdAt, createdAt, schemaVersion: 31, size });
+  assert.equal(newestCopyAt([]), 0);
+  assert.equal(newestCopyAt([copy('2026-12-06T08:00:00.000Z', 0)]), 0);
+  assert.equal(
+    newestCopyAt([copy('2026-12-06T08:00:00.000Z', 0), copy('2026-12-05T08:00:00.000Z', 4096)]),
+    Date.parse('2026-12-05T08:00:00.000Z')
+  );
 });

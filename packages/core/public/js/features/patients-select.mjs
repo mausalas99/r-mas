@@ -404,6 +404,15 @@ export async function confirmBulkDeletePatients() {
     return;
   }
   var n = allowed.length;
+  // Owner 2026-12-09: bulk delete asks first, with the same confirm as the card × (W-01).
+  var answer = await openConfirm({
+    weight: 'destructive',
+    title: n === 1 ? '¿Eliminar 1 paciente?' : '¿Eliminar ' + n + ' pacientes?',
+    message:
+      (n === 1 ? 'Se borran su expediente' : 'Se borran sus expedientes') + ', labs, notas y pendientes de este equipo.',
+    confirmLabel: 'Eliminar',
+  });
+  if (answer !== 'confirm') return;
   if (typeof rt.pushUndoSnapshot === 'function') {
     rt.pushUndoSnapshot('Eliminar ' + n + ' pacientes');
   }

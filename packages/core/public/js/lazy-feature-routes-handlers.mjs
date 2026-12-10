@@ -40,6 +40,7 @@ const platformHandlerNames = {
   importBundledDemoPerez: 'importBundledDemoPerez',
   onBackupFileChosen: 'onBackupFileChosen',
   restorePreimportBackupPrompt: 'restorePreimportBackupPrompt',
+  restoreDailyCopyPrompt: 'restoreDailyCopyPrompt',
   checkForAppUpdates: 'checkForAppUpdates',
   checkForRepairUpdate: 'checkForRepairUpdate',
   setUpdateChannel: 'setUpdateChannel',

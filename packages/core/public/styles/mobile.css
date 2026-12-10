@@ -403,11 +403,17 @@ html.rpc-mobile-web .patient-card {
 }
 /* Sticky header: phone layout only — iPad (≥900px) uses the desktop shell. */
 @media (max-width: 899px) {
-  html.rpc-mobile-web header {
+  html.rpc-mobile-web body > header {
     position: sticky;
     top: 0;
     z-index: 200;
     background: var(--surface);
+  }
+  /* Modal heads kept this from the old bare rule. */
+  html.rpc-mobile-web header:where(.wb-modal-head) {
+    position: sticky;
+    top: 0;
+    z-index: 200;
   }
 }
 
@@ -448,7 +454,7 @@ html.rpc-mobile-web body {
 }
 /* Flat shell: phone layout only — iPad (≥900px) uses the desktop shell. */
 @media (max-width: 899px) {
-  html.rpc-mobile-web header {
+  html.rpc-mobile-web body > header {
     margin-left: 0;
     margin-right: 0;
     border-radius: 0;

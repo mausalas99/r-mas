@@ -34,3 +34,10 @@ export function resolveQuickOutputAction(opts) {
   if (opts && opts.activeInner === 'indica') return { kind: 'indicaciones' };
   return { kind: 'nota' };
 }
+
+const QUICK_FORMAT_NAMES = { docx: 'Word', html: 'HTML', txt: 'TXT' };
+
+/** Button text: names the format set in Ajustes (unknown → docx, as normalizeQuickOutputFormat). */
+export function quickExportLabel(format) {
+  return 'Exportar paciente (' + (QUICK_FORMAT_NAMES[String(format || '').trim().toLowerCase()] || 'Word') + ')';
+}

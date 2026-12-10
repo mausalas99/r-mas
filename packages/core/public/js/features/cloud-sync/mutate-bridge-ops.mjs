@@ -2,6 +2,14 @@
  * Cloud sync LWW op builders — maps patient/bundle shapes to worker ops.
  */
 import { CLOCKLESS_FLOOR_CLOCK } from './cloud-sync-clock.mjs';
+import {
+  stampArtifactEditClocks,
+  EDIT_CLOCK_FIELDS,
+  getMedRecetaByPatient,
+  getMedPharmProfileByPatient,
+  getVpoByPatient,
+  getListadoProblemas,
+} from '../../app-state.mjs';
 import { slimLabSetForCloud, CLOUD_DOC_MAX_BYTES, utf8JsonBytes } from './cloud-op-slim.mjs';
 import { labSetTimestamp, monitoreoUpdatedAt } from '../../patient-merge.mjs';
 import {
@@ -188,15 +196,19 @@ function trimAnterioresForCloud(doc) {
 }
 
 /**
- * medReceta, VPO, listado de problemas, perfil farmacológico: no real edit clock, so
- * they go out only when their content changed since the last send/pull (see
- * cloud-med-receta-index) — a stale copy stamped "now" would beat a teammate's edit.
- * note / indicaciones ride the same guard but carry their own `updatedAt`, stamped on save.
+ * medReceta, VPO, listado de problemas, perfil farmacológico: the op clock is the doc's
+ * `editedAt` (a person's edit on this device). A doc with none (never edited since the
+ * update, or restored from an older version) goes out at the floor clock: it fills an
+ * empty room slot but loses to any room copy. The push never writes `editedAt`.
+ * They go out only when their content changed since the last send/pull (see
+ * cloud-med-receta-index). note / indicaciones carry their own `updatedAt`, stamped on save.
  * @param {CloudSyncOp[]} ops @param {string} patientId @param {object} entry @param {string} actorId @param {string} batchAt
  */
 function pushClocklessEntryOps(ops, patientId, entry, actorId, batchAt) {
+  // Stamp `editedAt` on a doc edited since the last persist, before it is read here.
+  stampArtifactEditClocks(patientId);
   for (const field of FP_FIELDS) {
-    let value = entry?.[field];
+    let value = editClockedValue(entry?.[field], field, patientId);
     if (!value) {
       // Deleted here on purpose → send the clear, clocked now like any edit.
       if (isCloudEntryClearPending(patientId, field)) {
@@ -224,11 +236,29 @@ function pushClocklessEntryOps(ops, patientId, entry, actorId, batchAt) {
         path: `entries/${patientId}/${field}`,
         value,
         actorId,
-        updatedAt: noteOpUpdatedAt(value, batchAt),
+        updatedAt: EDIT_CLOCK_FIELDS.includes(field) ? value.editedAt || CLOCKLESS_FLOOR_CLOCK : noteOpUpdatedAt(value, batchAt),
       })
     );
   }
 }
+
+/**
+ * The bundle entry may hold a copy made before the stamp: carry the live doc's `editedAt`.
+ * @param {unknown} value @param {string} field @param {string} patientId
+ */
+function editClockedValue(value, field, patientId) {
+  if (!value || typeof value !== 'object' || !EDIT_CLOCK_FIELDS.includes(field)) return value;
+  const live = EDIT_CLOCK_LIVE[field]?.()?.[patientId];
+  const at = live && typeof live === 'object' ? live.editedAt : undefined;
+  return at && at !== value.editedAt ? { ...value, editedAt: at } : value;
+}
+
+const EDIT_CLOCK_LIVE = {
+  medReceta: getMedRecetaByPatient,
+  medPharmProfile: getMedPharmProfileByPatient,
+  vpo: getVpoByPatient,
+  listadoProblemas: getListadoProblemas,
+};
 
 /**
  * Debounced Nube bundle: census fields + estado actual / eventualidades / medReceta,

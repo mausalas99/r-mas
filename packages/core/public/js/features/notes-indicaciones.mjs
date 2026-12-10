@@ -104,7 +104,7 @@ function renderNoteForm() {
   }
   var dxs = note.diagnosticos || [''];
   var txs = note.tratamiento || [''];
-  drawNoteForm(document.getElementById('note-form'), { note: note, dxs: dxs, txs: txs, pastCount: liveAnteriores(note).length });
+  drawNoteForm(document.getElementById('note-form'), { profile: rt.getSettings(), note: note, dxs: dxs, txs: txs, pastCount: liveAnteriores(note).length });
   rt.syncOfflineButtonStates();
 }
 
@@ -229,7 +229,7 @@ function renderIndicaForm() {
   if (!getPatients().some(function (p) { return p.id === aid(); })) return;
   var ind = ensureIndicaDoc();
   if (applyMedicosFromGradoIfEmpty(ind, rt.getSettings() || {})) persistClinicalState();
-  drawIndicaForm(document.getElementById('indica-form'), { ind: ind, templates: extraTemplates(), pastCount: liveAnteriores(ind).length });
+  drawIndicaForm(document.getElementById('indica-form'), { profile: { medicos: gradoToMedicosLines((rt.getSettings() || {}).grado) }, ind: ind, templates: extraTemplates(), pastCount: liveAnteriores(ind).length });
   rt.syncOfflineButtonStates();
 }
 

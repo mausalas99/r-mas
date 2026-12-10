@@ -73,7 +73,7 @@ function buildFullBackupPayload() {
 
 async function persistFullBackupPayload(payload) {
   if (!payload || !payload.data) throw new Error('invalid-backup');
-  replaceAppStateFromBackupData(payload.data);
+  replaceAppStateFromBackupData(payload.data, { fromBackup: true });
   try {
     localStorage.setItem(
       'rpc-scheduled-procedures',

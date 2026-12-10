@@ -70,14 +70,15 @@ async function pasteAnywhere(app, page, text) {
 /** Confirm the lab preview if one opens (a routed paste may skip it). */
 async function confirmPreviewIfAny(page) {
   const confirm = page.locator('#lab-bulk-preview-confirm');
-  if (await confirm.isVisible({ timeout: 3000 }).catch(() => false)) await confirm.click();
+  // isVisible() never waits; give the preview its real 3 s before deciding it did not open.
+  if (await confirm.waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false)) await confirm.click();
   await page.waitForTimeout(800);
 }
 
 /** Text of the open lab preview dialog ('' if none opened). */
 async function previewText(page) {
   const confirm = page.locator('#lab-bulk-preview-confirm');
-  if (!(await confirm.isVisible({ timeout: 4000 }).catch(() => false))) return '';
+  if (!(await confirm.waitFor({ state: 'visible', timeout: 4000 }).then(() => true, () => false))) return '';
   return (await page.locator('.modal-backdrop.open', { has: confirm }).innerText()).replace(/\s+/g, ' ');
 }
 

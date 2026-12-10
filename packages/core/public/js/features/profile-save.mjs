@@ -1,4 +1,5 @@
 import { writeRpcSettings } from '../clinical-settings.mjs';
+import { quickExportLabel } from '../quick-output.mjs';
 /** Perfil — save settings from modal form. */
 import { getNotes, persistClinicalState } from "../app-state.mjs";
 import { applyProfileToNoteIfEmpty } from "./notes-indicaciones.mjs";
@@ -60,5 +61,9 @@ export function saveQuickOutputFormat(format) {
   st.quickOutputFormat = normalizeQuickOutputFormat(format);
   writeRpcSettings(st);
   loadSettings();
-  getProfileRuntime().showToast("Formato de salida rápida actualizado", "success");
+  // Open Nota / Indicaciones / Listado screens show the new format now, with no re-render.
+  document.querySelectorAll('[data-onclick="quickExportCurrentPatient"]').forEach(function (btn) {
+    btn.textContent = quickExportLabel(st.quickOutputFormat);
+  });
+  getProfileRuntime().showToast("Formato de exportación actualizado", "success");
 }

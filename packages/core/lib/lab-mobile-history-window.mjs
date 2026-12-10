@@ -1,7 +1,7 @@
 /**
  * Shared mobile lab history window (3 calendar days) — used by renderer + sync worker.
  */
-import { parseFechaLabToMs } from '../public/js/tend-core.mjs';
+import { labSetReportDate, parseFechaLabToMs } from '../public/js/tend-core.mjs';
 import { MOBILE_LAB_HISTORY_DAYS } from '../public/js/features/cloud-mobile/origin.mjs';
 
 export { MOBILE_LAB_HISTORY_DAYS };
@@ -22,12 +22,12 @@ export function mobileLabHistoryCutoffMs(now, days) {
   return startOfLocalDayMs(ref) - (n - 1) * DAY_MS;
 }
 
-/** @param {string} fechaStr @param {unknown} [horaStr] */
-export function parseLabSetFechaToMs(fechaStr, horaStr) {
+/** @param {string} fechaStr @param {unknown} [horaStr] @param {Date} [reportDate] */
+export function parseLabSetFechaToMs(fechaStr, horaStr, reportDate) {
   const t = String(fechaStr || '').trim();
   // ISO is only used here; every other format follows the desktop parser.
   const mIso = t.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  return parseFechaLabToMs(mIso ? `${mIso[3]}/${mIso[2]}/${mIso[1]}` : t, horaStr);
+  return parseFechaLabToMs(mIso ? `${mIso[3]}/${mIso[2]}/${mIso[1]}` : t, horaStr, reportDate);
 }
 
 /** @param {unknown} set */
@@ -52,7 +52,7 @@ export function resolveLabSetMs(set) {
   if (row.fecha === 'Anterior' || row.id === 'migrated-anterior') return null;
 
   const fecha = String(row.fecha || '').trim();
-  let ms = parseLabSetFechaToMs(fecha, row.hora);
+  let ms = parseLabSetFechaToMs(fecha, row.hora, labSetReportDate(row));
   if (ms != null) return ms;
 
   ms = inferLabSetMsFromId(row);

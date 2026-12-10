@@ -12,7 +12,7 @@ import {
 } from './labs.js';
 export { isLabSectionHeaderLine, isCultivoBlockStartLine, splitResLabsByTipo } from './cultivo-block-core.mjs';
 import { findExactDuplicateLabGroups, findNormalizedSourceDuplicateGroups, findConflictingSameDateTimeGroups, areLabSetsEquivalent } from './lab-history-auto-store-core.mjs';
-import { normalizeFechaLabHistory, normalizeHoraLabHistory, sortLabHistoryChronological } from './tend-core.mjs';
+import { labSetReportDate, normalizeFechaLabHistory, normalizeHoraLabHistory, sortLabHistoryChronological } from './tend-core.mjs';
 import { extractParsedValues, buildParsedBySectionFromResLabs } from './features/diagrams.mjs';
 import { inferFechaLabSetFromId, isValidLabFecha, repairedLabFecha } from './lab-set-date.mjs';
 import { normalizeLabHistoryPatientSets } from './storage.js';
@@ -124,7 +124,7 @@ function syncSetParsedFields(set) {
 
 function normalizeSetFechaHora(set) {
   var changed = false;
-  var nf = normalizeFechaLabHistory(set.fecha);
+  var nf = normalizeFechaLabHistory(set.fecha, labSetReportDate(set));
   if (nf && nf !== set.fecha && set.fecha !== 'Anterior') {
     set.fecha = nf;
     changed = true;

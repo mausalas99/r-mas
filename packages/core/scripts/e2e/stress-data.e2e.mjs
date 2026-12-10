@@ -285,18 +285,27 @@ await r.finish('Data input stress: lab paste, Tendencias, Cultivos, Manejo, Pend
     await page.locator('#lab-inner-cult-btn').click();
     await page.locator('#cultivos-table-container .cultivos-table').first().waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
     await page.waitForTimeout(300);
+    // One row per isolate; identical isolates (same site, germ and R/I/S) share a row and list every date
+    // («dos aislamientos iguales se juntan en la tarjeta», cultivoAtbSignature, 8.5.4). Each row → its dd/mm list.
     return page.locator('#cultivos-table-container .cultivos-table tr:not(.cultivos-section-row)').evaluateAll((trs) =>
-      trs.filter((tr) => tr.querySelector('td')).map((tr) => tr.querySelector('td').innerText.trim().slice(0, 5)));
+      trs.filter((tr) => tr.querySelector('td')).map((tr) => tr.querySelector('td').innerText.trim().split(/\s*·\s*/)));
   };
+  // The fixture repeats site, germ and antibiogram every 4 cultures: 4 rows of 8 dates, 32 different days in all.
+  const cultOk = (rows) => rows.length === 4 && rows.every((d) => d.length === 8) && new Set(rows.flat()).size === 32;
+  const cultSum = (rows) => ({ rows: rows.length, dates: rows.flat().length, unique: new Set(rows.flat()).size });
   let cr = await cultRows();
   await shot(page, 'cultivos-32');
-  check('32 cultures → 32 rows, one per day', cr.length === 32 && new Set(cr).size === 32, { n: cr.length, unique: new Set(cr).size });
-  const chipsHtml = await page.locator('#cultivos-table-container .cultivos-atb-chips').first().innerHTML().catch(() => '');
-  check('40-drug antibiogram keeps all 40 drugs', ATB.every((a) => chipsHtml.includes(`>${a}<`)), ATB.filter((a) => !chipsHtml.includes(`>${a}<`)));
+  check('32 cultures → 4 isolate rows holding all 32 days (8 each), none lost or doubled', cultOk(cr), cultSum(cr));
+  // Card names are sentence case («Amp/sulbactam»); the R/I/S chip counts must add up to 40 too.
+  const chips = page.locator('#cultivos-table-container .cultivos-atb-chips').first();
+  const atbNames = (await chips.locator('.cult-atb-name').allInnerTexts().catch(() => [])).map((n) => n.trim().toUpperCase());
+  const chipSum = (await chips.locator('.atb-chip').allInnerTexts().catch(() => [])).reduce((a, c) => a + (Number((c.match(/\d+/) || [0])[0]) || 0), 0);
+  check('40-drug antibiogram keeps all 40 drugs', atbNames.length === 40 && chipSum === 40 && ATB.every((a) => atbNames.includes(a)),
+    { n: atbNames.length, chipSum, missing: ATB.filter((a) => !atbNames.includes(a)) });
   await page.locator('#lab-inner-labs-btn').click();
   await pasteAndSave(page, allCult);
   cr = await cultRows();
-  check('pasting the 32 cultures again adds no rows', cr.length === 32, cr.length);
+  check('pasting the 32 cultures again adds no rows or days', cultOk(cr), cultSum(cr));
   check('HTML in a culture comment never ran', !(await xss(page)));
 
   // ── D. Manejo: 45 meds ────────────────────────────────────────────────────
@@ -434,6 +443,9 @@ await r.finish('Data input stress: lab paste, Tendencias, Cultivos, Manejo, Pend
     if (!closed) {
       const err = (await modal.locator('#pa-modal-error').textContent().catch(() => '')).trim();
       await page.keyboard.press('Escape');
+      // Let the modal finish closing: opening «Nuevo» during the close animation filled the old form,
+      // then the open reset cleared it («Indica el procedimiento.» for 2099, 2026-12-08).
+      await modal.locator('#pa-procedure').waitFor({ state: 'hidden', timeout: 3000 });
       return err || 'not closed';
     }
     return '';
@@ -513,7 +525,7 @@ await r.finish('Data input stress: lab paste, Tendencias, Cultivos, Manejo, Pend
   check('restart: \\r\\n patient values kept', strip(await daySets(page, CRLF, dmy(d0))) === strip(base));
   await openBySearch(page, CU);
   cr = await cultRows();
-  check('restart: 32 culture rows kept', cr.length === 32, cr.length);
+  check('restart: all 32 culture days kept', cultOk(cr), cultSum(cr));
   await openBySearch(page, MJ);
   await openManejo();
   check('restart: 45 meds kept', flat(await page.locator('#med-turno-title-text').innerText().catch(() => '')) === 'Medicamentos del turno · 45');

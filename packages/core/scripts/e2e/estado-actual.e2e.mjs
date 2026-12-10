@@ -67,6 +67,20 @@ function check(name, ok, detail) {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail !== undefined ? '  — ' + JSON.stringify(detail) : ''}`);
 }
 
+/** Diagnostic only (gate 2026-12-09, one blank kcal): screen box, saved kcal, focus. Log line, no check. */
+async function logKcalState(page, at) {
+  const d = await page.evaluate(async () => {
+    const b = (await window.electronAPI.dbClinicalLoadAll()).blobs;
+    const pts = JSON.parse(b.patients || '[]') || [];
+    return {
+      box: document.querySelector('[data-ea-ec="kcal"]')?.value ?? null,
+      saved: pts.map((p) => p?.monitoreo?.estadoClinico?.kcal ?? null).filter((v) => v),
+      hasFocus: document.hasFocus(),
+      active: document.activeElement?.id || document.activeElement?.getAttribute?.('data-ea-ec') || document.activeElement?.tagName || null,
+    };
+  });
+  console.log(`DIAG  kcal ${at}  — ${JSON.stringify(d)}`);
+}
 async function shot(page, label) {
   shotN += 1;
   await page.screenshot({ path: path.join(artifactDir, `${String(shotN).padStart(2, '0')}-${label}.png`) });
@@ -1085,6 +1099,7 @@ async function run() {
   await page.locator('[data-ea-ec="soporteLitros"]').fill('2');
   await page.locator('[data-ea-ec="soporteLitros"]').press('Tab');
   await page.waitForTimeout(200);
+  await logKcalState(page, 'after the fills');
 
   await busyRegistro(page);
   check('medications survive a registro', (await medsShown()) === 8, await medsShown());
@@ -1092,17 +1107,7 @@ async function run() {
   await page.waitForTimeout(400);
   await shot(page, 'estado-actual-busy');
 
-  const pageFit = await page.evaluate(() => {
-    const over = [];
-    for (let el = document.querySelector('#ea-snapshot'); el; el = el.parentElement) {
-      const oy = window.getComputedStyle(el).overflowY;
-      if ((oy === 'auto' || oy === 'scroll') && el.scrollHeight > el.clientHeight + 1) over.push(el.className + ' ' + (el.scrollHeight - el.clientHeight));
-    }
-    return { overflowPx: over, docOver: document.documentElement.scrollHeight - window.innerHeight };
-  });
-  check('busy Estado actual fits one screen, no scroll', !pageFit.overflowPx.length && pageFit.docOver <= 1, pageFit);
-  const strip = await page.locator('#ea-snapshot').boundingBox();
-  check('snapshot strip stays short', !!strip && strip.height < 220, strip && Math.round(strip.height));
+  // Layout limits (no scroll, vitals box <= 220 px) removed 2026-12-08: owner cancelled the redesign, see PLAN.md decisions.
   const snap = await page.locator('#ea-snapshot').innerText();
   // Readings are from 3 h ago and now: all today unless the run is right after midnight.
   if (new Date().getHours() >= 4) {
@@ -1184,6 +1189,7 @@ async function run() {
   check('html carries ea-copy-fab-active on Estado actual', await page.evaluate(() => document.documentElement.classList.contains('ea-copy-fab-active')));
   check('copied Estado actual HTML uses <br> line breaks and the text uses newlines', /<br\s*\/?>/.test(clip.html || '') && /\n/.test(clip.text), { br: /<br/.test(clip.html || ''), nl: /\n/.test(clip.text) });
 
+  await logKcalState(page, 'before Enviar a nota');
   await page.getByRole('button', { name: 'Enviar a nota' }).click();
   // The note already holds the template, so the app asks before replacing it.
   const replace = page.getByRole('button', { name: 'Reemplazar', exact: true });

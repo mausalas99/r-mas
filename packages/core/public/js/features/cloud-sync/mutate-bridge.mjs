@@ -65,19 +65,23 @@ export function isCloudMutateBridgeConfigured() {
  * Does not flush — caller batches then `flushCloudSyncOutbox()`.
  * @param {string} clientMutationId
  * @param {import('./mutate-bridge-ops.mjs').CloudSyncOp[]} ops
+ * @returns {boolean} false when nothing could hold it (no outbox, no id): the caller must
+ *   not treat the change as sent. True when queued, or when no op is left to send.
  */
 export function enqueueCloudMutation(clientMutationId, ops) {
-  if (!bridgeRuntime?.outbox || !ops?.length) return;
+  if (!bridgeRuntime?.outbox) return false;
   const id = String(clientMutationId || '').trim();
-  if (!id) return;
+  if (!id) return false;
+  if (!ops?.length) return true;
   const prepared = prepareOutboxOpsForEnqueue(id, ops);
-  if (!prepared.length) return;
+  if (!prepared.length) return true;
   bridgeRuntime.outbox.enqueue({
     clientMutationId: id,
     ops: prepared,
     baseRevision: bridgeRuntime.getRevision?.() ?? 0,
   });
   noteQueuedWhileOffline();
+  return true;
 }
 
 let lastOfflineQueueToastAt = 0;

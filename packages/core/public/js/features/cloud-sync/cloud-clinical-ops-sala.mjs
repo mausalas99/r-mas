@@ -221,6 +221,8 @@ const CLINICAL_OPS_MEMBERSHIP_STAMPS = [
 const CLINICAL_OPS_REPUSH_COOLDOWN_MS = 60_000;
 const lastClinicalOpsRepushAt = new Map();
 const deferredClinicalOpsRepush = new Map();
+/** Salas whose repush waits for a good pull: their last room copy came after a missed revision. */
+const heldClinicalOpsRepush = new Set();
 
 /** @param {unknown} snapshot @param {string} table @returns {any[]} */
 function tableRows(snapshot, table) {
@@ -287,12 +289,23 @@ export function clinicalOpsHasRowsRoomLacks(local, room) {
  * After a pull merge: a peer's push may have replaced the room's clinicalOps with
  * a copy that lacks our teams/assignments. The local merge kept them — push them back,
  * same as eventualidades/monitoreo re-push their union.
+ * A copy that came after a missed revision (`gap`: a WebSocket broadcast past
+ * local + 1) may lack a peer's change, and the push replaces the room copy whole:
+ * hold it until a good pull (flushHeldClinicalOpsRepush). Same rule as the guard
+ * in syncClinicalOpsForSala: never push over a room copy we may not have.
  * @param {string} sala @param {unknown} roomClinicalOps decrypted room copy just merged
+ * @param {{ gap?: boolean }} [opts]
  */
-export async function repushClinicalOpsIfRoomLacksLocal(sala, roomClinicalOps) {
+export async function repushClinicalOpsIfRoomLacksLocal(sala, roomClinicalOps, opts = {}) {
   if (!roomClinicalOps || typeof roomClinicalOps !== 'object' || roomClinicalOps.enc === 1) return false;
   const normalized = normalizeCloudSala(sala);
   if (!isCloudSala(normalized)) return false;
+  if (opts.gap) {
+    heldClinicalOpsRepush.add(normalized);
+    return false;
+  }
+  // A current copy settles any hold: the checks below push what the room lacks.
+  heldClinicalOpsRepush.delete(normalized);
   const now = Date.now();
   const wait = CLINICAL_OPS_REPUSH_COOLDOWN_MS - (now - (lastClinicalOpsRepushAt.get(normalized) || 0));
   if (wait > 0) {
@@ -301,6 +314,8 @@ export async function repushClinicalOpsIfRoomLacksLocal(sala, roomClinicalOps) {
     if (!deferredClinicalOpsRepush.has(normalized)) {
       const timer = setTimeout(() => {
         deferredClinicalOpsRepush.delete(normalized);
+        // A gap copy came after this one: this copy is older still, wait for the good pull.
+        if (heldClinicalOpsRepush.has(normalized)) return;
         void repushClinicalOpsIfRoomLacksLocal(normalized, roomClinicalOps);
       }, wait);
       /** @type {{ unref?: () => void }} */ (timer).unref?.();
@@ -315,6 +330,18 @@ export async function repushClinicalOpsIfRoomLacksLocal(sala, roomClinicalOps) {
   return !!res?.ok;
 }
 
+/**
+ * After a good pull: each held sala pulls its full room copy once; that pull's
+ * repush then sends what the room lacks (one push, cooldown as usual).
+ */
+export async function flushHeldClinicalOpsRepush() {
+  const salas = [...heldClinicalOpsRepush];
+  heldClinicalOpsRepush.clear();
+  for (const sala of salas) {
+    const res = await pullClinicalOpsForSala(sala, { since: 0 }).catch(() => null);
+    if (res?.ok !== true) heldClinicalOpsRepush.add(sala);
+  }
+}
 
 /** @param {unknown[]} ops */
 function foldClinicalOpsFromOps(ops) {

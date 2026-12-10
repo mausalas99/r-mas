@@ -48,7 +48,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { createRun, dismissLearnHub, closeToasts, pasteAndSave, pasteAndProcess, openPatient, goArea, acceptAbxDias } from './harness.mjs';
+import { createRun, dismissLearnHub, closeToasts, pasteAndSave, pasteAndProcess, openPatient, goArea, acceptAbxDias, addEstadoMed } from './harness.mjs';
 import { startWorker, stopWorker, nubeDevices, onboardNube, patientVisible, until, openNubePanel } from './nube-worker.mjs';
 import { fullLabs, header, TABLE } from './some-fixtures.mjs';
 
@@ -173,16 +173,10 @@ async function openEstadoActual(page, p) {
   await page.locator('.exp-group-section[data-section="estadoActual"]').click();
   await page.locator('#ea-snapshot').waitFor({ state: 'visible', timeout: 8000 });
 }
+// Med grid (8885f6fb): one shared «+ Agregar» panel replaced the per-category manual toggles.
 async function addManualMed(page, cat, text) {
-  const block = page.locator(`[data-ea-med-cat="${cat}"]`);
-  if (!(await block.count())) {
-    await page.locator('[data-ea-med-pick-category]').selectOption(cat);
-    await block.waitFor({ state: 'visible' });
-  }
-  await block.locator(`[data-ea-med-manual-toggle="${cat}"]`).click();
-  await block.locator(`[data-ea-med-manual-input="${cat}"]`).fill(text);
-  await block.locator(`[data-ea-med-manual-save="${cat}"]`).click();
-  await page.locator(`[data-ea-med-cat="${cat}"]`, { hasText: text }).waitFor({ state: 'visible', timeout: 8000 });
+  await addEstadoMed(page, cat, text);
+  await page.locator(`[data-ea-med-cat="${cat}"]`, { hasText: text }).first().waitFor({ state: 'visible', timeout: 8000 });
 }
 /** Conexión dropdown status line (STATUS_LABELS) — opened and closed again. */
 async function nubeStatusText(page) {

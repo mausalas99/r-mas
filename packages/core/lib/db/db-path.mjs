@@ -32,3 +32,8 @@ export function eraseLocalClinicalFiles(userDataPath) {
   for (const n of removed) fs.rmSync(path.join(userDataPath, n), { recursive: true, force: true });
   return removed;
 }
+
+/** Daily copies of the clinical DB (Auto-respaldo). The `rplus-clinical` prefix puts it under «Borrado completo». */
+export function clinicalBackupsDir(userData) {
+  return path.join(userData, 'rplus-clinical-backups');
+}

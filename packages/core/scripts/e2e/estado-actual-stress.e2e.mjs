@@ -13,8 +13,7 @@
  *     "MG" — a 1000× dose error in the note)
  *   - odd text or volume makes a row overlap its neighbour, or makes the panel
  *     or page scroll sideways at 1440×902
- *   - a med block leaves its column in the multi-column med grid, or
- *     "+ Receta"/"+ Manual" on hover leave their column
+ *   - a med row leaves the med grid, or the «+ Agregar» panel leaves the grid
  *   - an NM antidiabetic with odd text does not land in "Antidiabéticos"
  *   - number junk ('<0.01', '1,234.5', '', '-', '1e5', '∞') in vitals,
  *     glucometrías, turn volumes or evacuaciones throws, or prints
@@ -34,7 +33,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { createRun, onboardLocalOnly, openPatient, pasteAndSave, closeToasts, quietHints, until, dismissLearnHub, goArea, readClipboard as harnessReadClipboard } from './harness.mjs';
+import { createRun, onboardLocalOnly, openPatient, pasteAndSave, closeToasts, quietHints, until, dismissLearnHub, goArea, readClipboard as harnessReadClipboard, addEstadoMed } from './harness.mjs';
 import { header, TABLE } from './some-fixtures.mjs';
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -151,12 +150,13 @@ function layoutProbe(rootSel) {
   const grid = root.querySelector('.ea-clinico-med-grid');
   if (grid) {
     const g = grid.getBoundingClientRect();
-    for (const cat of grid.querySelectorAll('.ea-med-cat')) {
+    // One row per category since the Estado actual redesign (8885f6fb): label, then its chips.
+    for (const cat of grid.querySelectorAll('.ea-med-row')) {
       const c = cat.getBoundingClientRect();
-      // A title may not be left alone: its first med sits either under it (stacked,
+      // A label may not be left alone: its first med sits either under it (stacked,
       // narrow window) or on the same row, right of its label column (wide window).
-      const sum = cat.querySelector(':scope > summary');
-      const first = cat.querySelector('.ea-med-item');
+      const sum = cat.querySelector(':scope > .ea-med-row-label');
+      const first = cat.querySelector('.ea-med-chip');
       if (sum && first && sum.getBoundingClientRect().width > 1) {
         const s = sum.getBoundingClientRect();
         const f = first.getBoundingClientRect();
@@ -175,30 +175,22 @@ function layoutProbe(rootSel) {
   return [...new Set(issues)].slice(0, 12);
 }
 
-/** Hover each med block; its add row ("+ Receta", "+ Manual") must stay inside the block. */
-async function hoverMedColumns(page) {
-  const issues = [];
-  const cats = page.locator('.estado-actual-panel .ea-med-cat');
-  const n = await cats.count();
-  for (let i = 0; i < n; i++) {
-    const cat = cats.nth(i);
-    await cat.locator('.ea-med-cat-summary').hover({ force: true });
-    await page.waitForTimeout(150);
-    issues.push(
-      ...(await cat.evaluate((el) => {
-        const c = el.getBoundingClientRect();
-        return [...el.querySelectorAll('.ea-med-add-row, .ea-med-add-row > *')]
-          .filter((x) => x.getBoundingClientRect().width > 0)
-          .filter((x) => {
-            const b = x.getBoundingClientRect();
-            return b.right > c.right + 1 || b.left < c.left - 1;
-          })
-          .map((x) => el.getAttribute('data-ea-med-cat') + ': ' + x.className + ' ' + (x.textContent || '').trim().slice(0, 12));
-      }))
-    );
-  }
-  await page.mouse.move(5, 5);
-  return issues;
+/** Open the one «+ Agregar» panel (redesign 8885f6fb: it replaced the per-category hover add row);
+ *  the panel and each of its controls must stay inside the med grid. Leaves the panel open. */
+async function openMedAddPanel(page) {
+  const panel = page.locator('.estado-actual-panel [data-ea-med-add-panel]');
+  if (await panel.isHidden()) await page.locator('.estado-actual-panel [data-ea-med-add-toggle]').click();
+  await panel.waitFor({ state: 'visible' });
+  return panel.evaluate((el) => {
+    const g = el.closest('.ea-clinico-med-grid').getBoundingClientRect();
+    return [el, ...el.querySelectorAll('*')]
+      .filter((x) => x.getBoundingClientRect().width > 0)
+      .filter((x) => {
+        const b = x.getBoundingClientRect();
+        return b.right > g.right + 1 || b.left < g.left - 1;
+      })
+      .map((x) => x.tagName.toLowerCase() + '.' + x.className + ' ' + (x.textContent || '').trim().slice(0, 12));
+  });
 }
 
 const injected = (page) =>
@@ -258,24 +250,29 @@ async function openEstadoActual(page, p) {
   await page.mouse.move(5, 5);
 }
 
-async function addManualMed(page, cat, text) {
-  const block = page.locator(`.estado-actual-panel [data-ea-med-cat="${cat}"]`);
-  if (!(await block.count())) {
-    await page.locator('[data-ea-med-pick-category]').selectOption(cat);
-    await block.waitFor({ state: 'visible' });
-  }
-  await block.locator(`[data-ea-med-manual-toggle="${cat}"]`).click();
-  await block.locator(`[data-ea-med-manual-input="${cat}"]`).fill(text);
-  await block.locator(`[data-ea-med-manual-save="${cat}"]`).click();
-}
+const addManualMed = addEstadoMed;
 
-const medTitles = (page, cat) =>
+/** Full med text of each chip: a confirmed chip says it in its aria-label («Quitar …»), a pending one in its title. */
+const chipTexts = (els) => els.map((e) => (e.getAttribute('aria-label') || '').replace(/^Quitar /, '') || e.getAttribute('title') || '');
+const medTitles = (page, cat) => page.locator(`.estado-actual-panel [data-ea-med-cat="${cat}"] .ea-med-chip-text`).evaluateAll(chipTexts);
+/** NM is split in two rows; the first is «Antidiabéticos». */
+const antidiabeticTitles = (page) =>
   page
-    .locator(`.estado-actual-panel [data-ea-med-cat="${cat}"] .ea-med-item-text`)
-    .evaluateAll((els) => els.map((e) => e.getAttribute('title') || ''));
+    .locator('.estado-actual-panel .ea-med-row[data-ea-med-cat="nm"]')
+    .filter({ has: page.locator('.ea-med-row-label', { hasText: /antidiab/i }) })
+    .locator('.ea-med-chip-text')
+    .evaluateAll(chipTexts);
+
+/** The Registro form is a 4-step flow (Registro por pasos, 55a6bfa8); «Registrar» only shows on the last step (Revisar). */
+async function goStep(page, n) {
+  await page.locator(`.ea-steps-rail [data-ea-step-go="${n}"]`).click();
+  await page.locator(`.ea-step-pane[data-ea-step="${n}"]`).waitFor({ state: 'visible' });
+}
 
 async function openRegistro(page) {
   await closeToasts(page);
+  // Auto-advance would move the step under the test mid-fill; the test walks the steps itself.
+  await page.evaluate(() => localStorage.setItem('ea-registro-auto-advance', '0'));
   await page.getByRole('button', { name: 'Registro manual' }).click();
   const form = page.locator('#ea-form');
   await form.waitFor({ state: 'visible' });
@@ -302,6 +299,7 @@ async function typeInto(page, loc, text) {
 }
 
 async function submitRegistro(page, form) {
+  await goStep(page, 3);
   await page.locator('.ea-registro-submit').click();
   const closed = await form.waitFor({ state: 'hidden', timeout: 6000 }).then(
     () => true,
@@ -383,17 +381,14 @@ await r.finish('Estado actual worst-case input, volume, restart', async () => {
     const before = pageErrors.length;
     await addManualMed(page, 'nm', NM_ANTIDIABETIC);
     await page.waitForTimeout(300);
-    const sub = await page
-      .locator('.estado-actual-panel .ea-med-subcat--antidiabeticos .ea-med-item-text')
-      .evaluateAll((els) => els.map((e) => e.getAttribute('title')));
+    const sub = await antidiabeticTitles(page);
     await stepChecks('NM antidiabetic with odd text', before, sub.some((t) => has(t, NM_ANTIDIABETIC)), sub);
   }
   await proof(page.locator('.estado-actual-panel .ea-clinico-med-grid'), 'med-long-line-column');
-  const hov = await hoverMedColumns(page);
-  await page.locator('.estado-actual-panel .ea-med-cat-summary').first().hover({ force: true });
-  await shot(page, 'meds-hover');
-  await page.mouse.move(5, 5);
-  check('"+ Receta"/"+ Manual" on hover stay inside their column', hov.length === 0, hov);
+  const hov = await openMedAddPanel(page);
+  await shot(page, 'meds-add-panel');
+  await page.locator('.estado-actual-panel [data-ea-med-add-toggle]').click();
+  check('the «+ Agregar» panel stays inside the med grid', hov.length === 0, hov);
 
   // ── Dieta: each odd input, then all of them at once ──────────────────────
   const dieta = page.locator('.estado-actual-panel [data-ea-ec="dieta"]');
@@ -417,7 +412,9 @@ await r.finish('Estado actual worst-case input, volume, restart', async () => {
     // The app allows at most 4 FC readings per turn. With 2 h spacing, a run after
     // ~08:00 puts 5+ of these in the night turn, so only the first 4 carry FC.
     if (i < 4) await typeInto(page, form.locator('[data-ea-vital="fc"][data-ea-layer-idx="0"]'), String(80 + i));
+    await goStep(page, 1);
     await typeInto(page, form.locator('[data-ea-glu-value]').first(), junk);
+    await goStep(page, 2);
     await form.locator('#ea-io-ing-t1').fill(junk);
     await form.locator('#ea-io-egr-t1').fill(NUM_JUNK[(i + 3) % NUM_JUNK.length]);
     await form.locator('#ea-io-evac').fill(junk);
@@ -512,8 +509,9 @@ await r.finish('Estado actual worst-case input, volume, restart', async () => {
     const n = (await medTitles(page, 'antihta')).length;
     await shot(page, 'beta-26-meds');
     await stepChecks('26 meds in one category', before, n === 26, { n, ms: Date.now() - t });
-    const hovB = await hoverMedColumns(page);
-    check('26 meds: "+ Receta"/"+ Manual" on hover stay inside their column', hovB.length === 0, hovB);
+    const hovB = await openMedAddPanel(page);
+    await page.locator('.estado-actual-panel [data-ea-med-add-toggle]').click();
+    check('26 meds: the «+ Agregar» panel stays inside the med grid', hovB.length === 0, hovB);
     await dieta.fill(LONG_DIETA);
     await dieta.press('Tab');
     await page.waitForTimeout(200);
@@ -544,6 +542,7 @@ await r.finish('Estado actual worst-case input, volume, restart', async () => {
     const before = pageErrors.length;
     const form = await openRegistro(page);
     await setRecordedAt(page, 0);
+    await goStep(page, 2);
     await form.locator('#ea-io-ing-t1').fill('1200');
     await form.locator('#ea-io-egr-t1').fill('900');
     const kinds = ['otro', 'carga', 'transfusion', 'fuera', 'perdidas', 'furosemida', 'hemodialisis'];
@@ -604,7 +603,7 @@ await r.finish('Estado actual worst-case input, volume, restart', async () => {
   for (let i = 0; i < INPUTS.length; i++) {
     if (!(await medTitles(page, MED_CATS[i])).some((t) => has(t, INPUTS[i].text))) lost.push('med ' + INPUTS[i].label);
   }
-  const nmSub = await page.locator('.estado-actual-panel .ea-med-subcat--antidiabeticos .ea-med-item-text').evaluateAll((els) => els.map((e) => e.getAttribute('title')));
+  const nmSub = await antidiabeticTitles(page);
   if (!nmSub.some((t) => has(t, NM_ANTIDIABETIC))) lost.push('NM antidiabetic');
   const dietaAfter = await page.locator('.estado-actual-panel [data-ea-ec="dieta"]').inputValue();
   if (fold(dietaAfter) !== fold(DIETA_COMBO)) lost.push('dieta combo');

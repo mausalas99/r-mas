@@ -227,12 +227,12 @@
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --press-scale: 0.97;
-  --dur-press: 140ms;
+  --dur-press: 100ms;
   --dur-ui: 200ms;
   --ease-spring: var(--ease-out);
-  --dur-fast: 140ms;
-  --dur-normal: 200ms;
-  --dur-slow: 300ms;
+  --dur-fast: 120ms;
+  --dur-normal: 160ms;
+  --dur-slow: 200ms;
   /* Modal springs, computed from Feel.words (public/vendor/feel.js): not chosen by hand.
      In  "smooth, playful": mass 1, k 184.8, c 19.71, 3.7% overshoot, settles 434 ms; the duration is that plus 15% so the tail lands.
      Out "firm": mass 1, k 570.1, c 45.36, no overshoot, settles 220 ms. */
@@ -504,6 +504,7 @@ html.high-contrast.dark {
 
 /* ── Motion presets (Ajustes → Animaciones). Mixto = :root defaults ── */
 html.motion-sobrio {
+  --dur-press: 140ms;
   --dur-fast: 100ms;
   --dur-normal: 160ms;
   --dur-slow: 200ms;
@@ -515,6 +516,7 @@ html.motion-sobrio {
 }
 
 html.motion-expresivo {
+  --dur-press: 140ms;
   --dur-fast: 190ms;
   --dur-normal: 300ms;
   --dur-slow: 420ms;

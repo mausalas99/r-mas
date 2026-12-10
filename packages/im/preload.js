@@ -226,6 +226,15 @@ contextBridge.exposeInMainWorld('electronAPI', {
   dbBackupExportDb: function() {
     return ipcRenderer.invoke('db:backup-export-db');
   },
+  dbDailyBackupCreate: function(opts) {
+    return ipcRenderer.invoke('db:daily-backup-create', opts);
+  },
+  dbDailyBackupList: function() {
+    return ipcRenderer.invoke('db:daily-backup-list');
+  },
+  dbDailyBackupRestore: function(name) {
+    return ipcRenderer.invoke('db:daily-backup-restore', { name: name });
+  },
   dbChangePassphrase: function(opts) {
     return ipcRenderer.invoke('db:change-passphrase', opts);
   },

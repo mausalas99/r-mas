@@ -16,6 +16,8 @@ import { isWebClinicalClient } from './db-storage-bridge.mjs';
 import { storage } from './storage.js';
 import {
   getClinicalPersistSnapshot,
+  holdClinicalPersist,
+  isClinicalPersistHeld,
   invokeBeforeSaveHook,
   invokeAfterSaveHook,
   notifySaveResultHook,
@@ -111,6 +113,7 @@ function resolveDebounceWaiters(resultPromise) {
  * @returns {Promise<{ ok: boolean, error?: string } & Record<string, unknown>>}
  */
 async function runPersistNow(opts = {}) {
+  if (isClinicalPersistHeld()) return { ok: true, held: true };
   invokeBeforeSaveHook();
   // Snapshot at start of the actual run (not when a coalesced call was queued).
   const snapshot = snapshotForPersist(opts);
@@ -253,6 +256,7 @@ export function scheduleIdleClinicalPersist() {
 /** @internal */
 export function resetPersistClinicalStateForTests() {
   clearPersistTimer();
+  holdClinicalPersist(false);
   _persistInFlight = null;
   _coalesceTail = null;
   _flushQueued = false;

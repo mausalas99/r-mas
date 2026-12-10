@@ -15,7 +15,7 @@ export function LabHourHeader({ hora, label }) {
   );
 }
 
-/** `chips`: [{ label, value, critical, trend }]. */
+/** `chips`: [{ label, value, critical, trend, vs }]; `vs` = «dd/mm» the arrow compares to. */
 export function LabAlteredChips({ chips }) {
   return (
     <>
@@ -24,6 +24,7 @@ export function LabAlteredChips({ chips }) {
         <span class={'lab-altered-chip' + (c.critical ? ' lab-altered-chip--critical' : '')} data-fit-chip=""
           title={c.critical ? 'Valor crítico' : undefined}>
           {c.label} <strong>{c.value + (c.trend ? ' ' + c.trend : '')}</strong>
+          {c.trend && c.vs && <span class="lab-trend-vs" title={'Cambio respecto al ' + c.vs}>{'vs ' + c.vs}</span>}
         </span>
       ))}
       <span class="lab-altered-chip lab-altered-chip--more" data-fit-chip-more="" hidden />

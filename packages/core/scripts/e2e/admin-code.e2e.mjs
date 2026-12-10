@@ -96,7 +96,8 @@ await r.finish('Admin code set + change in app', async () => {
   await modal.waitFor({ state: 'visible' });
   await r.shot(D.page, 'admin-code-setup');
   const setupLead = await D.page.locator('#clinical-admin-code-lead').textContent();
-  check('no code yet → modal opens in setup mode', /Aún no hay código de administración/.test(setupLead), setupLead);
+  // A-46 (UI review 2026-12-07, fixed): the admin secret is named «PIN de administrador».
+  check('no code yet → modal opens in setup mode', /Aún no hay PIN de administrador/.test(setupLead), setupLead);
   check('setup mode hides the "current code" field', await D.page.locator('#clinical-admin-code-current-group').isHidden());
   await D.page.locator('#clinical-admin-code-new').fill('mi-clave-1');
   await D.page.locator('#clinical-admin-code-confirm').fill('mi-clave-1');
@@ -111,7 +112,7 @@ await r.finish('Admin code set + change in app', async () => {
   await changeBtn.evaluate((b) => b.click());
   await modal.waitFor({ state: 'visible' });
   const changeLead = await D.page.locator('#clinical-admin-code-lead').textContent();
-  check('«Cambiar código» opens in change mode', /Cambia el código de administración/.test(changeLead), changeLead);
+  check('«Cambiar PIN» opens in change mode', /Cambia el PIN de administrador/.test(changeLead), changeLead);
   await D.page.locator('#clinical-admin-code-input').fill('wrong-code');
   await D.page.locator('#clinical-admin-code-new').fill('mi-clave-2');
   await D.page.locator('#clinical-admin-code-confirm').fill('mi-clave-2');

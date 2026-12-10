@@ -71,7 +71,7 @@
    "id": "nota-evolucion",
    "title": "Nota de evolución",
    "keywords": "nota evolucion docx generar expediente soap vitales diagnosticos plantilla",
-   "html": "<p>En <strong>Paciente → Clínico → Notas</strong> completa fecha, hora, signos vitales, interrogatorio, evolución, estudios, diagnósticos y tratamiento.</p><ul><li>En modo <strong>Sala</strong>, el párrafo estructurado (N/V/HD/HI/NM) se arma en <strong>Estado actual</strong> y se copia a la nota.</li><li>En <strong>Interconsulta</strong>, desde <strong>Medicamentos</strong> puedes volcar dosis a la plantilla SOAP o al tratamiento.</li><li><strong>Generar Nota (.docx)</strong> crea el documento con membrete (generador nativo en Node); la carpeta de salida está en <strong>Ajustes</strong>.</li><li><strong>Exportar paciente (Word)</strong> exporta el paciente activo en docx, html o txt según el formato elegido.</li><li>Los datos se guardan por paciente en este equipo.</li></ul>"
+   "html": "<p>En <strong>Paciente → Clínico → Notas</strong> completa fecha, hora, signos vitales, interrogatorio, evolución, estudios, diagnósticos y tratamiento.</p><ul><li>En modo <strong>Sala</strong>, el párrafo estructurado (N/V/HD/HI/NM) se arma en <strong>Estado actual</strong> y se copia a la nota.</li><li>En <strong>Interconsulta</strong>, desde <strong>Medicamentos</strong> puedes volcar dosis a la plantilla SOAP o al tratamiento.</li><li><strong>Generar Nota (.docx)</strong> crea el documento con membrete (generador nativo en Node); la carpeta de salida está en <strong>Ajustes</strong>.</li><li><strong>Exportar paciente</strong> exporta el paciente activo en el formato elegido en Ajustes (Word, HTML o TXT). El botón muestra ese formato.</li><li>Los datos se guardan por paciente en este equipo.</li></ul>"
   },
   {
    "id": "eventualidades",
@@ -89,7 +89,7 @@
    "id": "indicaciones",
    "title": "Indicaciones médicas",
    "keywords": "indicaciones dieta cuidados medicamentos estudios interconsultas otros docx",
-   "html": "<p>En <strong>Paciente → Indicaciones</strong> arma la hoja por secciones (dieta, cuidados, medicamentos, estudios, interconsultas y otros).</p><ul><li>Define <strong>plantillas por defecto</strong> en Mi Perfil para prellenar dieta, cuidados y medicamentos.</li><li><strong>Generar Indicaciones (.docx)</strong> produce la hoja final con el membrete del hospital.</li><li><strong>Exportar paciente (Word)</strong> (formato en Ajustes) exporta el paciente activo en docx, html o txt de un solo clic.</li></ul>"
+   "html": "<p>En <strong>Paciente → Indicaciones</strong> arma la hoja por secciones (dieta, cuidados, medicamentos, estudios, interconsultas y otros).</p><ul><li>Define <strong>plantillas por defecto</strong> en Mi Perfil para prellenar dieta, cuidados y medicamentos.</li><li><strong>Generar Indicaciones (.docx)</strong> produce la hoja final con el membrete del hospital.</li><li><strong>Exportar paciente</strong> exporta el paciente activo de un solo clic, en el formato elegido en Ajustes (Word, HTML o TXT).</li></ul>"
   },
   {
    "id": "medicamentos-receta",

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { appendAuditInTransaction } from './forensic-audit.mjs';
 import { clinicalDbPath } from './db-path.mjs';
 import { loadNativeDatabase } from './native-load.mjs';
+import { readSchemaVersion, SCHEMA_VERSION } from './schema-primitives.mjs';
 import {
   ARGON2_OPTS,
   deriveSqlcipherKeyHex,
@@ -11,9 +12,12 @@ import {
   unwrapDek,
   wrapDek,
 } from './crypto.mjs';
-import { assertCipherReadable, getAppMeta, setAppMeta } from './db-manager-app-meta.mjs';
+import { getAppMeta, setAppMeta } from './db-manager-app-meta.mjs';
 import {
   archiveClinicalDbFiles,
+  assertDbFileOpens,
+  dailyBackupPath,
+  rekeyDailyBackups,
   readUnlockMeta,
   removeClinicalDbFiles,
   removeUnlockMetaFile,
@@ -436,42 +440,113 @@ export async function changePassphraseImpl(
   // The copy is still readable with the old passphrase: drop it once the new key is proven.
   fs.rmSync(backupPath, { force: true });
   deps.setActiveKeyHex(newKeyHex);
+  // Daily copies would still open with the old passphrase: move them to the new key.
+  const copies = rekeyDailyBackups(deps.userDataPath, currentKeyHex, newKeyHex, loadNativeDatabase());
+  if (copies.failed.length) console.warn('[db] daily copies left on the old key:', copies.failed.join(', '));
   return true;
 }
 
-/** Throws unless `keyHex` opens the database file on a fresh connection. */
-function assertKeyOpensFile(dbPath, keyHex) {
-  const Database = loadNativeDatabase();
-  const probe = new Database(dbPath, { readonly: true, fileMustExist: true });
-  try {
-    probe.pragma(`key = "x'${keyHex}'"`);
-    assertCipherReadable(probe);
-  } finally {
-    probe.close();
-  }
-}
-
-/** Puts the pre-rekey copy back and reopens the session with the old key. */
-async function restoreBeforeRekey(ctx, { backupPath, keyHex, bootstrap }) {
+/**
+ * Closes the session and puts `source` in place of the live DB file, then reopens it with
+ * `keyHex`. The copy goes to `<db>.restoring` first and is renamed over the DB, so the live
+ * file is always whole (old or new) even if R+ stops in the middle.
+ */
+async function swapInDbFile(ctx, source, keyHex) {
   const { deps } = ctx;
+  const dbPath = clinicalDbPath(deps.userDataPath);
+  const incoming = `${dbPath}.restoring`;
+  fs.copyFileSync(source, incoming);
   try {
     deps.getDb()?.close();
   } catch (_e) { void _e; }
   deps.setDb(null);
   deps.setState('locked');
   deps.setActiveKeyHex(null);
-  const dbPath = clinicalDbPath(deps.userDataPath);
   for (const suffix of ['-wal', '-shm']) fs.rmSync(dbPath + suffix, { force: true });
-  fs.copyFileSync(backupPath, dbPath);
-  writeUnlockMeta(deps.userDataPath, bootstrap);
+  fs.renameSync(incoming, dbPath);
   await openDatabaseConnection(ctx, { keyHex });
+}
+
+/** Puts the pre-rekey copy back and reopens the session with the old key. */
+async function restoreBeforeRekey(ctx, { backupPath, keyHex, bootstrap }) {
+  writeUnlockMeta(ctx.deps.userDataPath, bootstrap);
+  await swapInDbFile(ctx, backupPath, keyHex);
   fs.rmSync(backupPath, { force: true });
+}
+
+function restoreError(code, message, cause) {
+  const err = new Error(message);
+  err.code = code;
+  if (cause) err.cause = cause;
+  return err;
+}
+
+/** Throws a coded error unless the copy opens with `keyHex`, is whole, and is not newer than this R+. */
+function assertRestorableCopy(file, keyHex) {
+  try {
+    assertDbFileOpens(file, keyHex);
+  } catch (cause) {
+    throw /not a database/i.test(String(cause?.message))
+      ? restoreError('DB_BACKUP_UNREADABLE', 'The copy does not open with the current key (older password) or is not a database', cause)
+      : restoreError('DB_BACKUP_DAMAGED', 'The copy is damaged', cause);
+  }
+  const probe = new (loadNativeDatabase())(file, { readonly: true, fileMustExist: true });
+  let version;
+  try {
+    if (keyHex) probe.pragma(`key = "x'${keyHex}'"`);
+    version = readSchemaVersion(probe);
+  } finally {
+    probe.close();
+  }
+  if (!version) throw restoreError('DB_BACKUP_DAMAGED', 'The copy has no schema version');
+  if (version > SCHEMA_VERSION) {
+    throw restoreError('DB_BACKUP_NEWER_SCHEMA', `The copy is from a newer R+ (schema ${version} > ${SCHEMA_VERSION})`);
+  }
+}
+
+/**
+ * Brings back one daily copy in place of the live DB. No IPC route and no button yet:
+ * a restore would push old Manejo/VPO/listado/perfil to Nube (restore-push-hazard tests).
+ * The live DB is copied to `<db>.pre-restore.bak` first and kept until the restored DB
+ * opens (migrations run then); if it does not open, the live DB is put back.
+ * @param {ReturnType<typeof createAuthDeps>} ctx
+ * @param {string} name a name from listDailyBackups
+ */
+export async function restoreDailyBackupImpl(ctx, name) {
+  const { deps } = ctx;
+  const db = deps.getDb();
+  if (deps.getState() !== 'unlocked' || !db) throw restoreError('DB_LOCKED', 'Database locked');
+  const copy = dailyBackupPath(deps.userDataPath, name);
+  if (!copy) throw restoreError('DB_BACKUP_NOT_FOUND', 'No such daily copy');
+  const keyHex = deps.getActiveKeyHex();
+  assertRestorableCopy(copy, keyHex);
+  const [ck] = db.pragma('wal_checkpoint(TRUNCATE)');
+  if (ck && (ck.busy || ck.log !== ck.checkpointed)) throw restoreError('DB_BACKUP_BUSY', 'The database is busy');
+  const dbPath = clinicalDbPath(deps.userDataPath);
+  const liveCopy = `${dbPath}.pre-restore.bak`;
+  fs.copyFileSync(dbPath, liveCopy);
+  try {
+    await swapInDbFile(ctx, copy, keyHex);
+  } catch (cause) {
+    const err = restoreError('DB_BACKUP_RESTORE_FAILED', 'The copy did not open; the database from before is back', cause);
+    try {
+      await swapInDbFile(ctx, liveCopy, keyHex);
+    } catch (backErr) {
+      err.message = `The copy did not open and putting the old database back failed; it is kept at ${liveCopy}`;
+      err.restoreError = backErr;
+      throw err;
+    }
+    fs.rmSync(liveCopy, { force: true });
+    throw err;
+  }
+  fs.rmSync(liveCopy, { force: true });
+  return { ok: true, name };
 }
 
 function rekeyAndPersist(ctx, { db, dbPath, newKeyHex, saltB64, bootstrap, remember }) {
   const { deps } = ctx;
   db.pragma(`rekey = "x'${newKeyHex}'"`);
-  assertKeyOpensFile(dbPath, newKeyHex);
+  assertDbFileOpens(dbPath, newKeyHex);
   db.pragma('journal_mode = WAL');
   const nextBootstrap = { ...bootstrap, kdf_salt: saltB64 };
   let rememberPersisted = false;

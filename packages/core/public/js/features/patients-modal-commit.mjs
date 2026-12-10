@@ -315,9 +315,9 @@ function buildStubPatientDraft(labPatient, registro) {
 }
 
 /**
- * A stub (incompleto) patient joins only the team its caller chose. Never the hidden
- * registration select or the user's own team: 9 Torre patients landed on the wrong
- * team that way (2026-12-01).
+ * A stub (incompleto) patient joins only the team its caller chose. Never read the
+ * hidden registration select here: 9 Torre patients landed on the wrong team that
+ * way (2026-12-01).
  */
 function stampStubPatientTeamAndSala(patient, teamId) {
   stampPatientClinicalSala(patient, clinicalSessionContext.user, {

@@ -5,6 +5,9 @@
  * on add/remove/export, and each draw unmounts first so the DOM is rebuilt like the old `innerHTML` swap.
  */
 import { render } from 'preact';
+import { useState } from 'preact/hooks';
+import { readRpcSettings } from '../clinical-settings.mjs';
+import { quickExportLabel } from '../quick-output.mjs';
 
 const jsonArgs = (...a) => JSON.stringify(a);
 const HIDDEN = { style: 'visibility:hidden' };
@@ -30,9 +33,9 @@ function PastDocsButton({ kind, count }) {
   );
 }
 
-/** Same secondary export button on Nota, Indicaciones and Listado (W-12/W-14). */
+/** Same secondary export button on Nota, Indicaciones and Listado (W-12/W-14). Its label names the Ajustes format. */
 export function QuickExportButton({ id }) {
-  return <button type="button" class="wb-btn wb-btn-secondary rpc-doc-export" data-onclick="quickExportCurrentPatient" id={id}>Exportar paciente (Word)</button>;
+  return <button type="button" class="wb-btn wb-btn-secondary rpc-doc-export" data-onclick="quickExportCurrentPatient" id={id}>{quickExportLabel(readRpcSettings().quickOutputFormat)}</button>;
 }
 
 function Field({ type = 'text', value, placeholder, handler, args, ...rest }) {
@@ -47,7 +50,29 @@ function Area({ value, placeholder, handler, args, rows, label }) {
   );
 }
 
-function NoteForm({ note, dxs, txs, pastCount }) {
+/**
+ * W-12: one signature line on Nota, Indicaciones and Listado. It shows the names the document will print;
+ * «Cambiar» opens the fields (children, in slot order). Nothing about the stored values changes here.
+ * @param {{ slots: Array<[value: string, fromProfile: string, missing?: string]>, children: any }} props
+ */
+export function SignLine({ slots, children }) {
+  const [vals, setVals] = useState(() => slots.map((x) => v(x[0]).trim()));
+  const empty = !vals.some(Boolean);
+  const [startOpen] = useState(empty);
+  const missing = empty || slots.some((x, i) => x[2] && !vals[i]);
+  const same = slots.every((x, i) => vals[i] === v(x[1]).trim());
+  const title = empty ? 'Firma · falta el nombre' : same ? 'Firma · desde Mi perfil' : 'Firma · de este documento';
+  const names = empty ? '' : slots.map((x, i) => vals[i].replace(/\s*\n\s*/g, ' · ') || x[2]).filter(Boolean).join(' · ');
+  return (
+    <details class={'fit-block fit-sign' + (missing ? ' fit-sign--missing' : '')} open={startOpen}
+      onInput={(e) => setVals([...e.currentTarget.querySelectorAll('input, textarea')].map((el) => el.value.trim()))}>
+      <summary><h4>{title}</h4><span class="fit-sign-names">{names}</span><span class="wb-btn wb-btn-ghost">Cambiar</span></summary>
+      {children}
+    </details>
+  );
+}
+
+function NoteForm({ note, dxs, txs, pastCount, profile = {} }) {
   return (
     <div class="fit-screen">
       <div class="fit-head">
@@ -97,10 +122,10 @@ function NoteForm({ note, dxs, txs, pastCount }) {
           </div></section>
         </div>
       </div>
-      <section class="fit-block fit-sign"><h4>Firma</h4><div class="fit-pair">
+      <SignLine slots={[[note.medico, profile.doctorName, 'sin médico tratante'], [note.profesor, profile.profesorName, 'sin profesor']]}><div class="fit-pair">
         <label>Médico tratante<Field aria-label="Médico tratante" value={note.medico} placeholder="Nombre completo" handler="updateNote" args={jsonArgs('medico')} /></label>
         <label>Profesor responsable<Field aria-label="Profesor responsable" value={note.profesor} placeholder="Nombre completo" handler="updateNote" args={jsonArgs('profesor')} /></label>
-      </div></section>
+      </div></SignLine>
     </div>
   );
 }
@@ -120,7 +145,7 @@ function ExtraTemplates({ templates }) {
   );
 }
 
-function IndicaForm({ ind, templates, pastCount }) {
+function IndicaForm({ ind, templates, pastCount, profile = {} }) {
   const otros = ind.otros || [];
   return (
     <div class="fit-screen">
@@ -155,9 +180,9 @@ function IndicaForm({ ind, templates, pastCount }) {
               : <p class="fit-empty">Sin secciones extra.</p>}
           </div></section>
       </div>
-      <section class="fit-block fit-sign"><h4>Firma</h4>
+      <SignLine slots={[[ind.medicos, profile.medicos]]}>
         <label>Médicos<Area label="Médicos" rows="3" value={ind.medicos} placeholder="Grado y nombre" handler="updateIndica" args={jsonArgs('medicos')} /></label>
-      </section>
+      </SignLine>
     </div>
   );
 }

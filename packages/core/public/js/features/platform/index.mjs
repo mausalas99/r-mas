@@ -42,6 +42,7 @@ import {
   importBundledDemoPerez,
   onBackupFileChosen,
   restorePreimportBackupPrompt,
+  restoreDailyCopyPrompt,
   syncPreimportBackupUi,
 } from './import-backup.mjs';
 import {
@@ -104,11 +105,10 @@ export {
 export {
   syncPreimportBackupUi,
   restorePreimportBackupPrompt,
+  restoreDailyCopyPrompt,
   defaultAutoBackupSettings,
   getAutoBackupSettings,
   saveAutoBackupSettings,
-  getAutoBackupIndex,
-  saveAutoBackupIndex,
   syncAutoBackupUi,
   updateAutoBackupSettingsFromUi,
   shouldRunScheduledBackup,
@@ -205,6 +205,7 @@ export const platformWindowHandlers = {
   importBundledDemoPerez,
   onBackupFileChosen,
   restorePreimportBackupPrompt,
+  restoreDailyCopyPrompt,
   syncPreimportBackupUi,
   installUpdate,
   hideUpdateModal,

@@ -39,6 +39,14 @@ html.dark .lab-value-star { color: var(--error); }
 }
 .lab-trend-up::before { content: '\2191'; }
 .lab-trend-down::before { content: '\2193'; }
+/* «vs dd/mm» in the «Alterados» chips: the day the arrow compares to. */
+.lab-trend-vs {
+  margin-left: 0.3em;
+  font-size: 0.85em;
+  font-weight: 400;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
 .lab-value-normal {
   color: var(--success);
 }
@@ -2924,6 +2932,8 @@ html.dark .lab-hour-group-h { border-bottom-color: rgba(148, 163, 184, 0.28); }
      .lab-some-table-wrap above for why display:flex is needed here. */
   display: flex;
   position: relative;
+  /* The ::after fade shows only while more columns wait to the right. */
+  container-type: scroll-state;
 }
 .lab-some-table-wrap::after {
   content: "";
@@ -2934,6 +2944,10 @@ html.dark .lab-hour-group-h { border-bottom-color: rgba(148, 163, 184, 0.28); }
   margin-left: -28px;
   pointer-events: none;
   background: linear-gradient(to left, var(--color-elevated), transparent);
+}
+/* Also covers the modal variant: same wrap class, same fade. */
+@container not scroll-state(scrollable: right) {
+  .lab-some-table-wrap::after { visibility: hidden; }
 }
 .lab-some-table {
   width: 100%;
@@ -3113,7 +3127,8 @@ html.dark #lab-output-box .out-indent {
    columnas de la grilla en vez de auto-colocarse campo por campo en la de 64px. */
 #lab-output-box .lab-row-values-full { grid-column: 1 / -1; }
 /* Quitar línea: only the zone at the row's right edge reveals the ✕ (same idea as the patient cards). */
-#lab-output-box .out-line.has-line-remove { position: relative; }
+/* Keep the row's own content out of the ✕ zone: a long row put its last control (citoquímico ✎) under it. */
+#lab-output-box .out-line.has-line-remove { position: relative; padding-right: 44px; }
 #lab-output-box .lab-line-remove-zone {
   position: absolute; top: 0; right: 0; bottom: 0; width: 44px;
   display: flex; align-items: center; justify-content: center;
@@ -3509,7 +3524,7 @@ html.motion-sobrio .paste-loader-ring {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--action) 15%, transparent);
 }
 .lab-search-input {
-  width: 120px;
+  width: 15ch; /* fits «Buscar estudio» at 16px (W-28) */
   border: 0;
   outline: 0;
   background: transparent;

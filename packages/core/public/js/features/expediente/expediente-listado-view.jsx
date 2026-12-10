@@ -6,7 +6,7 @@
  * meet nodes Preact is tracking.
  */
 import { render } from 'preact';
-import { QuickExportButton } from '../notes-indicaciones-view.jsx';
+import { QuickExportButton, SignLine } from '../notes-indicaciones-view.jsx';
 
 // Same blanks as the old esc(): null, undefined and 0 print as nothing.
 const s = (v) => String(v || '');
@@ -51,7 +51,7 @@ function MedicoField({ k, label, full, medicos }) {
  * @param {{ patient: object, lst: object, medicos: object, hideAiPrompt: boolean }} props
  *   medicos — already merged with the profile template; hideAiPrompt — the profile preference.
  */
-export function ListadoForm({ patient, lst, medicos, hideAiPrompt }) {
+export function ListadoForm({ patient, lst, medicos, hideAiPrompt, profile = {} }) {
   const patientLine = [
     patient.nombre,
     patient.registro ? ('Reg. ' + patient.registro) : '',
@@ -80,13 +80,13 @@ export function ListadoForm({ patient, lst, medicos, hideAiPrompt }) {
           {!hideAiPrompt && <div class="listado-actions"><button type="button" class="listado-link" data-onclick="copyListadoProblemasAiPrompt" title="Copia el prompt para usar en un chat de IA">Copiar prompt IA</button></div>}
         </div>
       </div>
-      <section class="fit-block fit-sign"><h4>Firma</h4><div class="listado-medicos-grid">
+      <SignLine slots={['profesor', 'r4', 'r2', 'r1a', 'r1b'].map((k) => [medicos[k], profile[k]])}><div class="listado-medicos-grid">
         <MedicoField k="profesor" label="Profesor" full medicos={medicos} />
         <MedicoField k="r4" label="R4" medicos={medicos} />
         <MedicoField k="r2" label="R2" medicos={medicos} />
         <MedicoField k="r1a" label="R1 (1)" medicos={medicos} />
         <MedicoField k="r1b" label="R1 (2)" medicos={medicos} />
-      </div></section>
+      </div></SignLine>
     </div>
   );
 }

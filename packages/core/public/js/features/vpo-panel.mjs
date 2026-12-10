@@ -1,7 +1,7 @@
 /**
  * Panel VPO — plantillas EKG/Rx, escalas documentadas manualmente, copiar.
  */
-import { getPatients, getVpoByPatient, getNotes, getMedRecetaByPatient, getLabHistory, persistClinicalState } from '../app-state.mjs';
+import { getPatients, getVpoByPatient, getNotes, getMedRecetaByPatient, getLabHistory, persistClinicalState, keepEditClock } from '../app-state.mjs';
 import {
   ensureVpoState,
   ensureScaleResults,
@@ -16,7 +16,7 @@ import { focusMissingInput, mountCalcForm, unmountCalcForm } from './vpo-calc-fo
 import { drawVpoPanel, drawVpoNoPatient, drawVpoDxList } from './vpo-panel-view.jsx';
 import { toast } from '../ui-kit/toast.mjs';
 import { vpoOpenDialog } from './vpo-ui-state.mjs';
-import { autofillCalc, buildScaleLines } from '../vpo-calc.mjs';
+import { autofillCalc, buildScaleLines, refreshScaleResults, rememberCalculatedResults, scaleWarnings, withoutStaleResults } from '../vpo-calc.mjs';
 import { isVpoCalculatorEnabled } from './profile-prefs.mjs';
 import { formatDiagnosticosCopy } from '../patient-diagnosticos.mjs';
 import { pushDiagnosticosToPatient, stampCensoFieldsClock } from '../patient-diagnosticos.mjs';
@@ -27,6 +27,7 @@ import {
   buildFarmacosCopyText,
   renderEkgWithFc,
   VPO_SUGGESTED_SCALES,
+  staleResultsNote,
 } from '../vpo-text.mjs';
 import { copyToClipboardSafe } from './soap-estado.mjs';
 import {
@@ -108,6 +109,7 @@ function wireVpoImportActions(mount, state, patientId) {
     var patient = getPatients().find(function (p) {
       return p.id === patientId;
     });
+    rememberCalculatedResults(state);
     if (!applyVitalsFromMonitoreo(state, patient || null)) {
       toast('Sin FC o SpO₂ en Estado actual', 'error');
       return;
@@ -118,6 +120,7 @@ function wireVpoImportActions(mount, state, patientId) {
   });
 
   mount.querySelector('[data-vpo-action="calc-fill"]')?.addEventListener('click', function () {
+    rememberCalculatedResults(state);
     var n = autofillCalc(state, { labHistory: getLabHistory()[patientId], patient: getPatients().find(function (p) { return p.id === patientId; }) }).length;
     scheduleSave();
     renderVpoPanel(mount, patientId);
@@ -240,6 +243,8 @@ function wireForm(mount, state, patientId) {
       scheduleSave();
       return;
     }
+    // Before the value lands: note which results the old inputs gave, so they can follow.
+    rememberCalculatedResults(state);
     var calcKey = el.getAttribute('data-vpo-calc');
     if (calcKey) {
       state.calc = state.calc || { touched: {} };
@@ -262,6 +267,25 @@ function wireForm(mount, state, patientId) {
       else if (field === 'asaKey') applyAsaSuggestion(state, el.value);
     }
     scheduleSave();
+  });
+
+  // On commit, not per key: "6" on the way to "64" must not clear a result.
+  form.addEventListener('change', function () {
+    // No toast: the row shows the new number. Only a cleared result adds a line.
+    var out = refreshScaleResults(state);
+    var changed = out.cleared.length || out.recalculated.length;
+    // A warning can come or go while the number stays the same.
+    if (!changed && JSON.stringify(scaleWarnings(state)) === mount._vpoWarns) return;
+    _missingNote = staleResultsNote(out.cleared);
+    if (changed) scheduleSave();
+    // After focus has moved on: draw again and give the focus back.
+    setTimeout(function () {
+      var active = document.activeElement;
+      var attr = ['data-vpo-field', 'data-vpo-calc'].find(function (a) { return active && active.getAttribute(a); });
+      var selector = attr && '[' + attr + '="' + active.getAttribute(attr) + '"]';
+      renderVpoPanel(mount, patientId);
+      if (selector) mount.querySelector(selector)?.focus();
+    }, 0);
   });
 
   wireVpoImportActions(mount, state, patientId);
@@ -289,10 +313,17 @@ function refreshDxListDom(mount, state) {
   if (listEl) drawVpoDxList(listEl, state);
 }
 
+/** Opening the VPO is not an edit: the default doc and its normalizing keep `editedAt`. */
+function ensureLiveVpoState(pid) {
+  return keepEditClock('vpo', pid, function () {
+    return ensureVpoState(getVpoByPatient(), pid);
+  });
+}
+
 function liveVpoState(mount) {
   var pid = mount._vpoPatientId;
   if (!pid) return null;
-  return ensureVpoState(getVpoByPatient(), pid);
+  return ensureLiveVpoState(pid);
 }
 
 
@@ -371,20 +402,33 @@ export function renderVpoPanel(mount, patientId) {
     drawVpoNoPatient(mount);
     return;
   }
-  var state = ensureVpoState(getVpoByPatient(), patientId);
+  var state = ensureLiveVpoState(patientId);
   var patient = getPatients().find(function (p) {
     return p.id === patientId;
   });
-  hydrateVpoPatientDefaults(state, patient || null);
-  if (isVpoCalculatorEnabled() && autofillCalc(state, { labHistory: getLabHistory()[patientId], patient: getPatients().find(function (p) { return p.id === patientId; }) }).length) scheduleSave();
+  // The app's own fills on open are not a person's edit: `editedAt` stays.
+  keepEditClock('vpo', patientId, function () {
+    var before = buildScaleLines(state);
+    hydrateVpoPatientDefaults(state, patient || null);
+    ensureScaleResults(state);
+    if (isVpoCalculatorEnabled() && autofillCalc(state, { labHistory: getLabHistory()[patientId], patient: patient }).length) {
+      // Autofill moved inputs: note which results the old ones gave, so they can follow.
+      rememberCalculatedResults(state, before);
+      scheduleSave();
+    }
+  });
   mount._vpoPatientId = patientId;
 
-  ensureScaleResults(state);
   var calc = isVpoCalculatorEnabled();
+  // Opening a patient writes no result: stale ones are only hidden or shown recalculated.
+  var shown = withoutStaleResults(state);
   var note = _missingNote;
   _missingNote = '';
-  drawVpoPanel(mount, { state: state, calc: calc, lines: calc ? buildScaleLines(state) : {}, note: note });
-  if (calc) mountCalcForm(mount, state);
+  var lines = calc ? buildScaleLines(state) : {};
+  var warns = calc ? scaleWarnings(state, lines) : {};
+  mount._vpoWarns = JSON.stringify(warns);
+  drawVpoPanel(mount, { state: shown, calc: calc, lines: lines, note: note, warns: warns });
+  if (calc) mountCalcForm(mount, shown);
 
   mount.querySelectorAll('.vpo-farm-nota').forEach(function (ta) {
     ta.addEventListener('input', function () {

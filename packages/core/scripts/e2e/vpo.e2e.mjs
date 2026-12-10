@@ -200,10 +200,10 @@ async function fillBusyVpo(page) {
   const dxSplitBtn = page.locator('[data-vpo-action="dx-split-plus"]');
   await dxSplitBtn.click();
   const splitErrToast = page.locator('.toast', { hasText: 'Pega diagnósticos separados por +' });
-  await splitErrToast.waitFor({ state: 'visible', timeout: 3000 }).catch(() => {});
+  await page.locator('[data-vpo-dx-paste][aria-invalid="true"]').waitFor({ timeout: 3000 }).catch(() => {});
   check(
-    'empty "Separar por +" paste → error toast, textarea marked invalid',
-    (await splitErrToast.count()) > 0 && (await dxPasteInput.getAttribute('aria-invalid')) === 'true',
+    'empty "Separar por +" paste → textarea marked invalid, message at the field, no toast (W-32)',
+    (await splitErrToast.count()) === 0 && (await dxPasteInput.getAttribute('aria-invalid')) === 'true',
     await dxPasteInput.getAttribute('aria-invalid')
   );
   const invalidA11y = await page.evaluate(() => {

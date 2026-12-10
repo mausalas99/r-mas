@@ -156,6 +156,8 @@ await r.finish('Nube notes IC: estado actual + nota + indicaciones A→B (sala I
   const form = A.page.locator('#ea-form');
   await form.waitFor({ state: 'visible' });
   await form.locator('[data-ea-vital="tas"][data-ea-layer-idx="0"]').fill(String(TAS_A));
+  // Registro por pasos (55a6bfa8): «Registrar» only shows on the last step (Revisar).
+  await A.page.locator('.ea-steps-rail [data-ea-step-go="3"]').click();
   await A.page.locator('.ea-registro-submit').click();
   await A.page.waitForTimeout(800);
   await goClinico(A.page, 'notas');

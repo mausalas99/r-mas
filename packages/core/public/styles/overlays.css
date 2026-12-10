@@ -63,6 +63,11 @@ html.no-blur #tour-dock .tour-dock-inner {
   bottom: var(--space-4);
   right: var(--space-4);
 }
+/* W-28: sit above the round copy button (48px at 22px from the edge) while it shows. */
+html.lab-copy-fab-active #toast-stack.toast-stack,
+html.ea-copy-fab-active #toast-stack.toast-stack {
+  bottom: calc(22px * var(--density-space, 1) + 48px + var(--space-3));
+}
 /* Long file names wrap inside the toast. */
 .toast {
   overflow-wrap: anywhere;

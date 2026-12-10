@@ -8,7 +8,7 @@ import { Button, Dialog } from '../ui-kit/kit.jsx';
 import { useStore } from '../ui-kit/use-store.mjs';
 import { vpoOpenDialog, vpoScaleTab } from './vpo-ui-state.mjs';
 import { ASA_OPTIONS, PROCEDURES } from '../vpo-lookups.mjs';
-import { buildScaleLines, CALC_FLAGS, MODIFIER_KEYS, OPTIONAL_SCALES, PROCEDURE_ES } from '../vpo-calc.mjs';
+import { buildScaleLines, CALC_FLAGS, MODIFIER_KEYS, OPTIONAL_SCALES, PROCEDURE_ES, scaleWarnings } from '../vpo-calc.mjs';
 import { AHA_RISK_MODIFIERS } from '../vpo-scores.mjs';
 
 const ASA_ES = { I: 'sano', II: 'enfermedad leve', III: 'enfermedad severa', IV: 'amenaza constante', V: 'moribundo' };
@@ -66,7 +66,7 @@ function NumField({ state, k, label }) {
 }
 
 /** One scale's inputs: numbers and selects, chips, then a Calcular button per result with its live result or what is missing. */
-function ScalePanel({ sc, c, sr, lines }) {
+function ScalePanel({ sc, c, sr, lines, warns }) {
   const buttons = sc.buttons || [[sc.key, 'Calcular ' + sc.label]];
   const nums = sc.numbers || [];
   const sels = sc.selects || [];
@@ -93,6 +93,7 @@ function ScalePanel({ sc, c, sr, lines }) {
         return (
           <div class="vpo-calc-actions" key={b[0]}>
             {sr[b[0]] ? <span class="vpo-tab-result">{sr[b[0]]}</span> : miss ? <span class="vpo-row-miss">Falta: {miss.join(', ')}</span> : null}
+            {sr[b[0]] && warns[b[0]] ? <span class="vpo-row-warn">{warns[b[0]]}</span> : null}
             <Button data-vpo-calc-one={b[0]}>{b[1]}</Button>
           </div>
         );
@@ -108,6 +109,7 @@ function OptionalScalesDialog({ state }) {
   const c = state.calc || {};
   const sr = state.scaleResults || {};
   const lines = buildScaleLines(state);
+  const warns = scaleWarnings(state, lines);
   const cur = OPTIONAL_SCALES.some((sc) => sc.key === tab) ? tab : OPTIONAL_SCALES[0].key;
   return (
     <Dialog
@@ -128,7 +130,7 @@ function OptionalScalesDialog({ state }) {
       </div>
       {OPTIONAL_SCALES.map((sc) => (
         <section role="tabpanel" class="vpo-tab-panel" data-vpo-panel={sc.key} hidden={sc.key !== cur} key={sc.key}>
-          <ScalePanel sc={sc} c={c} sr={sr} lines={lines} />
+          <ScalePanel sc={sc} c={c} sr={sr} lines={lines} warns={warns} />
         </section>
       ))}
     </Dialog>

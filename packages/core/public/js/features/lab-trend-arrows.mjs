@@ -21,6 +21,14 @@ function dayStartMs(fecha) {
   return typeof ms === 'number' && isFinite(ms) ? ms : null;
 }
 
+/** «dd/mm» of a lab set's own date (no year), so the arrow can say which day it compares to. */
+function dayMonth(fecha) {
+  var ms = dayStartMs(fecha);
+  if (ms == null) return '';
+  var d = new Date(ms);
+  return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
+}
+
 /**
  * Tomas estrictamente anteriores a la actual (excluye la propia y cualquiera más reciente).
  * También excluye tomas del mismo día calendario: la vista "hoy" en vivo puede traer su
@@ -46,7 +54,8 @@ function priorSetsForCurrent(historySets, currentSet) {
 /**
  * @param {Array<{fecha, hora, parsedBySection}>} historySets historial del paciente (cualquier orden).
  * @param {{fecha?: string, hora?: string, parsedBySection: object}} currentSet toma mostrada actualmente.
- * @returns {(sectionKey: string, fieldKey: string) => ({trend: 'up'|'down', delta: number} | null)}
+ * @returns {(sectionKey: string, fieldKey: string) => ({trend: 'up'|'down', delta: number, vs?: string} | null)}
+ *   `vs`: «dd/mm» of the earlier set the arrow compares to.
  */
 export function buildLabTrendLookup(historySets, currentSet) {
   if (!currentSet || !currentSet.parsedBySection) {
@@ -62,7 +71,10 @@ export function buildLabTrendLookup(historySets, currentSet) {
       var prevVal = trendValue(prior[i], sectionKey, fieldKey);
       if (prevVal == null) continue;
       if (prevVal === curVal) return null;
-      return { trend: curVal > prevVal ? 'up' : 'down', delta: curVal - prevVal };
+      var info = { trend: curVal > prevVal ? 'up' : 'down', delta: curVal - prevVal };
+      var vs = dayMonth(prior[i].fecha);
+      if (vs) info.vs = vs;
+      return info;
     }
     return null;
   };

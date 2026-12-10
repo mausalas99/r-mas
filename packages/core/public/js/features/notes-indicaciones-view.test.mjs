@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadJsx } from './preact-view-test-helpers.mjs';
 import { ensureProfileTemplateDefaults } from '../profile-templates.mjs';
+import { buildNotaPreviewHtml } from '../doc-preview-html.mjs';
 
 const view = await loadJsx(import.meta.url, `import { NoteForm, IndicaForm } from './notes-indicaciones-view.jsx';
   export const note = (p) => renderToString(<NoteForm {...p} />);
@@ -16,7 +17,9 @@ const norm = (s) => s
 // Attribute order is not meaningful in HTML (the old code wrote it differently per site): sort each tag's attributes.
 const sortAttrs = (s) => s.replace(/<([a-z0-9]+)((?:\s+[^\s=>]+(?:="[^"]*")?)+)\s*>/g, (_, tag, attrs) =>
   `<${tag} ${(attrs.match(/[^\s=]+(?:="[^"]*")?/g) || []).sort().join(' ')}>`);
-const same = (got, old) => assert.equal(sortAttrs(norm(got)), sortAttrs(norm(old)));
+// The signature block is the one-line summary of W-12 now; its own tests are below.
+const noSign = (s) => s.replace(/<(section|details) class="fit-block[^"]*"[^>]*>(?:<summary>)?<h4>Firma[\s\S]*?<\/\1>/g, '');
+const same = (got, old) => assert.equal(noSign(sortAttrs(norm(got))), noSign(sortAttrs(norm(old))));
 
 const noteFull = { fecha: '10/11/2026', hora: '08:00', interrogatorio: 'Refiere <dolor> & "tos"', evolucion: 'N: bien', estudios: 'BH', ta: '120/80', fr: '18', fc: '70', temp: '36.5', peso: '70', medico: "O'Brien", profesor: 'Dr. X' };
 const indFull = { fecha: '10/11/2026', hora: '08:00', medicos: 'R2 Mau\nR3 Ana', dieta: 'Normal & blanda', cuidados: 'SV', estudios: 'BH', medicamentos: 'Omeprazol', interconsultas: 'Cardio', otros: [{ titulo: 'EXTRA <1>', contenido: 'algo' }, { titulo: '', contenido: '' }] };
@@ -82,4 +85,32 @@ test('past doc read view equals the old markup', () => {
 test('past doc edit form equals the old markup', () => {
   same2(view2.edit('nota', pastNote), OLD2.editNota);
   same2(view2.edit('indica', pastInd), OLD2.editIndica);
+});
+
+const text = (html) => html.slice(html.indexOf('<details')).split('</summary>')[0].replace(/<[^>]+>/g, '|').replace(/\|+/g, '|');
+const noteSig = { medico: 'Dr. Demo Uno', profesor: 'Dra. Demo Profesora' };
+const sigProfile = { doctorName: 'Dr. Demo Uno', profesorName: 'Dra. Demo Profesora' };
+
+test('W-12: the note signature line shows exactly the names the document prints', () => {
+  const html = view.note({ note: noteSig, dxs: [''], txs: [''], pastCount: 0, profile: sigProfile });
+  assert.equal(text(html), '|Firma · desde Mi perfil|Dr. Demo Uno · Dra. Demo Profesora|Cambiar|');
+  assert.doesNotMatch(html, /<details[^>]* open/);
+  const printed = buildNotaPreviewHtml({ nombre: 'DEMO' }, noteSig);
+  for (const name of Object.values(noteSig)) assert.ok(printed.includes(name), name);
+});
+test('W-12: a name typed on the note stays on the line and is not called Mi perfil', () => {
+  const html = view.note({ note: { medico: 'Dr. Otro' }, dxs: [''], txs: [''], pastCount: 0, profile: sigProfile });
+  assert.equal(text(html), '|Firma · de este documento|Dr. Otro · sin profesor|Cambiar|');
+  assert.match(html, /value="Dr. Otro"/);
+});
+test('W-12: no signature warns and opens the fields', () => {
+  for (const html of [view.note({ note: {}, dxs: [''], txs: [''], pastCount: 0 }), view.indica({ ind: { otros: [] }, templates: [], pastCount: 0 })]) {
+    assert.match(text(html), /\|Firma · falta el nombre\|/);
+    assert.match(html, /<details[^>]* open/);
+    assert.match(html, /fit-sign--missing/);
+  }
+});
+test('W-12: indicaciones show the médicos lines on one line', () => {
+  const html = view.indica({ ind: { medicos: 'R4 Demo\nR2 Demo', otros: [] }, templates: [], pastCount: 0, profile: { medicos: 'R4 Demo\nR2 Demo' } });
+  assert.equal(text(html), '|Firma · desde Mi perfil|R4 Demo · R2 Demo|Cambiar|');
 });

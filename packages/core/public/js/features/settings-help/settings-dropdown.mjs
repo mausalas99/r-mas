@@ -283,8 +283,8 @@ function syncBackupStatusCard() {
   if (sub) {
     sub.textContent =
       st.frequency === 'off'
-        ? 'Auto-respaldo desactivado · Descargas'
-        : 'Auto-respaldo ' + (st.frequency === 'daily' ? 'diario' : 'semanal') + ' · se guardan ' + st.retention + ' archivos · Descargas';
+        ? 'Auto-respaldo desactivado'
+        : 'Auto-respaldo ' + (st.frequency === 'daily' ? 'diario' : 'semanal') + ' · ' + st.retention + ' copias dentro de R+';
   }
   card.querySelector('.settings-status-icon')?.setAttribute('data-state', stale ? 'warn' : 'ok');
 }
@@ -378,8 +378,9 @@ function finishCloseSettingsDropdown() {
   if (dd) dd.classList.remove('open');
   document.body.classList.remove('settings-dropdown-open');
   syncSettingsDropdownA11y(false);
-  var trigger = document.getElementById('btn-open-settings');
-  if (trigger && typeof trigger.focus === 'function') trigger.focus();
+  // Wait one task: the header is still inert here (the backdrop drops `open` after this runs), and the
+  // focus stack would then put focus back on the hidden menu item it saw when Ajustes opened.
+  setTimeout(() => document.getElementById('btn-open-settings')?.focus(), 0);
 }
 
 export function toggleSettingsSection() {

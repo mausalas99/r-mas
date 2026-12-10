@@ -216,7 +216,8 @@ test('parseCitoquimicoLiquidosParsed — "Actualizar labs" con QS de otra solici
   assert.match(out.line, /Tipo\s+LIQUIDO PERITONEAL/, 'conserva al menos el Tipo (vía COMENTARIO de la mitad que queda)');
   assert.ok(!/Glu\s+54\b/.test(out.line), 'no debe traer la glucosa sérica (54) de la QS ajena');
   assert.ok(!/LDH\s+252\b/.test(out.line), 'no debe traer el LDH sérico (252) de la QS ajena');
-  assert.ok(!/Glu\s+597\.0/.test(out.line), 'sin pareja segura, tampoco se arriesga a mostrar la glucosa real (mitades no fusionadas)');
+  assert.match(out.line, /Glu\s+597\.0/, 'une las dos mitades sin tomar nada de la QS de en medio');
+  assert.match(out.line, /Asp\s+LIGERO XANTOCROMICO/);
 });
 
 test('bloques BACTERIOLOGIA y CITOQUIMICO — miles de líneas en blanco no congelan y el corte sigue funcionando', async () => {
@@ -240,3 +241,34 @@ test('parseCuantOrina_ — proteínas cualitativas NEGATIVO se capturan', () => 
     'OBSERVACIONES\t\n*\n24 HORAS';
   assert.equal(parseCuantOrina_(raw), 'Prot24h\tVol 2020ml Prot NEGATIVO* gr/vol');
 });
+
+// Mitades separadas del mismo estudio.
+{
+const T = 'CITOQUIMICO DE LIQUIDOS CORPORALES';
+const row = (name, value, unit) => [name + '\t', '*', value].concat(unit ? [unit + '\t'] : []);
+const chem = ['QUIMICA CLINICA', T, ...row('DENSIDAD', '1.010'), ...row('GLUCOSA', '105.0', 'mg/dL'),
+  ...row('PROTEINAS', '500', 'mg/dL'), ...row('CITOQUIMICO DE', 'LIQUIDO PERITONEAL')].join('\n');
+const bact = ['BACTERIOLOGIA', T, ...row('ASPECTO', 'XANTOCROMICO'), ...row('LINFOCITOS', '---', '%'),
+  ...row('ERITROCITOS', 'ESCASOS', '/mm3'), ...row('GRAM', 'ESCASOS LEUCOCITOS PMN.')].join('\n');
+const serum = 'ELECTROLITOS\nSODIO\t\nA\n127\nmmol/L';
+
+for (const [name, text] of Object.entries({
+  together: chem + '\n\n' + bact,
+  'serum tables between halves': [chem, serum, bact].join('\n\n'),
+  'bacteriology first': bact + '\n\n---\n\n' + chem,
+  'blank line after every line': (chem + '\n\n' + bact).replace(/\n/g, '\r\n\r\n'),
+})) {
+  test('keeps both halves: ' + name, () => {
+    const { line } = parseCitoquimicoLiquidosParsed(text);
+    for (const part of ['LIQUIDO PERITONEAL', 'Dens 1.010', 'Prot 0.5 ', 'Asp XANTOCROMICO', 'Eri ESCASOS', 'Gram ESCASOS']) {
+      assert.ok(line.includes(part), part + ' missing in: ' + line);
+    }
+  });
+}
+
+test('does not join halves of two different fluids', () => {
+  const pleural = bact + '\nCOMENTARIO\t\n*\nLIQUIDO PLEURAL';
+  const { line } = parseCitoquimicoLiquidosParsed([chem, serum, pleural].join('\n\n'));
+  assert.ok(!line.includes('Dens'), line);
+});
+}

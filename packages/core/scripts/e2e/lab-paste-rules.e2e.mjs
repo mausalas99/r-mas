@@ -1382,7 +1382,10 @@ await r.finish('SOME paste rules', async () => {
   await daySets(ONCE, '01/04/2026');
   await moreAction(page, 'consolidateLabHistoryByDayAndTipo');
   const cons = page.locator('#lab-consolidate-backdrop');
-  await cons.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+  // The rows draw after the modal shows: reading at once gave [] in one of two runs (2026-12-08). A modal or
+  // list that never shows now fails here with its own locator, not as an empty list later.
+  await cons.waitFor({ state: 'visible', timeout: 5000 });
+  await cons.locator('.lab-consolidate-set-row').first().waitFor({ state: 'visible', timeout: 5000 });
   const consRows = await cons.locator('.lab-consolidate-set-row').allInnerTexts();
   check('"…" → Consolidar lists only dated, non-mixed sets, each with a section summary like "BH · QS · GASES"',
     consRows.length >= 6 && consRows.some((t) => /BH · QS · GASES|BH · GASES · QS/.test(t)) && consRows.every((t) => /\n\S/.test(t.trim())), consRows);
@@ -1564,8 +1567,11 @@ await r.finish('SOME paste rules', async () => {
   await actualizar([quimHalf('Jun 4 2026 8:00AM', '597.0', '19'), qsForeign('Jun 4 2026 8:02AM'), bactHalf('Jun 4 2026 8:05AM')]);
   const hh4 = await dayText(DIECIOCHO, '04/06/2026');
   const liqTipo4 = (hh4.match(/Liq:[^]*?Tipo LIQUIDO PERITONEAL[^]*?(?=\s(?:BH|QS|ESC|PFHs|GASES|Liq:)\b|$)/) || [''])[0];
-  check('química half (Glu 597, LDH 19) + serum QS (Glu 54, LDH 252) + bacteriología half → Tipo LIQUIDO PERITONEAL kept; that row has no Glu 54, LDH 252 or Glu 597',
-    !!liqTipo4 && !/Glu 54\b|LDH 252\b|Glu 597\b/.test(liqTipo4), hh4);
+  // Admin pick 2026-12-08: the 2026-09-30 WIP check («no Glu 597») contradicted line 1560 (the fluid keeps its own Glu).
+  const outside4 = hh4.replace(liqTipo4, ' ');
+  check('química half (Glu 597, LDH 19) + serum QS (Glu 54, LDH 252) + bacteriología half → one Liq row, Tipo LIQUIDO PERITONEAL, its own Glu 597 and LDH 19; serum Glu 54 and LDH 252 stay outside it, in QS and PFHs',
+    (hh4.match(/Liq:/g) || []).length === 1 && !!liqTipo4 && /Glu 597\b/.test(liqTipo4) && /LDH 19\b/.test(liqTipo4) &&
+      !/Glu 54\b|LDH 252\b/.test(liqTipo4) && /QS[^]*Glu 54\b/.test(outside4) && /PFHs[^]*LDH 252\b/.test(outside4), hh4);
 
   await closeToasts(page);
   await page.keyboard.press('Escape');

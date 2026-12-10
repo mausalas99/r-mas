@@ -2,7 +2,7 @@
  * Neutral patient entry merge/apply for LAN/Nube census hydration.
  */
 import { storage } from '../../storage.js';
-import { getPatients, getNotes, getIndicaciones, getLabHistory, getMedRecetaByPatient, getMedPharmProfileByPatient, getVpoByPatient, getListadoProblemas, persistClinicalState, scheduleIdleClinicalPersist } from '../../app-state.mjs';
+import { getPatients, getNotes, getIndicaciones, getLabHistory, getMedRecetaByPatient, getMedPharmProfileByPatient, getVpoByPatient, getListadoProblemas, persistClinicalState, scheduleIdleClinicalPersist, noteArtifactBaseline, stampArtifactEditClocks, EDIT_CLOCK_FIELDS } from '../../app-state.mjs';
 import {
   mergeEventualidades,
   mergeLabHistorySets,
@@ -31,6 +31,7 @@ import {
 } from '../cloud-mobile/lab-history-window.mjs';
 import { cloudSyncNowIso, CLOCKLESS_FLOOR_CLOCK } from '../cloud-sync/cloud-sync-clock.mjs';
 import { applyNeumoStudiesToPatient } from '../cloud-sync/neumo-studies-sync.mjs';
+import { cloudMedRecetaFingerprint, readMedRecetaFingerprintIndex } from '../cloud-sync/cloud-med-receta-index.mjs';
 
 /** @type {{
  *   runtime?: object,
@@ -336,8 +337,42 @@ function mergeLabSetsIntoLocalPatient(patientId, labHistory) {
   return true;
 }
 
-/** patientId -> lab sets that arrived before their patient row. In memory: lost on restart. */
+/** patientId -> lab sets that arrived before their patient row. In memory; only the ids persist (below). */
 var orphanLabSets = new Map();
+
+/**
+ * Ids (no lab content) of patients whose held sets are not merged yet, kept across restarts.
+ * A row that lands for one of them after a restart finds no held sets: the room never resends
+ * those ops, so ask for one whole-room pull (revision 0), which carries every lab set again.
+ */
+var ORPHAN_LAB_IDS_KEY = 'rpc-cloud-orphan-lab-patient-ids';
+var ORPHAN_LAB_IDS_MAX = 200;
+
+function readOrphanLabIds() {
+  try {
+    var list = JSON.parse(globalThis.localStorage.getItem(ORPHAN_LAB_IDS_KEY) || '[]');
+    return Array.isArray(list) ? list.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeOrphanLabIds(ids) {
+  try {
+    if (ids.length) globalThis.localStorage.setItem(ORPHAN_LAB_IDS_KEY, JSON.stringify(ids.slice(-ORPHAN_LAB_IDS_MAX)));
+    else globalThis.localStorage.removeItem(ORPHAN_LAB_IDS_KEY);
+  } catch {
+    /* no storage: in-memory hold only, as before */
+  }
+}
+
+function requestWholeRoomLabRepull() {
+  void import('../cloud-sync/settings.mjs')
+    .then(function (m) {
+      m.setCloudSyncRevision(0);
+    })
+    .catch(function () {});
+}
 
 /** Test seam: the held sets, so a test with several simulated devices can swap them per device. */
 export function orphanLabSetsForTests() {
@@ -346,9 +381,16 @@ export function orphanLabSetsForTests() {
 
 /** Fold held lab sets into the entry that finally carries their patient. */
 function takeOrphanLabSets(entry) {
-  var held = orphanLabSets.get(entry.patient.id);
-  if (!held) return;
-  orphanLabSets.delete(entry.patient.id);
+  var pid = String(entry.patient.id || '');
+  var ids = readOrphanLabIds();
+  var persisted = ids.indexOf(pid) >= 0;
+  if (persisted) writeOrphanLabIds(ids.filter(function (x) { return x !== pid; }));
+  var held = orphanLabSets.get(pid);
+  if (!held) {
+    if (persisted) requestWholeRoomLabRepull();
+    return;
+  }
+  orphanLabSets.delete(pid);
   entry.labHistory = mergeLabHistorySets(held, Array.isArray(entry.labHistory) ? entry.labHistory : []);
 }
 
@@ -371,6 +413,8 @@ export function applyLanLabSetsToExistingPatients(labsByPatientId) {
       // The room never resends an op once the revision moves past it, so a set that beats
       // its patient row here is held until the row arrives (see takeOrphanLabSets).
       orphanLabSets.set(pid, mergeLabHistorySets(orphanLabSets.get(pid) || [], labsByPatientId[pid]));
+      var ids = readOrphanLabIds();
+      if (ids.indexOf(pid) < 0) writeOrphanLabIds(ids.concat(pid));
     }
   });
   if (changed) {
@@ -488,61 +532,86 @@ function monitoreoAddsToIncoming(merged, incoming) {
   });
 }
 
+var ARTIFACT_STORES = {
+  medReceta: getMedRecetaByPatient,
+  medPharmProfile: getMedPharmProfileByPatient,
+  vpo: getVpoByPatient,
+  listadoProblemas: getListadoProblemas,
+};
+
 function applyLanPatientMedArtifacts(existing, entry) {
   var changed = false;
-  changed = applyLanMedRecetaField(existing, entry) || changed;
-  changed = applyLanMedPharmField(existing, entry) || changed;
-  changed = applyLanVpoField(existing, entry) || changed;
-  changed = applyLanListadoField(existing, entry) || changed;
+  Object.keys(ARTIFACT_STORES).forEach(function (field) {
+    if (applyLanArtifactField(existing, entry, field)) changed = true;
+  });
   return changed;
 }
 
-function applyLanListadoField(existing, entry) {
-  if (!Object.prototype.hasOwnProperty.call(entry, 'listadoProblemas')) return false;
-  if (entry.listadoProblemas) {
-    if (lanJsonEqual(getListadoProblemas()[existing.id], entry.listadoProblemas)) return false;
-    getListadoProblemas()[existing.id] = entry.listadoProblemas;
-    return true;
+/** Fingerprint as the push sends it: the perfil paste draft never leaves this device. */
+function artifactFingerprint(value, field) {
+  if (field === 'medPharmProfile' && value && value.draftPaste !== undefined) {
+    value = Object.assign({}, value);
+    delete value.draftPaste;
   }
-  if (!getListadoProblemas()[existing.id]) return false;
-  delete getListadoProblemas()[existing.id];
-  return true;
+  return cloudMedRecetaFingerprint(value, field);
 }
 
-function applyLanMedRecetaField(existing, entry) {
-  if (!Object.prototype.hasOwnProperty.call(entry, 'medReceta')) return false;
-  if (entry.medReceta) {
-    if (lanJsonEqual(getMedRecetaByPatient()[existing.id], entry.medReceta)) return false;
-    getMedRecetaByPatient()[existing.id] = entry.medReceta;
-    return true;
-  }
-  if (!getMedRecetaByPatient()[existing.id]) return false;
-  delete getMedRecetaByPatient()[existing.id];
-  return true;
+/** True when the local doc holds content this device has not sent yet (fingerprint index). */
+function localDiffersFromSynced(patientId, field, local) {
+  var synced = readMedRecetaFingerprintIndex()['entries/' + patientId + '/' + field];
+  return !!synced && artifactFingerprint(local, field) !== synced;
 }
 
-function applyLanMedPharmField(existing, entry) {
-  if (!Object.prototype.hasOwnProperty.call(entry, 'medPharmProfile')) return false;
-  if (entry.medPharmProfile) {
-    if (lanJsonEqual(getMedPharmProfileByPatient()[existing.id], entry.medPharmProfile)) return false;
-    getMedPharmProfileByPatient()[existing.id] = entry.medPharmProfile;
-    return true;
-  }
-  if (!getMedPharmProfileByPatient()[existing.id]) return false;
-  delete getMedPharmProfileByPatient()[existing.id];
-  return true;
+/**
+ * Who wins between a local doc and the room copy (medReceta, VPO, listado, perfil).
+ * - Local has `editedAt` (a person's edit time here): compare it with the room's op clock.
+ *   A fixed client pushes with its `editedAt`, an 8.6.2 client with the push time, so both
+ *   compare on time. Room newer → room wins; room same or older → keep local (our echo, or
+ *   a doc edited before a restore). With no room clock (not a Nube pull), the incoming doc's
+ *   own `editedAt`: same stamp with other content is an 8.6.2 edit on top of ours, so it wins.
+ * - Local has no `editedAt`: no person edited it here since the clock shipped (an old or
+ *   restored copy). The room copy wins, as the Worker does with its floor-clock push.
+ * @returns {boolean} true = keep the local doc
+ */
+function keepLocalArtifact(local, incoming, roomAt) {
+  var mine = String(local.editedAt || '');
+  if (!mine) return false;
+  if (roomAt) return roomAt <= mine;
+  var theirs = String((incoming && incoming.editedAt) || '');
+  return !!theirs && theirs < mine;
 }
 
-function applyLanVpoField(existing, entry) {
-  // A cloud entry without `vpo` (partial fold, or an older peer) must not wipe the local copy.
-  if (!Object.prototype.hasOwnProperty.call(entry, 'vpo')) return false;
-  if (entry.vpo) {
-    if (lanJsonEqual(getVpoByPatient()[existing.id], entry.vpo)) return false;
-    getVpoByPatient()[existing.id] = entry.vpo;
-    return true;
+/** A local edit not yet in the room was replaced by a newer room copy: leave a trace. */
+function traceReplacedLocalEdit(patientId, field, local, roomAt) {
+  var detail = { path: 'entries/' + patientId + '/' + field, localEditedAt: local.editedAt || '', roomAt: roomAt || '' };
+  console.warn('[nube] edición local reemplazada por una copia más nueva de la sala', detail);
+  void import('../cloud-sync/cloud-sync-diagnostics.mjs')
+    .then(function (m) {
+      m.recordCloudSyncTrace('artifact-local-edit-replaced', detail);
+    })
+    .catch(function () {});
+}
+
+function applyLanArtifactField(existing, entry, field) {
+  // A cloud entry without the key (partial fold, or an older peer) must not wipe the local copy.
+  if (!Object.prototype.hasOwnProperty.call(entry, field)) return false;
+  var store = ARTIFACT_STORES[field]();
+  var local = store[existing.id];
+  var incoming = entry[field] || null;
+  if (lanJsonEqual(local || null, incoming)) return false;
+  // A person's edit since the last persist gets its clock before it is compared.
+  if (local) stampArtifactEditClocks(existing.id);
+  var roomAt = String((entry.roomClocks && entry.roomClocks[field]) || '');
+  if (local && keepLocalArtifact(local, incoming, roomAt)) {
+    censusRepushNeeded = true;
+    return false;
   }
-  if (!getVpoByPatient()[existing.id]) return false;
-  delete getVpoByPatient()[existing.id];
+  if (local && localDiffersFromSynced(existing.id, field, local)) {
+    traceReplacedLocalEdit(existing.id, field, local, roomAt);
+  }
+  if (incoming) store[existing.id] = incoming;
+  else delete store[existing.id];
+  noteArtifactBaseline(field, existing.id, incoming);
   return true;
 }
 
@@ -582,6 +651,14 @@ function seedNewPatientArtifacts(remoteId, entry) {
     getMedPharmProfileByPatient()[remoteId] = entry.medPharmProfile;
   }
   if (entry.vpo) getVpoByPatient()[remoteId] = entry.vpo;
+  noteArtifactBaselines(remoteId);
+}
+
+/** Docs that came from the room are not local edits: no `editedAt` stamp for them. */
+function noteArtifactBaselines(patientId) {
+  EDIT_CLOCK_FIELDS.forEach(function (field) {
+    noteArtifactBaseline(field, patientId, ARTIFACT_STORES[field]()[patientId]);
+  });
 }
 
 function attachOptionalPatientFields(newPat, patient) {
@@ -645,6 +722,7 @@ function addLanPatientFromEntry(entry, opts) {
     newId = lanRuntime().applyImportEntry(entry, 'duplicate', null);
   }
   if (entry.listadoProblemas && newId) getListadoProblemas()[newId] = entry.listadoProblemas;
+  if (newId) noteArtifactBaselines(newId);
   if (!opts.skipTodos) saveEntryTodosOnLocalPatient(newId, entry);
   return true;
 }

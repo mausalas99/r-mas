@@ -114,7 +114,8 @@ export function buildVerdict(status, transport, issues, recentErrors) {
       return item.severity === 'error';
     }) || recentErrors.length > 0;
 
-  if (status === 'syncing') return verdict('info', STATUS_LABELS.syncing, 'Enviando o descargando cambios…');
+  // A retry after a failed cycle keeps the problem (and its steps) on screen.
+  if (status === 'syncing' && !hasError) return verdict('info', STATUS_LABELS.syncing, 'Enviando o descargando cambios…');
   if (hasError) {
     return verdict('error', 'Hay problemas de sincronización', 'Tus cambios están a salvo en este equipo. Abajo dice qué pasa.');
   }

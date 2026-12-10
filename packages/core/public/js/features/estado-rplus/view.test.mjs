@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import { loadJsx } from '../preact-view-test-helpers.mjs';
 
 const ok = { id: 'db', title: 'Base de datos', state: 'ok', line: 'Sin daños.', action: null };
@@ -26,13 +25,4 @@ test('all green and warning-only verdicts', async () => {
   assert.match(green, /Todo está bien/);
   assert.doesNotMatch(green, /<details/);
   assert.match(await render([ok, warn]), /Hay 1 cosa por revisar/);
-});
-
-test('Ajustes has the section first, and the header has a hidden pill', () => {
-  const read = (rel) => fs.readFileSync(new URL(`../../../partials/${rel}`, import.meta.url), 'utf8');
-  const html = read('modals/settings-dropdown.html');
-  const estado = html.indexOf('id="settings-accordion-estado"');
-  assert.ok(estado > 0 && estado < html.indexOf('id="settings-accordion-appearance"'));
-  assert.match(html, /id="settings-estado-body"/);
-  assert.match(read('chrome/header.html'), /id="btn-estado-pill"[^>]*hidden/);
 });

@@ -24,6 +24,15 @@
   border-radius: var(--radius-container);
   background: color-mix(in oklab, var(--text) 3%, var(--color-elevated));
 }
+/* What this head took from the app-bar `header` rule before it became `body > header`.
+   Same specificity as the old rules (`header:where(…)`), so the card looks the same. */
+header:where(.cloud-sync-conexion-head) { position: relative; height: calc(54px + 12px * (var(--density-space) - 1)); margin-left: var(--shell-inset); margin-right: var(--shell-inset); z-index: var(--z-sticky); color: var(--text); flex-shrink: 0; box-shadow: var(--shadow-sm); }
+header:not(.wb-modal-head):where(.cloud-sync-conexion-head) span { font-size: 12px; color: var(--text-muted); }
+html.high-contrast header:where(.cloud-sync-conexion-head) { border-bottom: 2px solid var(--border); box-shadow: none; }
+html.dark header:where(.cloud-sync-conexion-head) { box-shadow: var(--shadow-sm); border-bottom: 1px solid var(--border); }
+html.high-contrast.dark header:where(.cloud-sync-conexion-head) { background: var(--surface); color: var(--text); box-shadow: none; }
+html.high-contrast.dark header:where(.cloud-sync-conexion-head) span { color: var(--text); opacity: 1; }
+@media (max-width: 899px) { html.rpc-mobile-web header:where(.cloud-sync-conexion-head) { position: sticky; top: 0; z-index: 200; background: var(--surface); margin-left: 0; margin-right: 0; border-radius: 0; } }
 
 .cloud-sync-conexion-head-text {
   display: flex;

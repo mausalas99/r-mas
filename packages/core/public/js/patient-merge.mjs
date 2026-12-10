@@ -123,16 +123,22 @@ export function withMergedAnteriores(winner, other) {
 }
 
 /**
- * Last write wins for a pulled nota / indicaciones. Only when BOTH sides carry a real
- * `updatedAt`; a side without one (older build, LAN peer) keeps the old "incoming replaces".
- * A tie takes the incoming (server) copy.
+ * Last write wins for a pulled nota / indicaciones.
+ * - A null or empty room copy (partial payload) never replaces the local doc.
+ * - A room copy without `updatedAt` replaces only a local doc that has none either
+ *   (both pre-clock); a clocked local edit is always newer than a pre-clock copy.
+ * - A local doc without a clock takes the clocked room copy (first pull, older build).
+ * - A tie keeps the local copy: same clock is our own echo, or our edit the room has
+ *   not seen yet. Two devices cannot stamp the same ms (stampDocUpdatedAt).
  * @param {unknown} local @param {unknown} incoming
  */
 export function incomingDocWinsLww(local, incoming) {
+  if (!incoming || typeof incoming !== 'object' || !Object.keys(incoming).length) return false;
   const l = local && typeof local === 'object' ? String(local.updatedAt || '') : '';
-  const r = incoming && typeof incoming === 'object' ? String(incoming.updatedAt || '') : '';
-  if (!l || !r) return true;
-  return compareIso(r, l) >= 0;
+  const r = String(incoming.updatedAt || '');
+  if (!r) return !l;
+  if (!l) return true;
+  return compareIso(r, l) > 0;
 }
 
 /**

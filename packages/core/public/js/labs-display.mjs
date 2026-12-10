@@ -118,9 +118,10 @@ function trendArrowNodes_(info) {
   if (!info || !info.trend) return [];
   var cls = info.trend === 'up' ? 'lab-trend-up' : 'lab-trend-down';
   var label = info.trend === 'up' ? 'en aumento' : 'en descenso';
-  return [
-    hn('span', { class: 'lab-trend-arrow ' + cls, role: 'img', 'aria-label': label, title: label + ' vs. toma previa' }),
-  ];
+  var attrs = { class: 'lab-trend-arrow ' + cls, role: 'img', 'aria-label': label, title: label + ' vs. toma previa' };
+  // Not drawn on the row: the «Alterados» chips read it to show «vs dd/mm».
+  if (info.vs) attrs['data-vs'] = info.vs;
+  return [hn('span', attrs)];
 }
 
 export function renderTokenNodes(tok, trendInfo) {

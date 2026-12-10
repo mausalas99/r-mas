@@ -48,10 +48,11 @@ describe('scan 2026-12-07: clinical sync drain (10.1)', () => {
     assert.deepEqual(saved, [{ id: 'chg-scan-1', markedBefore: 0 }]);
   });
 
-  it('10.1 outbox gone during the drain: the change is not marked synced', { todo: '10.1 claim true only on this race: enqueue returns silently, mark still runs' }, async () => {
+  it('10.1 outbox gone during the drain: the change is not marked synced', async () => {
     const marked = stubIpc(() => configureCloudMutateBridge({ getRevision: () => 1 }));
     configureCloudMutateBridge({ outbox: { enqueue() {} }, getRevision: () => 1, flush: async () => {} });
-    await drainClinicalSyncProjector();
+    const res = await drainClinicalSyncProjector();
     assert.deepEqual(marked, []);
+    assert.equal(res.ok, false);
   });
 });

@@ -17,3 +17,26 @@ test('dialog keeps the ids soap-estado.mjs and the modal dismiss list read', () 
   assert.match(view.confirm(), /id="soap-confirm-cancel-btn"/);
   assert.match(view.confirm(), /id="soap-confirm-replace-btn"/);
 });
+
+test('«Copiado ✓»: a copy marks the button that asked for it for 1.2 s, icon-only buttons stay', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const button = (text) => {
+    const attrs = new Set();
+    const el = { textContent: text, setAttribute: (n) => attrs.add(n), removeAttribute: (n) => attrs.delete(n), has: (n) => attrs.has(n) };
+    el.closest = () => el;
+    return el;
+  };
+  const [copy, icon] = [button('Copiar'), button('  ')];
+  const before = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  t.after(() => { delete globalThis.document; Object.defineProperty(globalThis, 'navigator', before); });
+  Object.defineProperty(globalThis, 'navigator', { value: { clipboard: { writeText: async () => {} } }, configurable: true });
+  const { copyToClipboardSafe } = await import('./soap-estado.mjs');
+  for (const el of [copy, icon]) {
+    globalThis.document = { activeElement: el };
+    assert.equal(await copyToClipboardSafe('x'), true);
+  }
+  assert.equal(copy.has('data-copied'), true);
+  assert.equal(icon.has('data-copied'), false);
+  t.mock.timers.tick(1200);
+  assert.equal(copy.has('data-copied'), false);
+});

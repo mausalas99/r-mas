@@ -150,11 +150,13 @@ await r.finish('Patient census: search, walk, pin/archive, delete one/many, undo
   await cardAction(page, ALFA, '.btn-delete-card');
   const confirmOk = page.locator('.wb-confirm-modal [data-wb-confirm-ok]');
   // W-01: one misclick on × must not delete a chart. Cancel keeps it, then confirm deletes it.
-  check('× asks before it deletes the patient', await confirmOk.isVisible({ timeout: 3000 }).catch(() => false));
+  // isVisible() never waits: the confirm loads its view lazily, so wait for it for real (2026-12-08).
+  check('× asks before it deletes the patient', await confirmOk.waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false));
   await page.locator('.wb-confirm-modal [data-wb-confirm-cancel]').click().catch(() => {});
   check('Cancelar keeps the patient', (await allRegs(page)).includes(ALFA.exp));
   await cardAction(page, ALFA, '.btn-delete-card');
-  if (await confirmOk.isVisible({ timeout: 3000 }).catch(() => false)) await confirmOk.click();
+  await confirmOk.waitFor({ state: 'visible', timeout: 3000 });
+  await confirmOk.click();
   check('× → "1 paciente eliminado"', await toast(page, /1 paciente eliminado/));
   let afterOne = await allRegs(page);
   for (let i = 0; i < 15 && afterOne.includes(ALFA.exp); i++) { await page.waitForTimeout(200); afterOne = await allRegs(page); }
@@ -180,8 +182,26 @@ await r.finish('Patient census: search, walk, pin/archive, delete one/many, undo
   await page.locator('#btn-patient-bulk-select').click();
   for (const p of [BETA, GAMMA]) await card(page, p).locator('.p-name').click();
   await r.shot(page, 'bulk-selected');
+  // Owner 2026-12-09 (PLAN.md decisions): bulk «Eliminar» asks first, with the same confirm as the card × (W-01).
+  const confirmDlg = page.locator('.wb-confirm-modal');
+  const selectedNow = async () => page.locator('.patient-card--bulk-selected').count();
   await page.locator('.btn-patient-bulk-delete').click();
-  if (await confirmOk.isVisible({ timeout: 1500 }).catch(() => false)) await confirmOk.click();
+  const askedBulk = await confirmOk.waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false);
+  const bulkAsk = askedBulk ? (await confirmDlg.innerText()).replace(/\s+/g, ' ') : '';
+  check('bulk «Eliminar» asks first and names the count: «¿Eliminar 2 pacientes?»', askedBulk && /¿Eliminar 2 pacientes\?/.test(bulkAsk), bulkAsk);
+  if (askedBulk) await r.shot(page, 'bulk-delete-confirm');
+  await page.keyboard.press('Escape');
+  await confirmDlg.waitFor({ state: 'hidden', timeout: 3000 }).catch(() => {});
+  check('Escape on the bulk confirm keeps all 4 and the 2 selected', (await allRegs(page)).length === 4 && (await selectedNow()) === 2,
+    { regs: await allRegs(page), selected: await selectedNow() });
+  await page.locator('.btn-patient-bulk-delete').click();
+  await page.locator('.wb-confirm-modal [data-wb-confirm-cancel]').click({ timeout: 3000 }).catch(() => {});
+  await confirmDlg.waitFor({ state: 'hidden', timeout: 3000 }).catch(() => {});
+  check('«Cancelar» on the bulk confirm keeps all 4 and the 2 selected', (await allRegs(page)).length === 4 && (await selectedNow()) === 2,
+    { regs: await allRegs(page), selected: await selectedNow() });
+  await page.locator('.btn-patient-bulk-delete').click();
+  await confirmOk.waitFor({ state: 'visible', timeout: 3000 });
+  await confirmOk.click();
   check('«Eliminar» → "2 pacientes eliminados"', await toast(page, /2 pacientes eliminados/));
   await until(async () => (await allRegs(page)).length === 2, 5000);
   const afterBulk = await allRegs(page);
@@ -207,7 +227,8 @@ await r.finish('Patient census: search, walk, pin/archive, delete one/many, undo
   // Delete GAMMA again so a tombstone is live across the restart.
   await closeToasts(page);
   await cardAction(page, GAMMA, '.btn-delete-card');
-  if (await confirmOk.isVisible({ timeout: 1500 }).catch(() => false)) await confirmOk.click();
+  await confirmOk.waitFor({ state: 'visible', timeout: 3000 });
+  await confirmOk.click();
   await toast(page, /1 paciente eliminado/);
   check('no page errors before restart', pageErrors.length === 0, pageErrors.slice(0, 5));
   await app.close();

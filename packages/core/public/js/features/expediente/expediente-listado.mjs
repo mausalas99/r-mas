@@ -1,6 +1,6 @@
 // Listado de problemas UI + docx export
 import { writeRpcSettings } from '../../clinical-settings.mjs';
-import { getPatients, getListadoProblemas, persistClinicalState } from '../../app-state.mjs';
+import { getPatients, getListadoProblemas, persistClinicalState, keepEditClock } from '../../app-state.mjs';
 import { scheduleCloudSyncPush } from '../cloud-sync/mutate-bridge.mjs';
 import { setAsyncButtonLoading } from '../../ui-motion.mjs';
 import {
@@ -54,15 +54,18 @@ function _nowHHMM() {
 }
 function ensureListadoForActive() {
   if (!aid()) return null;
-  if (!getListadoProblemas()[aid()]) {
-    getListadoProblemas()[aid()] = emptyListado(_todayDDMMYYYY(), _nowHHMM());
-  }
-  // Defensive: ensure arrays exist (en caso de datos corruptos).
-  var l = getListadoProblemas()[aid()];
-  if (l.fecha !== _todayDDMMYYYY()) { l.fecha = _todayDDMMYYYY(); l.hora = _nowHHMM(); }
-  if (!Array.isArray(l.activos)) l.activos = [];
-  if (!Array.isArray(l.inactivos)) l.inactivos = [];
-  return l;
+  // Opening the listado is not an edit: the default doc and the date refresh keep `editedAt`.
+  return keepEditClock('listadoProblemas', aid(), function () {
+    if (!getListadoProblemas()[aid()]) {
+      getListadoProblemas()[aid()] = emptyListado(_todayDDMMYYYY(), _nowHHMM());
+    }
+    // Defensive: ensure arrays exist (en caso de datos corruptos).
+    var l = getListadoProblemas()[aid()];
+    if (l.fecha !== _todayDDMMYYYY()) { l.fecha = _todayDDMMYYYY(); l.hora = _nowHHMM(); }
+    if (!Array.isArray(l.activos)) l.activos = [];
+    if (!Array.isArray(l.inactivos)) l.inactivos = [];
+    return l;
+  });
 }
 function saveListado() {
   persistClinicalState();
@@ -180,6 +183,7 @@ function renderListadoForm() {
     patient: patient,
     lst: lst,
     medicos: getMedicosForListado(lst),
+    profile: (rt.getSettings() || {}).medicosPlantilla,
     hideAiPrompt: isHideListadoProblemasAiPromptEnabled(),
   });
   refreshRpcDateFields(c);

@@ -26,6 +26,19 @@ export function appendExitingRows(container, rowsBeforeById, idsStillPresent) {
   });
 }
 
+/**
+ * «Copiado ✓» on the button that asked for the copy, for 1.2 s. Only an attribute: motion.css draws the
+ * words over the label, so the button keeps its size and a redraw is safe. Icon-only buttons are left alone.
+ * @param {Element|null|undefined} el
+ */
+export function flashCopied(el) {
+  const btn = el?.closest?.('button');
+  if (!btn || !btn.textContent.trim()) return;
+  clearTimeout(btn._copiedTimer);
+  btn.setAttribute('data-copied', '');
+  btn._copiedTimer = setTimeout(() => btn.removeAttribute('data-copied'), 1200);
+}
+
 export function prefersReducedMotion() {
   try {
     if (typeof document !== 'undefined' && document.documentElement

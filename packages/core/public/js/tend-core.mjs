@@ -51,6 +51,19 @@ export function normalizeFechaLabHistory(fechaRaw, now) {
   return t;
 }
 
+/**
+ * Date of the newest report stored in the set («Fecha Registro» in its SOME text), or undefined.
+ * A dd/mm of that set takes its year from this date, not from the device clock.
+ */
+export function labSetReportDate(set) {
+  var re = /Fecha\s+Registro\s*:?\s*([A-Za-z]{3}\s+\d{1,2}\s+\d{4}|\d{1,2}[/-]\d{1,2}[/-]\d{2,4})/gi;
+  var newest = 0;
+  for (var m of String((set && set.sourceText) || '').matchAll(re)) {
+    newest = Math.max(newest, parseFechaLabToMs(m[1]) || 0);
+  }
+  return newest ? new Date(newest) : undefined;
+}
+
 export function applyHoraToMs(ms, horaStr) {
   if (horaStr == null || !/^\d{1,2}:\d{2}/.test(String(horaStr).trim())) return ms;
   var h = String(horaStr).trim().match(/^(\d{1,2}):(\d{2})/);

@@ -11,6 +11,9 @@ import { migratePatientsClinicalSala } from './clinico-access.mjs';
 import { hasElevatedTeamPrivileges } from './clinical-privileges.mjs';
 import { clinicalSessionContext } from './clinical-session-context.mjs';
 import { maybeStripAutoLabInterpretationsOnce } from './features/eventualidades-strip-auto-labs.mjs';
+import { canonicalStringify } from '../../lib/db/canonical-json.mjs';
+import { cloudSyncNowIso } from './features/cloud-sync/cloud-sync-clock.mjs';
+import { setCloudSyncRevision } from './features/cloud-sync/settings.mjs';
 import {
   persistClinicalState,
   flushPersistClinicalState,
@@ -160,6 +163,125 @@ export function setListadoProblemas(next) {
   listadoProblemas = asPlainMap(next);
 }
 
+/**
+ * Edit clock for Manejo (medReceta), perfil farmacológico, VPO and listado de problemas.
+ * These docs have many write sites; all of them reach persistClinicalState or the Nube
+ * push, so the stamp lives here: `editedAt` moves only when the content changed since the
+ * last stamp or the last sync apply. `updatedAt` is never touched (8.6.2 clients push with
+ * it). See docs/core/27-nube-edit-clock-18-1.md.
+ */
+export const EDIT_CLOCK_FIELDS = ['medReceta', 'medPharmProfile', 'vpo', 'listadoProblemas'];
+const EDIT_CLOCK_STORES = {
+  medReceta: () => medRecetaByPatient,
+  medPharmProfile: () => medPharmProfileByPatient,
+  vpo: () => vpoByPatient,
+  listadoProblemas: () => listadoProblemas,
+};
+/** field + '/' + patientId -> content fingerprint last stamped or applied from sync. */
+const editClockBaseline = new Map();
+
+/** Content only: the clock and the device-local perfil paste draft are left out. */
+export function artifactContentFingerprint(doc) {
+  if (!doc || typeof doc !== 'object') return canonicalStringify(doc || null);
+  const rest = { ...doc };
+  delete rest.editedAt;
+  delete rest.draftPaste;
+  return canonicalStringify(rest);
+}
+
+/** Record a doc as "seen, not a local edit" (boot load, or a copy applied from the room). */
+export function noteArtifactBaseline(field, patientId, doc) {
+  editClockBaseline.set(field + '/' + patientId, artifactContentFingerprint(doc));
+}
+
+function resetEditClockBaseline() {
+  editClockBaseline.clear();
+  for (const field of EDIT_CLOCK_FIELDS) {
+    const store = EDIT_CLOCK_STORES[field]();
+    for (const pid of Object.keys(store || {})) noteArtifactBaseline(field, pid, store[pid]);
+  }
+}
+
+/** Strictly after the previous stamp, on the skew-corrected Nube clock. */
+function nextEditedAt(prev) {
+  const now = Date.parse(cloudSyncNowIso());
+  const p = Date.parse(String(prev || ''));
+  return new Date(Number.isFinite(p) && p >= now ? p + 1 : now).toISOString();
+}
+
+/**
+ * Stamp `editedAt` on every doc (or one patient's docs) whose content changed since the
+ * baseline. Called before each persist snapshot and before each Nube push builds ops.
+ * @param {string} [patientId]
+ */
+export function stampArtifactEditClocks(patientId) {
+  for (const field of EDIT_CLOCK_FIELDS) {
+    const store = EDIT_CLOCK_STORES[field]();
+    if (!store) continue;
+    const ids = patientId ? [patientId] : Object.keys(store);
+    for (const pid of ids) {
+      const doc = store[pid];
+      if (!doc || typeof doc !== 'object') continue;
+      const fp = artifactContentFingerprint(doc);
+      const key = field + '/' + pid;
+      if (editClockBaseline.get(key) === fp) continue;
+      doc.editedAt = nextEditedAt(doc.editedAt);
+      editClockBaseline.set(key, fp);
+    }
+  }
+}
+
+/**
+ * Run a change the app makes on its own (a default doc on open, a date refresh, an import)
+ * without moving `editedAt`. If the doc held no unstamped person edit before, the result
+ * becomes the new baseline; otherwise the pending edit still stamps at the next persist.
+ * @template T
+ * @param {string} field one of EDIT_CLOCK_FIELDS
+ * @param {string} patientId
+ * @param {() => T} change
+ * @returns {T}
+ */
+export function keepEditClock(field, patientId, change) {
+  const store = EDIT_CLOCK_STORES[field]();
+  const key = field + '/' + patientId;
+  const before = store ? store[patientId] : null;
+  const clean = before && typeof before === 'object'
+    ? editClockBaseline.get(key) === artifactContentFingerprint(before)
+    : !editClockBaseline.has(key);
+  const out = change();
+  const after = store ? store[patientId] : null;
+  if (clean && after && typeof after === 'object') noteArtifactBaseline(field, patientId, after);
+  return out;
+}
+
+/**
+ * Call after restored clinical data is written: before the reload, or on the first start
+ * after the swap. Used by the JSON «Restaurar…», «Restaurar esa copia…» and the encrypted
+ * DB copy restore. It only sets the pull cursor to 0, so the next sync pulls the whole room
+ * again and every newer room copy comes back. Restored docs keep their stored `editedAt`;
+ * a doc with none is pushed at the floor clock (mutate-bridge-ops), so it loses to any room
+ * copy. The pending outbox is kept: its rows carry their own edit clocks. Works offline and
+ * with no room (cursor unused).
+ */
+export function prepareSyncAfterRestore() {
+  setCloudSyncRevision(0);
+}
+
+/** Daily copy restore: memory is older than the disk until the reload, so no save may run. */
+let clinicalPersistHeld = false;
+/** On: every clinical save is skipped (the reload's beforeunload flush included). Off if the restore fails. */
+export function holdClinicalPersist(on) {
+  clinicalPersistHeld = !!on;
+}
+export function isClinicalPersistHeld() {
+  return clinicalPersistHeld;
+}
+
+/** Test-only: forget every baseline (as on a fresh boot with empty stores). */
+export function resetEditClockBaselineForTests() {
+  resetEditClockBaseline();
+}
+
 export function setMedNotaSelectionByPatient(next) {
   medNotaSelectionByPatient = asPlainMap(next);
 }
@@ -174,7 +296,12 @@ function clonePlainRecord(value) {
 }
 
 /** Sustituye pacientes y datos clínicos en memoria (importación de respaldo, deshacer). */
-export function replaceAppStateFromBackupData(data) {
+/**
+ * @param {Record<string, unknown>} data
+ * @param {{ fromBackup?: boolean }} [opts] fromBackup: a restore, not a local edit (no `editedAt`
+ *   stamp). Undo passes nothing: going back is a new local edit and must reach the room.
+ */
+export function replaceAppStateFromBackupData(data, opts) {
   if (!data || typeof data !== 'object') return;
   var nextPatients = Array.isArray(data.patients) ? data.patients : [];
   setPatients(
@@ -190,6 +317,7 @@ export function replaceAppStateFromBackupData(data) {
   setListadoProblemas(clonePlainRecord(data.listadoProblemas));
   setVpoByPatient(clonePlainRecord(data.vpoByPatient));
   setMedNotaSelectionByPatient({});
+  if (opts && opts.fromBackup) resetEditClockBaseline();
 }
 
 export function setSaveStateHooks({ before, after, onSaveResult } = {}) {
@@ -219,6 +347,7 @@ export function notifySaveResultHook(result) {
  * @returns {Record<string, unknown>}
  */
 export function getClinicalPersistSnapshot() {
+  stampArtifactEditClocks();
   return {
     patients: patientsForPersistence(),
     notes,
@@ -272,6 +401,7 @@ export function initAppState() {
     setListadoProblemas(storage.getListadoProblemas());
     setVpoByPatient(storage.getVpoByPatient());
   }
+  resetEditClockBaseline();
   var medCatalog = storage.getMedCatalog();
   applyMedCatalogOverlay(medCatalog);
   applySomePharmCatalogOverlay(medCatalog);

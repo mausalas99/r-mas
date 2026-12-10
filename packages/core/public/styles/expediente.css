@@ -59,7 +59,8 @@
   height: 32px;
   min-height: 32px;
   padding: 4px 8px;
-  border: 1px solid transparent;
+  /* Visible edge, as on the Nota fields (polish #11). */
+  border: 1px solid var(--border);
   border-radius: var(--radius-control, 8px);
   background: var(--input-fill);
   color: var(--text);
@@ -419,7 +420,9 @@ html.dark .med-insulin-pump-alg-pill {
 .med-nota-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .med-output-tabs {
   position: relative;
-  display: inline-flex;
+  /* Two equal columns as wide as the longer label: «Nombre + Día» stays on one line (W-28). */
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
   align-items: stretch;
   padding: 4px;
   border-radius: 8px;
@@ -480,6 +483,7 @@ html.dark .med-insulin-pump-alg-pill {
   padding: 4px 8px;
   font-size: 12px;
   font-weight: 700;
+  white-space: nowrap;
   color: var(--text-muted);
   background: transparent;
   cursor: pointer;

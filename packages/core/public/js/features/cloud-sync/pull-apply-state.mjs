@@ -117,8 +117,13 @@ export function cloudEntryToLanEntry(entry, labSidecarsForPatient) {
   for (const key of ['medReceta', 'vpo', 'listadoProblemas', 'medPharmProfile']) {
     if (Object.prototype.hasOwnProperty.call(entry, key) && !isCiphertext(entry[key])) out[key] = entry[key];
   }
+  // The room's op clock per doc: pull-apply compares it with the local edit clock (`editedAt`).
+  if (entry.roomClocks) out.roomClocks = entry.roomClocks;
   return out;
 }
+
+/** Fields whose room op clock pull-apply needs (no clock inside the doc on 8.6.2). */
+const ROOM_CLOCK_FIELDS = ['medReceta', 'vpo', 'listadoProblemas', 'medPharmProfile'];
 
 /** @param {Record<string, unknown>} state */
 export function cloudStateToLanEntries(state) {
@@ -127,7 +132,14 @@ export function cloudStateToLanEntries(state) {
   const out = [];
   for (let i = 0; i < rows.length; i += 1) {
     const pid = String(rows[i]?.id || '').trim();
-    const lanEntry = cloudEntryToLanEntry(rows[i], labSidecars[pid] || {});
+    const versions = state?.entityVersions || {};
+    const roomClocks = {};
+    for (const field of ROOM_CLOCK_FIELDS) {
+      const at = versions[`entries/${pid}/${field}`]?.updatedAt;
+      if (at) roomClocks[field] = String(at);
+    }
+    const row = Object.keys(roomClocks).length ? { ...rows[i], roomClocks } : rows[i];
+    const lanEntry = cloudEntryToLanEntry(row, labSidecars[pid] || {});
     if (lanEntry) out.push(lanEntry);
   }
   return out;
@@ -279,6 +291,10 @@ export function foldCloudOp(fold, op) {
   if (entryField) {
     if (entryField[2] === 'monitoreo') logMonitoreoOp('fold', op);
     foldEntryField(fold, entryField[1], entryField[2], value);
+    if (ROOM_CLOCK_FIELDS.includes(entryField[2]) && op?.updatedAt) {
+      const e = fold.entries.get(entryField[1]);
+      e.roomClocks = { ...e.roomClocks, [entryField[2]]: String(op.updatedAt) };
+    }
     if (entryField[2] === 'fields') clearFoldTombstoneOnReAdmit(fold, entryField[1], op);
     return;
   }

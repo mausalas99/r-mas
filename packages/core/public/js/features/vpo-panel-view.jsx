@@ -4,7 +4,8 @@
  * The calculator inputs live in vpo-calc-form.jsx and mount into the empty `.vpo-risk-in` host.
  */
 import { render } from 'preact';
-import { VPO_SUGGESTED_SCALES, VPO_OFFICIAL_CALCULATOR_DISCLAIMER } from '../vpo-text.mjs';
+import { useState } from 'preact/hooks';
+import { VPO_SUGGESTED_SCALES, VPO_OFFICIAL_CALCULATOR_DISCLAIMER, blockEnter, isStatistic, keepOneLine, splitResult } from '../vpo-text.mjs';
 
 /* UI copy only. Copy-output labels stay in vpo-text.mjs. */
 const VPO_SCALE_UI_LABEL = { rcri: 'RCRI (Lee)', ahaCv: 'Riesgo CV AHA/ACC', ahaSurg: 'Riesgo quirúrgico AHA/ACC', guptaResp: 'Gupta resp.', guptaPneu: 'Gupta neumonía' };
@@ -22,8 +23,33 @@ const OPEN_BUTTONS = [['ekg', 'EKG'], ['rx', 'Rx de tórax'], ['dx', 'Diagnósti
 /** Same blanking as the old esc(): null, undefined, 0 and false draw as nothing. */
 const t = (v) => (v ? String(v) : '');
 
+/**
+ * One result: the editable field, and for a long text two display lines shown while it has no focus.
+ * The field alone carries the name and the value for a screen reader.
+ */
+function ResultValue({ k, value, label, placeholder }) {
+  const [text, setText] = useState(value);
+  const parts = splitResult(text);
+  const id = 'vpo-val-' + k;
+  const quiet = parts && isStatistic(parts.flow ? text : parts.rest) ? ' is-stat' : '';
+  return (
+    <>
+      <textarea rows="1" id={id} class="vpo-row-val" data-vpo-scale={k} value={text} placeholder={placeholder} autocomplete="off" aria-label={label}
+        onKeyDown={blockEnter} onInput={(ev) => { keepOneLine(ev.currentTarget); setText(ev.currentTarget.value); }} />
+      {parts ? (
+        <>
+          <label class={parts.flow ? 'vpo-row-head vpo-row-flow' + quiet : 'vpo-row-head'} for={id} aria-hidden="true">
+            {parts.flow ? <><b>{parts.head}</b>{' ' + parts.rest}</> : parts.head}
+          </label>
+          {parts.flow ? null : <label class={'vpo-row-rest' + quiet} for={id} aria-hidden="true">{parts.rest}</label>}
+        </>
+      ) : null}
+    </>
+  );
+}
+
 /** Results: one row per scale, grouped in cards. A scale without data shows what it lacks and a «Completar» button. */
-function ScaleRows({ state, calc, lines }) {
+function ScaleRows({ state, calc, lines, warns = {} }) {
   const sr = state.scaleResults;
   const shown = VPO_SUGGESTED_SCALES.filter((s) => !s.optional || String(sr[s.key] || '').trim());
   const row = (s) => {
@@ -37,7 +63,10 @@ function ScaleRows({ state, calc, lines }) {
             <button type="button" class="wb-btn" data-vpo-complete={miss.join('|')}>Completar</button>
           </>
         ) : (
-          <input type="text" class="vpo-row-val" data-vpo-scale={s.key} value={t(sr[s.key])} placeholder={calc ? 'Calcular todo' : '—'} autocomplete="off" aria-label={s.label} />
+          <>
+            <ResultValue k={s.key} value={t(sr[s.key]).replace(/[\r\n]/g, '')} label={s.label} placeholder={calc ? 'Calcular todo' : '—'} />
+            {String(sr[s.key] || '').trim() && warns[s.key] ? <span class="vpo-row-warn">{warns[s.key]}</span> : null}
+          </>
         )}
       </div>
     );
@@ -57,13 +86,13 @@ function ScaleRows({ state, calc, lines }) {
   );
 }
 
-function RiskBody({ state, calc, lines, note }) {
+function RiskBody({ state, calc, lines, note, warns }) {
   return (
     <div class="vpo-risk-grid">
       {calc && <div class="vpo-risk-in"></div>}
       <div class="vpo-risk-out">
         {note && <p class="vpo-disclaimer">{note}</p>}
-        <ScaleRows state={state} calc={calc} lines={lines} />
+        <ScaleRows state={state} calc={calc} lines={lines} warns={warns} />
         <details class="vpo-more">
           <summary class="ea-io-link">Introducción del texto</summary>
           <textarea id="vpo-intro" class="ea-input" data-vpo-field="valoracionIntro" rows="2" aria-label="Introducción">{t(state.valoracionIntro)}</textarea>
@@ -154,9 +183,9 @@ function DxSection({ state }) {
 
 /**
  * @param {{ state: object, calc: boolean, lines: Record<string, {missing?: string[]}>, note?: string }} p
- * `calc` = calculator setting on; `lines` = buildScaleLines(state) when on, else {}; `note` = «Faltan datos» line.
+ * `calc` = calculator setting on; `lines` = buildScaleLines(state) when on, else {}; `note` = «Faltan datos» line; `warns` = scaleWarnings(state).
  */
-export function VpoPanel({ state, calc, lines, note }) {
+export function VpoPanel({ state, calc, lines, note, warns }) {
   return (
     <div class="vpo-panel vpo-form rpc-form-stack">
       <div class="vpo-columns">
@@ -171,7 +200,7 @@ export function VpoPanel({ state, calc, lines, note }) {
               </>
             }
           >
-            <RiskBody state={state} calc={calc} lines={lines} note={note} />
+            <RiskBody state={state} calc={calc} lines={lines} note={note} warns={warns} />
           </Section>
         </div>
       </div>

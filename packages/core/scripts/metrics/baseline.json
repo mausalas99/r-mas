@@ -3,7 +3,7 @@
   "updatedAt": "2026-09-26T19:27:49.089Z",
   "totalScore": 665,
   "trackedLoc": 792800,
-  "moduleCount": 1311,
+  "moduleCount": 1320,
   "bootGraphHash": "7c79a4f65815fa2c",
   "bootGraph": {
     "hash": "7c79a4f65815fa2c",
@@ -790,6 +790,10 @@
     {
       "date": "2026-10-15",
       "note": "moduleCount 1307->1309 for 8.5.2, owner-approved in chat: ui-feel.mjs (spring physics for tabs and switches) and features/tend-drag-motion.mjs (Tendencias card drag)."
+    },
+    {
+      "date": "2026-12-08",
+      "note": "moduleCount 1311->1320 only; no other value refreshed. Owner approved via chat 2026-12-08 (\"Yes, raise it\"). Nine new modules from the handover work in commit e59169b1: lib/db/ipc-handlers-register-service.mjs, scripts/check-templates.mjs, lib/estado-selfcheck.mjs, lib/db/service-config-store.mjs, public/js/features/settings-service-model.mjs, public/js/service-config-runtime.mjs, public/js/features/estado-rplus/checks.mjs, public/js/features/estado-rplus/index.mjs, lib/clinical-ward-config.mjs. Not merged into neighbours: each has one job. Record: PLAN.md decisions 2026-12-08."
     }
   ]
 }

@@ -1336,6 +1336,8 @@
 
 .fit-block h4 .wb-btn {
   margin-left: auto;
+  /* The button must not make its title taller than the titles beside it (polish #8). */
+  margin-block: -4px;
 }
 
 .fit-block > textarea {
@@ -1365,10 +1367,36 @@
 
 .fit-vitals {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  /* T.A. column never narrower than its input: it ran under F.R. and the two looked like one box (polish #6). */
+  grid-template-columns: minmax(min-content, 1fr) repeat(4, minmax(0, 1fr));
   gap: 8px;
 }
 
+/* W-12: one signature line; the fields open under it. */
+.fit-sign > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  cursor: pointer;
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+.fit-sign > summary::-webkit-details-marker { display: none; }
+.fit-sign > summary h4 { margin: 0; white-space: nowrap; }
+.fit-sign-names {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: right;
+  font-size: var(--fs-12);
+  color: var(--text-muted);
+}
+.fit-sign--missing > summary h4,
+.fit-sign--missing .fit-sign-names { color: var(--warn); }
+.fit-sign > summary + * { margin-top: 8px; }
 .fit-vitals label,
 .fit-sign > label,
 .fit-pair label {
@@ -1460,6 +1488,8 @@
   border: 0;
   background: var(--sunken-bg);
 }
+/* A long placeholder ends in «…», not cut mid-word (polish #7). */
+.nota-fit-grid .fit-block input { text-overflow: ellipsis; }
 .nota-fit-grid .fit-vitals label,
 .nota-fit-grid .fit-pair label {
   font-size: var(--fs-12);

@@ -126,7 +126,8 @@ await r.finish('Equipo panel: pick a published team, then the joined view', asyn
   const codeDialog = B.page.locator('#clinical-team-join-code-dialog[open]');
   check('«Tengo un código» opens its dialog', await until(() => codeDialog.isVisible(), 4000));
   const codeBody = flat(await codeDialog.innerText().catch(() => ''));
-  check('code dialog still warns not to paste the sala link', /enlace/.test(codeBody) && /Conexión guardia/.test(codeBody), codeBody);
+  // UI review A-08: one name for the shared service, «Nube».
+  check('code dialog still warns not to paste the sala link', /enlace/.test(codeBody) && /Wi.Fi → Nube/.test(codeBody), codeBody);
   const box = await codeDialog.evaluate((d) => {
     const r = d.getBoundingClientRect();
     const input = d.querySelector('#clinical-team-join-code-input').getBoundingClientRect();

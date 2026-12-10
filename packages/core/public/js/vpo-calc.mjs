@@ -124,14 +124,41 @@ export const MODIFIER_KEYS = ['modValve', 'modPH', 'modCHD', 'modStent', 'modStr
 const ASA_NUM = { I: 1, II: 2, III: 3, IV: 4, V: 5 };
 const FUNC_ES = { independent: 'INDEPENDIENTE', 'partially-dependent': 'PARCIALMENTE DEPENDIENTE', 'totally-dependent': 'TOTALMENTE DEPENDIENTE' };
 
-/** Sane clinical limits per typed input. Outside them the value counts as not given. */
+/**
+ * Limits per typed input, only to catch typing mistakes. Outside them the value counts as not given.
+ * Sources and links: docs/core/26-vpo-input-limits-sources.md
+ */
 const RANGES = {
-  edad: [1, 120], duracionCirugiaHoras: [0.1, 24], spo2: [30, 100], hemoglobina: [2, 25], creatinina: [0.1, 25],
-  peso: [20, 350], bili: [0.05, 80], alb: [0.5, 7], inr: [0.5, 30], na: [90, 200],
+  edad: [18, 120], // owner decision 2026-12-08: adults only
+  duracionCirugiaHoras: [0.1, 24], // no source found
+  spo2: [1, 100], // Medtronic Nellcor bedside monitor sheet, 2025
+  hemoglobina: [0, 27.7], // Radiometer ABL800 FLEX specifications, 2024
+  creatinina: [0.06, 150], // low: Roche CREP2 method sheet, 2019; high: FDA K212223 (Siemens)
+  peso: [20, 350], // no source found
+  bili: [0, 125], // low: Radiometer ABL800 FLEX, 2024; high: FDA K223324 (Abbott), 2022
+  alb: [0, 9.4], // low: Thermo Fisher Albumin Reagent, 2012; high: FDA K203248 (Abbott), 2021
+  inr: [0.5, 30], // no source found
+  na: [7, 350], // Radiometer ABL800 FLEX specifications, 2024
+};
+
+/**
+ * Warning range: the most extreme values published in living patients. Past it a number is almost
+ * surely a typing slip. It warns and never blocks. Sources: docs/core/26-vpo-input-limits-sources.md.
+ */
+const WARN_RANGES = {
+  hemoglobina: [0.4, Infinity, 'g/dL'], // Esteves, EJCRIM 2021: lowest in a survivor
+  creatinina: [0, 73.8, 'mg/dL'], // Persaud, Case Rep Nephrol 2021: highest recorded
+  na: [82, 202, 'mmol/L'], // low: Iioshi, Masui 2005 (survivor); high: Xiao 2019, corrected value (measured 191)
 };
 
 /** Whole string must be a number: "70kg" is not 70. A lab flag `*` is allowed, and `%` for SpO2. */
+var checksOff = false;
 const num = (v, key) => {
+  // Only for scaleLinesWithoutChecks: read the value as the calculator did before it had checks.
+  if (checksOff) {
+    var loose = parseFloat(String(v == null ? '' : v).replace(',', '.'));
+    return Number.isFinite(loose) ? loose : null;
+  }
   var s = String(v == null ? '' : v).trim().replace(',', '.').replace(key === 'spo2' ? /\s*[%*]$/ : /\s*\*$/, '');
   if (!/^(\d+(\.\d*)?|\.\d+)$/.test(s)) return null;
   var n = Number(s);
@@ -491,4 +518,109 @@ function optionalLines(x) {
 export function buildScaleLines(state) {
   var x = calcContext(state);
   return Object.assign({}, generalLines(x), cardiacLines(x), pulmonaryLines(x), optionalLines(x));
+}
+
+/** Typed inputs that hold a usable value now, with the name the screen uses. */
+const INPUT_NAMES = {
+  edad: 'edad', duracionCirugiaHoras: 'duración', spo2: 'SpO₂', hemoglobina: 'hemoglobina', creatinina: 'creatinina',
+  peso: 'peso', bili: 'bilirrubina', alb: 'albúmina', inr: 'INR', na: 'sodio',
+};
+const usableInputs = (state) =>
+  Object.keys(INPUT_NAMES).filter((k) => num(k in state ? state[k] : (state.calc || {})[k], k) != null);
+
+/** The lines an earlier version, with no input checks, would have written. */
+function scaleLinesWithoutChecks(state) {
+  checksOff = true;
+  try {
+    return buildScaleLines(state);
+  } finally {
+    checksOff = false;
+  }
+}
+
+/**
+ * «Revisa: …» per calculated scale that reads a value outside WARN_RANGES. Pure: writes nothing.
+ * A scale reads an input when its line changes without it.
+ * @param {object} state VPO state, not changed
+ * @returns {Record<string, string>} scale key to warning text
+ */
+export function scaleWarnings(state, lines = buildScaleLines(state)) {
+  var found = {};
+  Object.keys(WARN_RANGES).forEach(function (k) {
+    var top = k in state;
+    var n = num(top ? state[k] : (state.calc || {})[k], k);
+    var [low, high, unit] = WARN_RANGES[k];
+    if (n == null || (n >= low && n <= high)) return;
+    var without = buildScaleLines(top ? { ...state, [k]: '' } : { ...state, calc: { ...state.calc, [k]: '' } });
+    Object.keys(lines).forEach(function (key) {
+      if (lines[key].text && without[key].text !== lines[key].text) (found[key] = found[key] || []).push(INPUT_NAMES[k] + ' ' + n + ' ' + unit);
+    });
+  });
+  return Object.fromEntries(Object.entries(found).map(([key, list]) => [key, 'Revisa: ' + list.join(', ')]));
+}
+
+/** Note in `state.calc.results` which stored results are the calculator's own, and from which inputs. */
+export function rememberCalculatedResults(state, lines = buildScaleLines(state)) {
+  var results = state.scaleResults || {};
+  var calc = (state.calc = state.calc || { touched: {} });
+  var made = (calc.results = calc.results || {});
+  var usable = usableInputs(state);
+  Object.keys(lines).forEach(function (key) {
+    if (results[key] && results[key] === lines[key].text) made[key] = { text: lines[key].text, inputs: usable };
+  });
+}
+
+/**
+ * Bring each calculator result up to date with its inputs. Cleared: the scale lacks data now, or an
+ * input it had turned bad or empty and the number changed. Recalculated: the inputs are good and give
+ * another line. A scale with no result gets none, and text the doctor wrote stays.
+ * A result saved with no note counts as the calculator's when it is exactly what an unchecked
+ * calculation of the same inputs writes.
+ * @param {object} state VPO state, mutated
+ * @returns {{ cleared: { key: string, missing: string[] }[], recalculated: string[] }}
+ */
+export function refreshScaleResults(state) {
+  var lines = buildScaleLines(state);
+  rememberCalculatedResults(state, lines);
+  var results = state.scaleResults || {};
+  var made = state.calc.results;
+  var usable = usableInputs(state);
+  var unchecked = null;
+  var cleared = [];
+  var recalculated = [];
+  Object.keys(lines).forEach(function (key) {
+    var line = lines[key];
+    if (!results[key] || results[key] === line.text) return;
+    var noted = made[key] && made[key].text === results[key];
+    if (!noted) {
+      if (!line.missing) return;
+      unchecked = unchecked || scaleLinesWithoutChecks(state);
+      if (unchecked[key].text !== results[key]) return;
+    }
+    var lost = noted ? made[key].inputs.filter((k) => usable.indexOf(k) < 0) : [];
+    if (!line.missing && !lost.length) {
+      results[key] = line.text;
+      made[key] = { text: line.text, inputs: usable };
+      recalculated.push(key);
+      return;
+    }
+    results[key] = '';
+    delete made[key];
+    cleared.push({ key: key, missing: line.missing || lost.map((k) => INPUT_NAMES[k]) });
+  });
+  return { cleared: cleared, recalculated: recalculated };
+}
+
+/**
+ * A copy of the state as it may be shown or copied: results up to date. The stored state is not written.
+ * @param {object} state VPO state, not changed
+ */
+export function withoutStaleResults(state) {
+  var calc = state.calc || {};
+  var view = Object.assign({}, state, {
+    scaleResults: Object.assign({}, state.scaleResults),
+    calc: Object.assign({}, calc, { results: Object.assign({}, calc.results) }),
+  });
+  refreshScaleResults(view);
+  return view;
 }

@@ -6,7 +6,7 @@
  *   - the chip only changes the screen and the profile keeps the old sala
  *   - the profile moves but the device stays in the old Nube room
  *   - the Worker does not list the user as a member of the new sala's room
- *   - the window needs scrolling at the default size
+ *   - Mi perfil scrolls badly: not in its panel, a control out of reach, sideways scroll, or head/close lost
  *   - the Sala section cannot be collapsed, or forgets it after a reopen
  *   - new rotation (sala unset): no hint, the section stays collapsed, or the tap
  *     does not set the room code and start sync for the new room owner
@@ -41,8 +41,35 @@ await r.finish('Nube sala switch from Mi perfil', async () => {
   const rows = () => JSON.parse(d1Query(`SELECT COUNT(*) AS n FROM room_members WHERE room_id='${after?.id}' AND user_id=(SELECT id FROM users WHERE username='${username}')`))[0]?.results?.[0]?.n;
   check('the Worker lists the user in the Sala 2 room', rows() === 1, rows());
   check('the identity card shows Sala 2', await until(() => D.page.locator('#profile-modal [data-perfil-meta]').innerText().then((t) => /Sala 2/.test(t)), 5000));
-  const fit = await D.page.evaluate(() => { const b = globalThis.document.querySelector('#profile-modal .wb-modal-body'); return { scroll: b.scrollHeight, client: b.clientHeight, vh: globalThis.innerHeight, vw: globalThis.innerWidth }; });
-  check('Mi perfil fits one screen, no scroll', fit.scroll <= fit.client + 1, fit);
+  // Owner 2026-12-08: "Yes, let it scroll" (Mi perfil with Nube may scroll; the local-only fit check stays in ajustes-panel).
+  const bodySel = '#profile-modal .wb-modal-body';
+  const box = await D.page.locator(bodySel).boundingBox();
+  await D.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  for (let i = 0; i < 20 && await D.page.$eval(bodySel, (b) => b.scrollTop + b.clientHeight < b.scrollHeight - 1); i++) {
+    await D.page.mouse.wheel(0, 400);
+    await D.page.waitForTimeout(80);
+  }
+  const scrolled = await D.page.evaluate((sel) => {
+    const d = globalThis.document, b = d.querySelector(sel), vh = globalThis.innerHeight, vw = globalThis.innerWidth;
+    const inView = (el) => { const r = el?.getBoundingClientRect(); return !!r && r.height > 0 && r.top >= 0 && r.bottom <= vh && r.left >= 0 && r.right <= vw; };
+    const atEnd = b.scrollTop + b.clientHeight >= b.scrollHeight - 1;
+    const ctrls = [...b.querySelectorAll('button, input, select, textarea, summary, a[href], [tabindex]:not([tabindex="-1"])')].filter((el) => !el.disabled && el.getClientRects().length);
+    const last = ctrls.at(-1);
+    last?.focus();
+    const lr = last?.getBoundingClientRect(), br = b.getBoundingClientRect();
+    return {
+      container: /auto|scroll/.test(globalThis.getComputedStyle(b).overflowY) && b.scrollHeight > b.clientHeight,
+      atEnd, scrollTop: b.scrollTop, scroll: b.scrollHeight, client: b.clientHeight,
+      lastReached: !!last && d.activeElement === last && lr.top >= br.top - 1 && lr.bottom <= br.bottom + 1,
+      last: last && (last.id || last.getAttribute('aria-label') || last.textContent.trim().slice(0, 30)),
+      noSideways: b.scrollWidth <= b.clientWidth + 1, scrollWidth: b.scrollWidth, clientWidth: b.clientWidth,
+      headAndClose: inView(d.querySelector('#profile-modal .wb-modal-head')) && inView(d.querySelector('#profile-modal [data-wb-close]')),
+      vh, vw,
+    };
+  }, bodySel);
+  check('Mi perfil scrolls in its panel to the end, last control reachable, no sideways scroll, head and close stay in view',
+    scrolled.container && scrolled.atEnd && scrolled.lastReached && scrolled.noSideways && scrolled.headAndClose, scrolled);
+  await D.page.$eval(bodySel, (b) => { b.scrollTop = 0; });
   await r.shot(D.page, 'sala-2-selected');
 
   const section = D.page.locator('#profile-modal details.settings-perfil-sala');

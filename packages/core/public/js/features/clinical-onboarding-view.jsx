@@ -117,7 +117,7 @@ export function SyncModeChoice() {
       </div>
       <label class="cloud-sync-remember clinical-onboard-remember">
         <input type="checkbox" id="onboard-auto-backup" onChange={(e) => saveFirstRunBackupChoice(e.currentTarget.checked)} />
-        Guardar cada día una copia de mis pacientes en la carpeta Descargas. El archivo va sin contraseña.
+        Guardar cada día una copia de mis pacientes dentro de R+, en esta computadora.
       </label>
     </Stage>
   );

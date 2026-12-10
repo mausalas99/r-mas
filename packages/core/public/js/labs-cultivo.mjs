@@ -11,7 +11,7 @@ import {
   extractCuentaKassFromLineas,
 } from './labs-cultivo-scan.mjs';
 import { abreviarAbAtb_ } from './labs-cultivo-abbr.mjs';
-import { TEND_MESES_MAP } from './tend-core.mjs';
+import { TEND_MESES_MAP, labSetReportDate, normalizeFechaLabHistory } from './tend-core.mjs';
 
 function isCultivoReportText_(tUpper) {
   return (
@@ -25,7 +25,13 @@ function isCultivoReportText_(tUpper) {
 
 function parseCultivoFecha_(tNorm) {
   var mFecha = tNorm.match(/(\d{1,2})[/-](\d{1,2})[/-](\d{4})/);
-  if (mFecha) return mFecha[1].padStart(2, '0') + '/' + mFecha[2].padStart(2, '0');
+  if (mFecha) {
+    var dm = mFecha[1].padStart(2, '0') + '/' + mFecha[2].padStart(2, '0');
+    var full = dm + '/' + mFecha[3];
+    // Keep the year when dd/mm read against «Fecha Registro» would give another one.
+    var reportDate = labSetReportDate({ sourceText: tNorm });
+    return reportDate && normalizeFechaLabHistory(dm, reportDate) !== full ? full : dm;
+  }
   // SOME's "Fecha Registro" also comes as an English month name ("May 13 2026 4:20PM"),
   // the same format parseFechaLabToMs/normalizeFechaLabHistory already accept elsewhere.
   var mEn = tNorm.match(/([A-Za-z]{3})\s+(\d{1,2})\s+(\d{4})/i);

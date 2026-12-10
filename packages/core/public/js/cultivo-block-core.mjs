@@ -14,7 +14,7 @@
  * parseCultureBlockFromLineArray: censo table rows (expediente.mjs extended copy — out of scope).
  */
 import { isParsedCultivoHeaderLine, parseCuentaFromCultivoChunkLines } from './labs.js';
-import { parseFechaLabToMs, normalizeFechaLabHistory } from './tend-core.mjs';
+import { labSetReportDate, parseFechaLabToMs, normalizeFechaLabHistory } from './tend-core.mjs';
 
 var CULTIVO_BASE_START_PATTERNS = [
   /^CULTIVO\b/i,
@@ -198,8 +198,8 @@ export function completePartialFechaForCultivo(dm, set) {
     return normalizeFechaLabHistory(joined) || joined;
   }
   if (parts.length !== 2) return dm;
-  // The report date is the reference: a sample is never later than its report.
-  var ms = set && parseFechaLabToMs(set.fecha, '');
+  // A sample is never later than its newest report, nor than the day the set is filed on.
+  var ms = Math.max((set && parseFechaLabToMs(set.fecha, '', labSetReportDate(set))) || 0, Number(labSetReportDate(set)) || 0);
   return normalizeFechaLabHistory(parts[0] + '/' + parts[1], ms ? new Date(ms) : undefined);
 }
 

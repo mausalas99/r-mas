@@ -13,7 +13,7 @@ import {
 } from './features/cloud-sync/mutate-bridge.mjs';
 
 /**
- * Collect unsynced change_log → enqueue outbox → mark synced_at → flush.
+ * Collect unsynced change_log → enqueue outbox → mark synced_at (queued ones only) → flush.
  * Pass `changeIds` to project only those rows (UI persist must not drain the
  * full backlog — persistSnapshot blobs freeze the renderer for seconds).
  * @param {{ actorId?: string, limit?: number, changeIds?: string[] }} [opts]
@@ -38,13 +38,11 @@ export async function drainClinicalSyncProjector(opts = {}) {
   const mutations = Array.isArray(preview.mutations) ? preview.mutations : [];
   const skipIds = Array.isArray(preview.skipIds) ? preview.skipIds : [];
 
-  for (let i = 0; i < mutations.length; i += 1) {
-    const item = mutations[i];
-    enqueueCloudMutation(item.clientMutationId, item.ops);
-  }
+  // Mark only what the outbox holds: a change dropped here stays unsynced for the next drain.
+  const queued = mutations.filter((item) => enqueueCloudMutation(item.clientMutationId, item.ops));
 
   const changeIds = [
-    ...mutations.map((m) => m.clientMutationId),
+    ...queued.map((m) => m.clientMutationId),
     ...skipIds,
   ];
   if (changeIds.length) {
@@ -61,9 +59,12 @@ export async function drainClinicalSyncProjector(opts = {}) {
     }
   }
 
-  if (mutations.length) {
+  if (queued.length) {
     await flushCloudSyncOutbox();
   }
 
+  if (queued.length < mutations.length) {
+    return { ok: false, error: 'bridge_inactive', projected: queued.length };
+  }
   return { ok: true, projected: mutations.length, skipped: skipIds.length };
 }

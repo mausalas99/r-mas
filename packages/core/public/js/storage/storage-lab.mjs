@@ -1,4 +1,5 @@
 import { isValidLabFecha, repairedLabFecha } from '../lab-set-date.mjs';
+import { labSetReportDate, normalizeFechaLabHistory } from '../tend-core.mjs';
 
 export function isMeaningfulLabHistorySet(set) {
   if (!set || typeof set !== 'object') return false;
@@ -66,6 +67,9 @@ export function normalizeLabHistoryPatientSets(value) {
     }
     ensureLabSetId(copy, index, used);
     if (typeof copy === 'object' && !isValidLabFecha(copy.fecha)) copy.fecha = repairedLabFecha(copy);
+    // Only with a stored report date: never write a clock guess into the set.
+    var reportDate = typeof copy === 'object' && labSetReportDate(copy);
+    if (reportDate && copy.fecha) copy.fecha = normalizeFechaLabHistory(copy.fecha, reportDate);
     out.push(copy);
   });
   return out;

@@ -1,6 +1,7 @@
 import {
   changePassphraseImpl,
   createAuthDeps,
+  restoreDailyBackupImpl,
   ensureUnlockedImpl,
   isRateLimited,
   lockDb,
@@ -34,6 +35,7 @@ export function createDbAuthMethods(deps) {
     unlockWithPassphrase: (passphrase, opts) => unlockWithPassphraseImpl(ctx, passphrase, opts),
     unlockWithRecoveryCode: (code) => unlockWithRecoveryCodeImpl(ctx, code),
     changePassphrase: (opts) => changePassphraseImpl(ctx, opts),
+    restoreDailyBackup: (name) => restoreDailyBackupImpl(ctx, name),
     tryUnlockRemembered: () => tryUnlockRememberedImpl(ctx),
     ensureUnlocked: () => ensureUnlockedImpl(ctx),
     unlockPlain: () => openDatabaseConnection(ctx),

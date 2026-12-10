@@ -83,6 +83,8 @@ const A_CARGO_ARTICLES = [
       ) +
       '<p>Salió bien si dice «Respaldo descargado» con el número de pacientes. El archivo <strong>no está cifrado</strong> y tiene datos de pacientes.</p>' +
       '<p>En <strong>Auto-respaldo</strong> puedes elegir <strong>Diario</strong> o <strong>Semanal</strong>.</p>' +
+      '<p>Esas copias se guardan <strong>dentro de R+</strong>, con la misma contraseña. Para volver a una, ve a <strong>Copias diarias dentro de R+</strong> y pulsa <strong>Restaurar…</strong>.</p>' +
+      '<p>Antes, R+ dejaba cada día un archivo <strong>R-plus-auto-respaldo-….json</strong> en Descargas. Esos archivos tienen datos de pacientes sin contraseña. R+ ya no los hace. Puedes borrarlos a mano.</p>' +
       h('Restaurar') +
       '<p><strong>Cuidado:</strong> reemplaza todos los pacientes y datos de esta computadora.</p>' +
       steps(
@@ -292,7 +294,7 @@ var HELP_ARTICLES = [
       '<li>En modo <strong>Sala</strong>, el párrafo estructurado (N/V/HD/HI/NM) se arma en <strong>Estado actual</strong> y se copia a la nota.</li>' +
       '<li>En <strong>Interconsulta</strong>, desde <strong>Medicamentos</strong> puedes volcar dosis a la plantilla SOAP o al tratamiento.</li>' +
       '<li><strong>Generar Nota (.docx)</strong> crea el documento con membrete (generador nativo en Node); la carpeta de salida está en <strong>Ajustes</strong>.</li>' +
-      '<li><strong>Exportar paciente (Word)</strong> exporta el paciente activo en docx, html o txt según el formato elegido.</li>' +
+      '<li><strong>Exportar paciente</strong> exporta el paciente activo en el formato elegido en Ajustes (Word, HTML o TXT). El botón muestra ese formato.</li>' +
       '<li>Los datos se guardan por paciente en este equipo.</li>' +
       '</ul>'
   },
@@ -330,7 +332,7 @@ var HELP_ARTICLES = [
       '<ul>' +
       '<li>Define <strong>plantillas por defecto</strong> en Mi Perfil para prellenar dieta, cuidados y medicamentos.</li>' +
       '<li><strong>Generar Indicaciones (.docx)</strong> produce la hoja final con el membrete del hospital.</li>' +
-      '<li><strong>Exportar paciente (Word)</strong> (formato en Ajustes) exporta el paciente activo en docx, html o txt de un solo clic.</li>' +
+      '<li><strong>Exportar paciente</strong> exporta el paciente activo de un solo clic, en el formato elegido en Ajustes (Word, HTML o TXT).</li>' +
       '</ul>'
   },
   {

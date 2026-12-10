@@ -198,9 +198,7 @@ textarea.field-shake {
   opacity: 0;
   overflow: hidden;
   transition:
-    max-height var(--dur-normal) var(--ease-out),
-    opacity var(--dur-fast) var(--ease-out),
-    padding var(--dur-normal) var(--ease-out);
+    opacity var(--dur-normal) var(--ease-out);
 }
 
 .panel-reveal.is-open {
@@ -353,18 +351,12 @@ html.motion-sobrio .tab-bar-indicator {
 
 /* Panel is interactive immediately; motion matches canvas tab cross-fade note. */
 @keyframes app-tab-panel-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .app-tab-panel-enter {
-  animation: app-tab-panel-in var(--dur-normal) var(--ease-out);
+  animation: app-tab-panel-in var(--dur-fast) var(--ease-out);
   animation-fill-mode: forwards;
   pointer-events: auto;
 }
@@ -380,7 +372,7 @@ html.motion-expresivo .app-tab-panel-enter {
   display: flex !important;
   align-items: center;
   justify-content: center;
-  animation: fade-out var(--dur-fast) var(--ease-out) forwards;
+  animation: fade-out 140ms var(--ease-out) forwards; /* window close: as it was */
   pointer-events: none;
 }
 
@@ -410,7 +402,7 @@ html.motion-expresivo .app-tab-panel-enter {
 
 /* !important: vence la especificidad de los selectores de entrada con id. */
 .overlay-anim-out {
-  animation: fade-out var(--dur-fast) var(--ease-out) forwards !important;
+  animation: fade-out 140ms var(--ease-out) forwards !important;
   pointer-events: none;
 }
 
@@ -497,86 +489,34 @@ html.motion-sobrio .todo-prio-chip.todo-prio-chip--pulse {
    polling) would re-fade a list that hasn't actually changed. Drops in from
    above and settles with a small overshoot, instead of a plain fade. */
 @keyframes row-enter {
-  from {
-    opacity: 0;
-    transform: translateY(-14px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .row-enter {
-  /* --ease-out already overshoots past its end value before settling — a
-     keyframe-level overshoot on top of that double-bounces. One source of
-     bounce only. Fixed duration (not --dur-slow) so it reads clearly
-     regardless of the active motion theme. */
-  animation: row-enter 480ms var(--ease-out);
+  animation: row-enter var(--dur-normal) var(--ease-out);
 }
 
 /* ── Row exit for full-rebuild list renders ────────────────────────────
-   A cloned "ghost" of a row that just left the data (todo completed off the
-   list, patient no longer in census) collapses and fades instead of
-   vanishing the instant the list rebuilds. Generous max-height: only needs
-   to bound the row without clipping it, not match its exact height. */
+   A cloned "ghost" of a row that just left the data fades out instead of
+   vanishing the instant the list rebuilds. */
 @keyframes row-exit {
-  from {
-    opacity: 1;
-    max-height: 160px;
-    margin-bottom: 8px;
-  }
-  to {
-    opacity: 0;
-    max-height: 0;
-    margin-bottom: 0;
-    padding-top: 0;
-    padding-bottom: 0;
-  }
+  to { opacity: 0; }
 }
 
 .row-exit {
-  animation: row-exit var(--dur-normal) var(--ease-out) forwards;
+  animation: row-exit var(--dur-fast) var(--ease-out) forwards;
   overflow: hidden;
   pointer-events: none;
 }
 
-/* ── Row exit for a pendiente marked "listo" ───────────────────────────
-   Same collapse as .row-exit, plus a brief success-color flash and a
-   sideways slide so "done" reads differently from a plain delete. */
+/* ── Row exit for a pendiente marked "listo": same fade. ── */
 @keyframes row-exit-done {
-  0% {
-    opacity: 1;
-    transform: translateX(0);
-    max-height: 160px;
-    margin-bottom: 8px;
-    background-color: transparent;
-  }
-  25% {
-    background-color: color-mix(in oklab, var(--color-success-emphasis) 24%, transparent);
-  }
-  45% {
-    opacity: 1;
-    transform: translateX(0);
-    max-height: 160px;
-    margin-bottom: 8px;
-    background-color: color-mix(in oklab, var(--color-success-emphasis) 24%, transparent);
-  }
-  100% {
-    opacity: 0;
-    transform: translateX(28px);
-    max-height: 0;
-    margin-bottom: 0;
-    padding-top: 0;
-    padding-bottom: 0;
-    background-color: transparent;
-  }
+  to { opacity: 0; }
 }
 
 .row-exit-done {
-  /* Fixed, longer duration (not --dur-normal) — the flash/hold/slide
-     sequence needs room to read as three distinct phases. */
-  animation: row-exit-done 640ms var(--ease-out) forwards;
+  animation: row-exit-done var(--dur-fast) var(--ease-out) forwards;
   overflow: hidden;
   pointer-events: none;
 }
@@ -607,5 +547,78 @@ html.motion-sobrio .todo-prio-chip.todo-prio-chip--pulse {
 @media (prefers-reduced-motion: reduce) {
   .num-roll {
     animation: none;
+  }
+}
+
+/* ── Motion polish, owner pick 2026-12-08 (docs/core/28-polish-and-motion-audit-2026-12-08.md) ── */
+
+/* Menus and popovers: fade and 4 px drop. `translate` keeps any positioning transform. */
+@keyframes menu-drop {
+  from { opacity: 0; translate: 0 -4px; }
+}
+.lab-output-more[open] > .lab-output-more-menu,
+.lab-history-more[open] > .lab-history-more-menu,
+.topbar-help-menu:not([hidden]),
+.med-admin-row-menu:not([hidden]),
+.wb-menu-panel:not([hidden]),
+.nube-popover:not([hidden]),
+.cult-atb-pop {
+  animation: menu-drop var(--dur-fast) var(--ease-out);
+}
+
+/* Tab panels drawn by lab.css: same fade only (doubled class beats its rule). */
+.tab-panel-enter.tab-panel-enter {
+  animation-name: fade-in;
+  animation-duration: var(--dur-fast);
+}
+
+/* Collapse and expand: the content fades in. Zero specificity, so a menu rule wins. */
+:where(details[open] > :not(summary)) {
+  animation: fade-in var(--dur-normal) var(--ease-out);
+}
+
+/* Every button presses. Zero specificity: a button with its own transform keeps it. */
+:where(button:not(:disabled):active) {
+  transform: scale(var(--press-scale, 0.97));
+  transition: transform var(--dur-press) var(--ease-out);
+}
+
+/* Keyboard focus: teal ring, instant, where a control has none of its own. */
+:where(button, summary, [role='tab'], [role='button']):focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+
+/* «Copiado ✓» over the label (flashCopied): the button keeps its size. */
+button[data-copied] {
+  position: relative;
+  -webkit-text-fill-color: transparent;
+}
+button[data-copied] > * {
+  visibility: hidden;
+}
+button[data-copied]::after {
+  content: 'Copiado ✓';
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  visibility: visible;
+  -webkit-text-fill-color: currentColor;
+  animation: fade-in var(--dur-fast) var(--ease-out);
+}
+
+/* Last rule: with reduced motion nothing moves, also rules with numbers written by hand. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    /* 0s, not 1 ms: 1 ms would give a transition to every element that has none. */
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
   }
 }

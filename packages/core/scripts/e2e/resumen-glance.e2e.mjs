@@ -37,7 +37,7 @@
  *
  *   node scripts/e2e/resumen-glance.e2e.mjs
  */
-import { createRun, onboardLocalOnly, openPatient, pasteAndSave, closeToasts, goArea } from './harness.mjs';
+import { createRun, onboardLocalOnly, openPatient, pasteAndSave, closeToasts, goArea, addEstadoMed } from './harness.mjs';
 import { header, TABLE, fullLabs } from './some-fixtures.mjs';
 
 const P = { exp: '7000411-1', name: 'DEMO GLANCE EXTRAS', room: '511' };
@@ -88,15 +88,8 @@ async function openEstadoActual(page) {
 
 async function addMeds(page) {
   for (const [cat, text] of MEDS) {
-    const block = page.locator(`[data-ea-med-cat="${cat}"]`);
-    if (!(await block.count())) {
-      await page.locator('[data-ea-med-pick-category]').selectOption(cat);
-      await block.waitFor({ state: 'visible' });
-    }
-    await block.locator(`[data-ea-med-manual-toggle="${cat}"]`).click();
-    await block.locator(`[data-ea-med-manual-input="${cat}"]`).fill(text);
-    await block.locator(`[data-ea-med-manual-save="${cat}"]`).click();
-    await page.locator(`[data-ea-med-cat="${cat}"]`, { hasText: text }).waitFor({ state: 'visible' });
+    await addEstadoMed(page, cat, text);
+    await page.locator(`[data-ea-med-cat="${cat}"]`, { hasText: text }).first().waitFor({ state: 'visible' });
   }
 }
 
@@ -115,8 +108,10 @@ function readDash() {
     action: g.getAttribute('data-dash-action'),
     pills: [...g.querySelectorAll('.ctx-pill')].map((p) => p.textContent.replace(/\s+/g, ' ').trim()),
   }));
-  const cultivos = [...root.querySelectorAll('.labs-card .cult')].map((c) => ({
-    text: ['.cult-sitio', '.cult-org', '.cult-date'].map((q) => c.querySelector(q).textContent).join(' · '),
+  // Cultures have their own card since 8.5.8 (383d5fdb): organism on top, first chip «Sitio · dd/mm».
+  // Read back as SITIO · ORGANISMO · dd/mm so the checks stay as strict as before.
+  const cultivos = [...root.querySelectorAll('.cultivos-card .cult')].map((c) => ({
+    text: (([, sitio = '', fecha = ''] = /^(.*) · (\S+)$/.exec(c.querySelector('.cult-chip').textContent) || []) => [sitio, c.querySelector('.cult-org').textContent, fecha].join(' · '))(),
     pending: c.classList.contains('is-pending'),
     atb: [...c.querySelectorAll('.cult-pop-row')].map((r) => r.textContent),
   }));

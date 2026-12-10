@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { emptyVpoState } from './vpo-data.mjs';
-import { autofillCalc, buildScaleLines } from './vpo-calc.mjs';
+import { autofillCalc, buildScaleLines, refreshScaleResults, scaleWarnings, withoutStaleResults } from './vpo-calc.mjs';
+import { guptaMica } from './vpo-scores.mjs';
+import { blockEnter, buildVpoRiskBlock, isStatistic, keepOneLine, splitResult } from './vpo-text.mjs';
 
 function sample() {
   const s = emptyVpoState();
@@ -163,10 +165,10 @@ test('a number with a unit or other text gives no result; lab flag and % still r
 test('values outside a sane range give no result', () => {
   const cases = [
     ['edad', '640', 'gupta', 'edad'],
-    ['spo2', '9', 'ariscat', 'SpO₂'],
+    ['spo2', '101', 'ariscat', 'SpO₂'],
     ['duracionCirugiaHoras', '90', 'ariscat', 'duración'],
     ['hemoglobina', '131', 'aub', 'hemoglobina'],
-    ['creatinina', '90', 'rcri', 'creatinina'],
+    ['creatinina', '900', 'rcri', 'creatinina'],
   ];
   for (const [field, value, line, missing] of cases) {
     const s = sample();
@@ -188,7 +190,7 @@ test('an unreadable optional value is not silently treated as normal', () => {
 });
 
 test('liver and weight inputs outside range give no result', () => {
-  for (const [key, value, name] of [['bili', '900', 'bilirrubina'], ['alb', '35', 'albúmina'], ['inr', '99', 'INR'], ['na', '14', 'sodio']]) {
+  for (const [key, value, name] of [['bili', '900', 'bilirrubina'], ['alb', '35', 'albúmina'], ['inr', '99', 'INR'], ['na', '1400', 'sodio']]) {
     const s = sample();
     s.calc = { bili: '1', alb: '3', inr: '1.2', na: '140', sex: 'F', ascites: '1', encephalopathy: '1', [key]: value };
     assert.deepEqual(buildScaleLines(s).meld.missing, [name], key);
@@ -196,4 +198,286 @@ test('liver and weight inputs outside range give no result', () => {
   const s = sample();
   s.calc = { anticoag: 'apixaban', sex: 'M', peso: '70kg' };
   assert.deepEqual(buildScaleLines(s).bridging.missing, ['peso']);
+});
+
+// Limits and their sources: docs/core/26-vpo-input-limits-sources.md
+const reads = (field, value) => {
+  const s = sample();
+  s.calc = { sex: 'F', ascites: '1', encephalopathy: '1', bili: '1', alb: '3', inr: '1.2', na: '140' };
+  const where = { spo2: 'ariscat', hemoglobina: 'aub', creatinina: 'rcri' }[field];
+  if (where) s[field] = value;
+  else s.calc[field] = value;
+  return !buildScaleLines(s)[where || 'meld'].missing;
+};
+
+for (const [field, accepted, rejected] of [
+  ['spo2', ['1', '100'], ['0', '101']],
+  ['hemoglobina', ['0', '27.7'], ['27.8']],
+  ['creatinina', ['0.06', '150'], ['0.05', '151']],
+  ['bili', ['0', '125'], ['126']],
+  ['alb', ['0', '9.4'], ['9.5']],
+  ['na', ['7', '350'], ['6', '351']],
+]) {
+  test('sourced limit: ' + field, () => {
+    for (const v of accepted) assert.equal(reads(field, v), true, v);
+    for (const v of rejected) assert.equal(reads(field, v), false, v);
+  });
+}
+
+test('adults only: under 18 gives no age-based result', () => {
+  const s = sample();
+  s.edad = '17';
+  const l = buildScaleLines(s);
+  for (const k of ['gupta', 'aub', 'ariscat', 'caprini']) assert.ok(l[k].missing, k);
+  s.edad = '18';
+  assert.ok(buildScaleLines(s).gupta.text);
+});
+
+function calculated(keys) {
+  const s = sample();
+  autofillCalc(s, {});
+  const lines = buildScaleLines(s);
+  for (const k of keys) s.scaleResults[k] = lines[k].text;
+  assert.deepEqual(refreshScaleResults(s).cleared, []);
+  return s;
+}
+
+test('an old result leaves when its input turns bad or empty', () => {
+  for (const bad of ['', '640', '17']) {
+    const s = calculated(['gupta', 'asa']);
+    s.edad = bad;
+    assert.deepEqual(refreshScaleResults(s).cleared.map((d) => d.key), ['gupta'], bad);
+    assert.equal(s.scaleResults.gupta, '');
+    assert.ok(s.scaleResults.asa);
+  }
+});
+
+test('an emptied optional input also clears the result it changed', () => {
+  const s = sample();
+  s.creatinina = '2.4';
+  s.scaleResults.rcri = buildScaleLines(s).rcri.text;
+  refreshScaleResults(s);
+  s.creatinina = '';
+  assert.deepEqual(refreshScaleResults(s).cleared, [{ key: 'rcri', missing: ['creatinina'] }]);
+  assert.equal(s.scaleResults.rcri, '');
+});
+
+test('text written by the doctor is never cleared', () => {
+  const s = calculated(['gupta']);
+  s.scaleResults.gupta = 'RIESGO BAJO A JUICIO CLÍNICO';
+  s.scaleResults.bridging = 'SUSPENDER ACENOCUMAROL';
+  s.edad = '';
+  assert.deepEqual(refreshScaleResults(s).cleared, []);
+  assert.equal(s.scaleResults.gupta, 'RIESGO BAJO A JUICIO CLÍNICO');
+  assert.equal(s.scaleResults.bridging, 'SUSPENDER ACENOCUMAROL');
+});
+
+// Results saved by an earlier version carry no mark of what the calculator wrote.
+test('a saved age-16 result does not show or print, and storage is not touched', () => {
+  const s = sample();
+  s.edad = '16';
+  s.valoracionIntro = '';
+  const pct = guptaMica({ age: 16, asa: 2, functional: 'independent', creatinine: 0.9, procedureId: 'gupta-foregut-hpb' });
+  const saved = pct + '% DE IAM O PARO CARDIACO INTRAOPERATORIO O A 30 DÍAS.';
+  s.scaleResults.gupta = saved;
+  assert.equal(withoutStaleResults(s).scaleResults.gupta, '');
+  assert.ok(!buildVpoRiskBlock(s).includes(saved));
+  assert.equal(s.scaleResults.gupta, saved);
+});
+
+test('a saved result from a value outside the limits does not show or print', () => {
+  const s = sample();
+  s.valoracionIntro = '';
+  s.calc = { bili: '1', alb: '12', inr: '1.2', ascites: '1', encephalopathy: '1' };
+  s.scaleResults.childpugh = '5 PUNTOS. CLASE A.';
+  assert.equal(withoutStaleResults(s).scaleResults.childpugh, '');
+  assert.ok(!buildVpoRiskBlock(s).includes('CLASE A'));
+  assert.equal(s.scaleResults.childpugh, '5 PUNTOS. CLASE A.');
+  s.scaleResults.childpugh = 'CLASE A SEGÚN HEPATOLOGÍA';
+  assert.ok(buildVpoRiskBlock(s).includes('CLASE A SEGÚN HEPATOLOGÍA'));
+});
+
+function withCreatinine(value) {
+  const s = sample();
+  s.creatinina = '1.0';
+  s.valoracionIntro = '';
+  autofillCalc(s, {});
+  Object.assign(s.calc, { bili: '3', alb: '3', inr: '1.8', na: '134', sex: 'M' });
+  const lines = buildScaleLines(s);
+  for (const k of ['rcri', 'gupta', 'hasbled', 'meld', 'asa']) s.scaleResults[k] = lines[k].text;
+  refreshScaleResults(s);
+  const before = { ...s.scaleResults };
+  s.creatinina = value;
+  return { s, before };
+}
+
+test('a new valid value recalculates each calculated scale it feeds, and only those', () => {
+  const { s, before } = withCreatinine('3.0');
+  const out = refreshScaleResults(s);
+  const now = buildScaleLines(s);
+  assert.deepEqual(out.cleared, []);
+  assert.ok(out.recalculated.includes('rcri') && out.recalculated.includes('meld'));
+  for (const k of ['rcri', 'gupta', 'hasbled', 'meld']) assert.equal(s.scaleResults[k], now[k].text, k);
+  assert.notEqual(s.scaleResults.rcri, before.rcri);
+  assert.notEqual(s.scaleResults.meld, before.meld);
+  assert.equal(s.scaleResults.asa, before.asa);
+  assert.equal(s.scaleResults.ahaCv, '', 'never calculated stays not calculated');
+  assert.ok(buildVpoRiskBlock(s).includes(now.rcri.text));
+  assert.ok(!buildVpoRiskBlock(s).includes(before.rcri));
+  s.creatinina = '1.0';
+  refreshScaleResults(s);
+  assert.equal(s.scaleResults.rcri, before.rcri, 'a recalculated result stays the calculator\'s own');
+});
+
+test('a hand-edited result is not replaced by a new value', () => {
+  const { s } = withCreatinine('3.0');
+  s.scaleResults.rcri = 'RIESGO ELEVADO A JUICIO CLÍNICO';
+  assert.ok(!refreshScaleResults(s).recalculated.includes('rcri'));
+  assert.equal(s.scaleResults.rcri, 'RIESGO ELEVADO A JUICIO CLÍNICO');
+});
+
+test('copy and display use the new number before the field is committed to storage', () => {
+  const { s, before } = withCreatinine('3.0');
+  assert.equal(withoutStaleResults(s).scaleResults.rcri, buildScaleLines(s).rcri.text);
+  assert.equal(s.scaleResults.rcri, before.rcri);
+});
+
+/** MELD already calculable, with the sodium given. */
+function liver(na, extra) {
+  const s = Object.assign(emptyVpoState(), { edad: '64', creatinina: '1.2', hemoglobina: '13', asaKey: 'asa-ii', procedureId: 'gupta-foregut-hpb' }, extra);
+  s.calc = { touched: {}, bili: '3', alb: '3', inr: '1.8', sex: 'M', na };
+  return s;
+}
+
+test('sodium 14 warns on MELD and MELD is still calculated', () => {
+  const s = liver('14');
+  assert.ok(buildScaleLines(s).meld.text);
+  assert.equal(scaleWarnings(s).meld, 'Revisa: sodio 14 mmol/L');
+  assert.equal(scaleWarnings(s).rcri, undefined, 'RCRI does not read sodium');
+});
+
+test('a real sodium does not warn', () => {
+  for (const na of ['82', '118', '140', '202']) assert.deepEqual(scaleWarnings(liver(na)), {}, na);
+  for (const na of ['81', '203']) assert.ok(scaleWarnings(liver(na)).meld, na);
+});
+
+test('a value outside the hard limit shows «Falta», not the warning', () => {
+  const s = liver('6');
+  assert.deepEqual(buildScaleLines(s).meld.missing, ['sodio']);
+  assert.deepEqual(scaleWarnings(s), {});
+});
+
+test('creatinine and haemoglobin warn past the published extremes, two on one row', () => {
+  assert.equal(scaleWarnings(liver('140', { creatinina: '90' })).rcri, 'Revisa: creatinina 90 mg/dL');
+  assert.equal(scaleWarnings(liver('140', { hemoglobina: '0.2' })).aub, 'Revisa: hemoglobina 0.2 g/dL');
+  assert.equal(scaleWarnings(liver('14', { creatinina: '90' })).meld, 'Revisa: creatinina 90 mg/dL, sodio 14 mmol/L');
+});
+
+/** Every result text the calculator writes, from patients that reach each branch. */
+function realResultTexts() {
+  const texts = new Map();
+  for (const [edad, cr, na, flags] of [['30', '0.8', '140', false], ['78', '2.4', '128', true]]) {
+    for (const procedureId of ['gupta-foregut-hpb', 'gupta-aortic']) {
+      const s = Object.assign(emptyVpoState(), { edad, creatinina: cr, spo2: flags ? '89' : '99', hemoglobina: flags ? '9' : '14', duracionCirugiaHoras: flags ? '3.5' : '1', asaKey: flags ? 'asa-iii' : 'asa-ii', procedureId });
+      s.calc = { touched: {}, bili: '3', alb: '3', inr: '1.8', na, sex: 'M', ascites: '2', encephalopathy: '2', cfs: '6', peso: '70', nrsNutrition: '2', nrsSeverity: '1', escProcedure: 'x', hf: flags, cad: flags, stroke: flags, diabetes: flags, htn: flags, insulin: flags, antiplatelets: flags, neuraxial: flags, hxVte: flags, malignancy: flags };
+      for (const [key, line] of Object.entries(buildScaleLines(s))) if (line.text) texts.set(line.text, key);
+    }
+  }
+  return texts;
+}
+
+test('splitting a result for the screen never cuts a phrase, leaves no empty part and keeps every character', () => {
+  const texts = realResultTexts();
+  assert.ok(new Set(texts.values()).size >= 18, [...new Set(texts.values())].join());
+  for (const [text, key] of texts) {
+    const p = splitResult(text);
+    if (text.length <= 22) { assert.equal(p, null, text); continue; }
+    if (!p) continue;
+    assert.ok(p.head && p.rest, key + ': ' + text);
+    if (p.flow) assert.equal(p.head + ' ' + p.rest, text);
+    else assert.ok(text === p.head + ' — ' + p.rest || (text === p.head + ' ' + p.rest && p.head.endsWith('.')), key + ': ' + text);
+  }
+});
+
+test('split rule: dash, else before the last sentence, else a leading percent; the rest stays whole', () => {
+  assert.deepEqual(splitResult('2 PUNTOS. CLASE III. 5% DE IAM, EDEMA PULMONAR.'), { head: '2 PUNTOS. CLASE III.', rest: '5% DE IAM, EDEMA PULMONAR.' });
+  assert.deepEqual(splitResult('42 PUNTOS. RIESGO INTERMEDIO — 13.3% (TASA).'), { head: '42 PUNTOS. RIESGO INTERMEDIO', rest: '13.3% (TASA).' });
+  assert.deepEqual(splitResult('0.5% DE IAM O PARO CARDIACO A 30 DÍAS.'), { head: '0.5%', rest: 'DE IAM O PARO CARDIACO A 30 DÍAS.', flow: true });
+  assert.equal(splitResult('ELEVADO — MACE ≥1%'), null, 'short');
+  assert.equal(splitResult('TEXTO ESCRITO A MANO SIN PUNTO NI GUION'), null);
+  assert.equal(splitResult(''), null);
+});
+
+test('a result field holds one line: pasted breaks become spaces and Enter is stopped', () => {
+  const el = { value: 'UNO\r\nDOS\nTRES', selectionStart: 12, setSelectionRange(a) { this.caret = a; } };
+  keepOneLine(el);
+  assert.equal(el.value, 'UNO DOS TRES');
+  assert.equal(el.caret, 11);
+  let stopped = 0;
+  blockEnter({ key: 'Enter', preventDefault: () => { stopped += 1; } });
+  blockEnter({ key: 'Tab', preventDefault: () => { stopped += 1; } });
+  assert.equal(stopped, 1);
+});
+
+test('a list of «NAME: value» sentences has no detail part and stays whole', () => {
+  assert.equal(splitResult('MELD 3.0: 24 (SUPERVIVENCIA A 90 DÍAS 89.5%). MELD-NA: 26. MELD: 17.'), null);
+  const meld = [...realResultTexts()].filter(([, key]) => key === 'meld');
+  assert.ok(meld.length);
+  for (const [text] of meld) assert.equal(splitResult(text), null, text);
+});
+
+test('an instruction is never the quiet part: every anticoagulant bridge text stays whole', () => {
+  const texts = new Set();
+  for (const anticoag of ['vka', 'apixaban', 'rivaroxaban', 'dabigatran', 'edoxaban']) {
+    for (const [cr, flags] of [['0.9', false], ['3.5', true]]) {
+      const s = Object.assign(emptyVpoState(), { edad: flags ? '85' : '60', creatinina: cr });
+      s.calc = { touched: {}, anticoag, peso: flags ? '50' : '80', sex: 'F', neuraxial: flags, bleedSurgHigh: flags, antiplatelets: flags, af: true, htn: flags, cva: flags, strokeRecent: flags };
+      const line = buildScaleLines(s).bridging;
+      assert.ok(line.text, anticoag + ' ' + JSON.stringify(line.missing));
+      texts.add(line.text);
+    }
+  }
+  const all = [...texts].join('\n');
+  for (const branch of ['BRIDGING:', 'SIN PUENTE', 'NEURAXIAL', 'NO ESTUDIADO', 'EXCLUYÓ']) assert.ok(all.includes(branch), branch);
+  for (const text of texts) assert.equal(splitResult(text), null, text);
+  assert.equal(splitResult('SUSPENDER WARFARINA CINCO DÍAS ANTES. SIN PUENTE.'), null);
+});
+
+/** The line that can be grey: the rest, or the whole text when it reads on from a percent. */
+const quietPart = (text) => { const p = splitResult(text); return p && (p.flow ? text : p.rest); };
+
+test('grey only for a statistic: every real result text', () => {
+  const statKeys = ['rcri', 'aub', 'ariscat', 'gupta', 'guptaResp', 'guptaPneu', 'chads'];
+  let stats = 0;
+  for (const [text, key] of realResultTexts()) {
+    const part = quietPart(text);
+    if (!part) continue;
+    const stat = statKeys.includes(key) || (key === 'hasbled' && text.includes('%'));
+    assert.equal(isStatistic(part), stat, key + ': ' + text);
+    if (stat) stats += 1;
+  }
+  assert.ok(stats >= 8);
+});
+
+test('grey only for a statistic: every instruction, verdict, mixed and hand-typed line is dark', () => {
+  for (const text of [
+    '4 PUNTOS. RIESGO MODERADO. PROFILAXIS MECÁNICA.',
+    '6 PUNTOS. RIESGO ALTO. SE RECOMIENDA HBPM O HNF MÁS PROFILAXIS MECÁNICA.',
+    '0 PUNTOS. RIESGO MUY BAJO. DEAMBULACIÓN TEMPRANA.',
+    '8 PUNTOS. RIESGO ALTO DE TEV, SE INDICA PROFILAXIS FARMACOLÓGICA.',
+    '0 PUNTOS. RIESGO BAJO DE TEV.',
+    '4 PUNTOS. EN RIESGO NUTRICIONAL, INICIAR PLAN DE NUTRICIÓN.',
+    '1 PUNTO. SIN RIESGO NUTRICIONAL, REPETIR CADA SEMANA.',
+    '1 PUNTO. RIESGO BAJO DE SAOS.',
+    '0 PUNTOS. TAMIZAJE NEGATIVO DE DELIRIO (0% EN LA COHORTE DE DERIVACIÓN).',
+    '4 PUNTOS. TAMIZAJE POSITIVO DE DELIRIO. ESTIMACIÓN NO CONFIABLE.',
+    '9 PUNTOS. RIESGO MUY ALTO.',
+    '2 PUNTOS. CLASE III. 5% DE IAM. SUSPENDER METFORMINA.',
+    '5% DE DEXTROSA A 80 ML/H DURANTE EL AYUNO.',
+    '1.6% DE NEUMONÍA POSTOPERATORIA, DAR FISIOTERAPIA RESPIRATORIA.',
+  ]) {
+    const part = quietPart(text);
+    assert.ok(part, text);
+    assert.equal(isStatistic(part), false, text);
+  }
 });

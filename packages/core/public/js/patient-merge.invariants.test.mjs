@@ -49,20 +49,22 @@ test('INV withMergedAnteriores: keeps every winner field; adds no other field', 
   }), cfg);
 });
 
-test('INV incomingDocWinsLww: with both clocks, exactly one side wins unless tie (tie -> incoming)', () => {
+test('INV incomingDocWinsLww: with both clocks, exactly one side wins unless tie (tie -> local)', () => {
   fc.assert(fc.property(iso, iso, (l, r) => {
     const inc = incomingDocWinsLww({ updatedAt: l }, { updatedAt: r });
     const loc = incomingDocWinsLww({ updatedAt: r }, { updatedAt: l });
-    assert.equal(inc, r >= l);
-    if (l !== r) assert.notEqual(inc, loc); else assert.ok(inc && loc);
+    assert.equal(inc, r > l);
+    if (l !== r) assert.notEqual(inc, loc); else assert.ok(!inc && !loc);
   }), cfg);
 });
 
-test('INV incomingDocWinsLww: a side without a clock never blocks the incoming copy', () => {
+test('INV incomingDocWinsLww: a clocked local doc never loses to a clockless, null or empty room copy', () => {
   fc.assert(fc.property(iso, (t) => {
     assert.equal(incomingDocWinsLww({}, { updatedAt: t }), true);
-    assert.equal(incomingDocWinsLww({ updatedAt: t }, {}), true);
-    assert.equal(incomingDocWinsLww(null, null), true);
+    assert.equal(incomingDocWinsLww({ updatedAt: t }, { evolucion: 'X' }), false);
+    assert.equal(incomingDocWinsLww({ updatedAt: t }, {}), false);
+    assert.equal(incomingDocWinsLww({ updatedAt: t }, null), false);
+    assert.equal(incomingDocWinsLww({ evolucion: 'A' }, { evolucion: 'B' }), true);
   }), cfg);
 });
 

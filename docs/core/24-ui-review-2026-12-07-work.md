@@ -59,7 +59,7 @@ Component paths are relative to `packages/core/`.
 | W-16 | Top bar | Area menu opens on hover, stays open, covers the patient name. | Hides who is open | 2 | top-bar/03, refactoring-ui-tour | area menu | tiny |
 | W-17 | Interconsulta | «Es seguimiento» looks like a status on «Nueva» rows. «Recibida» is an underlined link. 52×13px buttons. | Status misread | 2 | interconsulta-triage shots | IC board | tiny |
 | W-18 | Listado | Old date kept. «Elegir fecha» placeholder on 2 lines. Right fields cut at card edge. | Wrong date on export | 2 | listado shots | listado form | tiny |
-| W-19 | Labs | «Importar SOME» uses the copy icon. Manejo ⇆ has no label. Diet pill all caps. | Wrong action guessed | 2 | lab shots | icons | tiny |
+| W-19 | fixed | «Pegar receta» uses the clipboard icon. ⇆ has a label. Diet pill: no CSS caps; its text is the SOME diet the doctor typed (e.g. «BLANDA PICADA…»), so it stays as typed; «kcal · g proteína» are already lower case. No change, by the rule. |
 | W-20 | Empty sala | Offers «Buscar en la lista» with 0 patients. Two add buttons. Does not point to SOME paste. | Slows first use | 2 | gaps/ empty-sala | sala empty state | tiny |
 | W-21 | Tendencias | Empty text says «sets de laboratorio», no action. | Dead end | 2 | lab-trends shots | trends empty state | tiny |
 | W-22 | Diagramas | Labels about 7px. | Unreadable | 2 | gaps2 diagramas shot | lab diagrams modal | tiny |
@@ -68,11 +68,11 @@ Component paths are relative to `packages/core/`.
 | W-25 | All | Title Case buttons («Generar Listado», «Añadir a Tratamiento»…). | Inconsistent | 3 | many | copy | tiny |
 | W-26 | Nota | «Enviar a nota» green is a second primary color. | Inconsistent | 3 | nota shots | button | tiny |
 | W-27 | Several | Text buttons with no pill («Salida rápida», «Anteriores», «Visto»…). Breaks the pill decision. | Off pick | 3 | several | buttons | tiny |
-| W-28 | Several | «Buscar estudi» placeholder cut. Toasts cover the copy button. «Nombre + Día» wraps. English placeholders «Total», «Gram». | Looks wrong | 3 | several | several | tiny |
+| W-28 | fixed | «kcal» and «g/día» placeholders. «Buscar estudio» fits (15ch). Toasts sit above the round copy button on Labs and Estado actual. «Completa / Nombre + Día» toggle is one line, equal halves. Seen on screen 2026-12-08, 1440 px. |
 | W-29 | All | Checker: 256 button looks, 82 field looks, 36 heading looks. 1 error `focus-ring-removed` at estado-actual.css:2239. | Inconsistent, focus lost | 3 | design-check.txt | CSS | board |
 | W-30 | Manejo | axe: 5 color-contrast on excluded rows (`.is-excluded .med-row-dose`). | Low vision | 3 | manejo-receta | manejo CSS | tiny |
 | W-31 | Labs paste → confirm | «Confirmar laboratorios» opens on top of «Pegar SOME / Procesar». Both are see-through. Patient names, «Paciente no encontrado» and lab text overlap. May be a fade frame; the same see-through look is in W-13. | Patient match on the main flow cannot be read | 2 | labs-to-docx-copy/03-preview.png | lab paste modal + confirm modal | tiny |
-| W-32 | VPO | Empty rows show a blank, not «—» or a hint. Values look like plain text, not fields. «Copiar valoración completa» is active with no data. Error toast «Pega diagnósticos separados por +» shows next to a success toast. | User does not know what to fill; copies an empty VPO | 2 | vpo-copy/01-vpo-empty.png, 02-vpo-busy.png | VPO panel | tiny |
+| W-32 | fixed | Empty rows show «—». Copy with no data shows «Sin datos para copiar». Empty «Separar por +» shows its message at the field only, no toast, so no red toast next to a later green one. |
 | W-33 | VPO | Labels in a narrow column wrap to 2 lines («Capacidad funcional», «Riesgo quirúrgico AHA/ACC») while the value column is wide and empty. | Looks broken | 3 | vpo-copy/02-vpo-busy.png | VPO panel CSS | tiny |
 | W-34 | Guardia start | «Activar guardia» pre-picks «Sala 1». The text asks the user to choose. «Sala» label bigger than the select text. | Guardia starts on the wrong sala with one click | 2 | stress-layout-dark/021-guardia--1440-dark-100.jpg | guardia start panel | tiny |
 | W-35 | Med-admin grid | Name column about 200px cuts every name («CEFTRIAXONA DE...», «PARACETAMOL D...»). The 3 time columns are wide and hold one ✓ each. | Drug name hidden (adds to W-05) | 1 | stress-layout-dark/012-exp-sala-clinico-medAdmin--1440-dark-100.jpg | med-admin grid CSS | tiny |
@@ -119,9 +119,9 @@ This session: `tiny` fixes. W-03 view, W-05, W-12, W-14 belong to the design-boa
 | W-09 | fixed | Censo dialog closes on Escape and on a tab switch. Gap: other area switches still leave it open. |
 | W-10 | fixed | 00:00 shows no time. 24 h times. I/O «—» with no data. |
 | W-11 | fixed | Who column blank for raw ids. «Volver al resumen» removed. |
-| W-12 | partly fixed | One top bar, «Generar» top right, «Firma» at the bottom, labels, T.A. width, toast «Abrir carpeta». Not built: board A one-line signature filled from Mi perfil. Each screen keeps its own fields. Seen on screen 2026-12-08, 1280 px: looks right after two fixes («Médicos» label above its field; saved-file toast wider). |
+| W-12 | fixed | One top bar, «Generar» top right, labels, T.A. width, toast «Abrir carpeta». One signature line on Nota, Indicaciones and Listado: shows the names that print (from Mi perfil, or typed for this document), «Cambiar» opens the fields, no name = warning with the fields open. Stored values and printed text unchanged. Seen on screen 2026-12-08, 1280 px. nota-evolucion 67/67, labs-to-docx 28/28. |
 | W-13 | fixed | Past-notes modal has a solid surface. |
-| W-14 | fixed | Board A names. Top bar keeps the short word «Censo» (accessible name «Exportar censo»). «(Word)» in the export name is wrong for HTML or text format: owner call. Seen on screen 2026-12-08, 1280 px: looks right. |
+| W-14 | fixed | Board A names. Top bar keeps the short word «Censo» (accessible name «Exportar censo»). Export button names the Ajustes format, «Exportar paciente (Word/HTML/TXT)», and changes with the setting at once (2026-12-08). Seen on screen 2026-12-08, 1280 px: looks right. |
 | W-15 | no change | Owner kept the top bar. At 1280 and 1440 px «Pendientes» is cut while the «Estado de R+» pill shows (163 px). Open. |
 | W-16 | fixed | Area menu no longer opens on hover. |
 | W-17 | partly fixed | «Recibida» timer button is a pill. «Es seguimiento» look not changed. |

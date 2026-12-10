@@ -113,7 +113,8 @@ await r.finish('Nube panel: status home (board A)', async () => {
   }, POP);
   await r.shot(A.page, 'quick-look');
   check('quick look says «Todo al día» and shows the sala code', pop.title === 'Todo al día' && /^[A-Z0-9]{4,}$/.test(pop.code), pop);
-  check('quick look: En espera · Envío · Descarga, one filled button', pop.stats.join(',') === 'En espera,Envío,Descarga' && pop.primaries === 1, pop);
+  // UI review A-40: the bare «En espera» now says what it counts.
+  check('quick look: Cambios por enviar · Envío · Descarga, one filled button', pop.stats.join(',') === 'Cambios por enviar,Envío,Descarga' && pop.primaries === 1, pop);
   check('quick look opens under the icon, inside the window, focus on «Sincronizar»', pop.below && pop.inside && pop.focus === 'sync', pop);
   check('icon names its state for screen readers', /^Nube: Todo al día/.test(pop.label), pop.label);
   await A.page.keyboard.press('Escape');

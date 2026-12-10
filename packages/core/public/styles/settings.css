@@ -2944,7 +2944,7 @@ select.profile-input.profile-select {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 38px;
+  min-height: 34px; /* 38 px cut «Zona de peligro» at a 872 px window */
   font-size: 13px;
 }
 .settings-nav-icon {

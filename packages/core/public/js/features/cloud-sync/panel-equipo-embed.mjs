@@ -19,7 +19,9 @@ function resolveEmbedBody(host) {
 /** @param {HTMLElement | null | undefined} host */
 async function setEmbedLoading(host) {
   const body = resolveEmbedBody(host);
-  if (body) (await import('../clinical-panel-host-view.jsx')).drawPanelSkeleton(body);
+  if (!body) return;
+  body.replaceChildren(); // sync: drop stale cards before the lazy skeleton chunk loads
+  (await import('../clinical-panel-host-view.jsx')).drawPanelSkeleton(body);
 }
 
 /**

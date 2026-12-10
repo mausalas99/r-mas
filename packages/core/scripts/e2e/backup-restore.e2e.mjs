@@ -10,6 +10,10 @@
  *      problem, a receta, a nota and an indicación: the restore must bring
  *      each one back.
  *   2. Ajustes › Respaldos › Exportar «Todo» → one JSON lands in Downloads.
+ *      Then «Respaldar ahora» twice → two DB copies in userData, no JSON in
+ *      Downloads. A new patient D is pasted, then the older copy is restored
+ *      from «Copias diarias dentro de R+»: D is gone, A and B and their
+ *      clinical data match the first export, the pull cursor is 0.
  *   3. Ajustes › Zona de peligro › «Borrar…» › «Borrado completo»: a wrong
  *      confirm word is refused; «BORRAR» wipes and R+ restarts.
  *   4. After the restart: the census is empty. Then a new patient C is
@@ -55,6 +59,7 @@ import { fullLabs } from './some-fixtures.mjs';
 const A = { exp: '7200001-1', name: 'DEMO MUÑOZ RESPALDO', room: '512' };
 const B = { exp: '7200002-2', name: 'DEMO LARA RESPALDO', room: '513' };
 const C = { exp: '7200003-3', name: 'DEMO NUEVO POSTERIOR', room: '514' };
+const D = { exp: '7200004-4', name: 'DEMO DIARIO POSTERIOR', room: '515' };
 const A_DAYS = ['10/03/2026', '12/03/2026'];
 
 const r = createRun('backup-restore');
@@ -314,6 +319,66 @@ await r.finish('Backup → wipe → restore', async () => {
   check('export: A has the VPO valoración (vpoByPatient)', !!aId && raw.includes(VPO_TXT) && has(backup?.data?.vpoByPatient?.[aId]));
   check('backup holds B\'s lab day', /2026-03-11|11\/03\/2026/.test(JSON.stringify(backup?.data?.labHistory ?? '')));
 
+  // ── 2b. Auto-respaldo: two DB copies inside R+, no JSON in Downloads ──
+  const userData = await app.evaluate(({ app: a }) => a.getPath('userData'));
+  const copyDir = path.join(userData, 'rplus-clinical-backups');
+  const copyName = /^rplus-clinical-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z-v\d+\.db$/;
+  const copiesOnDisk = () => (fs.existsSync(copyDir) ? fs.readdirSync(copyDir).filter((n) => copyName.test(n)) : []);
+  await openAjustes(page, 'settings-accordion-backup-sync');
+  for (let i = 0; i < 2; i += 1) {
+    const saved = toast(page, /Auto-respaldo generado(?!\. No se pudo)/);
+    await page.locator('#settings-accordion-backup-sync [data-onclick="runAutoBackupNow"]').click();
+    check(`«Respaldar ahora» #${i + 1} succeeds, copy inside R+ included`, await saved);
+    await closeToasts(page);
+  }
+  await closeAjustes(page);
+  const copies = copiesOnDisk();
+  check('two daily copies in userData/rplus-clinical-backups', copies.length === 2, copies);
+  check('each daily copy is a non-empty file', copies.every((n) => fs.statSync(path.join(copyDir, n)).size > 0));
+  const listed = await page.evaluate(() => window.electronAPI.dbDailyBackupList());
+  check('the app lists the same two copies, newest first', listed?.ok && listed.copies.length === 2 && listed.copies[0].name > listed.copies[1].name, listed);
+  check('no daily JSON lands in Downloads', fs.readdirSync(r.downloadsDir).filter((n) => /^R-plus-auto-respaldo-/.test(n)).length === 0, fs.readdirSync(r.downloadsDir));
+  const copyHead = fs.readFileSync(path.join(copyDir, copies[0])).subarray(0, 16).toString('latin1');
+  check('the copy has the same protection as the live database', copyHead === fs.readFileSync(path.join(userData, 'rplus-clinical.db')).subarray(0, 16).toString('latin1'));
+  await r.shot(page, 'daily-copies');
+
+  // ── 2c. Restore the older daily copy ─────────────────────────────────────
+  await pasteAndSave(page, fullLabs(D, 'Mar 21 2026 8:00AM'));
+  check('setup: D (made after the copies) is in the census', (await census(page)).some((t) => t.includes(D.exp)));
+  await page.evaluate(() => globalThis.localStorage.setItem('rpc-cloud-sync-revision', '77'));
+  await openAjustes(page, 'settings-accordion-backup-sync');
+  const rows = page.locator('#settings-daily-copies .settings-card');
+  await rows.first().waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
+  const rowText = await rows.allInnerTexts();
+  check('Respaldos lists the two copies with date and time', rowText.length === 2 && rowText.every((t) => /\d{4}.*\d{1,2}:\d{2}/.test(t)), rowText);
+  await page.locator('#settings-daily-copies-label').scrollIntoViewIfNeeded();
+  await r.shot(page, 'daily-copies-list');
+  const oldest = listed?.copies?.[1]?.name;
+  await rows.nth(1).locator('[data-onclick="restoreDailyCopyPrompt"]').click();
+  const ok = page.locator('[data-wb-confirm-ok]');
+  check('the copy restore asks to confirm', await ok.waitFor({ state: 'visible', timeout: 8000 }).then(() => true, () => false));
+  const askText = await page.locator('.modal-backdrop.open, [role="dialog"]', { has: ok }).first().innerText().catch(() => '');
+  check('the confirm names the copy time and says later changes are lost', /Restaurar la copia del/.test(askText) && /se pierde/.test(askText), askText.slice(0, 240));
+  await r.shot(page, 'daily-restore-confirm');
+  const dailyReload = page.waitForEvent('load', { timeout: 20000 }).then(() => true, () => false);
+  await ok.click();
+  check('the copy restore reloads the window', await dailyReload);
+  await waitForBoot(page).catch(() => {});
+  await dismissLearnHub(page);
+  await closeAjustes(page);
+  await skipUserNamePrompt(page);
+  await page.locator('.p-name').first().waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
+  await r.shot(page, 'after-daily-restore');
+  const afterDaily = await census(page);
+  check('after the copy restore: A and B are there, D is gone', afterDaily.length === 2 && afterDaily.some((t) => t.includes(A.exp)) && afterDaily.some((t) => t.includes(B.exp)) && !afterDaily.some((t) => t.includes(D.exp)), afterDaily);
+  const cursor = await page.evaluate((k) => ({ s: globalThis.sessionStorage.getItem(k), l: globalThis.localStorage.getItem(k) }), 'rpc-cloud-sync-revision');
+  check('the restore asks Nube for the whole room (cursor 0)', cursor.l !== '77' && (cursor.s ?? '0') === '0', cursor);
+  check('the restored copy is still listed', !!oldest && (await page.evaluate(() => window.electronAPI.dbDailyBackupList())).copies.some((c) => c.name === oldest));
+  const dailyExport = await exportAll(page, 'backup-1b-after-daily-restore');
+  check('the Manejo med is there after the copy restore', dailyExport.text.includes(MANEJO_TXT));
+  check('after the copy restore the export matches the first one', !!clinical(raw) && clinical(dailyExport.text) === clinical(raw), firstDiff(clinical(raw), clinical(dailyExport.text)));
+  check('no page errors around the copy restore', pageErrors.length === 0, pageErrors);
+
   // ── 3. Wipe ──────────────────────────────────────────────────────────────
   await openAjustes(page, 'settings-accordion-danger');
   await page.locator('#settings-accordion-danger [data-onclick="openWipeDataModal"]').click();
@@ -340,6 +405,7 @@ await r.finish('Backup → wipe → restore', async () => {
   const afterWipe = await census(page);
   // Main erases rplus-clinical.db (db:wipe-local-and-relaunch); before 2026-12-08 A and B came back here.
   check('after «Borrar todo» the census is empty', afterWipe.length === 0, afterWipe);
+  check('«Borrar todo» also removes the daily copies', !fs.existsSync(copyDir));
   // A patient made after the backup: a full restore replaces, so C must be gone after it.
   // This also keeps the restore checks honest if the wipe ever leaves A and B behind again.
   await pasteAndSave(page, fullLabs(C, 'Mar 20 2026 8:00AM'));

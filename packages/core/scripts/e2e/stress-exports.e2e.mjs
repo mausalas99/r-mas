@@ -227,11 +227,19 @@ await r.finish('Worst-case input through every export: Word x3, census PDF, VPO 
   await closeToasts(page);
   await page.locator('#btn-export-censo-header').click();
   await page.locator('#censo-export-pancenso').check({ force: true });
-  await page.locator('#censo-export-preview').click();
   t0 = Date.now();
-  await page.locator('#censo-preview-generate').click({ timeout: 10000 }).catch(() => {});
-  await page.waitForTimeout(1500);
-  const panToast = await toastText(page);
+  await page.locator('#censo-export-preview').click();
+  // No pancenso rows → error toast at «Vista previa», no preview. Error toasts close after 10 s
+  // since e59169b1, so read the toast before any wait, never after a 10 s click timeout.
+  const panGen = page.locator('#censo-preview-generate');
+  const panNoRows = page.locator('.toast', { hasText: /sin pacientes para el pancenso/i });
+  await Promise.race([panGen.waitFor({ state: 'visible', timeout: 10000 }), panNoRows.waitFor({ state: 'visible', timeout: 10000 })]).catch(() => {});
+  let panToast = await toastText(page);
+  if (await panGen.isVisible()) {
+    await panGen.click();
+    await page.waitForTimeout(1500);
+    panToast = await toastText(page);
+  }
   const panPdf = fs.readdirSync(r.downloadsDir).filter((f) => f.endsWith('.pdf')).map((f) => path.join(r.downloadsDir, f)).find((f) => fs.statSync(f).mtimeMs > t0);
   await shot(page, 'pancenso');
   check('pancenso: writes a PDF or says clearly why not', !!panPdf || /sin pacientes para el pancenso/i.test(panToast), panToast);

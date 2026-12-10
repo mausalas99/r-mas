@@ -18,7 +18,8 @@
   flex-direction: column;
   gap: calc(16px * var(--density-space));
 }
-header {
+/* The app top bar only (it sits right under <body>). Content <header>s keep their own look. */
+body > header {
   --header-bar-height: calc(54px + 12px * (var(--density-space) - 1));
   position: relative;
   background: var(--surface);
@@ -81,7 +82,7 @@ html.electron-macos-inset-bar #entrega-modal-backdrop.entrega-modal-backdrop.ope
 html.electron-macos-inset-bar .med-pharm-modal.full .med-pharm-full-header {
   padding-left: var(--titlebar-traffic-gap);
 }
-header h1 { font-size: 16px; font-weight: 700; letter-spacing: -0.02em; }
+body > header h1 { font-size: 16px; font-weight: 700; letter-spacing: -0.02em; }
 /* Fecha centrada + meta Estado Actual apilados (evita solaparse con botones derecha). */
 .header-center {
   position: static;
@@ -150,12 +151,15 @@ header h1 { font-size: 16px; font-weight: 700; letter-spacing: -0.02em; }
 }
 #app-brand:hover { background: rgba(15, 23, 42, 0.05); }
 #app-brand:focus-visible { outline: 2px solid var(--action); outline-offset: 1px; }
-header:not(.wb-modal-head) span { font-size: 12px; color: var(--text-muted); }
+body > header:not(.wb-modal-head) span { font-size: 12px; color: var(--text-muted); }
 html.dark #app-brand:hover { background: rgba(255, 255, 255, 0.06); }
-html.dark header {
+html.dark body > header {
   box-shadow: var(--shadow-sm);
   border-bottom: 1px solid var(--border);
 }
+/* Modal heads kept these from the old bare `header` rule: the head stays above the
+   modal's top edge line and keeps its height. Same specificity as before (`header:where(…)`). */
+header:where(.wb-modal-head) { position: relative; z-index: var(--z-sticky); height: calc(54px + 12px * (var(--density-space) - 1)); }
 html.dark aside.patient-sidebar {
   border: none;
   box-shadow: none;
@@ -393,7 +397,8 @@ html.ui-density-normal #main-area {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 12px;
+  height: 30px; /* same row height as its neighbours (mode switch, search) */
+  padding: 0 12px;
   font-size: 11px;
   font-weight: 600;
   line-height: 1.25;
@@ -411,7 +416,7 @@ html.ui-density-normal #main-area {
 
 @media (max-width: 920px) {
   .header-work-cluster .btn-export-censo-header {
-    padding: 4px 8px;
+    padding: 0 8px;
   }
 }
 .estado-actual-meta {
@@ -1061,10 +1066,6 @@ html.tab-bar-indicators-ready html.dark .app-tab.active {
   color: var(--text);
 }
 
-.header-mode-seg-btn:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
 
 /* Colapsado: solo el modo activo; expande al hover, al pulsar el activo o con
    el foco del teclado dentro (Tab caía en botones invisibles de 0 px). */
@@ -1521,10 +1522,6 @@ html.rpc-topbar .clinical-context-bar #header-mode-seg {
   font-weight: 600;
   cursor: pointer;
   -webkit-app-region: no-drag;
-}
-.topbar-area-btn:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
 }
 .topbar-nav .topbar-area .app-tabs {
   position: absolute;

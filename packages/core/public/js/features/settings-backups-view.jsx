@@ -2,7 +2,7 @@
  * Ajustes → «Respaldos» section body. Preact (Phase 3): same DOM, ids, classes and data-* hooks the static
  * partial had. UI only: every action stays in its owner, wired by `data-onclick` / `data-onchange`.
  * Every control is UNCONTROLLED and drawn once at boot; other modules fill the status text/icon
- * (`syncSettingsStatusCards`), un-hide `#settings-preimport-restore-wrap`,
+ * (`syncSettingsStatusCards`), un-hide `#settings-preimport-restore-wrap` and fill `#settings-daily-copies`,
  * set the auto-backup selects and enable `#btn-undo-op`. Layout: board A04A (one full backup, then parts).
  * settings-dropdown.mjs still turns the <details> into a panel.
  */
@@ -46,6 +46,8 @@ export function SettingsBackups() {
         <p class="settings-preimport-meta" id="settings-preimport-meta">—</p>
         <Button class="wb-btn-secondary wb-btn-sm" data-onclick="restorePreimportBackupPrompt">Restaurar esa copia…</Button>
       </div>
+      <p class="settings-section-label" id="settings-daily-copies-label" style="display:none;">Copias diarias dentro de R+</p>
+      <div class="settings-card-stack" id="settings-daily-copies" style="display:none;"></div>
       <Label>Todo R+</Label>
       <Stack>
         <Card title="Respaldo completo" desc="Un archivo con pacientes, notas, indicaciones, labs, Manejo y Agenda. Este mismo archivo se restaura aquí.">

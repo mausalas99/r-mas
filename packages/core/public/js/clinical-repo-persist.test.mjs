@@ -21,6 +21,7 @@ const prevWindow = globalThis.window;
 globalThis.window = { localStorage: mockStorage };
 
 const appState = await import('./app-state.mjs');
+const { holdClinicalPersist } = appState;
 const {
   persistClinicalState,
   resetPersistClinicalStateForTests,
@@ -77,6 +78,16 @@ describe('clinical-repo-persist', () => {
   afterEach(() => {
     if (prevWindow === undefined) delete globalThis.window;
     else globalThis.window = prevWindow;
+  });
+
+  it('a held persist (daily copy restore) writes nothing until released', async () => {
+    holdClinicalPersist(true);
+    const res = await persistClinicalState({ immediate: true, source: 'flush' });
+    assert.equal(res.held, true);
+    assert.equal(commands.length, 0);
+    holdClinicalPersist(false);
+    await persistClinicalState({ immediate: true });
+    assert.equal(commands.length, 1);
   });
 
   it('a patients-only persist inside the debounce window keeps a pending full save (sync pull during a receta save)', async () => {

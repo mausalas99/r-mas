@@ -56,12 +56,12 @@ test('team step equals the old HTML (who, cloud sala, no who, searching)', () =>
 });
 
 // UI review 2026-12-07, A-03: first run asks about the daily backup. Owner 2026-12-08: the box starts unchecked.
-test('step 1 offers the daily backup, unchecked, and says where the file goes and that it has no password', () => {
+test('step 1 offers the daily backup, unchecked, and says the copy stays inside R+', () => {
   const html = view.syncMode();
   const box = html.match(/<input[^>]*id="onboard-auto-backup"[^>]*>/);
   assert.ok(box, 'checkbox');
   assert.match(box[0], /type="checkbox"/);
   assert.doesNotMatch(box[0], /checked/);
-  assert.match(html, /Descargas/);
-  assert.match(html, /sin contraseña/);
+  assert.match(html, /dentro de R\+/);
+  assert.doesNotMatch(html, /Descargas/);
 });

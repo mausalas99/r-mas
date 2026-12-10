@@ -741,6 +741,17 @@ html.dark .patient-drag-hovercard.patient-card {
     text-overflow: ellipsis;
     overflow-wrap: normal;
   }
+  /* «· incompleto» keeps its place at the name's right edge: the name ends in «…» first. */
+  aside.patient-sidebar .patient-card--incomplete .p-name {
+    position: relative;
+    padding-right: 72px;
+  }
+  aside.patient-sidebar .patient-card--incomplete .p-name::after {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    transform: translateY(-50%);
+  }
   aside.patient-sidebar .patient-card .p-meta {
     flex-wrap: nowrap;
     overflow: hidden;

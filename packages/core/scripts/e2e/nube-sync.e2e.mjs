@@ -691,7 +691,7 @@ await r.finish('Nube sync: two devices, both ways, offline, restart, delete', as
   check('fixes: E stops pushing P5 ops once the delete landed (no re-push loop)', n2 === n1, { before: n1, after: n2 });
   await r.shot(B.page, 'fixes-b-no-p5');
 
-  // A2 makes a team; E (pulls blocked) pushes its whole clinicalOps without it → A2 re-pushes once.
+  // A2 makes a team; E (pulls blocked) must not push clinicalOps; after E pulls again it pushes its ECO team, and the room reaches B.
   const TEAM_X = 'EQUIPO DEMO RAYOS';
   await E.app.close();
   await createTeam(A2.page, TEAM_X);
@@ -709,13 +709,18 @@ await r.finish('Nube sync: two devices, both ways, offline, restart, delete', as
   const tOps = Date.now();
   await createTeam(E.page, 'EQUIPO DEMO ECO');
   const opsPushes = async (d) => (await pushedPaths(d, tOps)).filter((x) => x === 'clinicalOps').length;
-  check('fixes: E pushes its whole clinicalOps (pulls blocked)', await until(async () => (await opsPushes(E)) > 0, 20000));
-  // The peer copy lands once; a re-push held by the 60 s cooldown must still run when it ends.
-  await until(async () => (await opsPushes(A2)) > 0, 90000);
-  await A2.page.waitForTimeout(30000);
-  const opsCounts = { a: await opsPushes(A2), b: await opsPushes(B), e: await opsPushes(E) };
-  check('fixes: A re-pushes its clinicalOps exactly once (repushClinicalOpsIfRoomLacksLocal)', opsCounts.a === 1, opsCounts);
+  // syncClinicalOpsForSala never pushes over a failed pull: E stays silent while blocked.
+  await E.page.waitForTimeout(20000);
+  const eBlockedPushes = await opsPushes(E);
+  check('fixes: E pushes no clinicalOps while its pulls fail', eBlockedPushes === 0, { e: eBlockedPushes });
+  // Unblock: the next good pull applies clinicalOps, and repushClinicalOpsIfRoomLacksLocal (60 s cooldown) pushes ECO up.
   await netBlock(E, null);
+  const roomHasBoth = async () => {
+    const ops = await clinicalOpsOf(B.page);
+    return hasTeam(ops, 'EQUIPO DEMO ECO') && hasTeam(ops, TEAM_X);
+  };
+  check('fixes: E pushes clinicalOps after a good pull, and B gets ECO and TEAM_X', await until(async () => (await opsPushes(E)) > 0 && await roomHasBoth(), 90000),
+    { a: await opsPushes(A2), b: await opsPushes(B), e: await opsPushes(E) });
   await E.app.close();
   const F = await launchDevice('f', 3796);
   await onboardNube(F.page, { username: `demo_f_${tag}`, name: 'Dra. Demo Foxtrot' });

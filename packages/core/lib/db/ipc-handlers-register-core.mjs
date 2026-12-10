@@ -349,6 +349,20 @@ function registerDbCoreBackupHandlers(ctx) {
     }
   });
 
+  // Auto-respaldo: a copy of the DB file inside userData, rotated by «Retención».
+  bindIpcHandler(ipcMain, 'db:daily-backup-create', async (opts) => {
+    const res = await dbManager.createDailyBackup({ keep: opts?.keep });
+    await dbManager.auditOnly('clinical.backup.daily', { name: res.name });
+    return res;
+  });
+  bindIpcHandler(ipcMain, 'db:daily-backup-list', async () => ({ ok: true, copies: dbManager.listDailyBackups() }));
+  // «Restaurar»: swaps the live DB for one daily copy. The renderer reloads after it.
+  bindIpcHandler(ipcMain, 'db:daily-backup-restore', async (payload) => {
+    const res = await dbManager.restoreDailyBackup(payload?.name);
+    await dbManager.auditOnly('clinical.backup.daily_restore', { name: res.name });
+    return res;
+  });
+
   bindIpcHandler(ipcMain, 'db:backup-export-db', async () => {
     const dbPath = clinicalDbPath(ctx.userDataPath());
     if (!fs.existsSync(dbPath)) {

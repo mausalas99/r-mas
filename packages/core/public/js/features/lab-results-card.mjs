@@ -101,6 +101,7 @@ export function renderLabAlteredChips(box) {
           value: value,
           critical: isCriticalLabValue(label, value),
           trend: arrow ? (arrow.classList.contains('lab-trend-up') ? '↑' : '↓') : '',
+          vs: (arrow && arrow.getAttribute('data-vs')) || '',
         };
       }
     });
@@ -115,7 +116,7 @@ export function renderLabAlteredChips(box) {
   });
   drawLabAlteredChips(host, order.map(function (label) {
     var c = byLabel[label];
-    return { label: label, value: c.value, critical: c.critical, trend: c.trend };
+    return { label: label, value: c.value, critical: c.critical, trend: c.trend, vs: c.vs };
   }));
   host.hidden = !order.length;
   fitOneRow(host);

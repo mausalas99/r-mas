@@ -216,6 +216,7 @@ export {
   tryUnlockRememberedImpl,
   ensureUnlockedImpl,
   changePassphraseImpl,
+  restoreDailyBackupImpl,
 } from './db-manager-auth-unlock-flows.mjs';
 
 

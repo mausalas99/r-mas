@@ -1,17 +1,20 @@
 #!/usr/bin/env node
 /**
- * Live check on the STAGING Worker (never the real one), throwaway profile:
- * a device with an expired Nube token opens on the Nube login form.
- *   STAGING_URL=https://rplus-sync-staging.<acct>.workers.dev node scripts/e2e/nube-session-expired.e2e.mjs
+ * A device with an expired Nube token opens on the Nube login form (throwaway
+ * profile). Runs on the local Worker; STAGING_URL=https://…staging… runs it on
+ * the staging Worker instead (never the real one).
+ *   node scripts/e2e/nube-session-expired.e2e.mjs
  * Steps: sign up → spoil the stored token → reload → the Nube panel opens by
  * itself, the dead token is gone, the login fields are empty.
  */
 import { createRun, dismissLearnHub, closeToasts } from './harness.mjs';
-import { nubeDevices, onboardNube, until } from './nube-worker.mjs';
+import { startWorker, nubeDevices, onboardNube, until } from './nube-worker.mjs';
 
 const STAGING = String(globalThis.process.env.STAGING_URL || '').replace(/\/$/, '');
-if (!/staging/i.test(STAGING)) { globalThis.console.error('Set STAGING_URL (host must contain "staging").'); globalThis.process.exit(1); }
-globalThis.process.env.R_PLUS_CLOUD_SYNC_URL = STAGING;
+if (STAGING) {
+  if (!/staging/i.test(STAGING)) { globalThis.console.error('STAGING_URL host must contain "staging".'); globalThis.process.exit(1); }
+  globalThis.process.env.R_PLUS_CLOUD_SYNC_URL = STAGING;
+}
 
 const tag = Date.now().toString(36).slice(-6);
 const USER = { username: `demo_x_${tag}`, name: 'Dr. Demo Expira', sala: globalThis.process.env.STAGING_SALA || 'Sala 2' };
@@ -22,6 +25,7 @@ const { check } = r;
 const launchDevice = nubeDevices(r);
 
 await r.finish('Expired Nube session opens the login panel', async () => {
+  if (!STAGING) check('local Worker answers /ping', await startWorker());
   const A = await launchDevice('a', 3793);
   const { page } = A;
   await onboardNube(page, USER);

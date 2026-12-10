@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
 import { appendAuditInTransaction } from './forensic-audit.mjs';
 import { createDbAuthMethods } from './db-manager-auth.mjs';
+import { createDailyBackupFile, listDailyBackups } from './db-manager-unlock-meta.mjs';
 
 const require = createRequire(import.meta.url);
 const { createWriteQueue } = require('../write-queue.js');
@@ -114,6 +115,21 @@ export function createDbManager({ userDataPath, safeStorage, getClientId }) {
     return queue.enqueue(() => auth.changePassphrase(opts));
   }
 
+  /** @param {{ keep?: unknown }} [opts] */
+  async function createDailyBackup({ keep } = {}) {
+    assertUnlocked();
+    return queue.enqueue(() => {
+      assertUnlocked();
+      return createDailyBackupFile({ db, userDataPath, keyHex: activeKeyHex, keep });
+    });
+  }
+
+  /** IPC `db:daily-backup-restore`; the renderer resets the pull cursor and reloads. @param {string} name */
+  async function restoreDailyBackup(name) {
+    assertUnlocked();
+    return queue.enqueue(() => auth.restoreDailyBackup(name));
+  }
+
   const ensureUnlockedShared = createEnsureUnlockedShared({
     getState: () => state,
     getDb: () => db,
@@ -126,6 +142,9 @@ export function createDbManager({ userDataPath, safeStorage, getClientId }) {
     unlockWithPassphrase: auth.unlockWithPassphrase,
     unlockWithRecoveryCode: auth.unlockWithRecoveryCode,
     changePassphrase,
+    createDailyBackup,
+    restoreDailyBackup,
+    listDailyBackups: () => listDailyBackups(userDataPath),
     tryUnlockRemembered: auth.tryUnlockRemembered,
     ensureUnlocked: ensureUnlockedShared,
     unlockPlain: auth.unlockPlain,

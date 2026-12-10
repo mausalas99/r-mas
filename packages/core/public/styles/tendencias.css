@@ -257,6 +257,13 @@ body > .tend-drag-hovercard {
 /* Estudio pane */
 .tend-pane #tend-group-modal { border-radius: 16px; }
 .tend-pane .tend-group-header { padding-bottom: 0; background: none; border: 0; border-radius: 0; box-shadow: none; min-height: 0; }
+/* What this head took from the app-bar `header` rule before it became `body > header`.
+   Same specificity as the old rules (`header:where(…)`), so the pane looks the same. */
+header:where(.tend-group-header) { position: relative; height: calc(54px + 12px * (var(--density-space) - 1)); margin-left: var(--shell-inset); margin-right: var(--shell-inset); z-index: var(--z-sticky); color: var(--text); }
+header:not(.wb-modal-head):where(.tend-group-header) span { font-size: 12px; color: var(--text-muted); }
+html.high-contrast.dark header:where(.tend-group-header) { background: var(--surface); color: var(--text); box-shadow: none; }
+html.high-contrast.dark header:where(.tend-group-header) span { color: var(--text); opacity: 1; }
+@media (max-width: 899px) { html.rpc-mobile-web header:where(.tend-group-header) { position: sticky; top: 0; z-index: 200; margin-left: 0; margin-right: 0; } }
 .tend-pane #tend-group-title { line-height: 1.25; }
 .tend-pane #tend-group-title { border-radius: 8px; padding: 0; margin: 0; cursor: text; }
 .tend-pane .tend-group-range-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; padding: 0 24px; font-size: 13px; color: var(--text-muted); }

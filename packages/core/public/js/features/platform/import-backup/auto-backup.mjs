@@ -1,15 +1,9 @@
 /** Scheduled auto-backup settings, scheduler, and settings UI. */
 import { persistClinicalState } from '../../../app-state.mjs';
-import {
-  AUTO_BACKUP_INDEX_KEY,
-  AUTO_BACKUP_MAX,
-  AUTO_BACKUP_SETTINGS_KEY,
-  formatDateSlug,
-  downloadJsonPayload,
-} from '../shared.mjs';
+import { AUTO_BACKUP_INDEX_KEY, AUTO_BACKUP_MAX, AUTO_BACKUP_SETTINGS_KEY } from '../shared.mjs';
 import { addAuditEntry } from '../audit.mjs';
 import { getPlatformRuntime } from '../runtime.mjs';
-import { buildFullBackupPayload } from './backup-payload.mjs';
+import { syncPreimportBackupUi } from './preimport.mjs';
 
 const rt = getPlatformRuntime();
 var autoBackupSchedulerId = null;
@@ -35,6 +29,8 @@ function saveAutoBackupSettings(cfg) {
   localStorage.setItem(AUTO_BACKUP_SETTINGS_KEY, JSON.stringify(cfg));
 }
 
+// Index of the old daily JSON files. Nothing here writes it since 2026-12-08; kept only
+// because packages/hf has its own platform/index.mjs that still imports these two.
 function getAutoBackupIndex() {
   try {
     var list = JSON.parse(localStorage.getItem(AUTO_BACKUP_INDEX_KEY) || '[]');
@@ -88,22 +84,38 @@ function restartAutoBackupScheduler() {
   }, 30 * 60 * 1000);
 }
 
+/**
+ * Copy of the clinical DB inside R+ (main process, same encryption, rotated by «Retención»).
+ * @returns {Promise<boolean | null>} null when this R+ has no database (no copy to make)
+ */
+async function saveDailyDbCopy(keep) {
+  var api = window.electronAPI;
+  if (!api || typeof api.dbDailyBackupCreate !== 'function') return null;
+  var res = null;
+  try {
+    res = await api.dbDailyBackupCreate({ keep: keep });
+  } catch {
+    res = null;
+  }
+  if (res && res.ok !== false) return true;
+  addAuditEntry('backup-auto-db', 'error', 0, (res && res.code) || 'no-response');
+  return false;
+}
+
+/** The copy inside R+ is the only auto-respaldo: no plain JSON goes to Descargas (2026-12-08). */
 async function runAutoBackupNow(isScheduled) {
   await persistClinicalState({ immediate: true });
   var cfg = getAutoBackupSettings();
-  var payload = buildFullBackupPayload();
-  payload.autoBackup = { scheduled: !!isScheduled };
-  var ts = Date.now();
-  var fileName = 'R-plus-auto-respaldo-' + formatDateSlug(new Date(ts)) + '-' + String(ts).slice(-6) + '.json';
-  downloadJsonPayload(payload, fileName);
-  var idx = getAutoBackupIndex();
-  idx.unshift({ id: ts, fileName: fileName, createdAt: new Date(ts).toISOString(), patients: (payload.data.patients || []).length });
-  idx = idx.slice(0, cfg.retention);
-  saveAutoBackupIndex(idx);
-  cfg.lastRunAt = ts;
+  var copied = await saveDailyDbCopy(cfg.retention);
+  if (!copied) {
+    rt.showToast(copied === null ? 'Aquí no hay base de datos que copiar.' : 'No se pudo guardar la copia dentro de R+.', 'error');
+    return;
+  }
+  cfg.lastRunAt = Date.now();
   saveAutoBackupSettings(cfg);
-  addAuditEntry('backup-auto', 'ok', (payload.data.patients || []).length, isScheduled ? 'scheduled' : 'manual');
+  addAuditEntry('backup-auto', 'ok', 0, isScheduled ? 'scheduled' : 'manual');
   rt.showToast('Auto-respaldo generado', 'success');
+  void syncPreimportBackupUi();
 }
 
 export {

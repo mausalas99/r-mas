@@ -196,7 +196,7 @@
     });
     return el('label', { class: 'cloud-sync-remember clinical-onboard-remember' }, [
       box,
-      ' Guardar cada día una copia de mis pacientes en la carpeta Descargas. El archivo va sin contraseña.',
+      ' Guardar cada día una copia de mis pacientes dentro de R+, en esta computadora.',
     ]);
   }
 

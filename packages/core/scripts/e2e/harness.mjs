@@ -19,6 +19,11 @@ import { FEATURE_HINTS } from '../../public/js/feature-hints.mjs';
 export const repoRoot = process.env.E2E_APP_ROOT
   ? path.resolve(process.env.E2E_APP_ROOT)
   : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
+// A companion app runs on its own Electron (its native DB add-on is built for that version);
+// resolution falls back up the tree to the root Electron when the app has none.
+const appElectronPath = process.env.E2E_APP_ROOT
+  ? createRequire(path.join(repoRoot, 'package.json'))('electron')
+  : electronPath;
 
 /** Poll fn until it returns truthy or the timeout passes; returns the last value. */
 export const until = async (fn, timeout = 30000, step = 500) => {
@@ -77,7 +82,7 @@ export function createRun(name, { hints: runHints = false } = {}) {
   async function launch({ profile = 'a', lanPort = 3791, fakePortal = false, hints = runHints } = {}) {
     const userDataDir = userDataFor(profile);
     const app = await electron.launch({
-      executablePath: electronPath,
+      executablePath: appElectronPath,
       args: [repoRoot, `--user-data-dir=${userDataDir}`],
       cwd: repoRoot,
       env: {
@@ -113,7 +118,26 @@ export function createRun(name, { hints: runHints = false } = {}) {
         return { canceled: true };
       };
     }, { dl: downloadsDir, fakePortal });
+    // Why an app left mid-run: main-process exit code/signal, renderer crash, window close.
+    app.process().on('exit', (code, signal) => console.log(`[e2e] ${profile} app exit code=${code} signal=${signal} at ${new Date().toISOString()}`));
+    app.process().stderr.on('data', (d) => {
+      for (const line of String(d).split('\n')) if (line.includes('[e2e-gone]')) console.log(`[e2e] ${profile} ${line.trim()}`);
+    });
+    await app.evaluate(({ app: a, BrowserWindow }) => {
+      const say = (m) => process.stderr.write(`[e2e-gone] ${m} at ${new Date().toISOString()}\n`);
+      a.on('render-process-gone', (_e, _wc, d) => say(`render-process-gone reason=${d.reason} exitCode=${d.exitCode}`));
+      a.on('child-process-gone', (_e, d) => say(`child-process-gone type=${d.type} reason=${d.reason} exitCode=${d.exitCode}`));
+      a.on('before-quit', () => say(`before-quit ${new Error().stack.split('\n').slice(2, 6).join(' | ')}`));
+      const watch = (w) => {
+        const id = w.id;
+        w.on('closed', () => say(`window ${id} closed`));
+        w.webContents.on('destroyed', () => say(`webContents of window ${id} destroyed`));
+      };
+      BrowserWindow.getAllWindows().forEach(watch);
+      a.on('browser-window-created', (_e, w) => watch(w));
+    });
     const page = await app.firstWindow();
+    for (const ev of ['crash', 'close']) page.on(ev, () => console.log(`[e2e] ${profile} window ${ev} at ${new Date().toISOString()}`));
     // Sala opens in the card view by default; these scenarios drive the sidebar.
     await page.waitForLoadState('domcontentloaded');
     const salaCards = await page.evaluate((hintIds) => {
@@ -361,7 +385,7 @@ export async function openPatient(page, p) {
     else await servicio.fill('MEDICINA INTERNA');
     await page.locator('#m-cuarto').fill(p.room || '301');
     await page.locator('#m-cama').fill('01');
-    await page.locator('#modal-save-btn').click();
+    await page.locator('#modal-save-btn, [data-onclick="savePatient"]').first().click();
     await page.locator('#m-cuarto').waitFor({ state: 'hidden' });
   }
 }
@@ -478,3 +502,13 @@ export const readClipboard = (app) => app.evaluate(async ({ clipboard }) => {
   }
   return { text: await clipboard.readText(), html };
 });
+
+/** Estado actual: add one medication through the one «+ Agregar» panel, which takes the drug and its
+ *  category (redesign 8885f6fb replaced the per-category manual row). Each save redraws the grid with the panel closed. */
+export async function addEstadoMed(page, cat, text) {
+  const panel = page.locator('.estado-actual-panel [data-ea-med-add-panel]');
+  if (await panel.isHidden()) await page.locator('.estado-actual-panel [data-ea-med-add-toggle]').click();
+  await panel.locator('[data-ea-med-add-text]').fill(text);
+  await panel.locator('[data-ea-med-add-cat]').selectOption(cat);
+  await panel.locator('[data-ea-med-add-save]').click();
+}

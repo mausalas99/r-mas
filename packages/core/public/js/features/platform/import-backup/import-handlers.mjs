@@ -1,5 +1,5 @@
 /** File-input handlers for full, patient, range, and demo backup import. */
-import { persistClinicalState } from '../../../app-state.mjs';
+import { persistClinicalState, prepareSyncAfterRestore } from '../../../app-state.mjs';
 import {
   describePatientImportRejection,
   parsePatientImportJsonText,
@@ -154,6 +154,7 @@ async function processFullBackupFile(rawPayload) {
   await persistClinicalState({ immediate: true });
   await writePreimportBackup(buildFullBackupPayload());
   await persistFullBackupPayload(payload);
+  prepareSyncAfterRestore();
   addAuditEntry('backup-full-import', 'ok', n, '');
   rt.showToast(
     'Respaldo importado (' + n + ' paciente' + (n === 1 ? '' : 's') + '). Recargando…',

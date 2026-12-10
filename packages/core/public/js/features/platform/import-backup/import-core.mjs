@@ -1,5 +1,5 @@
 /** Patient import conflict resolution and entry application. */
-import { getPatients, getNotes, getIndicaciones, getLabHistory, getMedRecetaByPatient, getMedPharmProfileByPatient, setPatients, setNotes, setIndicaciones, setLabHistory, setMedRecetaByPatient, setMedPharmProfileByPatient, persistClinicalState } from '../../../app-state.mjs';
+import { getPatients, getNotes, getIndicaciones, getLabHistory, getMedRecetaByPatient, getMedPharmProfileByPatient, setPatients, setNotes, setIndicaciones, setLabHistory, setMedRecetaByPatient, setMedPharmProfileByPatient, persistClinicalState, noteArtifactBaseline } from '../../../app-state.mjs';
 import { mergePatientMonitoreoFromImported } from '../../estado-actual-data.mjs';
 import { mergeCensoPatientFields } from '../../../patient-diagnosticos.mjs';
 import { mergePatientRegistrationMeta } from '../../../patient-registration-meta.mjs';
@@ -41,6 +41,9 @@ function copyImportClinicalData(patientId, entry) {
   else delete getMedRecetaByPatient()[patientId];
   if (entry.medPharmProfile) getMedPharmProfileByPatient()[patientId] = entry.medPharmProfile;
   else delete getMedPharmProfileByPatient()[patientId];
+  // An import is not an edit here: the docs keep the `editedAt` they came with.
+  noteArtifactBaseline('medReceta', patientId, getMedRecetaByPatient()[patientId]);
+  noteArtifactBaseline('medPharmProfile', patientId, getMedPharmProfileByPatient()[patientId]);
 }
 
 function applyImportOverwrite(existing, entry) {

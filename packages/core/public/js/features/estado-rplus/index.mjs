@@ -11,11 +11,13 @@ import { resolveCloudConexionChipStatus } from '../cloud-sync/cloud-sync-status-
 import { getLastCloudPushAt } from '../cloud-sync/cloud-sync-diagnostics.mjs';
 import { openConnectionDropdown } from '../cloud-sync/panel-chrome.mjs';
 import { closeSettingsDropdown, isSettingsDropdownOpen, readAutoBackupStatus, showSettingsPanel, toggleSettingsDropdown } from '../settings-help/settings-dropdown.mjs';
-import { buildChecks, summarize, summaryText, signFor } from './checks.mjs';
+import { buildChecks, newestCopyAt, summarize, summaryText, signFor } from './checks.mjs';
 import { drawEstado } from './view.jsx';
 
 const PANEL = 'settings-accordion-estado';
 let system = null;
+/** Daily copy files from the main process (name, createdAt, size). */
+let copies = [];
 let rows = [];
 let checkedAt = 0;
 
@@ -35,7 +37,8 @@ function paint() {
   rows = buildChecks({
     now: Date.now(),
     patientCount: getPatients().length,
-    lastBackupAt: Math.max(cfg.lastRunAt, Number(localStorage.getItem('rpc-last-backup-at')) || 0),
+    // The newest copy file itself (exists, not empty), or a manual full export.
+    lastBackupAt: Math.max(newestCopyAt(copies), Number(localStorage.getItem('rpc-last-backup-at')) || 0),
     auto: cfg,
     dbMode: isDbMode(),
     nube: readNube(),
@@ -73,6 +76,15 @@ function paintSigns() {
   dot.hidden = !sign.dot;
 }
 
+async function readCopies() {
+  try {
+    const res = await window.electronAPI.dbDailyBackupList?.();
+    return res?.ok ? res.copies : [];
+  } catch {
+    return [];
+  }
+}
+
 /** The self-check fills 3 documents and reads the whole database: only at start and on request. */
 async function recheck() {
   try {
@@ -81,6 +93,7 @@ async function recheck() {
     console.error('[estado] self-check failed:', err);
     system = null;
   }
+  copies = await readCopies();
   checkedAt = Date.now();
   paint();
 }
@@ -110,6 +123,7 @@ const ACTIONS = {
 
 async function onAction(id) {
   await ACTIONS[id]();
+  copies = await readCopies();
   paint();
 }
 
@@ -122,7 +136,12 @@ export async function initEstadoRPlus() {
   if (!window.electronAPI?.estadoSelfCheck || !document.getElementById('settings-estado-body')) return;
   document.getElementById('btn-estado-pill')?.addEventListener('click', openScreen);
   document.addEventListener('click', (ev) => {
-    if (ev.target.closest?.(`#btn-open-settings, [data-settings-target="${PANEL}"]`) && checkedAt) paint();
+    if (ev.target.closest?.(`#btn-open-settings, [data-settings-target="${PANEL}"]`) && checkedAt) {
+      void readCopies().then((list) => {
+        copies = list;
+        paint();
+      });
+    }
   });
   // An empty section stays out of the Ajustes menu: put text in it right away.
   document.getElementById('settings-estado-body').textContent = 'Revisando R+…';

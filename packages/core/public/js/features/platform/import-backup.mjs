@@ -13,7 +13,7 @@ export {
   runAutoBackupNow,
 } from './import-backup/auto-backup.mjs';
 
-export { syncPreimportBackupUi, restorePreimportBackupPrompt } from './import-backup/preimport.mjs';
+export { syncPreimportBackupUi, restorePreimportBackupPrompt, restoreDailyCopyPrompt } from './import-backup/preimport.mjs';
 
 export { buildFullBackupPayload } from './import-backup/backup-payload.mjs';
 

@@ -174,13 +174,15 @@ test('stampDocUpdatedAt: two saves in a row give strictly increasing clocks', ()
   assert.ok(doc.updatedAt > skewed);
 });
 
-test('incomingDocWinsLww: newer or equal wins, older loses, a missing clock keeps the old replace', () => {
+test('incomingDocWinsLww: newer wins, tie and older keep local, empty or clockless room copy never blanks a clocked doc', () => {
   const a = { updatedAt: '2026-09-29T10:00:00.000Z' };
   assert.equal(incomingDocWinsLww(a, { updatedAt: '2026-09-29T11:00:00.000Z' }), true);
-  assert.equal(incomingDocWinsLww(a, { updatedAt: '2026-09-29T10:00:00.000Z' }), true);
+  assert.equal(incomingDocWinsLww(a, { updatedAt: '2026-09-29T10:00:00.000Z' }), false);
   assert.equal(incomingDocWinsLww(a, { updatedAt: '2026-09-29T09:00:00.000Z' }), false);
   assert.equal(incomingDocWinsLww({}, { updatedAt: '2026-09-29T09:00:00.000Z' }), true);
-  assert.equal(incomingDocWinsLww(a, {}), true);
+  assert.equal(incomingDocWinsLww(a, {}), false);
+  assert.equal(incomingDocWinsLww(a, null), false);
+  assert.equal(incomingDocWinsLww(a, { evolucion: 'SIN RELOJ' }), false);
 });
 
 // ── Anteriores (past copies of exports) ──

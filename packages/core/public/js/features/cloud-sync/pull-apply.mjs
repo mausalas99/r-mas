@@ -263,7 +263,8 @@ export function remapClinicalOpsPatientIds(clinicalOps, idMap) {
   };
 }
 
-async function applyClinicalOpsSnapshot(clinicalOps, idMap) {
+/** @param {{ gap?: boolean }} [opts] gap: a WebSocket copy past a missed revision */
+async function applyClinicalOpsSnapshot(clinicalOps, idMap, opts = {}) {
   if (clinicalOps == null) return false;
   clinicalOps = remapClinicalOpsPatientIds(clinicalOps, idMap);
   try {
@@ -278,7 +279,7 @@ async function applyClinicalOpsSnapshot(clinicalOps, idMap) {
         applied = true;
         // The census room is the home sala's room (ensureTurnRoomForSala).
         const { repushClinicalOpsIfRoomLacksLocal } = await import('./cloud-clinical-ops-sala.mjs');
-        void repushClinicalOpsIfRoomLacksLocal(getCloudSyncRoomSnapshot()?.sala || '', clinicalOps);
+        void repushClinicalOpsIfRoomLacksLocal(getCloudSyncRoomSnapshot()?.sala || '', clinicalOps, opts);
       }
     } else {
       applied = !!(await applyClinicalScopeFromOpsSnapshot(clinicalOps));
@@ -462,11 +463,11 @@ export async function applyCloudState(state, opts) {
   return { ...patientSync, removed };
 }
 
-/** @param {ReturnType<typeof createOpFold>} fold @param {{ rawLabOps: number, filteredLabOps: number }} labCounts */
-async function applyFoldedCloudPull(fold, labCounts) {
+/** @param {ReturnType<typeof createOpFold>} fold @param {{ rawLabOps: number, filteredLabOps: number }} labCounts @param {{ gap?: boolean }} [opts] */
+async function applyFoldedCloudPull(fold, labCounts, opts = {}) {
   const entries = excludeTombstonedEntries(opFoldToLanEntries(fold), fold.tombstones);
   const idMap = buildLiveSyncPatientIdMap(entries, getSyncablePatients(), {});
-  await applyClinicalOpsSnapshot(fold.clinicalOps, idMap);
+  await applyClinicalOpsSnapshot(fold.clinicalOps, idMap, opts);
   const patientSync = entries.length
     ? applyLanPatientEntries(entries, cloudPatientEntryApplyOpts())
     : { added: 0, updated: 0 };
@@ -507,8 +508,8 @@ function countLabSidecarOps(ops) {
   return n;
 }
 
-/** @param {unknown[]} ops */
-export async function applyCloudOps(ops) {
+/** @param {unknown[]} ops @param {{ gap?: boolean }} [opts] */
+export async function applyCloudOps(ops, opts = {}) {
   if (!Array.isArray(ops) || !ops.length) return { added: 0, updated: 0, removed: false };
   const labWin = await loadMobileLabWindowMod();
   const rawLabOps = countLabSidecarOps(ops);
@@ -524,7 +525,7 @@ export async function applyCloudOps(ops) {
     foldCloudOp(fold, trimmedOps[i]);
   }
   labWin.filterOpFoldLabSidecarsForMobile(fold);
-  return applyFoldedCloudPull(fold, { rawLabOps, filteredLabOps });
+  return applyFoldedCloudPull(fold, { rawLabOps, filteredLabOps }, opts);
 }
 
 /** @param {{ added?: number, updated?: number, removed?: boolean }} result */
@@ -600,7 +601,13 @@ export async function applyCloudPullResult(result) {
   if (row.needSnapshot && row.state) {
     applied = await applyCloudState(row.state);
   } else if (Array.isArray(row.ops) && row.ops.length) {
-    applied = await applyCloudOps(row.ops);
+    applied = await applyCloudOps(row.ops, { gap: row.gap === true });
+  }
+  // A good copy: a clinicalOps repush held for a gap copy goes out now (one full pull, then push).
+  if (row.gap !== true) {
+    void import('./cloud-clinical-ops-sala.mjs')
+      .then((m) => m.flushHeldClinicalOpsRepush())
+      .catch(() => {});
   }
   // Only a Worker that sends `userSettings` (new) gets the per-user settings hook.
   if (row.userSettings !== undefined) await applyRemoteUserSettings(row.userSettings);

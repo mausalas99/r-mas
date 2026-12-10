@@ -438,7 +438,10 @@ await r.finish('Cultivos table + Actualizar', async () => {
   const hemoNegChip = container.locator('.cult-site tr', { hasText: '20/04' });
   await hemoNegChip.locator('.cultivos-row-remove-btn').click();
   const confirmOk = page.locator('.wb-confirm-modal [data-wb-confirm-ok]');
-  if (await confirmOk.isVisible({ timeout: 1500 }).catch(() => false)) await confirmOk.click();
+  // Delete always asks first (destructive openConfirm in deleteLabHistorySet). The dialog loads its view
+  // lazily, so wait for it: isVisible() never waits, and a late dialog left its scrim over the page.
+  await confirmOk.waitFor({ state: 'visible', timeout: 5000 });
+  await confirmOk.click();
   await page.waitForTimeout(600);
   await openCultivos();
   check('× removes the negative culture', (await container.locator('tr', { hasText: '20/04' }).count()) === 0);
@@ -825,8 +828,10 @@ await r.finish('Cultivos table + Actualizar', async () => {
   const entRow = container.locator('tr[data-fechas*="|05/07"]').filter({ hasText: 'faecalis' }).first();
   const entTxt = (await entRow.innerText()).replace(/\s+/g, ' ');
   check('Enterococcus faecalis with ceftriaxona S + gentamicina S: both marked «inesperada», EUCAST note, aminoglycoside caveat, source',
-    /Ceftriaxona[^·]*inesperada/.test(entTxt) && /Gentamicina[^·]*inesperada/.test(entTxt) && /2 antibióticos con S inesperada\. EUCAST espera R/.test(entTxt) &&
-    /Solo se combina con ampicilina o vancomicina/.test(entTxt) && /Fuente: EUCAST Expected Resistant Phenotypes v1\.2/.test(entTxt) && (await entRow.locator('.cult-mech').count()) === 0, entTxt);
+    /Ceftriaxona[^·]*inesperada/.test(entTxt) && /Gentamicina[^·]*inesperada/.test(entTxt) && /2 antibióticos con S inesperada\. CLSI y EUCAST espera R/.test(entTxt) &&
+    // 8.5.4 (CHANGELOG «resistencia esperada (EUCAST, CLSI y hongos)»): the note and the source name both CLSI M100 and EUCAST.
+    /Solo se combina con ampicilina o vancomicina/.test(entTxt) &&
+    /Fuente: CLSI M100, 36\.ª ed\., enero 2026, Apéndice B; EUCAST Expected Resistant Phenotypes v1\.2/.test(entTxt) && (await entRow.locator('.cult-mech').count()) === 0, entTxt);
   await mechRow.scrollIntoViewIfNeeded();
   await r.shot(page, 'mech-light');
   await entRow.scrollIntoViewIfNeeded();

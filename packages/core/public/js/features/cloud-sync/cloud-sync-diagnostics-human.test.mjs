@@ -25,4 +25,18 @@ describe('cloud-sync-diagnostics-human', () => {
     assert.equal(wsIssue, undefined);
   });
 
+  it('keeps the problem on screen while a retry runs after a failed cycle', () => {
+    const view = buildCloudDiagnosticsHumanView({
+      status: 'syncing',
+      online: true,
+      tokenPresent: true,
+      roomId: 'room-1',
+      transport: 'poll',
+      lastCycleOk: false,
+      lastErrors: [{ at: new Date().toISOString(), op: 'pull', message: 'net::ERR_CONNECTION_REFUSED' }],
+      outbox: { count: 0, byKind: {} },
+    });
+    // A retry must not blink back to «Sincronizando…»: the fix steps would vanish.
+    assert.equal(view.verdict.level, 'error');
+  });
 });

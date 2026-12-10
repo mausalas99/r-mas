@@ -3939,7 +3939,8 @@ html.ea-copy-fab-active #exp-pane-estado-actual {
 
 .estado-actual-panel .ea-med-row {
   display: grid;
-  grid-template-columns: 150px 1fr;
+  /* minmax(0, …): a long drug line wraps inside the row, never widens the panel. */
+  grid-template-columns: 150px minmax(0, 1fr);
   gap: 16px;
   align-items: start;
   padding: 12px 0;
@@ -3970,6 +3971,7 @@ html.ea-copy-fab-active #exp-pane-estado-actual {
   border-radius: var(--radius-pill);
   background: var(--input-fill);
   white-space: nowrap;
+  max-width: 100%;
 }
 
 .estado-actual-panel .ea-med-chip--pending {
@@ -4026,7 +4028,7 @@ html.ea-copy-fab-active #exp-pane-estado-actual {
 
 @media (max-width: 720px) {
   .estado-actual-panel .ea-med-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 4px;
   }
 }
@@ -4075,6 +4077,14 @@ html.ea-copy-fab-active #exp-pane-estado-actual {
   color: inherit;
   font: inherit;
   cursor: pointer;
+}
+
+/* A drug line longer than the row wraps (any character) instead of running off the panel. */
+.estado-actual-panel .ea-med-chip-text {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: start;
 }
 
 .estado-actual-panel .ea-med-chip-text:hover .ea-med-item-name,
@@ -4199,7 +4209,10 @@ html.ea-copy-fab-active #exp-pane-estado-actual {
 }
 
 .estado-actual-panel .ea-top-grid .ea-sys-fields .ea-field {
-  flex: none;
+  /* Shrink and wrap with the card: «Persona» was cut at 1280 px (polish #1). */
+  flex: 0 1 auto;
+  min-width: 0;
+  flex-wrap: wrap;
   flex-direction: row;
   align-items: center;
   gap: 4px;
@@ -4228,6 +4241,8 @@ html.ea-copy-fab-active #exp-pane-estado-actual {
   gap: 4px 12px;
 }
 .estado-actual-panel .ea-top-grid .ea-soporte-params-grid .ea-input { width: 100%; }
+/* Labels wrap here, never cut: «Litros de oxígeno» (polish #2). */
+.estado-actual-panel .ea-top-grid .ea-soporte-params-grid .ea-label { white-space: normal; }
 
 .estado-actual-panel .ea-peso-value {
   font-size: 15px;
@@ -4274,7 +4289,12 @@ html.ea-copy-fab-active #exp-pane-estado-actual {
   font: inherit;
   font-size: 12px;
   cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.1s ease;
 }
+.ea-pill:hover { border-color: var(--action); }
+.ea-pill:active { transform: scale(0.97); }
+.ea-pill:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .ea-pill { transition: none; } .ea-pill:active { transform: none; } }
 .ea-pill.is-on { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
 .estado-actual-panel .ea-top-grid .ea-input--focal { flex: 1 1 160px; width: auto; }
 .ea-input[hidden] { display: none; }

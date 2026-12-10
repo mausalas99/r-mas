@@ -1,4 +1,5 @@
 /** Bloques de texto copiables para nota externa VPO. */
+import { withoutStaleResults } from './vpo-calc.mjs';
 
 export const VPO_OFFICIAL_CALCULATOR_DISCLAIMER =
   'Fórmulas publicadas. Revisa los datos antes de copiar.';
@@ -36,7 +37,7 @@ export const VPO_SUGGESTED_SCALES = [
  * @returns {string[]}
  */
 export function formatVpoScaleResultLines(state) {
-  var sr = (state && state.scaleResults) || {};
+  var sr = (state && withoutStaleResults(state).scaleResults) || {};
   return VPO_SUGGESTED_SCALES.filter(function (s) {
     return !s.optional || String(sr[s.key] || '').trim();
   }).map(function (s) {
@@ -120,4 +121,53 @@ export function buildVpoFullCopyFromState(state) {
     diagnosticosBlock: state.diagnosticosText,
     valoracionBlock: buildVpoRiskBlock(state),
   });
+}
+
+/** @param {{ key: string, missing: string[] }[]} stale results the calculator removed */
+export function staleResultsNote(stale) {
+  if (!stale.length) return '';
+  return 'Faltan datos: ' + stale.map(function (d) {
+    var scale = VPO_SUGGESTED_SCALES.find((s) => s.key === d.key);
+    return (scale ? scale.label : d.key) + ' (' + d.missing.join(', ') + ')';
+  }).join('; ') + '.';
+}
+
+/**
+ * Screen only: a long result as a short part and the rest. The saved and copied text is never split.
+ * Break at « — », else before the last sentence of a score or percent; one sentence that opens
+ * with a percent keeps reading on (`flow`). Anything else stays whole.
+ * @param {string} text
+ * @returns {{ head: string, rest: string, flow?: boolean } | null}
+ */
+export function splitResult(text) {
+  var s = String(text || '');
+  if (s.length <= 22) return null;
+  var dash = s.indexOf(' — ');
+  if (dash > 0) return { head: s.slice(0, dash), rest: s.slice(dash + 3) };
+  var sentences = s.split(/(?<=\.) (?=\S)/);
+  // Only after a score or a percent: a text that opens with a word may end in an instruction.
+  if (sentences.length > 1 && /^(\d+ PUNTOS?\.|[\d.]+%)/.test(s)) return { head: sentences.slice(0, -1).join(' '), rest: sentences[sentences.length - 1] };
+  var flow = s.match(/^([\d.]+%) (.+)$/);
+  return flow ? { head: flow[1], rest: flow[2], flow: true } : null;
+}
+
+/** A result is one line, as the old input kept it: pasted line breaks become spaces. */
+export function keepOneLine(el) {
+  if (!/[\r\n]/.test(el.value)) return;
+  var join = (v) => v.replace(/\r\n|[\r\n]/g, ' ');
+  var caret = join(el.value.slice(0, el.selectionStart)).length;
+  el.value = join(el.value);
+  el.setSelectionRange(caret, caret);
+}
+
+export function blockEnter(ev) {
+  if (ev.key === 'Enter') ev.preventDefault();
+}
+
+// The exact statistic sentences of vpo-calc.mjs. Anything added or changed by hand falls out: dark.
+var STATISTIC = /^[\d.]+% (DE IAM, EDEMA PULMONAR, FV O PARO CARDIACO, O BAV COMPLETO|DE IAM O PARO CARDIACO INTRAOPERATORIO O A 30 DÍAS|DE MUERTE, IAM O EVC A 30 DÍAS|DE VM >48 H O REINTUBACIÓN NO PLANEADA A 30 DÍAS|DE NEUMONÍA POSTOPERATORIA|DE SANGRADO MAYOR AL AÑO|DE EVC ISQUÉMICO AL AÑO SIN ANTICOAGULACIÓN|\(TASA DE LA COHORTE ORIGINAL\))\.$/;
+
+/** Screen only: may this line be quiet grey? Only a risk statistic; advice and verdicts stay dark. */
+export function isStatistic(line) {
+  return STATISTIC.test(line);
 }

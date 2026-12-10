@@ -20,10 +20,13 @@ const medicosOf = (lst, tpl) => {
   return { profesor: pick('profesor'), r4: pick('r4'), r2: pick('r2'), r1a: pick('r1a'), r1b: pick('r1b') };
 };
 
+// The signature block is the one-line summary of W-12 now; its own test is below.
+const noSign = (h) => h.replace(/<(section|details) class="fit-block[^"]*"[^>]*>(?:<summary>)?<h4>Firma[\s\S]*?<\/\1>/, '');
+
 for (const [name, s] of Object.entries(SCENARIOS)) {
   test(`listado form ${name} equals the old HTML`, () => {
     const props = { patient: s.patient, lst: s.lst, medicos: medicosOf(s.lst, s.tpl), hideAiPrompt: s.hideAiPrompt };
-    sameHtml(view.form(props).replace(/ ?\/>/g, ">"), canonQuotes(OLD[name]), name); // Preact closes void tags with />
+    sameHtml(noSign(view.form(props).replace(/ ?\/>/g, ">")), noSign(canonQuotes(OLD[name])), name); // Preact closes void tags with />
   });
 }
 
@@ -32,4 +35,11 @@ test('the AI prompt button follows the profile preference', () => {
   const props = { patient: s.patient, lst: s.lst, medicos: {} };
   assert.match(view.form({ ...props, hideAiPrompt: false }), /copyListadoProblemasAiPrompt/);
   assert.doesNotMatch(view.form({ ...props, hideAiPrompt: true }), /copyListadoProblemasAiPrompt/);
+});
+
+test('W-12: listado shows the printed signers on one line', () => {
+  const s = SCENARIOS.full;
+  const tpl = { profesor: 'Dra. Demo Profesora', r4: '', r2: 'Dr. Demo R2' };
+  const html = view.form({ patient: s.patient, lst: s.lst, medicos: tpl, profile: tpl });
+  assert.match(html, /Firma · desde Mi perfil<\/h4><span class="fit-sign-names">Dra. Demo Profesora · Dr. Demo R2</);
 });

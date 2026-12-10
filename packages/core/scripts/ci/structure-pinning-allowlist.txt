@@ -15,3 +15,6 @@ scripts/golden/golden-corpus.test.mjs
 public/js/ui-toast.test.mjs
 # reads manifests/zips the test writes itself, not source (false positive)
 scripts/publish-module.test.mjs
+# Reads the shipped .docx templates (data files, not source). Flagged only
+# because it require()s ./shared.js; its assertions run the generators.
+lib/doc-generators/template-tags.test.js

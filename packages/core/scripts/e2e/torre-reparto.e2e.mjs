@@ -11,6 +11,7 @@
  *   - the moved patient leaves the sidebar (default Equipo filter), so no undo
  *   - undo does not bring the patient back
  *   - the move is lost on restart of the window
+ *   - a pasted new patient does not join the user's own team
  *   - an uncaught page error
  *
  *   node scripts/e2e/torre-reparto.e2e.mjs
@@ -119,5 +120,11 @@ await r.finish('Torre HU: grouped sidebar, one-tap handout and undo', async () =
   const kept = await until(async () => (await groupOf(page, names[1]))?.title === `Equipo ${target}`, 20000);
   await r.shot(page, 'after-reload');
   check('the move survives a window reload', !!kept, await sidebar(page));
+  await pasteAndSave(page, fullLabs({ exp: '9000009-1', name: 'DEMO SEIS' }, 'Sep 23 2026 8:00AM'));
+  await closeToasts(page);
+  await goArea(page, 'nota');
+  const mine = await until(async () => (await groupOf(page, 'DEMO SEIS'))?.title.startsWith('Postguardia'), 20000);
+  await r.shot(page, 'pasted');
+  check('a pasted new patient joins my team', !!mine, await sidebar(page));
   check('no page errors', pageErrors.length === 0, pageErrors);
 });

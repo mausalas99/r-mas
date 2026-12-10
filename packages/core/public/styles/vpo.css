@@ -44,11 +44,6 @@
   flex-direction: column;
   gap: var(--space-3);
   min-width: 0;
-  padding: var(--space-4) var(--space-5) var(--space-5);
-  border: 0;
-  border-radius: 16px;
-  background: var(--card-bg);
-  box-shadow: var(--shadow-1);
 }
 
 .vpo-section-head {
@@ -67,6 +62,11 @@
   letter-spacing: 0;
   text-transform: none;
   color: var(--text);
+}
+
+/* Page title: size and side space as on Listado. Dialog titles stay at 16px. */
+.vpo-section > .vpo-section-head > .vpo-section-title {
+  font-size: var(--fs-20);
 }
 
 .vpo-section-actions {
@@ -275,7 +275,8 @@
 
 .vpo-row {
   display: grid;
-  grid-template-columns: minmax(14rem, 1fr) minmax(0, 1.3fr) auto;
+  /* A 320px card cannot hold a 14rem name beside a value or «Completar»: the name gives way. */
+  grid-template-columns: minmax(0, min(14rem, 40%)) minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-3);
   min-height: 36px;
@@ -287,20 +288,101 @@
   font-size: var(--fs-13);
 }
 
-.vpo-row-val {
+.vpo-panel .vpo-row-val {
   grid-column: 2 / -1;
+  field-sizing: content;
+  width: 100%;
   min-width: 0;
+  min-height: 0;
+  margin: 0;
   padding: 0;
   border: 0;
   background: transparent;
   color: inherit;
   font: inherit;
   font-size: 16px;
+  line-height: 1.35;
+  resize: none;
+  overflow: hidden;
 }
 
-.vpo-row-miss {
+/* A long result: short part on the row, the rest as a smaller line across the card. */
+.vpo-row:has(> .vpo-row-head) {
+  position: relative;
+  row-gap: 2px;
+  align-items: baseline;
+}
+
+.vpo-row-head {
+  grid-column: 2 / -1;
+  font-size: 16px;
+  line-height: 1.35;
+  cursor: text;
+}
+
+.vpo-row-rest {
+  grid-column: 1 / -1;
+  padding-bottom: 2px;
+  cursor: text;
+}
+
+.vpo-row-rest,
+.vpo-row-flow {
+  font-size: var(--fs-13);
+  line-height: 1.35;
+  color: var(--text);
+}
+
+/* Only a risk statistic is quiet; advice and verdicts keep the text color. */
+.vpo-row-rest.is-stat,
+.vpo-row-flow.is-stat {
+  color: var(--text-muted);
+}
+
+.vpo-row-flow b {
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--text);
+}
+
+/* The field waits unseen, still in the Tab order; with focus it takes the row's place. */
+.vpo-panel .vpo-row:has(> .vpo-row-head) > .vpo-row-val {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.vpo-panel .vpo-row:has(> .vpo-row-head):focus-within > .vpo-row-val {
+  position: static;
+  grid-column: 1 / -1;
+  width: 100%;
+  height: auto;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.vpo-row:focus-within > .vpo-row-head,
+.vpo-row:focus-within > .vpo-row-rest {
+  display: none;
+}
+
+.vpo-row-miss,
+.vpo-row-warn {
   font-size: var(--fs-13);
   color: var(--warn);
+}
+
+.vpo-row:has(> .vpo-row-miss) {
+  padding-block: var(--space-1);
+}
+
+/* «Revisa: …»: same look as «Falta», on its own line across the row, under the number. */
+.vpo-row > .vpo-row-warn {
+  grid-column: 1 / -1;
+  text-align: right;
+  padding-bottom: var(--space-1);
 }
 
 .vpo-calc-actions {

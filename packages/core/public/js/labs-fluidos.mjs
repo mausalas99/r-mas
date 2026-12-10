@@ -24,7 +24,7 @@ import { parseFluidLeu_, parsePmnField_ } from './labs-fluid-interpret-values.mj
  * cortar el bloque.
  */
 var CITO_NEXT_BOUNDARY_RE =
-  /\n\n\s*---\s*\n\n|\n\n\s*(?:QUIMICA\s+CLINICA|BIOMETRIA|HEMATOLOGIA|INMUNOLOGIA|GASOMETRIA|BANDEJA|BACTERIOLOGIA)\b/i;
+  /(?<!\*\s*)\n\n\s*---\s*\n\n|\n\n\s*(?:QUIMICA\s+CLINICA|BIOMETRIA|HEMATOLOGIA|INMUNOLOGIA|GASOMETRIA|BANDEJA|BACTERIOLOGIA)\b/i;
 
 /**
  * Entre las dos apariciones legítimas de "CITOQUIMICO DE LIQUIDOS CORPORALES"
@@ -47,12 +47,35 @@ function boundCitoquimicoOccurrence_(t, u, idx, key) {
 }
 
 export function bloqueCitoquimicoLiquidosFull(textoBruto) {
+  return citoquimicoSegments_(textoBruto).join('\n');
+}
+
+/** Quita de `tNorm` (texto en una sola línea) cada tramo del citoquímico. */
+export function quitarCitoquimicoLiquidos_(textoBruto, tNorm) {
+  return citoquimicoSegments_(textoBruto).reduce(function (t, seg) {
+    return t.replace(seg.replace(/\s+/g, ' '), ' ');
+  }, tNorm);
+}
+
+/** Mitad del estudio: química (1), bacteriología (2), ambas (3). */
+function citoHalf_(seg) {
+  return (/\b(?:DENSIDAD|GLUCOSA|PROTEINAS)\b/i.test(seg) ? 1 : 0) | (/\b(?:ASPECTO|RECUENTO)\b/i.test(seg) ? 2 : 0);
+}
+
+/** Líquido que nombra el tramo ('' si no lo dice). */
+function citoSite_(seg) {
+  var m = seg.match(/PLEURAL|PERITONEAL|ASCIT|PERICARD|SINOVIAL/i);
+  return m ? m[0].toUpperCase().replace('ASCIT', 'PERITONEAL') : '';
+}
+
+/** Tramos de texto del citoquímico: uno si las mitades van juntas, dos si no. */
+function citoquimicoSegments_(textoBruto) {
   var t = textoBruto.replace(/\r/g, '');
   var u = t.toUpperCase();
   var key = 'CITOQUIMICO DE LIQUIDOS CORPORALES';
   var occ = [];
   for (var p = u.indexOf(key); p !== -1; p = u.indexOf(key, p + key.length)) occ.push(p);
-  if (!occ.length) return '';
+  if (!occ.length) return [];
   var i0 = occ[0];
   var i2 = -1;
   for (var k = 1; k < occ.length; k++) {
@@ -63,10 +86,23 @@ export function bloqueCitoquimicoLiquidosFull(textoBruto) {
     }
     i0 = occ[k]; // el hueco trae otro reporte de por medio — no es pareja de i0
   }
-  if (i2 === -1) return boundCitoquimicoOccurrence_(t, u, i0, key);
+  if (i2 === -1) {
+    // Mitades separadas por otros reportes, o bacteriología primero: unir solo
+    // si una trae química y la otra bacteriología (nunca dos líquidos iguales).
+    var last = boundCitoquimicoOccurrence_(t, u, i0, key);
+    for (var m = occ.indexOf(i0) - 1; m >= 0; m--) {
+      var prev = boundCitoquimicoOccurrence_(t, u, occ[m], key);
+      var sites = [citoSite_(prev), citoSite_(last)];
+      if (sites[0] && sites[1] && sites[0] !== sites[1]) continue;
+      if (citoHalf_(prev) + citoHalf_(last) === 3 && citoHalf_(prev) && citoHalf_(last)) {
+        return citoHalf_(prev) === 1 ? [prev, last] : [last, prev];
+      }
+    }
+    return [last];
+  }
   var stop2 = u.substring(i2 + key.length).search(CITO_NEXT_BOUNDARY_RE);
   var end = stop2 === -1 ? t.length : i2 + key.length + stop2;
-  return t.substring(i0, end);
+  return [t.substring(i0, end)];
 }
 
 /** Próximo encabezado de departamento tras un bloque CITOQUIMICO (cualquier fluido). */
@@ -196,11 +232,8 @@ export function resolveSerumGlucoseForInterpret_(textoBruto, serumOpts) {
 /** Texto del informe sin citoquímico de líquidos (misma lógica que PFHs / QS). */
 function serumTextWithoutCitoBlock_(textoBruto) {
   if (!textoBruto) return '';
-  var bloqueCito = bloqueCitoquimicoLiquidosFull(textoBruto);
-  if (!bloqueCito) return String(textoBruto);
-  var tNorm = String(textoBruto).replace(/\s+/g, ' ');
-  var bloqueNorm = bloqueCito.replace(/\r/g, '').replace(/\s+/g, ' ');
-  return tNorm.replace(bloqueNorm, ' ');
+  if (!bloqueCitoquimicoLiquidosFull(textoBruto)) return String(textoBruto);
+  return quitarCitoquimicoLiquidos_(textoBruto, String(textoBruto).replace(/\s+/g, ' '));
 }
 
 function extraerAlbuminaSueroParaGasa_(textoBruto, _bloqueCito) {
@@ -371,7 +404,7 @@ function buildLightPleural_(bloque, pleuralProtRaw, pleuralLdhRaw, textoBruto, p
 export function parseCitoquimicoLiquidosParsed(textoBruto, serumOpts) {
   var bloque = bloqueCitoquimicoLiquidosFull(textoBruto);
   if (!bloque) return { line: '', esAscitico: false };
-  var lineas = bloque.split(/\r?\n/).map(function(l) { return l.trim(); });
+  var lineas = bloque.split(/\r?\n/).map(function(l) { return l.trim(); }).filter(Boolean);
   var fields = emptyCitoquimicoFields_();
   for (var i = 0; i < lineas.length; i++) {
     var lin = lineas[i];
