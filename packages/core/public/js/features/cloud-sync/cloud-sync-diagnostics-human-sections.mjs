@@ -85,8 +85,12 @@ function verdict(level, headline, subline) {
  * fallback for any caller that passes a raw runtime status directly.
  * @param {string} status @param {string} transport
  */
-function isLiveChannelDown(status, transport) {
-  return status === 'reconnecting' || ((status === 'idle' || status === 'pending') && transport === 'poll');
+function isLiveChannelDown(status, transport, wsClose) {
+  if (status === 'reconnecting') return true;
+  if (transport !== 'poll') return false;
+  // A retry cycle counts only after the WS closed (cleared when it reopens):
+  // a first sync before the WS opens is on poll too, and that is no problem.
+  return status === 'idle' || status === 'pending' || (status === 'syncing' && Number(wsClose?.code) > 0);
 }
 
 /** Warnings, a pending queue or no contact with Nube; null when none apply. @param {string} status @param {Array} issues */
@@ -107,21 +111,22 @@ function softVerdict(status, issues) {
  * @param {string} transport
  * @param {Array} issues
  * @param {Array} recentErrors
+ * @param {{ code: number }} [wsClose] last WS close since it last opened
  */
-export function buildVerdict(status, transport, issues, recentErrors) {
+export function buildVerdict(status, transport, issues, recentErrors, wsClose = { code: 0 }) {
   const hasError =
     issues.some(function (item) {
       return item.severity === 'error';
     }) || recentErrors.length > 0;
 
   // A retry after a failed cycle keeps the problem (and its steps) on screen.
-  if (status === 'syncing' && !hasError) return verdict('info', STATUS_LABELS.syncing, 'Enviando o descargando cambios…');
   if (hasError) {
     return verdict('error', 'Hay problemas de sincronización', 'Tus cambios están a salvo en este equipo. Abajo dice qué pasa.');
   }
-  if (isLiveChannelDown(status, transport)) {
+  if (isLiveChannelDown(status, transport, wsClose)) {
     return verdict('warn', 'Sin canal en vivo', 'Tus cambios están a salvo aquí. Se envían solos al volver.');
   }
+  if (status === 'syncing') return verdict('info', STATUS_LABELS.syncing, 'Enviando o descargando cambios…');
   const soft = softVerdict(status, issues);
   if (soft) return soft;
   if (status === 'idle') {

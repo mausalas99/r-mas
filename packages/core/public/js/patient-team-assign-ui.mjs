@@ -90,7 +90,8 @@ async function pushClinicalOpsAfterTeamAssign(teamSala) {
     let failed = false;
     try {
       const res = await syncClinicalOpsForSala(teamSala);
-      failed = res?.reason === 'pull_failed';
+      // no_room: ensure-turn for the sala failed (network, day-1 race): worth the retry too.
+      failed = res?.reason === 'pull_failed' || res?.reason === 'no_room';
     } catch {
       failed = true;
     }

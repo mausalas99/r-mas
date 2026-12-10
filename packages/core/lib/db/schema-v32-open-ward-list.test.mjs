@@ -10,7 +10,26 @@ const insertUser = `INSERT INTO users (user_id, username, password_hash, rank, p
 const insertTeam = `INSERT INTO teams (team_id, name, service, on_call_day_index, created_by, sala)
   VALUES (?, ?, ?, 0, ?, ?)`;
 
-/** Put back the v31 shape: fixed sala and service lists in the CHECKs. */
+const ver = (db) => db.prepare("SELECT value FROM app_meta WHERE key='schema_version'").get().value;
+const teamCols = (db) => db.prepare('PRAGMA table_info(teams)').all().map((c) => c.name);
+
+/** Fresh DB stepped back to the state a v32 device had: ward list open, no rotation month columns. */
+function dbAtV32() {
+  const db = new Database(':memory:');
+  applyMigrations(db);
+  db.exec('ALTER TABLE teams DROP COLUMN rotation_month; ALTER TABLE teams DROP COLUMN created_at;');
+  db.prepare("UPDATE app_meta SET value = '32' WHERE key = 'schema_version'").run();
+  return db;
+}
+
+/** Same, but with the v31 fixed CHECK lists back, at version 31. */
+function dbAtV31() {
+  const db = dbAtV32();
+  restoreV31Checks(db);
+  return db;
+}
+
+/** Put back the v31 shape: fixed sala and service lists in the CHECKs, at version 31. */
 function restoreV31Checks(db) {
   const salaList = "'Sala 1', 'Sala 2', 'Sala E', 'Torre HU', 'Área A/Pensionistas', 'Interconsultas', 'UX', 'Eme', 'UCI', 'PostQx', 'Subespecialidad'";
   const shapes = {
@@ -86,6 +105,65 @@ describe('schema v32 open ward list', () => {
     db.pragma('foreign_keys = ON');
     assert.equal(db.prepare("SELECT sala FROM users WHERE user_id='u1'").get().sala, 'Sala Norte');
     assert.equal(db.prepare("SELECT access_token FROM sala_interno_access WHERE sala='Sala Norte'").get().access_token, 'tok-n');
+    db.close();
+  });
+});
+
+describe('schema chain v31/v32 to v33', () => {
+  it('v32 reaches 33, adds the rotation month columns, keeps the ward list rows', () => {
+    const db = dbAtV32();
+    registerClinicalWardIds(db, ['Sala 9', 'Sala 10']);
+    db.prepare(insertUser).run('u1', 'dr_a', 'Sala 9');
+    db.prepare(insertTeam).run('t1', 'Equipo Nuevo', 'Sala 9', 'u1', 'Sala 9');
+    assert.ok(!teamCols(db).includes('rotation_month'));
+
+    applyMigrations(db);
+
+    assert.equal(SCHEMA_VERSION, 33);
+    assert.equal(ver(db), '33');
+    assert.ok(teamCols(db).includes('rotation_month'));
+    assert.ok(teamCols(db).includes('created_at'));
+    const t = db.prepare("SELECT service, sala, rotation_month, created_at FROM teams WHERE team_id='t1'").get();
+    assert.deepEqual(t, { service: 'Sala 9', sala: 'Sala 9', rotation_month: null, created_at: null });
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM users').get().n, 1);
+    // ward list stays open
+    db.prepare(insertTeam).run('t2', 'Otro', 'Sala 10', 'u1', 'Sala 10');
+    assert.deepEqual(db.pragma('foreign_key_check'), []);
+    db.close();
+  });
+
+  it('v31 reaches 33 through both steps: ward list opened, month columns added, rows intact', () => {
+    const db = dbAtV31();
+    db.prepare(insertUser).run('u1', 'dr_a', 'Sala 1');
+    db.prepare(insertTeam).run('t1', 'Equipo A', 'Sala', 'u1', 'Sala 1');
+    db.prepare('INSERT INTO team_membership (team_id, user_id) VALUES (?, ?)').run('t1', 'u1');
+    assert.throws(() => db.prepare(insertTeam).run('bad', 'X', 'Sala 9', 'u1', 'Sala 1'), /CHECK/);
+
+    applyMigrations(db);
+
+    assert.equal(ver(db), '33');
+    assert.ok(teamCols(db).includes('rotation_month'));
+    assert.equal(db.prepare("SELECT name FROM teams WHERE team_id='t1'").get().name, 'Equipo A');
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM team_membership').get().n, 1);
+    registerClinicalWardIds(db, ['Sala 9']);
+    db.prepare(insertTeam).run('t2', 'Abierto', 'Sala 9', 'u1', 'Sala 1');
+    assert.deepEqual(db.pragma('foreign_key_check'), []);
+    db.close();
+  });
+
+  it('running the chain twice changes nothing', () => {
+    const db = dbAtV31();
+    db.prepare(insertUser).run('u1', 'dr_a', 'Sala 1');
+    db.prepare(insertTeam).run('t1', 'Equipo A', 'Sala', 'u1', 'Sala 1');
+    applyMigrations(db);
+    const snap = () => JSON.stringify([
+      db.prepare("SELECT name, sql FROM sqlite_master ORDER BY name").all(),
+      db.prepare('SELECT * FROM teams').all(),
+      db.prepare('SELECT * FROM app_meta ORDER BY key').all(),
+    ]);
+    const first = snap();
+    applyMigrations(db);
+    assert.equal(snap(), first);
     db.close();
   });
 });

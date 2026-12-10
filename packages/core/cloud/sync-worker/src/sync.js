@@ -7,7 +7,7 @@ import {
   isInternoAccessUpsertOp,
   partitionSyncOps,
 } from './interno-access-sidecar.js';
-import { applyOps } from './lww.js';
+import { applyOps, isEncryptedEnvelope } from './lww.js';
 import {
   mutationPruneCeiling,
   PULL_OPS_MAX_BYTES,
@@ -889,7 +889,7 @@ async function handleSyncRoute(request, env, roomId, sub, ctx) {
   throw new SyncError('not_found', 'Ruta de sync no encontrada.');
 }
 
-/** @param {Request} request @param {{ WORKER_DATA_KEY?: string }} env @param {import('@cloudflare/workers-types').D1Database} db @param {string} roomId */
+/** @param {Request} request @param {{ WORKER_DATA_KEY?: string, CLINICAL_OPS_STALE_GUARD?: string }} env @param {import('@cloudflare/workers-types').D1Database} db @param {string} roomId */
 async function handleMutations(request, env, db, roomId, ctx = undefined) {
   checkMutationPushRateLimit(roomId);
   const { user, room } = await requireMember(db, request, roomId);
@@ -984,14 +984,33 @@ async function handleMutations(request, env, db, roomId, ctx = undefined) {
     const priorLabBytes = labsSkipped
       ? Math.max(0, Number(roomRow.storage_bytes || 0) - coreBytesAtLoad)
       : undefined;
-    const appliedResult = applyOps(state, lwwOps, user.id);
+    const nextRevision = expectedRevision + 1;
+    // An encrypted clinicalOps replaces the room copy whole: a copy merged from a
+    // pull older than the last clinicalOps write would erase newer team rows
+    // (docs/core/29-clinical-ops-stale-guard.md). Checked on this attempt's state,
+    // so a racing push committed between attempts is seen.
+    const guardRejected = [];
+    const staleClinicalOps =
+      env.CLINICAL_OPS_STALE_GUARD === '1' && baseRevision < Number(state.clinicalOpsRevision || 0);
+    const opsToApply = staleClinicalOps
+      ? lwwOps.filter((op) => {
+          if (op?.path !== 'clinicalOps' || !isEncryptedEnvelope(op.value)) return true;
+          guardRejected.push({ op, reason: 'stale_clinicalOps' });
+          return false;
+        })
+      : lwwOps;
+    const appliedResult = applyOps(state, opsToApply, user.id);
+    // Written with the guard off too, so turning it on later is safe.
+    if (appliedResult.applied.some((op) => op.path === 'clinicalOps' && isEncryptedEnvelope(op.value))) {
+      appliedResult.state.clinicalOpsRevision = nextRevision;
+    }
     /** @type {unknown[]} */
     const sidecarApplied = [];
     for (let i = 0; i < sidecarOps.length; i += 1) {
       sidecarApplied.push(await applyInternoAccessUpsert(db, roomId, sidecarOps[i]));
     }
     lastApplied = [...appliedResult.applied, ...sidecarApplied];
-    lastRejected = appliedResult.rejected;
+    lastRejected = [...guardRejected, ...appliedResult.rejected];
     const noopAck = tryNoopMutationAck(
       lastApplied,
       lastRejected,
@@ -999,7 +1018,6 @@ async function handleMutations(request, env, db, roomId, ctx = undefined) {
       baseRevision
     );
     if (noopAck) return (await replayResponse(expectedRevision)) || noopAck;
-    const nextRevision = expectedRevision + 1;
     const committed = await commitMutationBatch(env, db, {
       roomId,
       expectedRevision,

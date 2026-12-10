@@ -159,6 +159,7 @@ export async function drainCloudOps({
 
 const REJECT_REASON_LABEL = {
   quota_exceeded: 'límite de la sala',
+  stale_clinicalOps: 'copia de equipos desactualizada',
 };
 
 /** Path and clock of the first 3 stale ops, so the diagnostics name what keeps bouncing. */
@@ -229,6 +230,7 @@ export function recordRejectedCloudOps(result) {
 export async function pushCloudOpsDirect(api, roomId, ops, getRevision, setRevision) {
   let appliedOps = 0;
   let staleRejected = 0;
+  let staleClinicalOps = 0;
   let chunksSent = 0;
 
   /** @param {unknown[]} chunk @param {number} attempt */
@@ -261,11 +263,12 @@ export async function pushCloudOpsDirect(api, roomId, ops, getRevision, setRevis
       }
       const { stale: chunkStale } = recordRejectedCloudOps(pushResult);
       staleRejected += chunkStale;
+      for (const r of pushResult.rejected || []) if (r?.reason === 'stale_clinicalOps') staleClinicalOps += 1;
       appliedOps += sanitized.ops.length - chunkStale;
       noteCloudLabSidecarOpsSent(chunk, sanitized.ops);
       noteCloudMedRecetaOpsSent(sanitized.ops);
     },
   });
 
-  return { appliedOps, chunks: chunksSent, staleRejected };
+  return { appliedOps, chunks: chunksSent, staleRejected, staleClinicalOps };
 }

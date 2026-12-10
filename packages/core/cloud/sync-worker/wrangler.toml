@@ -41,3 +41,6 @@ NUBE_VERSION_GATE_ENABLED = true
 # than the one that first read schema 013 while any room is split: it would
 # return empty patient lists.
 PATIENT_SHARD_WRITE = "1"
+# Stale clinicalOps copy guard (docs/core/29-clinical-ops-stale-guard.md).
+# On only when "1". Set "0" to turn it off at once.
+CLINICAL_OPS_STALE_GUARD = "1"

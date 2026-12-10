@@ -171,9 +171,9 @@ async function collectClinicalOpsForSala(sala) {
  * room copy whole, so a push from a Mac that has not pulled first drops peers'
  * leave tombstones and brings the member back for everyone. Callers use
  * syncClinicalOpsForSala (pull + merge, then push).
- * @param {string} sala
+ * @param {string} sala @param {{ retried?: boolean }} [opts]
  */
-export async function pushLocalClinicalOpsToSala(sala) {
+export async function pushLocalClinicalOpsToSala(sala, opts = {}) {
   if (!isCloudSyncActive() || !getCloudSyncToken()) {
     return { ok: false, reason: 'bridge_inactive' };
   }
@@ -206,6 +206,15 @@ export async function pushLocalClinicalOpsToSala(sala) {
     // brings the entry ops committed before ours (moving it here skipped them).
     (revision) => advanceSalaRoomRevision(normalized, revision)
   );
+
+  // The Worker refused a copy built on an old pull (docs/core/29): pull the room
+  // copy, merge it in, push the union once more. A failed pull or a second refusal stops.
+  if (pushed.staleClinicalOps > 0) {
+    if (opts.retried) return { ok: false, reason: 'stale_clinicalOps' };
+    const pulled = await pullClinicalOpsForSala(normalized, { since: 0, repush: false }).catch(() => null);
+    if (pulled?.ok !== true) return { ok: false, reason: 'stale_clinicalOps' };
+    return pushLocalClinicalOpsToSala(normalized, { retried: true });
+  }
 
   return { ok: true, sala: normalized, roomId: String(room.id), ...pushed };
 }
@@ -409,7 +418,7 @@ async function pullSalaRoomOrRejoin(sala, roomId, since) {
   }
 }
 
-/** @param {string} sala @param {{ since?: number }} [opts] */
+/** @param {string} sala @param {{ since?: number, repush?: boolean }} [opts] repush false: the caller pushes itself */
 export async function pullClinicalOpsForSala(sala, opts = {}) {
   const validated = validateSalaPull(sala);
   if (!validated.ok) return validated;
@@ -432,7 +441,7 @@ export async function pullClinicalOpsForSala(sala, opts = {}) {
   const { ops, clinicalOps } = resolveClinicalOpsFromPull(pull);
   if (clinicalOps != null) {
     await applyClinicalOpsSnapshot(clinicalOps);
-    await repushClinicalOpsIfRoomLacksLocal(normalized, clinicalOps);
+    if (opts.repush !== false) await repushClinicalOpsIfRoomLacksLocal(normalized, clinicalOps);
   }
 
   await hydrateClinicalTeamsAfterCloudPull();

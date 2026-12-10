@@ -1,4 +1,4 @@
-import { describe, it } from 'node:test';
+import { describe, it, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import Database from 'better-sqlite3-multiple-ciphers';
 import { applyMigrations } from './schema.mjs';
@@ -317,5 +317,111 @@ describe('next-month teams in the join directory', () => {
     assert.equal(mine.rotation_active, 0);
     assert.equal(mine.rotation_month, nextRotationMonth());
     db.close();
+  });
+});
+
+// iOS and v8.6.2 desktops create teams with no rotation_month (and iOS with no
+// created_at). Such a team made in January must not count as an «old» team on
+// day 1 or later in January: it would be left or archived all month.
+describe('January: a team with no rotation_month made this month is not old', () => {
+  const JAN_5 = new Date('2027-01-05T18:00:00.000Z');
+
+  function legacyShape(db, teamId, createdAt) {
+    db.prepare('UPDATE teams SET rotation_month = NULL, created_at = ? WHERE team_id = ?').run(createdAt, teamId);
+  }
+
+  it('a: the user is not pulled out of a no-month team made in January', () => {
+    const db = openDb();
+    const me = makeUser(db, 'dr_ene_a');
+    const next = team(db, 'Ene staged', me, 'next', DEC_28);
+    const ios = team(db, 'Ene iOS', me, 'current', JAN_5);
+    legacyShape(db, ios.team_id, JAN_5.toISOString());
+    addTeamMember(db, next.team_id, me);
+    addTeamMember(db, ios.team_id, me);
+    const res = runRotationMonthTick(db, me, JAN_5);
+    assert.deepEqual(res.left, []);
+    assert.ok(isMember(db, ios.team_id, me));
+    db.close();
+  });
+
+  it('b (guard): a no-month team made in December is still left on day 1', () => {
+    const db = openDb();
+    const me = makeUser(db, 'dr_ene_b');
+    const next = team(db, 'Ene staged', me, 'next', DEC_28);
+    const dec = team(db, 'Dic legacy', me, 'current', DEC_10);
+    legacyShape(db, dec.team_id, DEC_10.toISOString());
+    addTeamMember(db, next.team_id, me);
+    addTeamMember(db, dec.team_id, me);
+    const res = runRotationMonthTick(db, me, JAN_1);
+    assert.deepEqual(res.left.map((t) => t.team_id), [dec.team_id]);
+    assert.ok(row(db, dec.team_id).archived_at);
+    db.close();
+  });
+
+  it('c: an emptied no-month team made in January is not archived in January', () => {
+    const db = openDb();
+    const me = makeUser(db, 'dr_ene_c');
+    const other = makeUser(db, 'dr_ene_c2');
+    const ios = team(db, 'Ene iOS', me, 'current', JAN_5);
+    legacyShape(db, ios.team_id, JAN_5.toISOString());
+    addTeamMember(db, ios.team_id, other);
+    db.prepare('DELETE FROM team_membership WHERE team_id = ?').run(ios.team_id);
+    // A leave tombstone makes a no-month team an archive candidate.
+    db.prepare(`INSERT INTO app_meta (key, value) VALUES ('lan_team_membership_removals', ?)
+      ON CONFLICT(key) DO UPDATE SET value = excluded.value`)
+      .run(JSON.stringify([{ team_id: ios.team_id, user_id: other, removed_at: JAN_5.toISOString() }]));
+    assert.ok(getMembershipRemovals(db).some((r) => r.team_id === ios.team_id));
+    const res = runRotationMonthTick(db, me, JAN_5);
+    assert.deepEqual(res.archived, []);
+    assert.equal(row(db, ios.team_id).archived_at, null);
+    db.close();
+  });
+
+  it('d: a team that arrives by merge with neither field gets created_at stamped, so January keeps it', () => {
+    const a = openDb();
+    const b = openDb();
+    const me = makeUser(b, 'dr_ene_d');
+    const next = team(b, 'Ene staged', me, 'next', DEC_28);
+    addTeamMember(b, next.team_id, me);
+    const phoneUser = makeUser(a, 'dr_ene_d');
+    const ios = team(a, 'Ene iOS', phoneUser, 'current', JAN_5);
+    addTeamMember(a, ios.team_id, phoneUser);
+    const snap = exportClinicalOpsSnapshot(a);
+    snap.teams = snap.teams.map((t) => {
+      const rest = { ...t };
+      delete rest.rotation_month;
+      delete rest.created_at;
+      return rest;
+    });
+    mock.timers.enable({ apis: ['Date'], now: JAN_5 });
+    try {
+      mergeClinicalOpsSnapshot(b, snap);
+    } finally {
+      mock.timers.reset();
+    }
+    assert.equal(row(b, ios.team_id).created_at, JAN_5.toISOString());
+    const res = runRotationMonthTick(b, me, JAN_5);
+    assert.ok(isMember(b, ios.team_id, me), 'still in the phone-made team');
+    assert.equal(res.left.length, 0);
+    a.close();
+    b.close();
+  });
+
+  it('e (guard): a merge keeps a sent created_at, and never stamps a row that already exists', () => {
+    const a = openDb();
+    const u = makeUser(a, 'dr_ene_e');
+    const sent = team(a, 'Dic', u, 'current', DEC_10);
+    const b = openDb();
+    mergeClinicalOpsSnapshot(b, exportClinicalOpsSnapshot(a));
+    assert.equal(row(b, sent.team_id).created_at, DEC_10.toISOString());
+
+    // A legacy row already on this device keeps created_at NULL (still old).
+    legacyShape(b, sent.team_id, null);
+    const snap = exportClinicalOpsSnapshot(a);
+    snap.teams = snap.teams.map((t) => ({ ...t, created_at: null, rotation_month: null }));
+    mergeClinicalOpsSnapshot(b, snap);
+    assert.equal(row(b, sent.team_id).created_at, null);
+    a.close();
+    b.close();
   });
 });

@@ -39,4 +39,40 @@ describe('cloud-sync-diagnostics-human', () => {
     // A retry must not blink back to «Sincronizando…»: the fix steps would vanish.
     assert.equal(view.verdict.level, 'error');
   });
+
+  /** A retry cycle on HTTP poll (status 'syncing'), with what the runtime knows about the WS. */
+  const syncingView = (extra) => buildCloudDiagnosticsHumanView({
+    status: 'syncing',
+    online: true,
+    tokenPresent: true,
+    roomId: 'room-1',
+    transport: 'poll',
+    outbox: { count: 0, byKind: {} },
+    ...extra,
+  });
+
+  it('keeps the live-channel warn on screen while a retry runs after the WS closed', () => {
+    const view = syncingView({ lastWsClose: '{"code":1006,"reason":""}' });
+    // Same warn as between cycles: «Reintentar ahora» and the steps stay, no blink to «Sincronizando…».
+    assert.equal(view.verdict.level, 'warn');
+    assert.match(view.verdict.headline, /sin canal en vivo/i);
+  });
+
+  it('a first sync with no problem (WS not open yet, never closed) is info', () => {
+    assert.equal(syncingView({}).verdict.level, 'info');
+  });
+
+  it('a recorded error during a retry stays an error, even with the WS closed', () => {
+    const view = syncingView({
+      lastWsClose: '{"code":1006,"reason":""}',
+      lastCycleOk: false,
+      lastErrors: [{ at: new Date().toISOString(), op: 'pull', message: 'net::ERR_CONNECTION_REFUSED' }],
+    });
+    assert.equal(view.verdict.level, 'error');
+  });
+
+  it('a channel back on WS clears the warn: syncing is info', () => {
+    const view = syncingView({ transport: 'ws', lastWsClose: '{"code":1006,"reason":""}' });
+    assert.equal(view.verdict.level, 'info');
+  });
 });

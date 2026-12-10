@@ -143,25 +143,31 @@ function createSyncCycleController(ctx) {
       rerun = false;
       ok = await runSyncCycleBody();
     } while (ok && rerun && !stopped() && outboxSync.pendingCount() > 0);
+    return ok;
   }
 
-  async function syncCycle() {
+  /**
+   * @param {{ full?: boolean }} [opts] full: pull even while the window is hidden
+   * @returns {Promise<boolean|null>} true after a good pull + push; false when the cycle
+   *   failed or did not pull (offline, hidden push-only); null with nothing to sync
+   */
+  async function syncCycle(opts) {
     const scheduler = getScheduler();
-    if (stopped()) return;
+    if (stopped()) return null;
     if (!getRoomId()) {
       scheduler.armNextTimer(false);
-      return;
+      return null;
     }
     const hidden =
       typeof document !== 'undefined' && document.visibilityState !== 'visible';
-    if (hidden) {
+    if (hidden && opts?.full !== true) {
       await runHiddenCycle();
-      return;
+      return false;
     }
     if (!navigator.onLine) {
       setStatus(outboxSync.pendingCount() > 0 ? 'pending' : 'offline');
       scheduler.armNextTimer(false);
-      return;
+      return false;
     }
     if (cycleInflightRef.current) {
       rerun = true;

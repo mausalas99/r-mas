@@ -234,6 +234,9 @@ function cycleIsNewer(stored, incoming) {
 }
 
 /** @param {unknown[]} a @param {unknown[]} b @param {string[]} keys @param {boolean|((stored: any, incoming: any) => boolean)} incomingWins @param {string[]} [emptyOk] key fields that may be '' */
+/** @param {string} field */
+const stampIsNewer = (field) => (stored, row) => String(row?.[field] || '') >= String(stored?.[field] || '');
+
 function mergeRows(a, b, keys, incomingWins, emptyOk = []) {
   const map = new Map();
   const add = (row, overwrite) => {
@@ -267,8 +270,10 @@ function mergeClinicalOpsFold(prev, incoming) {
     clinical_users: mergeRows(a.clinical_users, b.clinical_users, ['user_id'], true),
     patient_team_assignment: mergeRows(a.patient_team_assignment, b.patient_team_assignment, ['patient_id', 'team_id', 'effective_at'], false, ['team_id']),
     team_membership: mergeRows(a.team_membership, b.team_membership, ['team_id', 'user_id'], cycleIsNewer),
-    team_membership_removals: mergeRows(a.team_membership_removals, b.team_membership_removals, ['team_id', 'user_id'], false),
-    team_membership_rejoins: mergeRows(a.team_membership_rejoins, b.team_membership_rejoins, ['team_id', 'user_id'], false),
+    // Newest stamp per (team, user), as the Worker and the desktop merge: first-wins kept
+    // one old leave above every later rejoin (2026-12-10).
+    team_membership_removals: mergeRows(a.team_membership_removals, b.team_membership_removals, ['team_id', 'user_id'], stampIsNewer('removed_at')),
+    team_membership_rejoins: mergeRows(a.team_membership_rejoins, b.team_membership_rejoins, ['team_id', 'user_id'], stampIsNewer('joined_at')),
   };
 }
 

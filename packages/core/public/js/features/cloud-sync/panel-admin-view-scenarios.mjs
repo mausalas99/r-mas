@@ -8,7 +8,7 @@ const D = 24 * H;
 export const RESUMEN = {
   full: {
     counts: { rooms: 3, users: 12, members: 20, storageBytes: 7.5 * MB },
-    meters: { maxMembersPerRoom: 25, storageSoftBytes: 50 * MB, storageHardBytes: 100 * MB },
+    meters: { storageSoftBytes: 50 * MB, storageHardBytes: 100 * MB },
   },
   bare: { counts: { members: 1 }, meters: {} },
 };

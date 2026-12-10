@@ -53,7 +53,9 @@ function insertTeamRow(db, teamId, winner, createdBy, leaderUserId, succeedsTeam
     succeedsTeamId,
     winner.updated_at ?? null,
     optionalTeamText(winner.rotation_month),
-    optionalTeamText(winner.created_at)
+    // iOS and pre-v33 peers send no created_at: stamp first sight, so a team made this
+    // month is not «old» to the month rule (isOldTeam in clinical-access-rotation-month).
+    optionalTeamText(winner.created_at) ?? new Date().toISOString()
   );
 }
 

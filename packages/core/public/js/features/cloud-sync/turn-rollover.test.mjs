@@ -125,3 +125,33 @@ describe('syncCloudRuntimeNow', () => {
     assert.equal(await syncCloudRuntimeNow(50), false);
   });
 });
+
+describe('finalSyncOnOldRoom', () => {
+  it('blocks the move while the last sync on the old room failed', async () => {
+    const { finalSyncOnOldRoom } = await import('./turn-rollover.mjs');
+    await assert.rejects(finalSyncOnOldRoom({ hasCloudSyncRuntime: () => true, syncCloudRuntimeNow: async () => false }));
+  });
+  it('moves after a good sync, and with no runtime at all', async () => {
+    const { finalSyncOnOldRoom } = await import('./turn-rollover.mjs');
+    await finalSyncOnOldRoom({ hasCloudSyncRuntime: () => true, syncCloudRuntimeNow: async () => true });
+    let called = false;
+    await finalSyncOnOldRoom({ hasCloudSyncRuntime: () => false, syncCloudRuntimeNow: async () => (called = true) });
+    assert.equal(called, false);
+  });
+  it('a failed final sync backs the rollover off, so it tries again later', async () => {
+    const { finalSyncOnOldRoom } = await import('./turn-rollover.mjs');
+    const state = { inFlight: false, failures: 0, nextAt: 0 };
+    let ensured = 0;
+    const out = await runTurnRolloverCheck({
+      now: () => DEC1_MX,
+      getRoomTurnKey: () => '2026-11',
+      jitter: false,
+      state,
+      ensure: () =>
+        finalSyncOnOldRoom({ hasCloudSyncRuntime: () => true, syncCloudRuntimeNow: async () => false }).then(() => (++ensured, { id: 'r' })),
+    });
+    assert.equal(out, 'failed');
+    assert.equal(ensured, 0);
+    assert.equal(state.failures, 1);
+  });
+});

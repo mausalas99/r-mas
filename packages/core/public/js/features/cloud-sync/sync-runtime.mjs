@@ -46,6 +46,11 @@ export function stopCloudSyncRuntime() {
  * without this nudge, whatever that first pull silently dropped as unreadable
  * ciphertext sits invisible until the next poll fires (see MISTAKES.md 2026-09-17).
  */
+/** Is a Nube runtime running in this window? */
+export function hasCloudSyncRuntime() {
+  return !!_activeRuntime;
+}
+
 export function nudgeCloudSyncRuntime() {
   void _activeRuntime?.syncCycle();
 }
@@ -55,7 +60,7 @@ export function nudgeCloudSyncRuntime() {
  * last month's room: what peers deleted or changed there must be applied locally
  * before this device seeds the new room from its local copy. Never throws.
  * @param {number} [timeoutMs]
- * @returns {Promise<boolean>} false when no runtime ran or it timed out
+ * @returns {Promise<boolean>} false when no runtime ran, the pull failed or it timed out
  */
 export async function syncCloudRuntimeNow(timeoutMs = 20_000) {
   const rt = _activeRuntime;
@@ -65,7 +70,8 @@ export async function syncCloudRuntimeNow(timeoutMs = 20_000) {
     timer = setTimeout(() => resolve(false), timeoutMs);
   });
   try {
-    return await Promise.race([Promise.resolve(rt.syncCycle()).then(() => true, () => false), timeout]);
+    // full: pull even when the window is hidden (at midnight it usually is).
+    return await Promise.race([Promise.resolve(rt.syncCycle({ full: true })).then((ok) => ok !== false, () => false), timeout]);
   } finally {
     clearTimeout(timer);
   }

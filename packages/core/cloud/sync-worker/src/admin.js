@@ -95,7 +95,6 @@ async function handleOverview(db) {
       storageBytes,
       storageSoftBytes: QUOTAS.storageSoftBytes,
       storageHardBytes: QUOTAS.storageHardBytes,
-      maxMembersPerRoom: QUOTAS.maxMembers,
     },
   });
 }

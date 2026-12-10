@@ -6,7 +6,6 @@ export const QUOTAS = {
    * (~line 267), and lab sets are sharded out of room_state — so this count
    * is a runaway guard, not the storage limit. */
   maxLivePatients: 300,
-  maxMembers: 20,
   maxTombstones: 100,
   tombstoneMaxAgeDays: 14,
   storageSoftBytes: 25 * 1024 * 1024,

@@ -76,7 +76,7 @@ export function buildCloudDiagnosticsHumanView(diag, nowMs) {
   const recentErrors = buildRecentErrorRows(d, now);
   const toxicRows = buildToxicOutboxRows(d);
   const issues = buildIssues(d, now, status, transport, wsClose, recentErrors, outboxCount, toxicRows);
-  const verdict = buildVerdict(status, transport, issues, recentErrors);
+  const verdict = buildVerdict(status, transport, issues, recentErrors, wsClose);
 
   const facts = buildFacts(d, now, status, transport, outboxCount, roomLabel);
   const tiles = buildTiles(d, now, transport, wsClose, outboxCount, status, recentErrors);

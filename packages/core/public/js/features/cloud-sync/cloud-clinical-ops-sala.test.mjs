@@ -120,3 +120,58 @@ describe('repushClinicalOpsIfRoomLacksLocal: WebSocket copy while pulls fail', (
     assert.equal(opsPosts().length, 1);
   });
 });
+
+/** Worker stale-copy guard (docs/core/29): a refused push pulls, merges, and pushes once more. */
+describe('pushLocalClinicalOpsToSala: stale_clinicalOps', () => {
+  // The pull's team hydrate waits a frame.
+  globalThis.requestAnimationFrame ??= (cb) => setTimeout(cb, 0);
+  const STALE = { revision: 9, applied: [], rejected: [{ op: { path: 'clinicalOps' }, reason: 'stale_clinicalOps' }], needPull: true, noop: true };
+  /** @param {{ pullOk?: boolean, rejects: number }} o */
+  function serve({ pullOk = true, rejects }) {
+    const log = [];
+    let left = rejects;
+    globalThis.fetch = async (url, init = {}) => {
+      const method = init.method || 'GET';
+      const u = String(url);
+      if (u.endsWith('/rooms/ensure-turn')) {
+        const sala = JSON.parse(String(init.body || '{}')).sala;
+        return json({ room: { id: `room-${sala}`, code: 'ABC123', sala, turnKey: currentTurnKey() } });
+      }
+      if (method === 'GET') {
+        log.push('pull');
+        if (!pullOk) throw new TypeError('synthetic pull failure');
+        return json({ revision: 9, scope: 'clinicalOps', state: { clinicalOps: { teams: [] } } });
+      }
+      if (!u.includes('/mutations')) return json({ ok: true });
+      log.push(`push base=${JSON.parse(String(init.body)).baseRevision}`);
+      if (left-- > 0) return json(STALE);
+      return json({ revision: 10, applied: [{ path: 'clinicalOps' }], rejected: [], needPull: false });
+    };
+    return log;
+  }
+
+  it('pulls the room copy, then pushes once more on the new base', async () => {
+    localSnapshot = { teams: [] };
+    const log = serve({ rejects: 1 });
+    const res = await syncClinicalOpsForSala('Sala E');
+    assert.equal(res.ok, true);
+    assert.deepEqual(log, ['pull', 'push base=9', 'pull', 'push base=9']);
+  });
+
+  it('a second refusal stops: no push loop', async () => {
+    localSnapshot = { teams: [] };
+    const log = serve({ rejects: 5 });
+    const res = await syncClinicalOpsForSala('Torre HU');
+    assert.deepEqual(res, { ok: false, reason: 'stale_clinicalOps' });
+    assert.equal(log.filter((l) => l.startsWith('push')).length, 2);
+  });
+
+  it('never pushes over a failed pull', async () => {
+    localSnapshot = { teams: [] };
+    const log = serve({ pullOk: false, rejects: 1 });
+    const { pushLocalClinicalOpsToSala } = await import('./cloud-clinical-ops-sala.mjs');
+    const res = await pushLocalClinicalOpsToSala('UX');
+    assert.deepEqual(res, { ok: false, reason: 'stale_clinicalOps' });
+    assert.deepEqual(log, ['push base=0', 'pull']);
+  });
+});

@@ -153,6 +153,47 @@ describe('flush that joins an in-flight cycle', () => {
   });
 });
 
+describe('syncCycle reports whether the pull worked', () => {
+  function runtimeWith(pull) {
+    Object.defineProperty(globalThis.navigator, 'onLine', { configurable: true, get: () => true });
+    return createSyncRuntimeCycle({
+      api: { pull, push: async () => ({ revision: 1 }) },
+      outbox: memOutbox(),
+      getRoomId: () => 'room-1',
+      getRevision: () => 1,
+      setRevision: () => {},
+      deferBootCycle: true,
+      onStatus() {},
+    });
+  }
+
+  it('true after a good pull, false after a failed one', async () => {
+    const good = runtimeWith(async () => ({ revision: 1, ops: [] }));
+    const bad = runtimeWith(async () => { throw Object.assign(new Error('boom'), { status: 500 }); });
+    try {
+      assert.equal(await good.syncCycle(), true);
+      assert.equal(await bad.syncCycle(), false);
+    } finally { good.stop(); bad.stop(); }
+  });
+
+  it('a hidden window pulls only when the full cycle is asked for', async () => {
+    let pulls = 0;
+    const rt = runtimeWith(async () => (++pulls, { revision: 1, ops: [] }));
+    const hadDoc = 'document' in globalThis;
+    const prevDoc = globalThis.document;
+    globalThis.document = { visibilityState: 'hidden' };
+    try {
+      assert.equal(await rt.syncCycle(), false, 'push-only cycle: no pull, so not a good sync');
+      assert.equal(pulls, 0);
+      assert.equal(await rt.syncCycle({ full: true }), true);
+      assert.equal(pulls, 1);
+    } finally {
+      rt.stop();
+      if (hadDoc) globalThis.document = prevDoc; else delete globalThis.document;
+    }
+  });
+});
+
 describe('WS ops messages apply one at a time', () => {
   it('rev 2 then rev 3 back to back: both apply in order and the local revision ends at 3', async () => {
     Object.defineProperty(globalThis.navigator, 'onLine', { configurable: true, get: () => true });

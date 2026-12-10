@@ -167,7 +167,7 @@ function setEntryField(state, patientId, field, value) {
 }
 
 /** @param {unknown} value */
-function isEncryptedEnvelope(value) {
+export function isEncryptedEnvelope(value) {
   return !!value && typeof value === 'object' && /** @type {any} */ (value).enc === 1;
 }
 
@@ -391,6 +391,27 @@ export class QuotaExceededError extends Error {
   }
 }
 
+/** Canonical JSON with every array read as a set (rows sorted by their own JSON). */
+function rowSetJson(v) {
+  const walk = (x) => {
+    if (Array.isArray(x)) return x.map((item) => JSON.stringify(walk(item))).sort();
+    return canonical(x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, val]) => [k, walk(val)])) : x);
+  };
+  return JSON.stringify(walk(v));
+}
+
+/** @param {unknown} current @param {unknown} value */
+function clinicalOpsPushChangesNothing(current, value) {
+  if (!current || typeof current !== 'object' || isEncryptedEnvelope(current)) return false;
+  if (!value || typeof value !== 'object' || isEncryptedEnvelope(value)) return false;
+  // Merge fills empty lists, so compare against current merged with itself, not raw current.
+  // exportedAt is the sender's clock, new on every push: not a change. Every list is a
+  // set of rows; two devices export the same rows in their own order.
+  const merged = { ...mergeClinicalOpsLww(current, value), exportedAt: null };
+  const baseline = { ...mergeClinicalOpsLww(current, current), exportedAt: null };
+  return rowSetJson(merged) === rowSetJson(baseline);
+}
+
 /**
  * Apply mutation ops with per-path LWW. Does not bump `revision` (server-owned).
  * @param {RoomSyncState} state
@@ -448,6 +469,11 @@ export function applyOps(state, ops, userId = '') {
         continue;
       }
 
+      // A plain clinicalOps push the stored doc already holds (same rows, no newer stamp)
+      // is not applied: no revision, no broadcast, so a peer has nothing to pull and
+      // re-push. Two desktops each re-sending their whole doc once a minute stop here.
+      // Sealed docs cannot be compared (the stale guard covers those).
+      if (op.path === 'clinicalOps' && clinicalOpsPushChangesNothing(next.clinicalOps, op.value)) continue;
       applyOpToState(next, op, userId);
       // A chart op for a patient still deleted after the op was a no-op here. Counting it
       // as applied would broadcast it, and a peer applying it recreates the patient.

@@ -1,5 +1,5 @@
 import { encodeRoomState } from './crypto-at-rest.js';
-import { emptyRoomState, generateUniqueRoomCode } from './rooms.js';
+import { generateUniqueRoomCode, monthRoomStartState } from './rooms.js';
 import { defaultTurnKey, TURN_KEY_TIMEZONE } from './turn-key.js';
 
 /** Only the first days of a month: a sala that skipped Nube past that stays as it is. */
@@ -29,6 +29,9 @@ function turnDayOfMonth(now) {
  * Every device that morning then joins one existing room instead of racing to
  * create it, and the new code exists from midnight.
  *
+ * The room starts with last month's recent tombstones (monthRoomStartState), so a
+ * device that missed a delete cannot seed the deleted patient back.
+ *
  * Owner: last month's owner if still an active member, else its longest-standing
  * active member. That user's device creates the room key on its next sync; if it
  * never comes, a member may after 10 minutes (room-dek.js). Idempotent: salas that
@@ -47,8 +50,9 @@ export async function precreateMonthRooms(env, now = new Date()) {
     .prepare(
       `SELECT r.id, r.sala,
               (SELECT rm.user_id FROM room_members rm JOIN users u ON u.id = rm.user_id
+                JOIN rooms ro ON ro.id = rm.room_id
                 WHERE rm.room_id = r.id AND COALESCE(u.disabled, 0) = 0
-                ORDER BY (rm.user_id = r.owner_user_id) DESC, rm.joined_at ASC LIMIT 1) AS owner_id
+                ORDER BY (rm.user_id = ro.owner_user_id) DESC, rm.joined_at ASC LIMIT 1) AS owner_id
        FROM rooms r
        WHERE r.turn_key = ? AND r.revision > 0
          AND NOT EXISTS (SELECT 1 FROM rooms n WHERE n.sala = r.sala AND n.turn_key = ?)`
@@ -62,7 +66,7 @@ export async function precreateMonthRooms(env, now = new Date()) {
     const id = crypto.randomUUID();
     const code = await generateUniqueRoomCode(db);
     const at = now.toISOString();
-    const { ciphertext, iv, storageBytes } = await encodeRoomState(env, emptyRoomState());
+    const { ciphertext, iv, storageBytes } = await encodeRoomState(env, await monthRoomStartState(env, db, String(row.sala), turnKey, now));
     try {
       await db.batch([
         db

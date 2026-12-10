@@ -101,3 +101,18 @@ test('INV total: stray paths / junk ops never throw', () => {
     cfg
   );
 });
+
+test('clinicalOps fold keeps the newest leave and rejoin stamp per (team, user)', () => {
+  const T = 'team-1';
+  const U = 'user-1';
+  const doc = (removedAt, joinedAt) => ({
+    team_membership_removals: [{ team_id: T, user_id: U, removed_at: removedAt }],
+    team_membership_rejoins: [{ team_id: T, user_id: U, joined_at: joinedAt }],
+  });
+  const fold = createOpFold();
+  foldCloudOp(fold, { path: 'clinicalOps', value: doc('2026-12-01T21:56:57.000Z', '2026-12-01T12:35:36.000Z') });
+  foldCloudOp(fold, { path: 'clinicalOps', value: doc('2026-12-01T21:56:57.000Z', '2026-12-10T20:03:45.123Z') });
+  foldCloudOp(fold, { path: 'clinicalOps', value: doc('2026-11-30T00:00:00.000Z', '2026-12-01T12:35:36.000Z') });
+  assert.deepEqual(fold.clinicalOps.team_membership_rejoins.map((r) => r.joined_at), ['2026-12-10T20:03:45.123Z']);
+  assert.deepEqual(fold.clinicalOps.team_membership_removals.map((r) => r.removed_at), ['2026-12-01T21:56:57.000Z']);
+});

@@ -11,6 +11,9 @@ Written 2026-12-07 from the repository files, at version 8.6.2. No release,
 sign or deploy command was run to write it. **(not confirmed)** means the
 files do not prove the step.
 
+Rescue runbooks (lost keys, Apple certificate, Worker deploy, ward change):
+`docs/core/30-rescue-runbooks.md`.
+
 Run all commands from the repository root, unless a step says otherwise.
 
 ## 1. What a release is made of
@@ -146,6 +149,31 @@ You need the items in section 7 from the person who holds them.
   ```bash
   npm run e2e
   ```
+
+  `npm run e2e` runs the tours several at a time (default 5). For the release
+  gate use the one command below. It takes the heavy-run lock, runs `build:ui`,
+  `lint`, `metrics:check`, `check:templates`, the shard-plan check, `npm test` and
+  the Worker tests, then every tour in parallel. It stops if the lid is closed, the
+  display is off or a tracked file changes under it, and it exits 1 on any red.
+
+  ```bash
+  npm run e2e:gate                  # checks, then all tours, 4 at a time
+  npm run e2e:gate -- --jobs=3      # fewer tours at a time (lower load)
+  npm run e2e:gate -- --no-checks   # tours only
+  npm run e2e:gate -- --retry-red   # rerun each red tour alone once (tells "red under load" from "broken")
+  ```
+
+  Output: `.tmp/release-gate-<time>/` with `summary.tsv` (name, exit, count,
+  seconds, kind), one log per step and tour, and `load.tsv` (load and free memory
+  every 30 s). A tour that passes only on the rerun is marked `rerun` and still
+  makes the exit code 1.
+
+  Clipboard: each tour has its own fake clipboard, so tours do not queue on the
+  system clipboard. The switch is `E2E_FAKE_CLIPBOARD=1` (set by `run-all.mjs`;
+  a tour run by hand without it uses the real clipboard). The harness does this
+  from outside (`scripts/e2e/fake-clipboard.mjs`); the app has no test code for it.
+  `REAL_CLIPBOARD` in `run-all.mjs` names the tours that keep the real OS clipboard
+  and the real paste key: today only `paste-smart`. They run one at a time.
 
   The tours need Node 22 or newer. On an older Node they stop at once with
   «R+ tours need Node 22 or newer. You have vX. Run: nvm use 22». Run
@@ -374,7 +402,15 @@ Check out the last good commit and run `npm run deploy` in that Worker folder.
 | Workflow | When | What it does |
 |---|---|---|
 | `.github/workflows/ci.yml` | Push to `main`, pull requests | `npm ci`, `build:ui`, `lint`, `metrics:check`, `test` on macOS |
+| `.github/workflows/ci.yml`, job `e2e-labs-to-docx` | Same triggers, in parallel with `verify` | `npm ci`, `build:ui`, then `npm run e2e:labs-to-docx` (SOME paste, labs, `.docx`) in the real Electron app. Keeps `e2e-artifacts/labs-to-docx/` for 14 days. **It has never run on GitHub.** The first run comes with the next push. Expect about 7 to 10 minutes. |
+| `.github/workflows/e2e-tours.yml` | Push to `main`, or by hand (`workflow_dispatch`, optional `tours` list) | All tours on 5 macOS runners (shards from `packages/core/scripts/e2e/shard-plan.json`, one tour at a time per runner, real clipboard). The job **`E2E gate`** is the one result to read: green means every tour passed on that commit. Uploads only `summary.tsv` per shard, and the logs of red tours after a patient-data scan; the job log is printed only after the same scan. No screenshots, no secrets, `contents: read` |
 | `.github/workflows/pages.yml` | Push that changes the landing page or release notes | Builds and publishes the landing page |
+
+A new tour must be added to a shard in `shard-plan.json`
+(`node scripts/e2e/shard-plan.mjs check` tells you; the gate runs it).
+The GitHub tours need a push: the owner pushes `main`, then reads `E2E gate` on the
+commit page. A tour that is red there is red on a clean machine; rerun one tour
+with the Actions page, «Run workflow», `tours` = its name.
 
 No workflow builds, signs or publishes a release. Both Workers with a database
 have a daily timer at 06:00 UTC.
@@ -404,6 +440,8 @@ value here.
 | Secrets `EQUIPOS_ADMIN_KEY`, `EQUIPOS_VAPID_PRIVATE_JWK` | Cloudflare secrets on `rmas-lista-de-espera` | Owner. Offline copy: owner must fill in | No date | No equipment admin, no phone notices. |
 | Nube program admin account | Inside the sync database | owner must fill in | None | Nobody can reset users or approve requests without `SYNC_ADMIN_KEY`. |
 | Domain | None found. The app uses `*.workers.dev` addresses and GitHub Pages | Cloudflare and GitHub | owner must fill in if a domain was bought elsewhere | Nothing today. |
+| Electron version pin | `package.json` `devDependencies.electron` is `^44.4.5` (the lock file fixes the exact version; 44.4.5 is installed). The Electron version is also written in `README.md` line 159 (44) and in lines 13 of `CLAUDE.md` and 354 of `README.md` (41, out of date). HF and Neumo pin `^41.2.0`. | Whoever builds | Each Electron major goes out of support after a few months (the schedule is not in the repository: **not confirmed**). A bump is a code change: rebuild the native modules, run `npm test` and `npm run e2e`, then a full release | An old Electron gets no security fixes, in an app that holds patient data. Installed apps keep the Electron they came with until a full release | Owner must fill in: who bumps it and how often. A developer runs the bump. Fix the old numbers in the two docs at the same time |
+| Hard-coded years | Search run 2026-12-10 over `lib`, `public/js`, `packages/im/main.js`, `packages/shared-signing/lib` and the three Workers (`*.js`, `*.mjs`, `*.cjs`, `*.jsx`, tests and bundles left out). No year is used as a limit in the logic. What is left: (1) `public/js/tend-core.mjs` lines 27 and 47 use the current year, and the year before, when a lab text has no year. (2) Source labels such as `CLSI M100, 36.ª ed., enero 2026` in `public/js/cultivo-breakpoints.mjs` and `cultivo-intrinsic-resistance.mjs`, and the guideline names in `vpo-text.mjs` and `vpo-calc.mjs`. (3) Demo and tour data with 2026 dates (`pitch-demo-export.mjs` and `tour-*.mjs`). (4) The sample date `08/04/2026` in `lib/doc-generators/note-xml-fill.js` line 62 (not confirmed to be only a sample). (5) A comment in `lib/admin-rescue-key.mjs` names a plan file with a year in its path | Repository | (1) Bites in January: a lab without a year may be read as the old year. Which rule the lab parser uses today is **not confirmed**: the lab date rule takes the year from the report. (2) Bites when CLSI or EUCAST publish a new table: the cutoffs are not updated by themselves | (1) A wrong sample date. (2) Old resistance cutoffs shown as current. (3) to (5) none | Yearly in January: a developer reads the CLSI and EUCAST tables and changes the labels with the data. Check one lab paste with no year |
 | Other paid plans | None found for the build. CI uses GitHub macOS runners (free for a public repository, **not confirmed**) | owner must fill in | owner must fill in | A private repository may make CI cost money. |
 
 Developer tools such as Claude Code and Jev (`TYPESAFE_API_KEY`) are not
@@ -467,6 +505,8 @@ Do:
 - Tell users there are no more fixes. Name who handles their data.
 
 Breaks if nobody does it: new macOS or Windows versions may stop the app
-**(not confirmed)**. Electron gets no security fixes. Ward names are fixed in
-code, so a ward change cannot be made. If Cloudflare stays and nobody pays,
+**(not confirmed)**. Electron gets no security fixes. A ward change needs no code: Ajustes › Servicio
+(`packages/core/public/js/features/settings-service-view.jsx`) edits wards and
+rotation names. But the list does not reach other computers by itself. A person
+must carry the exported settings file to each one. If Cloudflare stays and nobody pays,
 sync stops without warning.

@@ -145,7 +145,7 @@ const A_CARGO_ARTICLES = [
         'Si pide iniciar sesión, entra con tu usuario.',
         'Cierra R+ y ábrelo otra vez.',
         'Ve a <strong>⇄</strong> → <strong>Opciones</strong> → <strong>Diagnóstico nube</strong>. Toca la alerta para ver sus pasos.',
-        'Ahí mismo, en <strong>Forzar sync</strong>, pulsa <strong>Forzar</strong>.',
+        'Ahí mismo, en <strong>Forzar sincronización</strong>, pulsa <strong>Forzar</strong>.',
         'Si sigue igual, pulsa <strong>Copiar informe</strong> y mándalo a quien dé soporte.'
       ) +
       h('Cuándo hay riesgo') +

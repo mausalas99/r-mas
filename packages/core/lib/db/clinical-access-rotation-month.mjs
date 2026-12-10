@@ -63,16 +63,28 @@ function listUserArrivedTeams(db, userId, month) {
     .filter((t) => currentRotationMonth(new Date(String(t.created_at))) < month);
 }
 
+/**
+ * A team from an earlier month. No rotation_month (legacy, iOS, pre-v33 desktop) falls back
+ * to the month it was made in: one made this month is not old, or day 1 would leave and
+ * archive every such January team. No created_at either = made before the update = old.
+ * @param {{ rotation_month?: string|null, created_at?: string|null }} t @param {string} month
+ */
+function isOldTeam(t, month) {
+  if (t.rotation_month != null) return t.rotation_month < month;
+  return !t.created_at || currentRotationMonth(new Date(String(t.created_at))) < month;
+}
+
 /** Active teams from an earlier month (or legacy, no month) the user is still in. */
 function listUserOldTeams(db, userId, month) {
   return db
     .prepare(
-      `SELECT t.team_id, t.name FROM teams t
+      `SELECT t.team_id, t.name, t.rotation_month, t.created_at FROM teams t
        JOIN team_membership tm ON tm.team_id = t.team_id
        WHERE tm.user_id = ? AND t.archived_at IS NULL AND t.rotation_active = 1
          AND (t.rotation_month IS NULL OR t.rotation_month < ?)`
     )
-    .all(userId, month);
+    .all(userId, month)
+    .filter((t) => isOldTeam(t, month));
 }
 
 /**
@@ -91,13 +103,13 @@ export function archiveEmptyOldTeams(db, now = new Date()) {
   const leftTeams = new Set(getMembershipRemovals(db).map((row) => row.team_id));
   const candidates = db
     .prepare(
-      `SELECT t.team_id, t.rotation_month FROM teams t
+      `SELECT t.team_id, t.rotation_month, t.created_at FROM teams t
        WHERE t.archived_at IS NULL AND t.rotation_active = 1
          AND (t.rotation_month IS NULL OR t.rotation_month < ?)
          AND NOT EXISTS (SELECT 1 FROM team_membership tm WHERE tm.team_id = t.team_id)`
     )
     .all(month)
-    .filter((t) => t.rotation_month != null || leftTeams.has(String(t.team_id)))
+    .filter((t) => isOldTeam(t, month) && (t.rotation_month != null || leftTeams.has(String(t.team_id))))
     .map((t) => String(t.team_id));
   if (!candidates.length) return { archived: [], migratedPatients: 0, releasedPatients: 0 };
 

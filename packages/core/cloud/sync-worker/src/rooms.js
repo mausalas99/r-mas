@@ -5,7 +5,7 @@ import { isCloudSala, normalizeCloudSala } from './sala-allowlist.js';
 import { defaultTurnKey } from './turn-key.js';
 import { handleRoomLive } from './room-live.js';
 import { handleRoomDek } from './room-dek.js';
-import { handleSync } from './sync.js';
+import { handleSync, loadRoomState } from './sync.js';
 import { userFromAuthHeader } from './session.js';
 import { assertApproved } from './sala-requests.js';
 
@@ -23,6 +23,45 @@ export function emptyRoomState() {
     clinicalOps: null,
     labSidecars: {},
   };
+}
+
+/** A month room keeps a delete this long, so the tombstones do not pile up month after month. */
+const CARRY_TOMBSTONE_DAYS = 62;
+
+/**
+ * State of a new month room of `sala`: empty, plus the recent tombstones of the sala's
+ * previous month room. Without them `lww.js` has nothing to refuse a stale patient op
+ * with, and a device that missed a delete seeds the deleted patient into the new month.
+ * An unreadable old room must not block the month change: the room then starts empty.
+ * @param {{ WORKER_DATA_KEY?: string }} env
+ * @param {import('@cloudflare/workers-types').D1Database} db
+ * @param {string} sala
+ * @param {string} turnKey
+ * @param {Date} [now]
+ */
+export async function monthRoomStartState(env, db, sala, turnKey, now = new Date()) {
+  const state = emptyRoomState();
+  try {
+    const prev = await db
+      .prepare('SELECT id FROM rooms WHERE sala = ? AND turn_key < ? ORDER BY turn_key DESC LIMIT 1')
+      .bind(sala, turnKey)
+      .first();
+    if (!prev) return state;
+    const { state: old } = await loadRoomState(env, db, String(prev.id), { skipLabShards: true });
+    const cutoff = new Date(now.getTime() - CARRY_TOMBSTONE_DAYS * 864e5).toISOString();
+    const tombstones = {};
+    const entityVersions = {};
+    for (const [pid, meta] of Object.entries(old?.tombstones || {})) {
+      const ver = old.entityVersions?.[`tombstones/${pid}`];
+      if (String(meta?.deletedAt || ver?.updatedAt || '') < cutoff) continue;
+      tombstones[pid] = meta;
+      if (ver) entityVersions[`tombstones/${pid}`] = ver;
+    }
+    return { ...state, tombstones, entityVersions };
+  } catch (err) {
+    console.error('[month-room] tombstones not carried', sala, turnKey, String(err?.message || err));
+    return state;
+  }
 }
 
 /** @param {number} [len] */
@@ -133,15 +172,6 @@ function isUniqueViolation(err) {
   return /UNIQUE constraint failed/i.test(String(err?.message || err));
 }
 
-/** @param {import('@cloudflare/workers-types').D1Database} db @param {string} roomId */
-async function countRoomMembers(db, roomId) {
-  const row = await db
-    .prepare('SELECT COUNT(*) AS n FROM room_members WHERE room_id = ?')
-    .bind(roomId)
-    .first();
-  return Number(row?.n ?? 0);
-}
-
 /** @param {import('@cloudflare/workers-types').D1Database} db @param {string} roomId @param {string} userId */
 async function getMembership(db, roomId, userId) {
   return db
@@ -161,6 +191,18 @@ async function setUserActiveRoom(db, userId, roomId) {
   await db
     .prepare('UPDATE users SET active_room_id = ? WHERE id = ?')
     .bind(roomId, userId)
+    .run();
+}
+
+/**
+ * A user belongs to one room at a time: drop their plain-member rows everywhere else,
+ * so old months and other salas do not keep listing them. Owner rows stay (a room
+ * must keep someone for precreate-month-rooms to pick an owner from).
+ */
+async function pruneOtherMemberships(db, userId, keepRoomId) {
+  await db
+    .prepare(`DELETE FROM room_members WHERE user_id = ? AND room_id != ? AND role = 'member'`)
+    .bind(userId, keepRoomId)
     .run();
 }
 
@@ -226,6 +268,7 @@ async function handleCreateRoom(env, db, request) {
   }
 
   const body = await parseJsonBody(request);
+  const setActive = body?.setActive !== false;
   const name = String(body?.name ?? '').trim();
   const sala = validateCloudSalaForRoom(body?.sala);
   const id = crypto.randomUUID();
@@ -302,15 +345,11 @@ export async function handleJoinRoom(db, request) {
 
   if (existing) {
     await setUserActiveRoom(db, user.id, room.id);
+    await pruneOtherMemberships(db, user.id, room.id);
     return Response.json({
       room: roomPayload({ ...room, role: existing.role }),
       alreadyMember: true,
     });
-  }
-
-  const members = await countRoomMembers(db, room.id);
-  if (members >= QUOTAS.maxMembers) {
-    throw new SyncError('quota_exceeded', `La sala está llena (máx. ${QUOTAS.maxMembers} miembros).`);
   }
 
   const now = new Date().toISOString();
@@ -322,6 +361,7 @@ export async function handleJoinRoom(db, request) {
     .run();
 
   await setUserActiveRoom(db, user.id, room.id);
+  await pruneOtherMemberships(db, user.id, room.id);
 
   return Response.json({
     room: roomPayload({ ...room, role: 'member' }),
@@ -429,7 +469,7 @@ async function handleEnsureTurn(env, db, request) {
   const id = crypto.randomUUID();
   const code = await generateUniqueRoomCode(db);
   const now = new Date().toISOString();
-  const state = emptyRoomState();
+  const state = await monthRoomStartState(env, db, sala, turnKey);
   const { ciphertext, iv, storageBytes } = await encodeRoomState(env, state);
 
   try {
@@ -498,16 +538,14 @@ async function joinTurnRoom(db, user, existingRoom, { setActive = true } = {}) {
     .first();
 
   if (membership) {
-    if (setActive) await setUserActiveRoom(db, user.id, existingRoom.id);
+    if (setActive) {
+      await setUserActiveRoom(db, user.id, existingRoom.id);
+      await pruneOtherMemberships(db, user.id, existingRoom.id);
+    }
     return Response.json({
       activeUnchanged: !setActive,
       room: roomPayload({ ...existingRoom, role: membership.role }),
     });
-  }
-
-  const members = await countRoomMembers(db, existingRoom.id);
-  if (members >= QUOTAS.maxMembers) {
-    throw new SyncError('quota_exceeded', `La sala está llena (máx. ${QUOTAS.maxMembers} miembros).`);
   }
 
   const now = new Date().toISOString();
@@ -518,7 +556,10 @@ async function joinTurnRoom(db, user, existingRoom, { setActive = true } = {}) {
     .bind(existingRoom.id, user.id, now)
     .run();
 
-  if (setActive) await setUserActiveRoom(db, user.id, existingRoom.id);
+  if (setActive) {
+    await setUserActiveRoom(db, user.id, existingRoom.id);
+    await pruneOtherMemberships(db, user.id, existingRoom.id);
+  }
 
   return Response.json({
     activeUnchanged: !setActive,

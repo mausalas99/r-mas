@@ -69,7 +69,7 @@ export function resumenModel(data, now = new Date()) {
   return {
     sub: monthLabel(thisMonth) + ' · actualizado ahora',
     cards: [
-      { label: 'Salas activas', value: String(c.rooms ?? 0), meta: 'Hasta ' + (m.maxMembersPerRoom ?? '—') + ' miembros por sala', id: 'rooms' },
+      { label: 'Salas activas', value: String(c.rooms ?? 0), id: 'rooms' },
       { label: 'Usuarios', value: String(c.users ?? 0), meta: String(c.members ?? 0) + (Number(c.members) === 1 ? ' lugar' : ' lugares') + ' en salas', id: 'users' },
       { label: 'Pacientes', value: '…', meta: 'En todas las salas', id: 'patients' },
       { label: 'Espacio usado', value: formatBytes(storage), meta: storageMeta || 'En Nube', id: 'storage' },

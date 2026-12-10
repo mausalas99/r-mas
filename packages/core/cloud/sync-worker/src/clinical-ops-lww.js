@@ -38,6 +38,25 @@ function unionRows(localRows, incomingRows, keyFields, keyOf = (row) => rowKey(r
 }
 
 /**
+ * Leave / rejoin rows: one per (team, user), the newest stamp wins (incoming on a tie).
+ * Text compare of ISO stamps: every writer uses toISOString-style UTC with ms and Z.
+ * Keep in sync with the desktop's mergeMembershipPairRows
+ * (lib/db/clinical-ops-sync-merge-utils.mjs) and the renderer pull fold
+ * (public/js/features/cloud-sync/pull-apply-state.mjs). A plain union kept the first
+ * stamp ever stored, so one old leave beat every later rejoin (2026-12-10).
+ */
+function newestStampRows(localRows, incomingRows, stampField) {
+  const map = new Map();
+  for (const row of [...(localRows || []), ...(incomingRows || [])]) {
+    const key = rowKey(row, ['team_id', 'user_id']);
+    if (!key) continue;
+    const prev = map.get(key);
+    if (!prev || String(row[stampField] || '') >= String(prev[stampField] || '')) map.set(key, { ...row });
+  }
+  return [...map.values()];
+}
+
+/**
  * Membership rows: union, but an incoming row replaces the stored one when its
  * cycle letter is newer (cycle_set_at). Keep in sync with the desktop's
  * mergeTeamMembership (lib/db/clinical-ops-sync-merge-membership.mjs) and the
@@ -98,15 +117,7 @@ export function mergeClinicalOpsLww(prev, incoming) {
       assignmentKey
     ),
     team_membership: mergeMembershipRows(local.team_membership, next.team_membership),
-    team_membership_removals: unionRows(
-      local.team_membership_removals,
-      next.team_membership_removals,
-      ['team_id', 'user_id']
-    ),
-    team_membership_rejoins: unionRows(
-      local.team_membership_rejoins,
-      next.team_membership_rejoins,
-      ['team_id', 'user_id']
-    ),
+    team_membership_removals: newestStampRows(local.team_membership_removals, next.team_membership_removals, 'removed_at'),
+    team_membership_rejoins: newestStampRows(local.team_membership_rejoins, next.team_membership_rejoins, 'joined_at'),
   };
 }

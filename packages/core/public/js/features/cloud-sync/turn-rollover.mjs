@@ -100,11 +100,16 @@ const watchState = { inFlight: false, failures: 0, nextAt: 0 };
 /**
  * Last flush + pull on last month's room before leaving it: the new room is seeded
  * from this device's local copy, so peers' deletions there must be applied first,
- * or discharged patients come back in the new month.
+ * or discharged patients come back in the new month. A failed sync throws, so
+ * runTurnRolloverCheck backs off and tries again. With no runtime (boot on a past
+ * month's room) there is nothing to sync with: move anyway; the Worker's new room
+ * holds last month's tombstones and refuses the deleted patients.
+ * @param {{ hasCloudSyncRuntime: () => boolean, syncCloudRuntimeNow: () => Promise<boolean> }} [deps] injectable for tests
  */
-async function finalSyncOnOldRoom() {
-  const { syncCloudRuntimeNow } = await import('./sync-runtime.mjs');
-  await syncCloudRuntimeNow();
+export async function finalSyncOnOldRoom(deps) {
+  const { hasCloudSyncRuntime, syncCloudRuntimeNow } = deps || (await import('./sync-runtime.mjs'));
+  if (!hasCloudSyncRuntime()) return;
+  if (!(await syncCloudRuntimeNow())) throw new Error('Última sincronización de la sala del mes pasado falló');
 }
 
 /** Start the watch once per window. @param {{ toast?: Function }} [opts] */

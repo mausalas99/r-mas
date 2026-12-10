@@ -6,6 +6,7 @@ Measured by `collectEagerBundleSet` in `app-boot-imports.test.mjs` (unminified `
 
 | Date | Version | Bytes | Files | Why |
 |------|---------|------:|------:|-----|
+| 2026-12-10 | 8.6.2 merge | 3,505,000 | 137 | Owner-approved raise of the file count only (measured 3,350,782 B, 137 files; byte budget unchanged). `lib/db/rotation-month.mjs` of PR #2 (month rotation) is a 1.8 KB shared start chunk; local and remote each fit 136 alone, the merge gives 137. |
 | 2026-11-09 | 8.5.4 prep | 3,505,000 | 115 | Byte budget raised 3,470,000→3,505,000 (measured 3,501,050 B, 115 files). Growth comes from uncommitted work in eager modules (Cultivos table/ATB UI, Estado actual panels, censo format, BH immature-cell alert ~1.5 KB). Raised on the owner's request to fix the failing tests; owner to confirm. |
 | 2026-10-13 | 8.5.1 | 3,448,496 | 129 | VPO risk-score calculator (`vpo-calc`, `vpo-scores`, `vpo-esc-risk`, `vpo-calc-form`, +53 KB) rides the eager `vpo-panel` graph. Owner approved raising 3,403,000 → 3,450,000 via chat. Lazy-loading the panel is the way back down. |
 | 2026-10-11 | 8.5.0 | 3,403,000 | 136 | Byte budget raised 3,395,000→3,403,000 (measured 3,398,914 B). Estado Actual paste parser reads prose (vitals, DXT, I/E, evac, ~5.8 KB); it loads at boot through `censo-signos-format.mjs`. Owner approved. |
