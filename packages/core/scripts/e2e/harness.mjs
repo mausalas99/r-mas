@@ -14,6 +14,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { FEATURE_HINTS } from '../../public/js/feature-hints.mjs';
+import { installFakeClipboard } from './fake-clipboard.mjs';
 
 /** App under test. E2E_APP_ROOT=packages/hf (or packages/neumo) runs a spec against a companion app. */
 export const repoRoot = process.env.E2E_APP_ROOT
@@ -140,6 +141,8 @@ export function createRun(name, { hints: runHints = false } = {}) {
     for (const ev of ['crash', 'close']) page.on(ev, () => console.log(`[e2e] ${profile} window ${ev} at ${new Date().toISOString()}`));
     // Sala opens in the card view by default; these scenarios drive the sidebar.
     await page.waitForLoadState('domcontentloaded');
+    // E2E_FAKE_CLIPBOARD=1 (set by run-all.mjs): this instance gets its own in-memory clipboard.
+    if (process.env.E2E_FAKE_CLIPBOARD === '1') await installFakeClipboard(app, page);
     const salaCards = await page.evaluate((hintIds) => {
       globalThis.localStorage.setItem('rplus-sala-view', 'bar');
       // The full-record side panel opens by itself for a patient with no vitals; specs keep it closed.

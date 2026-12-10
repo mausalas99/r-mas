@@ -1,0 +1,7 @@
+[
+  ["lab-paste-rules"],
+  ["admin-code","admin-panel","datos-meds-strike","estado-actual","ic-sugerencias-paste","manejo-receta","module-update","nota-evolucion","nube-sala-switch","paste-smart","sala-cards-archive","stress","stress-exports","stress-layout","stress-sync","top-bar"],
+  ["ajustes-panel","backup-restore","datos-panel","equipos-panel","feature-hints","guardia-handoff","interconsulta-triage","lab-repo-update","nube-panel","nube-sync","patients","prompt-dialogs"],
+  ["censo-columnas","clipboard-fake","cultivos","first-run","lab-patient-switch","listado","nube-join-code","nube-leave","nube-notes","nube-notes-ic","nube-rotate-code","pendientes","r2-two-teams","speed","stress-data","stress-layout-dark"],
+  ["agenda","db-unlock","estado-actual-stress","interconsulta-timer","lab-trends","labs-to-docx","learn-hub-tour","nube-owner-key","nube-session-expired","refactoring-ui-tour","resumen-glance","sala-view","torre-reparto","vpo"]
+]

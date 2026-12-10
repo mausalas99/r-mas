@@ -1,22 +1,27 @@
 #!/usr/bin/env node
 /**
- * Run the E2E scenarios, 5 at a time, and print one summary line per scenario.
- * Each slot gets its own LAN port block (E2E_PORT_OFFSET). Scenarios that use
- * the system clipboard run one at a time within that group. Each slot also
- * gets its own local Worker port block. Longest scenarios (from the last timings.json) start first.
+ * Run the E2E scenarios, JOBS at a time, and print one summary line per scenario.
+ * Each slot gets its own local Worker port block (E2E_PORT_OFFSET). Every scenario
+ * gets its own in-memory clipboard (E2E_FAKE_CLIPBOARD=1, see fake-clipboard.mjs),
+ * except the ones in REAL_CLIPBOARD: they use the OS clipboard and run one at a time.
+ * Longest scenarios (from the last timings.json) start first.
  *
  *   npm run e2e                     # build, then every *.e2e.mjs
  *   npm run e2e -- patients vpo     # only these (names without .e2e.mjs)
  *   npm run e2e -- --no-build       # skip the renderer / Worker page builds
  *   npm run e2e -- --repeat=5 x     # each scenario 5 times, pass count per scenario
  *   npm run e2e -- --jobs=1         # one at a time (A11Y_UPDATE=1 forces this)
+ *   npm run e2e -- --real-clipboard # every scenario on the OS clipboard, one at a time (CI shard: one tour per machine)
+ *   npm run e2e -- --shard=2/5      # only the scenarios of shard 2 in shard-plan.json (names given too: the overlap)
+ *   npm run e2e -- --log-dir=DIR    # write every scenario's full log to DIR (default: red ones only, e2e-artifacts/red-logs)
+ * E2E_TOUR_TIMEOUT_S (default 5400): a scenario running longer is killed and counted red.
  *
  * Before running: builds the renderer (build:ui + bundle) and the Worker's
  * static pages (cloud/sync-pages/public, needed by `wrangler dev`), and checks
  * that the sync Worker's own wrangler is installed. On Linux with no DISPLAY
  * each scenario runs under xvfb-run.
  *
- * Writes e2e-artifacts/summary.json. Exit code 0 only if every scenario passed.
+ * Writes e2e-artifacts/summary.json and summary.tsv (name, exit, count, seconds). Exit code 0 only if every scenario passed.
  */
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -39,7 +44,15 @@ if (unknown.length) {
   console.error(`Unknown scenario(s): ${unknown.join(', ')}\nAvailable: ${named.join(', ')}`);
   process.exit(2);
 }
-const scenarios = wanted.length ? wanted : all;
+const shardArg = args.find((a) => a.startsWith('--shard='))?.slice(8);
+let scenarios = wanted.length ? wanted : all;
+if (shardArg) {
+  const [i, n] = shardArg.split('/').map(Number);
+  const plan = JSON.parse(fs.readFileSync(path.join(HERE, 'shard-plan.json'), 'utf8'));
+  if (plan.length !== n || !plan[i - 1]) { console.error(`--shard=${shardArg} does not match shard-plan.json (${plan.length} shards)`); process.exit(2); }
+  scenarios = scenarios.filter((s) => plan[i - 1].includes(s));
+  if (!scenarios.length) { console.log(`Shard ${shardArg}: no scenario to run.`); process.exit(0); }
+}
 
 function run(cmd, cmdArgs, opts = {}) {
   return spawnSync(cmd, cmdArgs, { cwd: REPO, stdio: 'inherit', ...opts });
@@ -65,31 +78,46 @@ const jobs = process.env.A11Y_UPDATE ? 1 : Math.max(1, Number(args.find((a) => a
 const TIMINGS = path.join(REPO, 'e2e-artifacts/timings.json');
 let timings = {};
 try { timings = JSON.parse(fs.readFileSync(TIMINGS, 'utf8')); } catch { /* first run */ }
-// ponytail: one lock per shared resource (the system clipboard).
-const locksOf = (name) => {
-  const src = fs.readFileSync(path.join(HERE, `${name}.e2e.mjs`), 'utf8');
-  return [/clipboard/.test(src) && 'clipboard'].filter(Boolean);
-};
+// The one tour that keeps testing the real OS clipboard and the real paste key. It shares the system
+// clipboard, so it runs alone in its lane. Every other scenario uses its own fake clipboard.
+const REAL_CLIPBOARD = new Set(['paste-smart']);
+const realClipboard = (name) => args.includes('--real-clipboard') || REAL_CLIPBOARD.has(name);
+const locksOf = (name) => (realClipboard(name) ? ['clipboard'] : []);
+const TOUR_TIMEOUT_MS = (Number(process.env.E2E_TOUR_TIMEOUT_S) || 5400) * 1000;
+const LOG_DIR = args.find((a) => a.startsWith('--log-dir='))?.slice(10);
+const RED_LOGS = path.join(REPO, 'e2e-artifacts/red-logs');
+fs.rmSync(RED_LOGS, { recursive: true, force: true });
+const startedSlots = new Set();
 const repeat = Math.max(1, Number(args.find((a) => a.startsWith('--repeat='))?.slice(9)) || 1);
 const pending = Array.from({ length: repeat }, () => scenarios).flat().sort((a, b) => (timings[b] || 0) - (timings[a] || 0)).map((name) => ({ name, locks: locksOf(name) }));
 const held = new Set();
 const freeSlots = Array.from({ length: jobs }, (_, i) => i);
 const results = [];
 
-function runOne(name, slot) {
+async function runOne(name, slot) {
   const file = path.join(HERE, `${name}.e2e.mjs`);
+  // Stagger the first scenario of each slot: five Electron launches at once can trip the 60 s launch timeout.
+  if (!startedSlots.has(slot)) { startedSlots.add(slot); await new Promise((r) => setTimeout(r, slot * 10000)); }
   const started = Date.now();
   const [cmd, cmdArgs] = headless ? ['xvfb-run', ['-a', process.execPath, file]] : [process.execPath, [file]];
-  const child = spawn(cmd, cmdArgs, { cwd: REPO, env: { ...process.env, E2E_PORT_OFFSET: String(slot * 10) } });
+  const env = { ...process.env, E2E_PORT_OFFSET: String(slot * 10), E2E_FAKE_CLIPBOARD: realClipboard(name) ? '0' : '1' };
+  const child = spawn(cmd, cmdArgs, { cwd: REPO, env, detached: true });
   let out = '';
+  let timedOut = false;
   child.stdout.on('data', (b) => { out += b; });
   child.stderr.on('data', (b) => { out += b; });
+  // detached: the scenario and its Electron apps are one process group, killed together.
+  const timer = setTimeout(() => { timedOut = true; try { process.kill(-child.pid, 'SIGKILL'); } catch { child.kill('SIGKILL'); } }, TOUR_TIMEOUT_MS);
   return new Promise((resolve) => child.on('close', (code) => {
+    clearTimeout(timer);
+    if (timedOut) out += `\nFAIL  killed after ${TOUR_TIMEOUT_MS / 1000} s (E2E_TOUR_TIMEOUT_S)\n`;
     const tally = out.match(/(\d+)\/(\d+) checks passed/);
     const failed = out.split('\n').filter((l) => l.startsWith('FAIL')).map((l) => l.slice(6, 240));
-    const ok = code === 0;
+    const ok = code === 0 && !timedOut;
     const r = { name, ok, passed: tally ? +tally[1] : 0, total: tally ? +tally[2] : 0, seconds: Math.round((Date.now() - started) / 1000), failed };
     results.push(r);
+    const logDir = LOG_DIR || (ok ? '' : RED_LOGS);
+    if (logDir) { fs.mkdirSync(logDir, { recursive: true }); fs.writeFileSync(path.join(logDir, `${name}.log`), out); }
     console.log(`${ok ? 'PASS' : 'FAIL'}  ${name.padEnd(18)} ${String(r.passed).padStart(3)}/${String(r.total).padEnd(3)} ${String(r.seconds).padStart(4)}s`);
     for (const f of failed) console.log(`        ${f}`);
     if (!tally && !ok) console.log(`        ${out.trim().split('\n').slice(-3).join(' | ').slice(0, 300)}`);
@@ -117,6 +145,7 @@ if (repeat > 1) for (const n of scenarios) console.log(`${n}: ${results.filter((
 
 fs.mkdirSync(path.join(REPO, 'e2e-artifacts'), { recursive: true });
 fs.writeFileSync(path.join(REPO, 'e2e-artifacts/summary.json'), JSON.stringify(results, null, 2) + '\n');
+fs.writeFileSync(path.join(REPO, 'e2e-artifacts/summary.tsv'), results.map((x) => `${x.name}\t${x.ok ? 0 : 1}\t${x.passed}/${x.total}\t${x.seconds}`).join('\n') + '\n');
 const bad = results.filter((x) => !x.ok);
 for (const r of results) timings[r.name] = r.seconds;
 fs.writeFileSync(TIMINGS, JSON.stringify(timings, null, 2) + '\n');
