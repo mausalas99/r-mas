@@ -3,7 +3,7 @@
   "updatedAt": "2026-09-26T19:27:49.089Z",
   "totalScore": 696,
   "trackedLoc": 792800,
-  "moduleCount": 1326,
+  "moduleCount": 1329,
   "bootGraphHash": "7c79a4f65815fa2c",
   "bootGraph": {
     "hash": "7c79a4f65815fa2c",
@@ -794,6 +794,10 @@
     {
       "date": "2026-12-08",
       "note": "moduleCount 1311->1320 only; no other value refreshed. Owner approved via chat 2026-12-08 (\"Yes, raise it\"). Nine new modules from the handover work in commit e59169b1: lib/db/ipc-handlers-register-service.mjs, scripts/check-templates.mjs, lib/estado-selfcheck.mjs, lib/db/service-config-store.mjs, public/js/features/settings-service-model.mjs, public/js/service-config-runtime.mjs, public/js/features/estado-rplus/checks.mjs, public/js/features/estado-rplus/index.mjs, lib/clinical-ward-config.mjs. Not merged into neighbours: each has one job. Record: PLAN.md decisions 2026-12-08."
+    },
+    {
+      "date": "2026-12-10",
+      "note": "moduleCount 1326->1329 only; no other value refreshed (totalScore and the other limits stay). Owner approved via chat 2026-12-10 (\"raise it to 1329\"). Commit b52bc9a8 tracked 3 new E2E harness modules: scripts/e2e/fake-clipboard.mjs, scripts/e2e/release-gate.mjs, scripts/e2e/shard-plan.mjs."
     }
   ]
 }

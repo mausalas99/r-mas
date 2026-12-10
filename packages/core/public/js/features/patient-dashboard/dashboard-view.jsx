@@ -288,12 +288,13 @@ function sortDrawChips(chips) {
   });
 }
 
-function Draw({ envio, showHead }) {
+function Draw({ envio, showHead, snug }) {
   var all = (envio.groups || []).reduce(function (acc, g) {
     return acc.concat(g.chips || []);
   }, []);
+  // snug: the smaller of two draws takes only its tiles' width (CSS caps it at half).
   return (
-    <button class={'draw' + (envio.wide ? ' is-wide' : '')} type="button" data-dash-action="labs-envio" data-lab-set-id={String(envio.id || '')}>
+    <button class={'draw' + (envio.wide ? ' is-wide' : '') + (snug ? ' is-snug' : '')} style={snug ? '--tiles:' + all.length : undefined} type="button" data-dash-action="labs-envio" data-lab-set-id={String(envio.id || '')}>
       {showHead && envio.hora ? <div class="draw-head"><span class="draw-head-label">Corte {envio.hora}</span></div> : null}
       <div class="draw-grid" data-fit-zone="" data-fit-one-row="">
         {sortDrawChips(all).map((chip) => <DrawCell chip={chip} />)}
@@ -358,13 +359,14 @@ function Cultivos({ labs }) {
       <div class="cultivos-h">
         <span>Cultivos</span>
         {labs.cultivosSinRevisar > 0 ? <button type="button" class="card-h-count cult-pending-chip" data-dash-action="cultivos">{labs.cultivosSinRevisar} sin revisar</button> : null}
-        {more > 0 ? <button type="button" class="card-h-count" data-dash-action="cultivos">+{more} más</button> : null}
+        {/* dashboard-fit.mjs adds the cultures it hides to this count. */}
+        <button type="button" class="card-h-count" data-dash-action="cultivos" data-fit-more="" data-fit-base={more > 0 ? more : 0} data-fit-idle="" hidden={more <= 0}>{more > 0 ? '+' + more + ' más' : ''}</button>
       </div>
-      <div class="cult-grid">
+      <div class="cult-grid" data-fit-zone="">
         {list.map((c) => {
           var fecha = String(c.fecha || '').replace(/\/\d{4}$/, '');
           return (
-            <button type="button" class={'cult' + (c.atbPendiente ? ' is-pending' : '')} data-dash-action="cultivos">
+            <button type="button" class={'cult' + (c.atbPendiente ? ' is-pending' : '')} data-dash-action="cultivos" data-fit-item="">
               <i class="cult-org">{c.organismo}</i>
               <span class="cult-chips">
                 <span class="cult-chip">{c.sitio + ' · ' + fecha}</span>
@@ -407,7 +409,9 @@ export function LabsCard({ model }) {
   if (pending) {
     body = null;
   } else if (visibleEnvios.length) {
-    body = <div class="day-draws">{visibleEnvios.map((envio) => <Draw envio={envio} showHead={!single} />)}</div>;
+    var counts = visibleEnvios.map(envioChipCount);
+    var snugAt = counts.length === 2 && counts[0] !== counts[1] ? (counts[0] < counts[1] ? 0 : 1) : -1;
+    body = <div class="day-draws">{visibleEnvios.map((envio, i) => <Draw envio={envio} showHead={!single} snug={i === snugAt} />)}</div>;
   } else if (enRango > 0) {
     body = <p class="labs-en-rango">{enRango} valores en rango</p>;
   } else {
@@ -487,7 +491,7 @@ function rowText(item) {
 
 function Rows({ list, markOverdue, fromStart, now }) {
   return (
-    <ul class="rows" data-fit-zone="" data-fit-from-start={fromStart ? '' : undefined}>
+    <ul class="rows" data-fit-zone="" data-fit-cols="1,2" data-fit-from-start={fromStart ? '' : undefined}>
       {list.map((item) => {
         var overdue = !!markOverdue && D.isTodoOverdue(item, now);
         var t = rowTime(item);
@@ -567,7 +571,7 @@ export function DashboardView({ model, now }) {
   // 8.4.3 (board A1): no Eventualidades card; Medicamentos then Pendientes, both full width.
   var lists = ListCard({ title: 'Pendientes', action: 'pendientes', items: m.pendientes, total: m.pendientesTotal, markOverdue: true, now: now });
   var showCult = !labs.pending && Array.isArray(labs.cultivos) && labs.cultivos.length > 0;
-  var cult = showCult ? <div class="card cultivos-card"><div class="card-b"><Cultivos labs={labs} /></div></div> : null;
+  var cult = showCult ? <div class="card cultivos-card"><div class="card-b" data-fit=""><Cultivos labs={labs} /></div></div> : null;
   var meds = MedsBand({ model: m });
   var glu = GlucoseCard({ model: m });
   var bal = BalanceCard({ model: m });

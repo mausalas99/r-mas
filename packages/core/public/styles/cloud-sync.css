@@ -756,7 +756,8 @@ html.high-contrast.dark header:where(.cloud-sync-conexion-head) span { color: va
 /* Mi rotación inline — ⇄ Opciones → Equipo (near full-screen; body scrolls) */
 #connection-dropdown-backdrop
   .connection-dropdown.connection-dropdown-modal.connection-dropdown-modal--equipo {
-  /* Same width as every other Nube view (board A49A: the window does not jump); only taller. */
+  /* v8.6.2 width again (owner 2026-12-10 overrides board A49A's 960: the cards looked squeezed). Taller too. */
+  width: min(98vw, 1280px);
   height: min(98dvh, calc(var(--app-height) - 8px));
   max-height: min(98dvh, calc(var(--app-height) - 8px));
   min-height: 0;
@@ -876,6 +877,18 @@ html.high-contrast.dark header:where(.cloud-sync-conexion-head) span { color: va
 }
 
 .cloud-sync-equipo-embed .clinical-teams-panel-body--embed > .clinical-teams-section--directory {
+  grid-column: 1 / -1;
+}
+
+/* Your teams (now + next month) span the panel and sit side by side when there is room,
+   instead of stacking in the left column with the right one empty. */
+.cloud-sync-equipo-embed .clinical-teams-panel-body--embed > .clinical-teams-mine {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr));
+  align-items: start;
+}
+.cloud-sync-equipo-embed .clinical-teams-mine > :not(.clinical-teams-card--mine) {
   grid-column: 1 / -1;
 }
 
@@ -1439,6 +1452,11 @@ html.high-contrast.dark header:where(.cloud-sync-conexion-head) span { color: va
   width: 32px;
   height: 32px;
   font-size: calc(11px * var(--density-font));
+}
+
+/* Administración needs room for the side menu: the v8.6.2 width (owner 2026-12-10, it looked squeezed at 960). */
+#connection-dropdown-backdrop .connection-dropdown.connection-dropdown-modal.connection-dropdown-modal--admin {
+  width: min(98vw, 1280px);
 }
 
 @media (max-width: 760px) {

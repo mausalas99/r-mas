@@ -3115,9 +3115,10 @@ select.profile-input.profile-select {
 .settings-seg-opt input:focus-visible + span {
   outline: 2px solid color-mix(in oklab, var(--action) 55%, transparent);
 }
-/* Mi perfil: its own window. One column, sections split by a top line (board A28A). */
+/* Mi perfil: its own window. One column, sections split by a top line (board A28A).
+   Width back to v8.6.2's 1180 (owner 2026-12-10: at 720 it looked squeezed). */
 #profile-modal .profile-modal--perfil {
-  width: min(720px, calc(100vw - 28px));
+  width: min(1180px, calc(100vw - 28px));
   max-height: min(900px, calc(var(--app-height, 100dvh) - 32px));
   /* A long form: solid surface, so muted labels keep AA contrast over the dimmed app. */
   background: var(--color-elevated);
@@ -3405,7 +3406,8 @@ select.profile-input.profile-select {
   align-items: center;
   column-gap: 8px;
 }
-.settings-perfil-equipo-head {
+.settings-perfil-equipo-head,
+.settings-perfil-equipo-next { /* own row: inline, it squeezed the team pills to 62 px */
   flex: 1 1 100%;
 }
 .settings-perfil-equipo-grid {
@@ -3535,5 +3537,6 @@ select.profile-input.profile-select {
   .svc-row--head { display: none; }
 }
 /* Laboratorio: portal field takes the full card width. */
-.settings-lab-portal .settings-card__action { flex: 1 1 100%; }
+/* .settings-card is a grid (copy | auto action): span the row, or the long hint makes the auto column eat the copy. */
+.settings-lab-portal .settings-card__action { grid-column: 1 / -1; flex-direction: column; align-items: stretch; gap: 4px; }
 .settings-lab-portal #settings-lab-portal-url { width: 100%; box-sizing: border-box; }

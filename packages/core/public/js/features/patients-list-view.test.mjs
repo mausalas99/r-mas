@@ -237,12 +237,46 @@ test('the list state is a plain object: archived collapse hides the zone, the to
   assert.match(view.html(shut), /aria-expanded="false">Archivados <span>\(1\)<\/span>/);
 });
 
-// W-01/W-07 review 2026-12-07: a first-plus-last-word rule showed «DEMO GARZA» for two different patients.
-test('sidebar card shows the full name, so two patients never share one short name', () => {
+// Owner 2026-12-10: "its first name, and the first last name", in both name orders. Both ends known → full name (W-07).
+test('sidebar card shows first name + first last name, full name in the title', () => {
   const env = variantEnv({});
-  const a = view.buildCardModel({ id: 'a', nombre: 'DEMO REVISION MARIA FERNANDA LOPEZ GARZA', registro: '7000001-1' }, env);
-  const b = view.buildCardModel({ id: 'b', nombre: 'DEMO ANA GARZA', registro: '7000002-2' }, env);
-  assert.equal(a.name, 'DEMO REVISION MARIA FERNANDA LOPEZ GARZA');
-  assert.notEqual(a.name, b.name);
-  assert.match(a.title, /^DEMO REVISION MARIA FERNANDA LOPEZ GARZA · 7000001-1/);
+  const card = (nombre, registro = '7000001-1') => view.buildCardModel({ id: 'x', nombre, registro }, env);
+  const a = card('MARIA FERNANDA LOPEZ GARCIA');
+  assert.equal(a.name, 'MARIA LOPEZ');
+  assert.match(a.title, /^MARIA FERNANDA LOPEZ GARCIA · 7000001-1/);
+  const cases = {
+    // given names first
+    'JUAN PEREZ GARCIA': 'JUAN PEREZ',
+    'ANA MARIA DE LA GARZA LOPEZ': 'ANA DE LA GARZA',
+    'JOSE LUIS RUIZ DE LEON': 'JOSE RUIZ',
+    'MARIA DE JESUS LOPEZ GARCIA': 'MARIA LOPEZ',
+    'ANA MARIA LOPEZ': 'ANA MARIA', // known weak case: one last name
+    // last names first
+    'LOPEZ GARCIA MARIA FERNANDA': 'MARIA LOPEZ',
+    'PEREZ GARCIA JUAN': 'JUAN PEREZ',
+    'DE LA GARZA LOPEZ ANA MARIA': 'ANA DE LA GARZA',
+    'RUIZ DE LEON JOSE LUIS': 'JOSE RUIZ',
+    'LOPEZ DE JESUS MARIA': 'MARIA LOPEZ',
+    // case, spaces, accents
+    'maria fernanda lopez garcia': 'maria lopez',
+    '  MARIA   FERNANDA  LOPEZ   GARCIA ': 'MARIA LOPEZ',
+    'RAÚL PEÑA MUÑOZ': 'RAÚL PEÑA',
+    'MUÑOZ PEÑA RAÚL': 'RAÚL MUÑOZ',
+    'JOSÉ MARÍA PEÑA': 'JOSÉ MARÍA',
+    // neither end known → normal order (given names first)
+    'DEMO PRUEBA UNO': 'DEMO PRUEBA',
+    'ZACARIAS PEÑA MUÑOZ': 'ZACARIAS PEÑA',
+    'LOPEZ GARCIA ZACARIAS': 'LOPEZ GARCIA', // known wrong: unlisted given name, shows the two last names
+    // both ends known → full name, no guess
+    'JUAN LOPEZ MARIA': 'JUAN LOPEZ MARIA',
+    'MARIA FERNANDA LOPEZ ISABEL': 'MARIA FERNANDA LOPEZ ISABEL',
+    // short or comma records stay whole
+    'ANA DE LA GARZA': 'ANA DE LA GARZA',
+    'SOFIA TORRES': 'SOFIA TORRES',
+    'JUAN': 'JUAN',
+    'LOPEZ GARCIA, MARIA FERNANDA': 'LOPEZ GARCIA, MARIA FERNANDA',
+  };
+  for (const [full, short] of Object.entries(cases)) assert.equal(card(full).name, short, full);
+  assert.equal(card('PACIENTE SIN NOMBRE (6)').name, 'Sin nombre · 7000001-1');
+  assert.equal(card('', '').name, 'Sin nombre');
 });

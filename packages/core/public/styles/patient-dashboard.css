@@ -288,10 +288,22 @@ html.dark .patient-dash .svc.is-on {
   display: flex;
   flex-direction: column;
 }
+/* One column first; dashboard-fit.mjs (data-fit-cols) moves to 2 only when the rows do not fit.
+   A long row wraps to 2 lines before it is cut. */
 .patient-dash .bento.rest .rows {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(16em, 1fr));
+  display: block;
   column-gap: 24px;
+}
+.patient-dash .bento.rest .rows li {
+  break-inside: avoid;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  /* Vertical space as a clear border, not padding: overflow clips at the padding edge,
+     so padding would show the top of the cut third line. */
+  padding-block: 0;
+  border-block: 4px solid transparent;
 }
 
 .patient-dash .dash-bottom:has(.meds-band) .bento.rest > .card {
@@ -537,6 +549,20 @@ html.dark .patient-dash .svc.is-on {
 .patient-dash .draw.is-wide {
   flex: 1 1 100%;
   width: 100%;
+}
+/* Two draws share one row: each keeps its first line of tiles, the rest behind «+N más».
+   The smaller draw takes only its tiles' width (120 px tile + 4 px gap: room for «antes 11.85 ↓»), at most half;
+   tiles then stretch, so the bigger draw fits as many as its width allows. */
+.patient-dash .day-draws:has(> .draw + .draw) > .draw.is-wide {
+  flex: 1 1 220px;
+  width: auto;
+}
+.patient-dash .day-draws > .draw.is-snug {
+  flex: 0 1 calc(var(--tiles) * 124px - 4px);
+  max-width: 50%;
+}
+.patient-dash .day-draws:has(> .draw + .draw) .draw-grid {
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
 }
 
 .patient-dash .draw:hover .draw-cell {
@@ -1041,6 +1067,10 @@ html.dark .ic-cf--svc.is-picked::before {
 }
 
 .patient-dash .cult-chip.is-pending { color: var(--color-danger); }
+/* Dark: red on the tinted chip fell under AA; pull it toward ink, as .card-h-count does. */
+html.dark .patient-dash .cult-chip.is-pending,
+html.dark .patient-dash .cult-chip.atb-k.is-r,
+html.dark .patient-dash .cult-chip.atb-k.is-esbl { color: color-mix(in oklab, var(--color-danger) 70%, var(--color-ink)); }
 .patient-dash .cult-chip.atb-k.is-r,
 .patient-dash .cult-chip.atb-k.is-esbl { background: color-mix(in oklab, var(--color-danger) 14%, transparent); }
 .patient-dash .cult-chip.atb-k.is-i { background: color-mix(in oklab, var(--color-warn) 14%, transparent); }
@@ -1187,6 +1217,9 @@ html.dark .ic-cf--svc.is-picked::before {
   background: color-mix(in oklab, var(--color-ink) 8%, transparent);
 }
 .patient-dash .glu-bar.hi i { background: var(--color-danger-tint-strong); }
+/* One or two readings: value and time only, not a tall near-empty band (a bar needs others to compare). */
+.patient-dash .glu-bars:not(:has(> .glu-bar:nth-child(3))) .glu-bar i { display: none; }
+.patient-dash .glu-card .card-b { padding-block: 4px 8px; }
 .patient-dash .glu-bar b { font: 600 1.2em/1 var(--font-mono); color: var(--color-ink); }
 .patient-dash .glu-bar.hi b { color: var(--color-danger); }
 .patient-dash .glu-bar small { font: var(--type-wb-mono); }
@@ -1201,9 +1234,10 @@ html.dark .ic-cf--svc.is-picked::before {
 .patient-dash .bal-tiles b { font: 600 1.7em/1.2 var(--font-mono); }
 .patient-dash .bal-tiles .is-total b { color: var(--color-warn); }
 .patient-dash .dash-bottom:has(.meds-band) .bento.rest.rest-2 { flex-direction: row; }
-.patient-dash .bento.rest.rest-2 > .card { flex: 1 1 0; min-width: 0; }
+/* .dash-bottom in the selector: it must beat the flex: 1 1 auto above, or long Pendientes text squeezes Cultivos. */
+.patient-dash .dash-bottom .bento.rest.rest-2 > .card { flex: 1 1 0; min-width: 0; }
 .patient-dash .cultivos-card .cultivos { margin-top: 0; }
-.patient-dash .cultivos-card .cult-grid { grid-template-columns: minmax(0, 1fr); }
+.patient-dash .cultivos-card .cult-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 14em), 1fr)); }
 /* Only Medicamentos on screen: the card takes the height left on the page. */
 .patient-dash .dash-bottom:has(> .meds-band:only-child) {
   grid-template-rows: minmax(0, 1fr);
