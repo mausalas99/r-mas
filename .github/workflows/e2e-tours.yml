@@ -35,6 +35,8 @@ jobs:
       # The tours expect the hospital's clock; a UTC runner would move dates and the turn rollover.
       TZ: America/Monterrey
       E2E_TOUR_TIMEOUT_S: '5400'
+      # The runner display is small and the app sizes its window to the display; use a laptop-sized window.
+      E2E_WINDOW: 1440x900
     steps:
       - uses: actions/checkout@v4
         with:
@@ -92,7 +94,7 @@ jobs:
 
       # Only after the PHI scan passed (a hit fails that step and skips this one).
       - name: Keep the logs of red tours
-        if: steps.phi.outcome == 'success'
+        if: always() && steps.phi.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: red-logs-${{ matrix.shard }}

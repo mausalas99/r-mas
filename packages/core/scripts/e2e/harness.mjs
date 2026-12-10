@@ -143,6 +143,17 @@ export function createRun(name, { hints: runHints = false } = {}) {
     await page.waitForLoadState('domcontentloaded');
     // E2E_FAKE_CLIPBOARD=1 (set by run-all.mjs): this instance gets its own in-memory clipboard.
     if (process.env.E2E_FAKE_CLIPBOARD === '1') await installFakeClipboard(app, page);
+    // E2E_WINDOW=WxH (CI): in verify mode the app sizes its window to the display. A small runner display gave
+    // 700 px of height and broke layout checks. Give the window the size of a laptop display. Off by default.
+    if (process.env.E2E_WINDOW) {
+      const [w, h] = process.env.E2E_WINDOW.split('x').map(Number);
+      await app.evaluate(async ({ BrowserWindow }, [width, height]) => {
+        const win = BrowserWindow.getAllWindows()[0];
+        // revealWindow() (main.js) sets the display-sized bounds once; wait for it, then override.
+        for (let i = 0; i < 100 && !(win.isVisible() && win.getBounds().x < -10000); i += 1) await new Promise((r) => setTimeout(r, 100));
+        win.setBounds({ x: -20000, y: -20000, width, height });
+      }, [w, h]);
+    }
     const salaCards = await page.evaluate((hintIds) => {
       globalThis.localStorage.setItem('rplus-sala-view', 'bar');
       // The full-record side panel opens by itself for a patient with no vitals; specs keep it closed.
