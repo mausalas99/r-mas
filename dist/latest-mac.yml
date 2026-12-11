@@ -1,27 +1,49 @@
-version: 8.6.2
+version: 8.6.3
 files:
-  - url: R+-8.6.2-autoupdate-mac-arm64.zip
-    sha512: MWJ6h8euAsxYnp1P//3ARzZPMkds8muB1dCDJ+veM2yM7FpB9wvTmGYXcSFDwml3LDsYZz0yvlB4EQZ60H7pZg==
-    size: 156337742
-  - url: R+-8.6.2-arm64.dmg
-    sha512: hS05IyIP8gzXAHJSiVjY5zL4TaQ4pm4JnT6J3WYzhsYBFqZ9LpArWlVCq5pKucLRsd78Cl8NFukRLAm2cbT0LQ==
-    size: 157061320
-  - url: R+-8.6.2-autoupdate-mac-x64.zip
-    sha512: dG/pEm/vSys13l60y6DbuhcIo5tO+AIIY+Hcp4W2/oN78E5lf1vQ98uwnlAmyNmy7hbx0kwGqNOEu6+59ZuAhA==
-    size: 163009211
-  - url: R+-8.6.2-x64.dmg
-    sha512: 4iMAwXSWVprLPUA387jyrHlqysjNHH87tHtMLpK6oEQ//fAtF3I8zQO2PqXLxKglagenZjwVVDKnUnFgIJvCHw==
-    size: 163651483
-path: R+-8.6.2-autoupdate-mac-arm64.zip
-sha512: MWJ6h8euAsxYnp1P//3ARzZPMkds8muB1dCDJ+veM2yM7FpB9wvTmGYXcSFDwml3LDsYZz0yvlB4EQZ60H7pZg==
-releaseDate: '2026-12-07T17:39:10.000Z'
+  - url: R+-8.6.3-autoupdate-mac-arm64.zip
+    sha512: T8a1ttlfxJBLW9fiEqc8PhWuikqbmaAxUIGSrsaiMqvvveSQ5/gjbQ0RXcidFTO6Rj6dqPNWTHrUgLz8Fi2rPQ==
+    size: 156634443
+  - url: R+-8.6.3-arm64.dmg
+    sha512: lvr97hXdn9WFHEMvqeyb9tSkRnGRWbkYFYoa/S+NRpwDfb6g9b68SjD6t5PWGWE8J94h4CT/Bjcb0dA51PrQFA==
+    size: 157351955
+  - url: R+-8.6.3-autoupdate-mac-x64.zip
+    sha512: O4gGfaiWcK9KKLXN/q+xjw1CBT2ArMGxY9HAdJJvs+RrGVw0flRD8S7cJmiOp4EdoFpnbxu3CATNuk3x0RaRQg==
+    size: 163305937
+  - url: R+-8.6.3-x64.dmg
+    sha512: 6zJhcZm5hRUM1T4PvBrH+bR6lmOpnGkb1iAuesSSZ0Erm5lGF6ep4uBJ/MiztL7HlcXiZCOxJUNHOghoV0y/oA==
+    size: 163974058
+path: R+-8.6.3-autoupdate-mac-arm64.zip
+sha512: T8a1ttlfxJBLW9fiEqc8PhWuikqbmaAxUIGSrsaiMqvvveSQ5/gjbQ0RXcidFTO6Rj6dqPNWTHrUgLz8Fi2rPQ==
+releaseDate: '2026-12-11T19:52:16.000Z'
 releaseNotes: |
-  El filtro de Equipo de la barra lateral ya acepta tus clics mientras Nube sincroniza. Nube se recupera sola de una sala borrada y cifra mejor las salas viejas.
+  El PIN del servicio ahora vive en Nube y es el mismo en todas las computadoras. La lista de equipos y el cambio de mes quedan más seguros.
   
-  Filtros de pacientes: con Nube sincronizando, la lista de Equipo se rehacía cada segundo y perdía tu elección. Ahora solo cambia cuando cambian los equipos.
+  PIN del servicio: un solo PIN, guardado en Nube, para todas las computadoras. Se cambia en la app y pide el PIN actual. Ajustes › Servicio lo pide cada vez que entras. Las versiones anteriores ya no pueden enviar los ajustes de Servicio a Nube. Sin conexión o sin sesión, las acciones de administración se rechazan.
   
-  Nube: si la sala guardada se borró o la dejaste en otro equipo, R+ la olvida y entra a la sala de este mes. Antes se quedaba sin bajar cambios.
+  Administración: el rango «Admin» ya no se asigna sin el PIN, ni por sincronización ni al guardar un perfil.
   
-  Nube: el cifrado de salas viejas ya no da por limpia una sala con un cambio reciente de un compañero sin cifrar.
+  Ajustes › Servicio: agrega, renombra o retira salas y rotaciones sin tocar código. Al retirar una sala eliges a dónde van sus pacientes, médicos y equipos. Exporta e importa los ajustes en un archivo.
   
-  Mi perfil: sin sesión de Nube, la tarjeta lo dice y ofrece «Entrar a Nube».
+  Estado de R+: pantalla que revisa que todo esté en orden.
+  
+  Equipos en sala con llave: la lista de equipos ya no se pisa con una copia sin cifrar. Si R+ rechaza un cambio, dice «La sala ahora está protegida. Reinicia R+ para enviar tus cambios.»
+  
+  Llave de la sala: solo quien creó la sala puede crear su llave. Antes cualquier miembro podía, y otros dispositivos mandaban datos sin cifrar.
+  
+  Rotación por mes: al crear un equipo eliges «¿Para qué rotación?» (este mes o el próximo). El día 1 cada quien pasa solo a su equipo nuevo. El equipo anterior se archiva cuando ya no queda nadie, y sus pacientes pasan al equipo siguiente o quedan libres. No se pierden.
+  
+  Cambio de mes en Nube: a las 00:00 del día 1 se crea la sala del mes, y todos entran a la misma. Antes de pasar, R+ sincroniza la sala anterior. Quien sigue en la sala del mes pasado recibe el aviso de pasar a la nueva.
+  
+  Equipos: ya no se pierde un miembro por una baja vieja.
+  
+  Laboratorios: una fecha sin año toma el año de la fecha del reporte. Las flechas de tendencia salen en los chips «Alterados».
+  
+  Respaldos: copia diaria cifrada dentro de R+ y restauración más segura.
+  
+  Panel de administración: borrar varios a la vez pide confirmación.
+  
+  Pantallas: las ventanas de Administración, Equipo y Mi perfil recuperan su ancho. Resumen cabe en una pantalla sin desplazarte. La barra lateral muestra el primer nombre y el primer apellido.
+  
+  VPO: panel y calculadora rediseñados, con límites en los valores que escribes.
+  
+  Sesión de Nube vencida: si el panel de entrada no abre, R+ lo intenta otra vez.
