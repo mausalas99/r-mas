@@ -118,4 +118,19 @@ describe('plain clinicalOps no-op', () => {
     }
     assert.deepEqual(revisions, [1, 2], 'each desktop lands once, then every repeat is a no-op');
   });
+
+  // Each desktop stamps created_at when it first stores a user (its own clock), so two
+  // desktops export the same user with two created_at values. That alone is no change.
+  it('a user row that differs only in created_at is a no-op; any other field is a change', async () => {
+    const J = '2026-12-10T20:03:45.123Z';
+    const user = (extra = {}) => ({ user_id: U, username: 'drother', rank: 'R2', created_at: '2026-12-11 19:06:19', ...extra });
+    const ctx = await setup();
+    const first = await push(ctx, 'h1', 0, doc(J, { clinical_users: [user()] }), '2026-12-10T20:04:00.000Z');
+    const copy = await push(ctx, 'h2', first.revision, doc(J, { clinical_users: [user({ created_at: '2026-12-11 19:06:20' })] }), '2026-12-10T20:05:00.000Z');
+    assert.deepEqual(copy, { revision: first.revision, applied: [], rejected: [], needPull: false, noop: true });
+    assert.equal(mutationCount(ctx), 1);
+    const ranked = await push(ctx, 'h3', first.revision, doc(J, { clinical_users: [user({ created_at: '2026-12-11 19:06:20', rank: 'R3' })] }), '2026-12-10T20:06:00.000Z');
+    assert.equal(ranked.applied.length, 1);
+    assert.equal(ranked.revision, first.revision + 1);
+  });
 });

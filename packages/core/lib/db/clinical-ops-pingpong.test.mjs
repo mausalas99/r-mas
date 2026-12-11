@@ -251,6 +251,10 @@ describe('two desktops settle (v8.6.2 re-push rule)', () => {
     const { a, b, owner, other, teamId } = twoDesktops();
     assignPatientToTeam(a, { patientId: 'pa', teamId, effectiveAt: '2026-12-10T10:00:00.000Z' });
     assignPatientToTeam(b, { patientId: 'pb', teamId, effectiveAt: '2026-12-10T11:00:00.000Z' });
+    // A desktop stamps created_at (1 s clock) when it first stores a user, so a copied
+    // user's row differs between desktops in real life. Set it on purpose: the test
+    // must not pass only when both desktops are built inside one second.
+    b.prepare('UPDATE users SET created_at = ? WHERE user_id = ?').run('2026-12-10 09:00:01', owner);
     const desks = [
       { who: 'A', db: a, self: owner, prunes: 'pb', seen: null },
       { who: 'B', db: b, self: other, prunes: 'pa', seen: null },

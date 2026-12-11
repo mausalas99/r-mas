@@ -406,9 +406,18 @@ function clinicalOpsPushChangesNothing(current, value) {
   if (!value || typeof value !== 'object' || isEncryptedEnvelope(value)) return false;
   // Merge fills empty lists, so compare against current merged with itself, not raw current.
   // exportedAt is the sender's clock, new on every push: not a change. Every list is a
-  // set of rows; two devices export the same rows in their own order.
-  const merged = { ...mergeClinicalOpsLww(current, value), exportedAt: null };
-  const baseline = { ...mergeClinicalOpsLww(current, current), exportedAt: null };
+  // set of rows; two devices export the same rows in their own order. A user's
+  // created_at is the clock of the desktop that first stored that user, so two desktops
+  // export one user with two values: not a change either (it re-armed the loop, 2026-12-11).
+  const comparable = (doc) => ({
+    ...doc,
+    exportedAt: null,
+    clinical_users: Array.isArray(doc.clinical_users)
+      ? doc.clinical_users.map((u) => (u && typeof u === 'object' ? { ...u, created_at: null } : u))
+      : doc.clinical_users,
+  });
+  const merged = comparable(mergeClinicalOpsLww(current, value));
+  const baseline = comparable(mergeClinicalOpsLww(current, current));
   return rowSetJson(merged) === rowSetJson(baseline);
 }
 

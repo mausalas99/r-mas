@@ -138,6 +138,7 @@ ignores `exportedAt` (the sender's clock) and list order (each list is a set of
 rows). Every other key counts: a real change to a whole list or a user row is
 applied. Sealed docs are never compared. Confirmed live: the last loop push
 was 14:20:54 (rev 54965).
+The compare also ignores a user's `created_at` in `clinical_users`: each desktop stamps it with its own clock, so without this two desktops never matched and the no-op never fired (2026-12-11, doc 25 row 1p).
 
 ### Open faults (known, not fixed)
 
