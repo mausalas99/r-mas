@@ -25,6 +25,7 @@
  */
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -104,12 +105,19 @@ async function runOne(name, slot) {
   const child = spawn(cmd, cmdArgs, { cwd: REPO, env, detached: true });
   let out = '';
   let timedOut = false;
-  child.stdout.on('data', (b) => { out += b; });
-  child.stderr.on('data', (b) => { out += b; });
+  // Live copy, written as it arrives, so a running tour shows where it is. Never printed or uploaded: CI uploads only
+  // summary.tsv and red-logs/ (e2e-tours.yml), and with no --log-dir this lands in e2e-artifacts/live/.
+  const liveDir = path.join(LOG_DIR || path.join(REPO, 'e2e-artifacts'), 'live');
+  fs.mkdirSync(liveDir, { recursive: true });
+  const live = fs.createWriteStream(path.join(liveDir, `${name}.log`), { flags: 'a' });
+  live.write(`== ${name} started ${new Date().toISOString()}\n`);
+  child.stdout.on('data', (b) => { out += b; live.write(b); });
+  child.stderr.on('data', (b) => { out += b; live.write(b); });
   // detached: the scenario and its Electron apps are one process group, killed together.
   const timer = setTimeout(() => { timedOut = true; try { process.kill(-child.pid, 'SIGKILL'); } catch { child.kill('SIGKILL'); } }, TOUR_TIMEOUT_MS);
   return new Promise((resolve) => child.on('close', (code) => {
     clearTimeout(timer);
+    live.end();
     if (timedOut) out += `\nFAIL  killed after ${TOUR_TIMEOUT_MS / 1000} s (E2E_TOUR_TIMEOUT_S)\n`;
     const tally = out.match(/(\d+)\/(\d+) checks passed/);
     const failed = out.split('\n').filter((l) => l.startsWith('FAIL')).map((l) => l.slice(6, 240));
@@ -149,5 +157,10 @@ fs.writeFileSync(path.join(REPO, 'e2e-artifacts/summary.tsv'), results.map((x) =
 const bad = results.filter((x) => !x.ok);
 for (const r of results) timings[r.name] = r.seconds;
 fs.writeFileSync(TIMINGS, JSON.stringify(timings, null, 2) + '\n');
+// Throwaway dirs a killed run left behind. Only rplus-e2e-* dirs untouched for 24 h: far past any live tour
+// (E2E_TOUR_TIMEOUT_S kills one at 90 min), so a second run-all running now keeps its dirs.
+for (const d of fs.readdirSync(os.tmpdir()).filter((n) => n.startsWith('rplus-e2e-'))) {
+  try { const p = path.join(os.tmpdir(), d); const s = fs.lstatSync(p); if (s.isDirectory() && Date.now() - s.mtimeMs > 86400000) fs.rmSync(p, { recursive: true, force: true }); } catch { /* gone or busy: skip */ }
+}
 console.log(`\n${results.length - bad.length}/${results.length} scenarios passed in ${Math.round((Date.now() - wallStart) / 60000)} min (${jobs} at a time).`);
 process.exit(bad.length ? 1 : 0);

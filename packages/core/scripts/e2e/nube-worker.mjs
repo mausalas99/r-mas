@@ -1,7 +1,10 @@
+/* global window */
 /**
  * Shared Nube pieces for multi-device E2E runs: a LOCAL copy of the real sync
  * Worker (`wrangler dev --local`, fresh D1 + Durable Object state per run,
  * never the real Cloudflare Worker) and the Nube sign-up walk.
+ *
+ * Also the panel/net helpers shared by nube-sync and nube-sync-merge (`openConexion`, `createTeam`, …).
  *
  * Importing this module points the app at the local Worker
  * (R_PLUS_CLOUD_SYNC_URL) and applies the D1 migrations.
@@ -10,7 +13,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { until, removeTempDir } from './harness.mjs';
+import { until, removeTempDir, closeToasts, dismissLearnHub, goArea } from './harness.mjs';
 export { until };
 
 // Always core's Worker, also when E2E_APP_ROOT points the app at HF or Neumo
@@ -158,3 +161,63 @@ export const patientVisible = (page, p) =>
 process.env.R_PLUS_CLOUD_SYNC_URL = BASE;
 execFileSync(WRANGLER, ['d1', 'migrations', 'apply', DB_NAME, ...CFG, '--local', '--persist-to', stateDir],
   { cwd: WORKER_DIR, env: wEnv, stdio: 'ignore' });
+
+/** Header ⇄ button → Opciones → one named sub-view (mobile/equipo/cuenta/admin/nube/advanced). */
+export const openConexion = async (page, view) => {
+  await openNubePanel(page);
+  const navOptions = page.locator('[data-cloud-action="nav-options"]');
+  // The panel can still be rebuilding its home view (e.g. right after a room switch).
+  if (await until(() => navOptions.isVisible().catch(() => false), 15000)) await navOptions.click();
+  // The status home has its own «Detalles técnicos» row to the same view; use the Opciones one.
+  if (view) await page.locator(`.cloud-sync-view[data-cloud-view="options"] [data-cloud-action="nav-view"][data-cloud-view="${view}"]`).click();
+};
+export const closeConexion = (page) => page.locator('#btn-connection-dropdown-close').click().catch(() => {});
+/**
+ * All Nube HTTP runs in the main process ('cloud-sync-fetch' IPC → net), so renderer
+ * routes never see it. Wrap that handler to log pushed paths or fail requests by "METHOD /path".
+ */
+export const tapNet = (d, { serverDate = true } = {}) => d.app.evaluate(({ ipcMain }, withDate) => {
+  const g = (globalThis.__e2e ||= {});
+  if (g.netTapped) return;
+  const orig = ipcMain._invokeHandlers.get('cloud-sync-fetch');
+  if (!orig) throw new Error('cloud-sync-fetch handler not found');
+  Object.assign(g, { netTapped: true, net: [], block: null, blockStatus: 0, withDate });
+  ipcMain.removeHandler('cloud-sync-fetch');
+  ipcMain.handle('cloud-sync-fetch', async (e, payload) => {
+    const key = `${payload?.method || 'GET'} ${new URL(String(payload?.url || ''), 'http://x').pathname}`;
+    const body = typeof payload?.body === 'string' ? payload.body : '';
+    g.net.push({ at: Date.now(), key, bytes: body.length, paths: [...body.matchAll(/"path":"([^"]+)"/g)].map((m) => m[1]) });
+    if (g.block && new RegExp(g.block).test(key)) return { ok: false, status: g.blockStatus, statusText: 'e2e blocked', data: { error: 'e2e blocked' }, retryAfterMs: null };
+    const res = await orig(e, payload);
+    // wrangler dev sends no Date header (Cloudflare's edge does): stand in for it so the app can learn its clock offset.
+    if (g.withDate && res && !res.serverDate) res.serverDate = new Date().toUTCString();
+    return res;
+  });
+}, serverDate);
+/** Fail matching requests: status 0 = network down, or an HTTP status (503, 404…). null lifts it. */
+export const netBlock = (d, block, status = 0) => d.app.evaluate((_, [b, st]) => { Object.assign(globalThis.__e2e, { block: b, blockStatus: st }); }, [block, status]);
+export const patientIdOf = (page, p) =>
+  page.locator(`.p-name[title*="${p.exp}"]`).first().evaluate((el) => el.closest('[data-patient-id]')?.dataset.patientId || null);
+export const deleteCard = async (page, p) => {
+  await closeToasts(page);
+  const card = page.locator('.patient-card, [class*=patient-card]', { has: page.locator(`.p-name[title*="${p.exp}"]`) }).first();
+  await card.hover();
+  await card.locator('.btn-delete-card').click();
+  await page.locator('.wb-confirm-modal [data-wb-confirm-ok]').click();
+};
+export const clinicalOpsOf = (page) => page.evaluate(() => window.electronAPI.dbClinicalOpsExport({})).then((res) => res?.snapshot || res || {});
+/** Conexión › Opciones › Equipo › «Crear equipo» (⇄ can open a quick-look popover first: openConexion rides it out). */
+export const createTeam = async (page, name, sala = 'Sala 1') => {
+  await openConexion(page, 'equipo');
+  await page.locator('#btn-clinical-team-create-open').click();
+  await page.locator('#clinical-team-create-name').fill(name);
+  await page.locator('#clinical-team-create-sala').selectOption(sala).catch(() => {});
+  await page.locator('#clinical-team-create-form [type="submit"]').click();
+};
+export const backToLabs = async (page) => {
+  await closeToasts(page);
+  await page.locator('#btn-connection-dropdown-close').click().catch(() => {});
+  await page.keyboard.press('Escape');
+  await dismissLearnHub(page);
+  await goArea(page, 'lab');
+};

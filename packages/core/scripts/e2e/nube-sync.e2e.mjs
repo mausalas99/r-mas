@@ -52,11 +52,12 @@
  *     - taking a patient off its team (team_id '') on A never reaches B, or B
  *       re-adds the old assignment
  *     - assigning the same team again after the tombstone is dropped on A or B
+ * Merge rules (per-key clocks, unions, leave tombstone, registro): see nube-sync-merge.e2e.mjs.
  *   Throughout
  *     - an uncaught page error on either device
  */
 import { createRun, dismissLearnHub, closeToasts, pasteAndSave, openPatient, goArea, acceptAbxDias } from './harness.mjs';
-import { startWorker, stopWorker, d1Query, nubeDevices, onboardNube, roomMeta, patientVisible, flat, until, BASE, PASSWORD, openNubePanel } from './nube-worker.mjs';
+import { startWorker, stopWorker, d1Query, nubeDevices, onboardNube, roomMeta, patientVisible, flat, until, BASE, PASSWORD, openNubePanel, openConexion, closeConexion, tapNet, netBlock, patientIdOf, deleteCard, clinicalOpsOf, createTeam, backToLabs} from './nube-worker.mjs';
 import { fullLabs, gas } from './some-fixtures.mjs';
 import { decodeRoomState } from '../../cloud/sync-worker/src/crypto-at-rest.js';
 import { joinCoreState } from '../../cloud/sync-worker/src/room-state-shard.js';
@@ -74,7 +75,6 @@ const P9 = { exp: '7000419-0', name: 'DEMO SINCRONIA NUEVE', room: '309' };
 const P6 = { exp: '7000416-6', name: 'DEMO SINCRONIA SEIS', room: '306' };
 const P7 = { exp: '7000417-7', name: 'DEMO SINCRONIA SIETE', room: '307' };
 const P10 = { exp: '7000420-1', name: 'DEMO SINCRONIA DIEZ', room: '310' };
-const P12 = { exp: '7000422-3', name: 'DEMO SINCRONIA DOCE', room: '312' };
 const P11 = { exp: '7000421-2', name: 'DEMO SINCRONIA ONCE', room: '311' };
 /** lib/clinical-salas.mjs CLINICAL_SALA_VALUES === cloud-sync/sala-allowlist.mjs CLOUD_SALAS. */
 const CLOUD_SALAS = ['Sala 1', 'Sala 2', 'Sala E', 'Torre HU', 'Interconsultas', 'UX', 'Eme', 'Área A/Pensionistas'];
@@ -87,16 +87,6 @@ const launchDevice = nubeDevices(r);
 const pickLabDay = (page, day) =>
   page.locator('#appcontent-lab select', { has: page.locator(`option[value="day:${day}"]`) }).first().selectOption(`day:${day}`);
 
-/** Header ⇄ button → Opciones → one named sub-view (mobile/equipo/cuenta/admin/nube/advanced). */
-const openConexion = async (page, view) => {
-  await openNubePanel(page);
-  const navOptions = page.locator('[data-cloud-action="nav-options"]');
-  // The panel can still be rebuilding its home view (e.g. right after a room switch).
-  if (await until(() => navOptions.isVisible().catch(() => false), 15000)) await navOptions.click();
-  // The status home has its own «Detalles técnicos» row to the same view; use the Opciones one.
-  if (view) await page.locator(`.cloud-sync-view[data-cloud-view="options"] [data-cloud-action="nav-view"][data-cloud-view="${view}"]`).click();
-};
-const closeConexion = (page) => page.locator('#btn-connection-dropdown-close').click().catch(() => {});
 /** #btn-header-team-sync carries btn-livesync-header--{idle,live,syncing,degraded,local,offline}. */
 const headerSyncModifier = (page) =>
   page.locator('#btn-header-team-sync').getAttribute('class').then((c) => (String(c || '').match(/btn-livesync-header--(\w+)/) || [])[1] || null);
@@ -115,63 +105,14 @@ const roomState = async (roomId) => {
   for (const r of rows) shards.set(r.p, await decodeRoomState(env, u8(r.c), u8(r.i)));
   return joinCoreState(core, shards);
 };
-/**
- * All Nube HTTP runs in the main process ('cloud-sync-fetch' IPC → net), so renderer
- * routes never see it. Wrap that handler to log pushed paths or fail requests by "METHOD /path".
- */
-const tapNet = (d, { serverDate = true } = {}) => d.app.evaluate(({ ipcMain }, withDate) => {
-  const g = (globalThis.__e2e ||= {});
-  if (g.netTapped) return;
-  const orig = ipcMain._invokeHandlers.get('cloud-sync-fetch');
-  if (!orig) throw new Error('cloud-sync-fetch handler not found');
-  Object.assign(g, { netTapped: true, net: [], block: null, blockStatus: 0, withDate });
-  ipcMain.removeHandler('cloud-sync-fetch');
-  ipcMain.handle('cloud-sync-fetch', async (e, payload) => {
-    const key = `${payload?.method || 'GET'} ${new URL(String(payload?.url || ''), 'http://x').pathname}`;
-    const body = typeof payload?.body === 'string' ? payload.body : '';
-    g.net.push({ at: Date.now(), key, bytes: body.length, paths: [...body.matchAll(/"path":"([^"]+)"/g)].map((m) => m[1]) });
-    if (g.block && new RegExp(g.block).test(key)) return { ok: false, status: g.blockStatus, statusText: 'e2e blocked', data: { error: 'e2e blocked' }, retryAfterMs: null };
-    const res = await orig(e, payload);
-    // wrangler dev sends no Date header (Cloudflare's edge does): stand in for it so the app can learn its clock offset.
-    if (g.withDate && res && !res.serverDate) res.serverDate = new Date().toUTCString();
-    return res;
-  });
-}, serverDate);
-/** Fail matching requests: status 0 = network down, or an HTTP status (503, 404…). null lifts it. */
-const netBlock = (d, block, status = 0) => d.app.evaluate((_, [b, st]) => { Object.assign(globalThis.__e2e, { block: b, blockStatus: st }); }, [block, status]);
 /** Requests a device sent since `since` whose "METHOD /path" matches `re` (each: {at, key, bytes, paths}). */
 const netSince = (d, re, since = 0) => d.app.evaluate((_, [t, src]) => globalThis.__e2e.net.filter((x) => x.at >= t && new RegExp(src).test(x.key)), [since, re.source]);
 /** Paths of every POST …/mutations a device sent (or tried) since `since`. */
 const pushedPaths = (d, since = 0) => d.app.evaluate((_, s) =>
   globalThis.__e2e.net.filter((x) => x.at >= s && /^POST .*\/mutations$/.test(x.key)).flatMap((x) => x.paths), since);
-const patientIdOf = (page, p) =>
-  page.locator(`.p-name[title*="${p.exp}"]`).first().evaluate((el) => el.closest('[data-patient-id]')?.dataset.patientId || null);
-const deleteCard = async (page, p) => {
-  await closeToasts(page);
-  const card = page.locator('.patient-card, [class*=patient-card]', { has: page.locator(`.p-name[title*="${p.exp}"]`) }).first();
-  await card.hover();
-  await card.locator('.btn-delete-card').click();
-  await page.locator('.wb-confirm-modal [data-wb-confirm-ok]').click();
-};
-const clinicalOpsOf = (page) => page.evaluate(() => window.electronAPI.dbClinicalOpsExport({})).then((res) => res?.snapshot || res || {});
 const hasTeam = (ops, name) => JSON.stringify(ops.teams || []).includes(name);
-/** Conexión › Opciones › Equipo › «Crear equipo» (⇄ can open a quick-look popover first: openConexion rides it out). */
-const createTeam = async (page, name, sala = 'Sala 1') => {
-  await openConexion(page, 'equipo');
-  await page.locator('#btn-clinical-team-create-open').click();
-  await page.locator('#clinical-team-create-name').fill(name);
-  await page.locator('#clinical-team-create-sala').selectOption(sala).catch(() => {});
-  await page.locator('#clinical-team-create-form [type="submit"]').click();
-};
 /** «Unirme» of the EQUIPO DEMO ALFA row (later blocks see several teams). */
 const alfaJoinBtn = (page) => page.locator("xpath=//*[contains(text(),'EQUIPO DEMO ALFA')]/ancestor::*[.//button[normalize-space()='Unirme']][1]//button[normalize-space()='Unirme']").first();
-const backToLabs = async (page) => {
-  await closeToasts(page);
-  await page.locator('#btn-connection-dropdown-close').click().catch(() => {});
-  await page.keyboard.press('Escape');
-  await dismissLearnHub(page);
-  await goArea(page, 'lab');
-};
 
 await r.finish('Nube sync: two devices, both ways, offline, restart, delete', async () => {
   check('local Worker answers /ping', await startWorker(), BASE);
@@ -1243,268 +1184,4 @@ await r.finish('Nube sync: two devices, both ways, offline, restart, delete', as
     [...A.pageErrors, ...A2.pageErrors, ...B.pageErrors].slice(0, 5));
   await A2.app.close();
   await B.app.close();
-
-  // ════════ two-device merge / LWW / tombstone (own Sala 2 room, own devices k + l) ════════
-  // ── merge block ──
-  // Rows 71 (clinical-ops teams), 78 + 80 (patient entries per-key clocks), 82 (estado actual merge),
-  // 81 + 83 + 84 (registro form open while a Nube pull hides the patient).
-  {
-  const TEAMS = { alfa: 'EQUIPO DEMO ALFA', zeta: 'EQUIPO DEMO ZETA', theta: 'EQUIPO DEMO THETA' };
-      const A = await launchDevice('k', 3800);
-    await onboardNube(A.page, { ...USER_A, username: `demo_k_${tag}`, sala: 'Sala 2' });
-    const roomA = await until(() => roomMeta(A.page), 15000);
-    const B = await launchDevice('l', 3801);
-    await onboardNube(B.page, { ...USER_B, username: `demo_l_${tag}`, sala: 'Sala 2' });
-    const roomB = await until(() => roomMeta(B.page), 15000);
-    check('B: same Sala 2 room as A', roomB?.id === roomA?.id && !!roomA?.id, { a: roomA?.id, b: roomB?.id });
-
-    // A makes three teams; B joins all of them (Mi rotación → Unirme).
-    await A.page.getByRole('button', { name: 'Abrir Equipo' }).click();
-    await A.page.locator('#btn-clinical-team-create-open').click();
-    await A.page.locator('#clinical-team-create-name').fill(TEAMS.alfa);
-    await A.page.locator('#clinical-team-create-sala').selectOption('Sala 2').catch(() => {});
-    await A.page.locator('#clinical-team-create-form [type="submit"]').click();
-    await B.page.getByRole('button', { name: 'Abrir Equipo' }).click();
-    const joinBtn = B.page.getByRole('button', { name: 'Unirme' });
-    check('B: sees ALFA through Nube', await until(() => joinBtn.first().isVisible(), 20000));
-    await joinBtn.first().click();
-    await until(async () => !(await B.page.locator('#clinical-teams-backdrop.open').count()) && !(await B.page.locator('#connection-dropdown.open').count()), 8000, 100);
-    for (const d of [A, B]) await backToLabs(d.page);
-    const joinTeam = async (name) => {
-      await closeToasts(B.page);
-      await openConexion(B.page, 'equipo');
-      const card = B.page.locator('.clinical-teams-card--directory', { hasText: name });
-      const ok = await until(() => card.getByRole('button', { name: 'Unirme' }).isVisible().catch(() => false), 20000);
-      if (ok) await card.getByRole('button', { name: 'Unirme' }).click();
-      await B.page.waitForTimeout(800);
-      await until(async () => !(await B.page.locator('#clinical-teams-backdrop.open').count()) && !(await B.page.locator('#connection-dropdown.open').count()), 8000, 100);
-      await backToLabs(B.page);
-      return ok;
-    };
-    for (const name of [TEAMS.zeta, TEAMS.theta]) {
-      await createTeam(A.page, name, 'Sala 2');
-      await until(async () => !(await A.page.locator('#clinical-teams-backdrop.open').count()) && !(await A.page.locator('#connection-dropdown.open').count()), 8000, 100);
-      await backToLabs(A.page);
-    }
-
-    await pasteAndSave(A.page, fullLabs(P1, 'Sep 20 2026 8:00AM'));
-    await pasteAndSave(A.page, fullLabs(P2, 'Sep 20 2026 8:30AM'));
-    await openPatient(A.page, P1);
-    await openPatient(A.page, P2);
-    check('B: P1 and P2 arrive', await until(async () => (await patientVisible(B.page, P1)) && (await patientVisible(B.page, P2)), 45000));
-    await openPatient(B.page, P1);
-    await openPatient(B.page, P2);
-    for (const d of [A, B]) await tapNet(d);
-    const blockAll = (ds, on) => Promise.all(ds.map((d) => netBlock(d, on ? '.' : null)));
-
-    // ── shared UI helpers ──────────────────────────────────────────────────
-    const datosField = (page, key) => page.locator(`#patient-data-form input.exp-datos-q[data-oninput-args='["${key}"]']`);
-    const openDatos = async (page) => {
-      await goArea(page, 'nota');
-      await page.locator('#btn-exp-datos-open:visible, .dash-name:visible').first().click();
-      await datosField(page, 'peso').waitFor({ state: 'attached', timeout: 5000 });
-    };
-    const closeDatos = async (page) => {
-      await page.keyboard.press('Escape');
-      await until(async () => !(await page.locator('#exp-datos-modal-backdrop.open').count()), 3000);
-    };
-    const setDatos = async (page, key, v) => {
-      await openDatos(page);
-      await datosField(page, key).evaluate((el, val) => { el.value = val; el.dispatchEvent(new Event('input', { bubbles: true })); }, v);
-      await closeDatos(page);
-    };
-    const readDatos = async (page, key) => {
-      try { await openDatos(page); return await datosField(page, key).inputValue(); } catch { return null; } finally { await closeDatos(page).catch(() => {}); }
-    };
-    const teamOf = async (page) => {
-      try {
-        await openDatos(page);
-        return (await page.locator('.patient-team-assign-block strong').first().innerText({ timeout: 3000 })).trim();
-      } catch { return null; } finally { await closeDatos(page).catch(() => {}); }
-    };
-    const openEA = async (page) => {
-      await goArea(page, 'nota');
-      await page.locator('.exp-group-pill[data-group="clinico"]').hover();
-      await page.locator('.exp-group-section[data-section="estadoActual"]').click();
-      await page.locator('#ea-snapshot').waitFor({ state: 'visible', timeout: 8000 });
-    };
-    const registerTas = async (page, tas) => {
-      await openEA(page);
-      await page.evaluate(() => localStorage.setItem('ea-registro-auto-advance', '0'));
-      await page.getByRole('button', { name: 'Registro manual' }).click();
-      const form = page.locator('#ea-form');
-      await form.waitFor({ state: 'visible' });
-      await form.locator('[data-ea-vital="tas"][data-ea-layer-idx="0"]').fill(String(tas));
-      await page.locator('.ea-steps-rail [data-ea-step-go="3"]').click();
-      await page.locator('.ea-registro-submit').click();
-      await form.waitFor({ state: 'hidden' });
-      await closeToasts(page);
-    };
-    const dmy2 = (d) => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
-    const historialTexts = async (page) => {
-      try { await openEA(page); return flat(await page.locator('#ea-historial').textContent({ timeout: 3000 })); } catch { return ''; }
-    };
-
-    // ── 78/80: per-key clocks. Both devices offline, each edits its own Datos field ──
-    await openPatient(A.page, P1);
-    await openPatient(B.page, P1);
-    await blockAll([A, B], true);
-    await setDatos(B.page, 'talla', '1.71');
-    await A.page.waitForTimeout(1200);
-    await setDatos(A.page, 'peso', '71');
-    await setDatos(A.page, 'cama', '07');
-    await B.page.waitForTimeout(1200);
-    await setDatos(B.page, 'cama', '08');
-    await blockAll([A, B], false);
-    check('per-key clocks: both devices end with both fields (A peso 71, B talla 1.71), neither whole patient overwrote the other',
-      await until(async () => (await readDatos(A.page, 'talla')) === '1.71' && (await readDatos(B.page, 'peso')) === '71', 60000),
-      { aTalla: await readDatos(A.page, 'talla'), bPeso: await readDatos(B.page, 'peso') });
-    check('same field on both offline: the later edit wins on both (cama 08 from B, not 07 from A)',
-      await until(async () => (await readDatos(A.page, 'cama')) === '08' && (await readDatos(B.page, 'cama')) === '08', 45000),
-      { a: await readDatos(A.page, 'cama'), b: await readDatos(B.page, 'cama') });
-
-    // ── 82: estado actual mediciones added on both devices offline are unioned ──
-    await blockAll([A, B], true);
-    await registerTas(A.page, 121);
-    await registerTas(B.page, 137);
-    await blockAll([A, B], false);
-    const bothRows = async (page) => { const t = await historialTexts(page); return /TAS 121/.test(t) && /TAS 137/.test(t); };
-    check('estado actual: mediciones registered offline on A (TAS 121) and B (TAS 137) both end up in both historiales (merged by id, none lost)',
-      await until(async () => (await bothRows(A.page)) && (await bothRows(B.page)), 60000), { a: (await historialTexts(A.page)).slice(0, 200), b: (await historialTexts(B.page)).slice(0, 200) });
-    check('estado actual: P2 got none of those mediciones', !/TAS (121|137)/.test(await (async () => { await openPatient(B.page, P2); return historialTexts(B.page); })()));
-    await openPatient(B.page, P1);
-
-    // ── 78: an open Resumen/estado actual view repaints on pull (no navigation on B) ──
-    await openPatient(B.page, P1);
-    await openEA(B.page);
-    await goArea(A.page, 'lab');
-    await openPatient(A.page, P1);
-    await registerTas(A.page, 151);
-    check('open view: B\'s open estado actual historial repaints with A\'s TAS 151 without B navigating',
-      await until(async () => /TAS 151/.test(flat(await B.page.locator('#ea-historial').textContent().catch(() => ''))), 45000));
-
-    // ── 71: leave tombstone + fresh re-join (R2 devices; one team per sala) ──
-    await openPatient(A.page, P1);
-    await openPatient(B.page, P1);
-    check('teams: P1 belongs to ALFA on A and on B', /ALFA/.test((await teamOf(A.page)) || '') && /ALFA/.test((await teamOf(B.page)) || ''));
-    const alfaId = ((await clinicalOpsOf(A.page)).teams || []).find((t) => t.name === TEAMS.alfa)?.team_id;
-    const alfaMembers = async (page) => ((await clinicalOpsOf(page)).team_membership || []).filter((m) => m.team_id === alfaId).length;
-    check('membership: ALFA has 2 members (A, B) on both devices', (await alfaMembers(A.page)) === 2 && (await alfaMembers(B.page)) === 2);
-    const leaveTeam = async (page, name) => {
-      await closeToasts(page);
-      await openConexion(page, 'equipo');
-      const card = page.locator('.clinical-teams-card--mine', { hasText: name });
-      await card.locator('.clinical-teams-leave-btn').click();
-      await page.locator('.wb-confirm-modal [data-wb-confirm-ok]').click();
-      await until(async () => !(await card.isVisible().catch(() => false)), 8000);
-      await closeConexion(page);
-      await page.keyboard.press('Escape');
-      await goArea(page, 'lab');
-    };
-    await leaveTeam(B.page, TEAMS.alfa);
-    check('leave: B\'s own copy drops it from ALFA (1 member left)', await until(async () => (await alfaMembers(B.page)) === 1, 15000), await alfaMembers(B.page));
-    check('leave: A pulls the leave: ALFA has 1 member on A too', await until(async () => (await alfaMembers(A.page)) === 1, 45000), await alfaMembers(A.page));
-    // A keeps pushing its clinicalOps: B must not be re-added by a stale membership union.
-    await setDatos(A.page, 'peso', '72');
-    await B.page.waitForTimeout(20000);
-    check('tombstone: after more syncs both sides still count 1 member (B is not re-added by A\'s later pushes)', (await alfaMembers(A.page)) === 1 && (await alfaMembers(B.page)) === 1,
-      { a: await alfaMembers(A.page), b: await alfaMembers(B.page) });
-    await openConexion(B.page, 'equipo');
-    const alfaJoinBtn = B.page.locator('.clinical-teams-card--directory', { hasText: TEAMS.alfa }).getByRole('button', { name: 'Unirme' });
-    check('tombstone: ALFA is offered to B again as «Unirme»', await until(() => alfaJoinBtn.isVisible().catch(() => false), 15000));
-    await closeConexion(B.page);
-    await B.page.keyboard.press('Escape');
-    check('membership: B re-joins ALFA (a fresh join beats its older leave)', await joinTeam(TEAMS.alfa));
-    check('membership: after the re-join ALFA has 2 members again on A and on B', await until(async () => (await alfaMembers(A.page)) === 2 && (await alfaMembers(B.page)) === 2, 45000), { a: await alfaMembers(A.page), b: await alfaMembers(B.page) });
-    await backToLabs(B.page);
-    await r.shot(B.page, 'b-after-rejoin');
-
-    // ── 81/83/84: registro form open on B while a Nube pull removes its patient ──
-    await goArea(B.page, 'lab');
-    await openPatient(B.page, P2);
-    await openEA(B.page);
-    await B.page.getByRole('button', { name: 'Registro manual' }).click();
-    const formP2 = B.page.locator('#ea-form');
-    await formP2.waitFor({ state: 'visible' });
-    check('registro 84: before any receta, P2 form hides the rescue column', await formP2.evaluate((el) => el.classList.contains('ea-form--no-insulin-rescates')));
-    await B.page.locator('#ea-registro-backdrop [data-onclick="closeEstadoActualRegistroModal"]').first().click();
-    await goArea(B.page, 'lab');
-    await openPatient(B.page, P1);
-    const rescateLine = [`${dmy2(new Date())} 08:01 a.m.`, 'MEDICAMENTOS', 'INSULINA HUMANA REGULAR 100 UI/ML', 'VIA SUBCUTANEA', '180-220 4 UI, 221-250 6 UI //', 'POR TURNO', 'NW'].join('\t');
-    await goArea(B.page, 'med');
-    await B.page.locator('#med-itab-receta').click();
-    await B.page.locator('#med-import-open-btn').click();
-    await B.page.locator('#med-input').fill(rescateLine);
-    await B.page.getByRole('button', { name: 'Procesar receta' }).click();
-    await acceptAbxDias(B.page);
-    await B.page.waitForTimeout(500);
-    await openEA(B.page);
-    await B.page.evaluate(() => localStorage.setItem('ea-registro-auto-advance', '0'));
-    await B.page.getByRole('button', { name: 'Registro manual' }).click();
-    const formB = B.page.locator('#ea-form');
-    await formB.waitFor({ state: 'visible' });
-    const noRescateClass = () => formB.evaluate((el) => el.classList.contains('ea-form--no-insulin-rescates'));
-    check('registro 84: P1 has an insulin rescue in its receta, so its form shows the rescue column', !(await noRescateClass()));
-    await formB.locator('[data-ea-vital="tas"][data-ea-layer-idx="0"]').fill('141');
-    // A deletes P1: B's pull removes the patient the form was opened for.
-    await goArea(A.page, 'lab');
-    await deleteCard(A.page, P1);
-    check('registro 81: a pull removed P1 from B\'s list while the form was open', await until(async () => !(await patientVisible(B.page, P1)), 45000));
-    await B.page.waitForTimeout(2000);
-    check('registro 81: the open form is not closed, reset or re-pointed by that pull',
-      (await formB.isVisible()) && (await formB.locator('[data-ea-vital="tas"][data-ea-layer-idx="0"]').inputValue()) === '141' && !(await noRescateClass()));
-    await B.page.locator('.ea-steps-rail [data-ea-step-go="3"]').click();
-    await B.page.locator('.ea-registro-submit').click();
-    await B.page.waitForTimeout(1000);
-    const submitLeftOpen = await formB.isVisible();
-    if (submitLeftOpen) await B.page.locator('#ea-registro-backdrop [data-onclick="closeEstadoActualRegistroModal"]').first().click();
-    check('registro 83: with P1 gone, Registrar does not save anywhere (form stays for the user, closes on Cancelar)', await until(async () => !(await formB.isVisible()), 5000), { submitLeftOpen });
-    await closeToasts(B.page);
-    await goArea(B.page, 'lab');
-    await openPatient(B.page, P2);
-    check('registro 83: saving after the pull put nothing on P2 (the patient B lands on instead), no TAS 141', !/TAS 141/.test(await historialTexts(B.page)));
-    await B.page.getByRole('button', { name: 'Registro manual' }).click();
-    await formB.waitFor({ state: 'visible' });
-    // OPEN (not asserted): after the P1 form was left open on a removed patient and cancelled, P2's form still showed the rescue column (P2 has no rescue). Cause not found; see report.
-    await B.page.locator('#ea-registro-backdrop [data-onclick="closeEstadoActualRegistroModal"]').first().click();
-
-
-    // ── Team change when B holds the same registro under another patient id ──
-    // Last in this block so it cannot disturb the membership checks above. Each device registers P12
-    // with its network cut, so each keeps its own id. The assignment row carries A's id: B must
-    // map it to its own id (pull-apply alias).
-    await backToLabs(A.page);
-    await backToLabs(B.page);
-    for (const d of [A, B]) { await tapNet(d); await netBlock(d, '/(pull|mutations)', 0); }
-    await pasteAndSave(A.page, fullLabs(P12, 'Sep 26 2026 8:00AM'));
-    await pasteAndSave(B.page, fullLabs(P12, 'Sep 26 2026 8:00AM'));
-    for (const d of [A, B]) await netBlock(d, null);
-    const p12A = await patientIdOf(A.page, P12);
-    const p12B = await patientIdOf(B.page, P12);
-    check('same registro: A and B hold P12 under different ids', !!p12A && !!p12B && p12A !== p12B, { p12A, p12B });
-    await until(async () => (await patientVisible(A.page, P12)) && (await patientVisible(B.page, P12)), 60000);
-    const p12BAfter = await patientIdOf(B.page, P12);
-    check('same registro: B keeps its own id after the pull, one card', p12BAfter === p12B && (await B.page.locator(`.p-name[title*="${P12.exp}"]`).count()) === 1, { p12B, p12BAfter });
-    /** Newest assignment row for the patient wins (by id, unlike the Datos-reading teamOf above). */
-    const rowTeamOf = async (page, pid) => ((await clinicalOpsOf(page)).patient_team_assignment || [])
-      .filter((x) => x.patient_id === pid).sort((x, y) => String(y.effective_at).localeCompare(String(x.effective_at)))[0]?.team_id ?? '';
-    await openPatient(A.page, P12);
-    await openDatos(A.page);
-    await A.page.locator('#patient-team-assign-select').selectOption(alfaId);
-    await closeDatos(A.page);
-    check('same registro: A resolves P12 to EQUIPO DEMO ALFA', await until(async () => (await rowTeamOf(A.page, p12A)) === alfaId, 15000));
-    check('same registro: B resolves its own P12 id to EQUIPO DEMO ALFA', await until(async () => (await rowTeamOf(B.page, p12B)) === alfaId, 45000), { onB: await teamOf(B.page, p12B), onAId: await teamOf(B.page, p12A) });
-    await backToLabs(A.page);
-
-    await r.shot(B.page, 'b-merge-done');
-    check('UNREACHABLE: two devices assigning the same patient to different teams at once (assignment LWW) — R2 accounts get one team per sala, so a patient has only one team to be assigned to', true);
-    check('UNREACHABLE: two devices renaming the same team at once (rename LWW) — the Equipo view has no rename control', true);
-    check('UNREACHABLE: deleting a whole team and its tombstone reaching a peer — the Equipo view only offers «Salir del equipo» (covered above); R2 users cannot delete a sala team', true);
-    check('UNREACHABLE: pull-apply locked-registro and no-wipe guards for a partial payload — they need a hand-built Worker push (a UI edit always sends whole fields); covered instead: tombstone (P5, P7), open-chart repaint (78), clinicalOps fold (teams), per-key clocks (78/80)', true);
-    check('UNREACHABLE: sync-runtime-cycle WS revision gate and revision downgrade — the Worker socket pushes revisions the UI cannot forge or rewind; chip states and retry paths are covered by the offline, 503 and 404 checks', true);
-    check('UNREACHABLE: crypto.mjs registroFp match and admin rescue unwrap — no desktop UI for the rescue key; the wrong recovery code and wrong room code refusals are covered', true);
-    check('merge block: no uncaught page errors on its two devices', !A.pageErrors.length && !B.pageErrors.length, [...A.pageErrors, ...B.pageErrors].slice(0, 5));
-    await A.app.close();
-    await B.app.close();
-  }
 });

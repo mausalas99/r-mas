@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { FEATURE_HINTS } from '../../public/js/feature-hints.mjs';
 import { installFakeClipboard } from './fake-clipboard.mjs';
+import { TABLE } from './some-fixtures.mjs';
 
 /** App under test. E2E_APP_ROOT=packages/hf (or packages/neumo) runs a spec against a companion app. */
 export const repoRoot = process.env.E2E_APP_ROOT
@@ -54,10 +55,14 @@ export function createRun(name, { hints: runHints = false } = {}) {
   const timings = {};
   let shotN = 0;
   let lastPage = null;
+  let lastCheckAt = Date.now();
 
+  // Each line ends with the seconds since the previous check (the first: since the run started), so a log shows the slow step.
   function check(label, ok, detail) {
     checks.push({ name: label, ok: !!ok, detail: detail === undefined ? null : detail });
-    console.log(`${ok ? 'PASS' : 'FAIL'}  ${label}${detail !== undefined ? '  — ' + JSON.stringify(detail) : ''}`);
+    const step = ((Date.now() - lastCheckAt) / 1000).toFixed(1);
+    lastCheckAt = Date.now();
+    console.log(`${ok ? 'PASS' : 'FAIL'}  ${label}${detail !== undefined ? '  — ' + JSON.stringify(detail) : ''}  +${step}s`);
   }
 
   // One accessibility scan per screenshot (see a11y.mjs).
@@ -394,16 +399,23 @@ export async function pasteAndProcess(page, text) {
   await page.locator('#btn-procesar').click();
 }
 
-/** Paste, confirm the preview if one opens, wait for the save toast. Returns the preview + toast text. */
+/** Paste, confirm the preview if one opens, wait for the save. Returns the preview + toast text. */
 export async function pasteAndSave(page, text) {
   await closeToasts(page);
   await pasteAndProcess(page, text);
   const confirm = page.locator('#lab-bulk-preview-confirm');
   const saved = page.locator('.toast', { hasText: /guardad/i });
+  // A paste with no preview saves in about 100 ms and shows no «guardad» toast: the paste box closes
+  // (#lab-input hidden). A refused paste keeps the box open and shows a «✕» toast. Waiting only for the
+  // preview or the «guardad» toast cost the full 8 s on every such paste (measured 11.3 s per paste).
   await Promise.race([
     confirm.waitFor({ state: 'visible', timeout: 8000 }),
     saved.waitFor({ state: 'visible', timeout: 8000 }),
+    page.locator('#lab-input').waitFor({ state: 'hidden', timeout: 8000 }),
+    page.locator('.toast', { hasText: /✕/ }).first().waitFor({ state: 'visible', timeout: 8000 }),
   ]).catch(() => {});
+  // The preview opens in the same tick as the paste box closes; give it a moment before deciding there is none.
+  await confirm.waitFor({ state: 'visible', timeout: 400 }).catch(() => {});
   let preview = '';
   if (await confirm.isVisible()) {
     preview = await page.locator('.modal-backdrop.open', { has: confirm }).innerText();
@@ -619,4 +631,143 @@ export async function addEstadoMed(page, cat, text) {
   await panel.locator('[data-ea-med-add-text]').fill(text);
   await panel.locator('[data-ea-med-add-cat]').selectOption(cat);
   await panel.locator('[data-ea-med-add-save]').click();
+}
+
+// ── Shared by lab-paste-rules and lab-paste-rules-fluids (kept here: some-fixtures.mjs is vendored into HF) ──
+const harnessPasteAndSave = pasteAndSave;
+export const flat = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+
+export const barOpen = (pg) => pg.locator('#lab-bar-more[open]').count();
+export const closeBar = async (pg) => { if (await barOpen(pg)) await pg.locator('#lab-bar-more > summary').click(); };
+export const moreAction = async (pg, fn) => {
+  const item = pg.locator(`#lab-bar-more [data-onclick-2="${fn}"]`);
+  if (await item.count()) {
+    if (!(await barOpen(pg))) await pg.locator('#lab-bar-more > summary').click();
+    await item.click();
+  } else {
+    await closeBar(pg);
+    await pg.evaluate((f) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('data-onclick', f);
+      document.body.appendChild(b);
+      b.click();
+      b.remove();
+    }, fn);
+  }
+};
+
+/** Paste/read helpers bound to one launched app. */
+export function makeBHelpers({ page, app }) {
+  const pasteAndSave = async (text) => { await harnessPasteAndSave(page, text); await closeToasts(page); };
+  const P = (n, tag) => ({ exp: `70010${String(n).padStart(2, '0')}-${n % 10}`, name: `DEMO B ${tag}`, room: String(400 + n) });
+  const hdr = (p, when, sexo = 'MASCULINO', edad = '58') =>
+    `Expediente:\t${p.exp}\tSolicitud:\t26${Math.abs([...(when + p.exp)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 0)) % 100000000}\n` +
+    `Nombre:\t${p.name}\tFecha Registro:\t${when}\nSexo:\t${sexo}\tUbicación:\tSERVICIO DEMO\nEdad:\t${edad}\tMedico:\tSERVICIO DEMO\n\n`;
+  /** One SOME study: name, then rows [label, flag, value, unit, range]. */
+  const st = (name, rows) => `${name}\n${TABLE}` + rows.map(([l, f, v, u = '', rg = '']) => `${l}\t\t${f}\t${v}\t${u}\t${rg}\n`).join('');
+  const bh = (hb, extra = []) => 'HEMATOLOGIA\n' + st('BIOMETRIA HEMATICA COMPLETA', [['HGB', 'B', hb, 'g/dL', '12.20 - 18.10'], ...extra]);
+  const qs = (rows) => 'QUIMICA CLINICA\n' + rows.map(([n, ...rest]) => st(n, [[n, ...rest]])).join('');
+  const lcr = ({ ph, leu, glu, prot, gram }) =>
+    'QUIMICA CLINICA\nCITOQUIMICO DE LCR\n' + TABLE + (ph != null ? `PH\n${ph}\n` : '') + 'ASPECTO\nCLARO\n' +
+    (leu != null ? `RECUENTO CELULAR\n${leu}\nLEUCOCITOS\n` : '') +
+    `GLUCOSA\n${glu}\nmg/dL\t40 - 80\nPROTEINAS\n${prot}\nmg/dL\t15 - 45\nCLORURO\n120\nmEq/L\t118 - 132\n` +
+    (gram ? `GRAM\n${gram}\n` : '') + 'TINTA CHINA\nNEGATIVO\n\nBACTERIOLOGIA\n';
+  const serumAlbS = (v) => 'QUIMICA CLINICA\nALBUMINA\n' + TABLE + `ALBUMINA\nB\n${v}\ng/dL\t3.2 - 5.5\n\n`;
+  /** Ascitic citoquímico (portal layout, one cell per line). */
+  const asc = (o = {}) => {
+    const { dens = '1.015', ph = '7.5', glu = '1.0', prot = '4100', protUnit = 'mg/dL', ldh = '9475', alb = '2.1', tgl = '20',
+      amil = null, rec = '9,200', pmn = '96', pmnUnit = '%', gram = 'ABUNDANTES POLIMORFONUCLEARES', cito = null } = o;
+    return 'QUIMICA CLINICA\nCITOQUIMICO DE LIQUIDOS CORPORALES\n' + TABLE +
+      `EXAMEN QUIMICO\n*\n:\nDENSIDAD\n*\n${dens}\nPH\n*\n${ph}\nGLUCOSA\n*\n${glu}\nmg/dL\nPROTEINAS\n*\n${prot}\n${protUnit ? protUnit + '\n' : ''}LDH\n*\n${ldh}\nIU/L\n` +
+      'CITOQUIMICO DE\n*\nLIQUIDO PERITONEAL\n' +
+      (alb ? `ALBUMINA\n${TABLE}ALBUMINA\nB\n${alb}\ng/dL\t3.2 - 5.5\n` : '') +
+      (tgl ? `TRIGLICERIDOS\n${TABLE}TRIGLICERIDOS\nB\n${tgl}\nmg/dL\t35 - 150\n` : '') +
+      (amil ? `AMILASA\n${TABLE}AMILASA\nA\n${amil}\nU/L\t28 - 100\n` : '') +
+      '\nBACTERIOLOGIA\nTIPO DE MUESTRA\n*\nLIQUIDO PERITONEAL\nCITOQUIMICO DE LIQUIDOS CORPORALES\n' + TABLE +
+      `ASPECTO\n*\nTURBIO\nRECUENTO\nA\n${rec}\nLEUCOCITOS/MM3\t0.00 - 5.00\nPOLIMORFONUCLEARES\n*\n${pmn}\n${pmnUnit ? pmnUnit + '\n' : ''}` +
+      `LINFOCITOS\n*\n4\n%\nERITROCITOS\n*\nESCASOS\n/mm3\nGRAM\n*\n${gram}\nCOMENTARIO\n*\nLIQUIDO PERITONEAL\n` +
+      (cito ? `\nCITOLOGIA DE LIQUIDO PERITONEAL\n${TABLE}RESULTADO\n*\n${cito}\n` : '');
+  };
+  /** Pleural citoquímico (A's layout), knobs for pH / glucose / count / protein. */
+  const pleu = ({ ph = '8.0', glu = '78.0', rec = '3,000', prot = '6000', ldh = '549', serumLdh = '549', serumProt = null } = {}) =>
+    'QUIMICA CLINICA\nCITOQUIMICO DE LIQUIDOS CORPORALES\n' + TABLE +
+    `EXAMEN QUIMICO\t\n*\n:\nDENSIDAD\t\n*\n1.010\nPH\t\n*\n${ph}\nGLUCOSA\t\n*\n${glu}\nmg/dL\t\nPROTEINAS\t\n*\n${prot}\nmg/dL\t\nLDH\t\n*\n${ldh}\nIU/L\t\n` +
+    'CITOQUIMICO DE\t\n*\nLÍQUIDO PLEURAL\nALBUMINA\n' + TABLE + 'ALBUMINA\t\n*\n3.4\ng/dL\t3.2 - 5.5\n' +
+    'LDH DESHIDROGENASA LACTICA\n' + TABLE + `LDH DESHIDROGENASA LACTICA\t\nA\n${serumLdh}\nUI/L\t91 - 180\n` +
+    (serumProt ? 'PROTEINAS TOTALES\n' + TABLE + `PROTEINAS TOTALES\t\n*\n${serumProt}\ng/dL\t6.1 - 7.9\n` : '') +
+    'BACTERIOLOGIA\nCITOQUIMICO DE LIQUIDOS CORPORALES\n' + TABLE +
+    `ASPECTO\t\n*\nXANTOCROMICO SANGUINOLENTO\nRECUENTO\t\nA\n${rec}\nLEUCOCITOS/MM3\t0.00 - 5.00\n` +
+    'POLIMORFONUCLEARES\t\n*\n---\n%\t\nLINFOCITOS\t\n*\n100\n%\t\nERITROCITOS\t\n*\n5,000\n/mm3\t\n' +
+    'GRAM\t\n*\nABUNDANTES LEUCOCITOS\nCOMENTARIO\t\n*\nLIQUIDO PLEURAL\n';
+  const gasS = ({ ph = '7.39', pco2 = '35', po2 = '60', lac = '0.7', hco3 = '21.2', ranges = true, kind = 'VENOSA', extra = '' }) =>
+    `GASOMETRIAS\nGASOMETRIA ${kind} PARCIAL\n` + TABLE +
+    `PH\t*\t${ph}\t\t${ranges ? '7.32 - 7.43' : ''}\npCO2\t*\t${pco2}\tmmHg\t${ranges ? '40 - 45' : ''}\npO2\t*\t${po2}\tmmHg\tN/A\n` +
+    `Lactato\t*\t${lac}\tmmol/L\t${ranges ? '0.9 - 1.9' : ''}\nHCO3\t*\t${hco3}\tmmol/L\t${ranges ? '24.0 - 30.0' : ''}\n` + extra;
+  const esc = (na, cl) => qs([['SODIO', '*', na, 'mmol/L', '135.0 - 145.0'], ...(cl != null ? [['CLORO', '*', cl, 'mmol/L', '101.0 - 110.0']] : [])]);
+  const trop = (v) => 'BANCO DE SANGRE\n\n\nHsTnl o Troponina I (Alta\n\nEstudio\tResultado\tUnidades\tValor de Referencia\n\n' +
+    `HsTnl o Troponina I (Alta Sensibilidad)\n\n${v}\nINDETERMINADO\n\nng/L\nPositivo >= 0.00S/CO\nNegativo <= 0.00S/CO\n`;
+  const cult = 'BACTERIOLOGIA\nUROCULTIVO\n' + TABLE + 'MICROORGANISMO\n*\nEscherichia coli\nCUENTA\n*\n100,000 UFC/mL\n';
+
+  const dateSel = page.locator('#lab-history-date-select');
+  async function open(p, reg = {}) {
+    await closeToasts(page);
+    if (await page.locator('#lab-input').isVisible()) { await page.keyboard.press('Escape'); await page.waitForTimeout(200); }
+    await page.locator(`.p-name[title*="${p.exp}"]`).locator('visible=true').first().click();
+    const servicio = page.locator('#m-servicio');
+    await servicio.waitFor({ state: 'visible', timeout: 1500 }).catch(() => {});
+    if (await servicio.isVisible()) {
+      await servicio.fill('MEDICINA INTERNA');
+      await page.locator('#m-cuarto').fill(p.room);
+      await page.locator('#m-cama').fill('01');
+      if (reg.edad) await page.locator('#m-edad-num').fill(reg.edad);
+      if (reg.unit) await page.locator('#m-edad-unit').selectOption(reg.unit);
+      if (reg.sexo) await page.locator('#m-sexo-ro').selectOption(reg.sexo).catch(() => {});
+      await page.locator('#modal-save-btn').click();
+      await servicio.waitFor({ state: 'hidden' });
+    }
+    if (!(await dateSel.isVisible())) await goArea(page, 'lab');
+    await dateSel.waitFor({ state: 'visible' });
+  }
+  const days = () => page.locator('#lab-history-date-select option').allTextContents();
+  const outText = () => page.locator('#lab-output-box').innerText();
+  const altered = () => page.locator('#lab-output-box .lab-value-altered').allInnerTexts();
+  /** Lab sets of one day ({hora, text}) and the raw rows. */
+  async function day(p, date) {
+    await open(p);
+    if (!(await days()).includes(date)) return { sets: [], rows: [], all: '' };
+    await dateSel.selectOption(`day:${date}`);
+    await page.waitForTimeout(350);
+    const lines = (await outText()).split('\n').map(flat).filter(Boolean);
+    const sets = [];
+    for (const line of lines) {
+      if (/^\d{1,2}:\d{2}$/.test(line)) sets.push({ hora: line, text: '' });
+      else if (sets.length) sets[sets.length - 1].text += ' ' + line;
+      else sets.push({ hora: '', text: line });
+    }
+    sets.forEach((s) => { s.text = flat(s.text); });
+    // One row per "LABEL<tab>values" line (a single-set day shows no HH:MM header).
+    const rows = await page.locator('#lab-output-box .lab-row-label').evaluateAll((els) =>
+      els.map((e) => (e.textContent + ' ' + (e.nextElementSibling ? e.nextElementSibling.textContent : '')).replace(/\s+/g, ' ').trim()));
+    // Once Tendencias has loaded, the fluid interpretation renders as a status box, not a label row: read both.
+    const interpBoxes = await page.locator('#lab-output-box .lab-out-citoquim-interp').allInnerTexts();
+    interpBoxes.forEach((t) => { const s = flat(t); if (s && !rows.some((r) => r.includes(s))) rows.push(/^INTERPRETACI/i.test(s) ? s : 'INTERPRETACIÓN ' + s); });
+    return { sets, rows, all: sets.map((s) => s.text).join(' | ') };
+  }
+  /** Stored sets of one day as the "…" → Consolidar list shows them (storage, not the day view's time clusters). */
+  async function stored(p, ddmm) {
+    await open(p);
+    await moreAction(page, 'consolidateLabHistoryByDayAndTipo');
+    await page.locator('.lab-consolidate-set-row').first().waitFor({ state: 'visible', timeout: 4000 }).catch(() => {});
+    const labels = (await page.locator('.lab-consolidate-set-row').allInnerTexts()).map(flat).filter((t) => t.includes(ddmm));
+    await page.locator('#lab-consolidate-cancel').click().catch(() => {});
+    await closeToasts(page);
+    return labels;
+  }
+  const row = (d, re) => d.rows.find((l) => re.test(l)) || '';
+  const clip = () => app.evaluate(({ clipboard }) => clipboard.readText());
+  const toastSeen = (re) => page.locator('.toast', { hasText: re }).first().waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false);
+  return {
+    pasteAndSave, P, hdr, st, bh, qs, lcr, serumAlbS, asc, pleu, gasS, esc, trop, cult, dateSel, open, days, outText, altered, day, stored, row, clip, toastSeen,
+  };
 }
