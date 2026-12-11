@@ -49,7 +49,7 @@ import { fileURLToPath } from 'node:url';
 import { createA11yRecorder } from './harness.mjs';
 import { DEMO_TOUR_LAB_PASTE, DEMO_GARCIA_LAB_REPORT } from '../../public/js/tour-demo-some-lab.mjs';
 import { LAB_BULK_PATIENT_SEPARATOR } from '../../public/js/lab-bulk-paste.mjs';
-import { quietHints, goArea, pasteAndSave, readClipboard, hoverClinicoPill, trackPage, crashText, applyE2eWindow } from './harness.mjs';
+import { quietHints, goArea, pasteAndSave, readClipboard, hoverClinicoPill, trackPage, crashText, removeTempDir, applyE2eWindow } from './harness.mjs';
 import { header, TABLE } from './some-fixtures.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
@@ -1350,6 +1350,6 @@ if (a11yCheck) check(a11yCheck.name, a11yCheck.ok, a11yCheck.detail);
 const passed = checks.filter((c) => c.ok).length;
 const report = { scenario: 'Estado actual busy patient + turn events', runId, passed, failed: checks.length - passed, checks };
 fs.writeFileSync(path.join(artifactDir, 'report.json'), JSON.stringify(report, null, 2) + '\n');
-fs.rmSync(userDataDir, { recursive: true, force: true });
+removeTempDir(userDataDir);
 console.log(`\n${passed}/${checks.length} checks passed. Artifact: ${path.relative(repoRoot, artifactDir)}`);
 process.exit(report.failed === 0 ? 0 : 1);

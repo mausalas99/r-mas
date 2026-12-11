@@ -10,7 +10,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { until } from './harness.mjs';
+import { until, removeTempDir } from './harness.mjs';
 export { until };
 
 // Always core's Worker, also when E2E_APP_ROOT points the app at HF or Neumo
@@ -93,7 +93,7 @@ export function nubeDevices(r) {
   process.on('exit', () => {
     fs.writeFileSync(path.join(r.artifactDir, 'console.json'), JSON.stringify({ ...consoleLogs, worker: workerLog }, null, 1));
     if (worker) killGroup(worker, 'SIGKILL');
-    fs.rmSync(stateDir, { recursive: true, force: true });
+    removeTempDir(stateDir); // sync on purpose: this is an exit handler
   });
   return async function launchDevice(profile, lanPort) {
     const d = await r.launch({ profile, lanPort });

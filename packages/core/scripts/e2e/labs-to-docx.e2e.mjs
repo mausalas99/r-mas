@@ -35,7 +35,7 @@ import {
   DEMO_GARCIA_LAB_REPORT,
 } from '../../public/js/tour-demo-some-lab.mjs';
 import { LAB_BULK_PATIENT_SEPARATOR } from '../../public/js/lab-bulk-paste.mjs';
-import { goArea, quietHints, hoverClinicoPill, trackPage, crashText, applyE2eWindow } from './harness.mjs';
+import { goArea, quietHints, hoverClinicoPill, trackPage, crashText, removeTempDir, applyE2eWindow } from './harness.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 const runId = new Date().toISOString().replace(/[:.]/g, '-');
@@ -340,8 +340,8 @@ const report = {
   userDataDir,
 };
 fs.writeFileSync(path.join(artifactDir, 'report.json'), JSON.stringify(report, null, 2) + '\n');
-fs.rmSync(userDataDir, { recursive: true, force: true });
-fs.rmSync(downloadsDir, { recursive: true, force: true });
+removeTempDir(userDataDir);
+removeTempDir(downloadsDir);
 console.log('\nScreen step timings (ms):');
 console.table(timings);
 console.log(`\n${passed}/${checks.length} checks passed. Artifact: ${path.relative(repoRoot, artifactDir)}`);

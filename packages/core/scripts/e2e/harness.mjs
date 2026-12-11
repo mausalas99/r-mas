@@ -186,8 +186,7 @@ export function createRun(name, { hints: runHints = false } = {}) {
     const report = { scenario, runId, passed, failed: checks.length - passed, checks, timings, a11y: a11y.screens };
     fs.writeFileSync(path.join(artifactDir, 'report.json'), JSON.stringify(report, null, 2) + '\n');
     if (lintUi) fs.writeFileSync(path.join(artifactDir, 'lintapple.json'), JSON.stringify(lintFindings, null, 2) + '\n');
-    for (const dir of Object.values(userDataDirs)) fs.rmSync(dir, { recursive: true, force: true });
-    fs.rmSync(downloadsDir, { recursive: true, force: true });
+    for (const dir of [...Object.values(userDataDirs), downloadsDir]) removeTempDir(dir);
     if (Object.keys(timings).length) {
       console.log('\nTimings (ms):');
       console.table(timings);
@@ -288,6 +287,14 @@ export async function applyE2eWindow(app) {
     for (let i = 0; i < 100 && !(win.isVisible() && win.getBounds().x < -10000); i += 1) await new Promise((r) => setTimeout(r, 100));
     win.setBounds({ x: -20000, y: -20000, width, height });
   }, [w, h]);
+}
+
+/**
+ * Delete a temp dir after a run. The app can still flush into its data dir for a moment after close (ENOTEMPTY
+ * in CI, nota-evolucion run 7): retry, and never let the cleanup change the result: one warning line, then go on. The OS clears tmp anyway.
+ */
+export function removeTempDir(dir) {
+  try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch (e) { console.warn(`cleanup of ${dir} skipped: ${e.code || e.message}`); }
 }
 
 let trackedPage = null;
