@@ -1,4 +1,4 @@
-/* global document, getComputedStyle, requestAnimationFrame, innerWidth, innerHeight */
+/* global document, getComputedStyle, requestAnimationFrame, innerWidth, innerHeight, screenX, screenY */
 /**
  * Shared E2E harness: launch the real R+ Electron app on a throwaway userData,
  * stub the outside world (hospital lab repository, native dialogs, Downloads),
@@ -186,7 +186,9 @@ export function createRun(name, { hints: runHints = false } = {}) {
       await run();
     } catch (err) {
       if (lastPage) await shot(lastPage, 'crash').catch(() => {});
-      check('scenario ran to the end', false, String((err && err.stack) || err).split('\n').slice(0, 6).join('\n'));
+      const text = String((err && err.stack) || err);
+      // The page state goes FIRST: only the first 7 lines print, and Playwright's own call log can fill 6.
+      check('scenario ran to the end', false, `${await pageLine(lastPage, text)}\n${text}`.split('\n').slice(0, 7).join('\n'));
     }
     const a11yCheck = a11y.verdict();
     if (a11yCheck) check(a11yCheck.name, a11yCheck.ok, a11yCheck.detail);
@@ -226,54 +228,65 @@ export async function quietHints(page) {
  * folds the areas into one pill that shows the active one: hover it first.
  */
 /**
- * Hover the «clínico» group pill that opens the Expediente sections menu. On green this is a plain hover.
- * On a timeout it adds the page state to the error text (open patient, area, the pill's box and style, focus,
- * window size, running animations, and how long 3 animation frames take), so a red run explains itself.
+ * Page state for a red run, read in the page itself. Runs only after a scenario threw (see finish()).
+ * With a selector (taken from a Playwright «locator('…')» error) it also describes that element.
  */
-export async function hoverClinicoPill(page) {
-  try {
-    await page.locator('.exp-group-pill[data-group="clinico"]').hover();
-  } catch (err) {
-    let diag;
+export async function inPageSnapshot(selector) {
+  const css = (el) => { const c = getComputedStyle(el); return { display: c.display, visibility: c.visibility, opacity: c.opacity }; };
+  const hides = (el) => { const c = getComputedStyle(el); return c.display === 'none' || c.visibility === 'hidden' || Number(c.opacity) === 0 || el.hidden; };
+  const name = (el) => `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}${el.className && typeof el.className === 'string' ? '.' + el.className.split(' ')[0] : ''}`;
+  const out = {
+    visibilityState: document.visibilityState,
+    hasFocus: document.hasFocus(),
+    window: [innerWidth, innerHeight],
+    screenPos: [screenX, screenY],
+    body: String(document.body?.className || ''),
+    patient: document.querySelector('.patient-card.active .p-name, .p-name.active')?.getAttribute('title') || null,
+    // Only what is really shown: a box with area, display not none, visibility not hidden.
+    open: [...document.querySelectorAll('[class*="backdrop"].open, .modal.open, .modal-backdrop.open, [role="dialog"]:not([hidden])')]
+      .filter((e) => { const r = e.getBoundingClientRect(); const c = getComputedStyle(e); return r.width > 0 && r.height > 0 && c.display !== 'none' && c.visibility !== 'hidden'; })
+      .slice(0, 8).map(name),
+  };
+  if (selector) {
     try {
-      diag = await Promise.race([
-        page.evaluate(async () => {
-          const pill = document.querySelector('.exp-group-pill[data-group="clinico"]');
-          const css = (el) => { const c = getComputedStyle(el); return { display: c.display, visibility: c.visibility, opacity: c.opacity }; };
-          let hiddenBy = null;
-          let anim = 0;
-          for (let el = pill; el; el = el.parentElement) {
-            anim += el.getAnimations ? el.getAnimations().length : 0;
-            const c = getComputedStyle(el);
-            if (!hiddenBy && (c.display === 'none' || c.visibility === 'hidden' || Number(c.opacity) === 0)) hiddenBy = `${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]}`;
-          }
-          const r = pill ? pill.getBoundingClientRect() : null;
-          const t0 = performance.now();
-          const frames = await Promise.race([
-            new Promise((res) => { let n = 0; const tick = () => (++n >= 3 ? res(Math.round(performance.now() - t0)) : requestAnimationFrame(tick)); requestAnimationFrame(tick); }),
-            new Promise((res) => setTimeout(() => res('no 3 frames in 3000'), 3000)),
-          ]);
-          return {
-            patient: document.querySelector('.patient-card.active .p-name, .p-name.active')?.getAttribute('title') || null,
-            areas: [...document.querySelectorAll('.topbar-area-btn')].filter((b) => /active|selected|current/.test(b.className + (b.getAttribute('aria-pressed') || '') + (b.getAttribute('aria-selected') || '') + (b.getAttribute('aria-current') || ''))).map((b) => b.textContent.trim()),
-            pills: document.querySelectorAll('.exp-group-pill[data-group="clinico"]').length,
-            box: r && [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)],
-            css: pill ? css(pill) : null,
-            hiddenBy,
-            animations: anim,
-            frames3ms: frames,
-            visibilityState: document.visibilityState,
-            hasFocus: document.hasFocus(),
-            window: [innerWidth, innerHeight],
-          };
-        }),
-        new Promise((res) => setTimeout(() => res('diagnostic timed out'), 8000)),
-      ]);
-    } catch (e) { diag = `diagnostic failed: ${e.message}`; }
-    // finish() prints only the first 6 lines of err.stack, and Playwright's own call log fills 6 lines, so the
-    // diagnostic goes FIRST, in a new error whose stack carries it.
-    throw new Error(`DIAG ${JSON.stringify(diag)}\n${err.message}`, { cause: err });
+      const els = [...document.querySelectorAll(selector)];
+      const el = els[0];
+      let hiddenBy = null;
+      let anim = 0;
+      for (let e = el; e; e = e.parentElement) {
+        anim += e.getAnimations ? e.getAnimations().length : 0;
+        if (!hiddenBy && hides(e)) hiddenBy = name(e);
+      }
+      const r = el ? el.getBoundingClientRect() : null;
+      // A layer on top of the element is the other way a hover never becomes stable.
+      let covered = null;
+      if (r && r.width > 0 && r.height > 0 && document.elementFromPoint) {
+        const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        if (top && top !== el && !el.contains(top)) covered = name(top);
+      }
+      out.selector = { selector, count: els.length, box: r && [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)], css: el ? css(el) : null, hiddenBy, covered, animations: anim };
+    } catch (e) { out.selector = { selector, note: `not a CSS selector: ${String(e.message).split('\n')[0]}` }; }
   }
+  let frames = 0;
+  const t0 = Date.now();
+  await new Promise((res) => { const tick = () => { frames += 1; if (Date.now() - t0 >= 3000) res(); else requestAnimationFrame(tick); }; requestAnimationFrame(tick); setTimeout(res, 3200); });
+  out.rafFramesIn3s = frames;
+  return out;
+}
+
+/** One «PAGE {…}» line for a red run: never throws, 5 s cap, never changes the pass/fail result. */
+async function pageLine(page, errorText) {
+  if (!page) return 'PAGE unavailable: no page was launched';
+  const selector = /locator\('(.+?)'\)/.exec(errorText)?.[1] ?? null;
+  try {
+    const snap = await Promise.race([page.evaluate(inPageSnapshot, selector), new Promise((res) => setTimeout(() => res(null), 5000))]);
+    return snap ? `PAGE ${JSON.stringify(snap)}` : 'PAGE unavailable: no answer in 5 s';
+  } catch (e) { return `PAGE unavailable: ${String(e.message).split('\n')[0]}`; }
+}
+
+/** Hover the «clínico» group pill that opens the Expediente sections menu. */
+export async function hoverClinicoPill(page) {
+  await page.locator('.exp-group-pill[data-group="clinico"]').hover();
 }
 
 export async function goArea(page, id) {
