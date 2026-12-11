@@ -95,18 +95,18 @@ describe('handleRoomDek — room wrap (GET/PUT /dek)', () => {
     assert.equal(db.state.room.wrapped_dek_ct, undefined);
   });
 
-  it('refuses a member while the room is younger than the grace period', async () => {
+  it('refuses a member even on an old keyless room (no member keying)', async () => {
     const user = { id: 'u2' };
-    const created_at = new Date(Date.now() - 60_000).toISOString();
+    const created_at = new Date(Date.now() - 24 * 60 * 60_000).toISOString();
     const db = makeDb({ user, room: { id: ROOM_ID, role: 'member', created_at } });
     const req = new Request('https://x/dek', { ...AUTH, method: 'PUT', body: JSON.stringify({ ct: 'CT', iv: 'IV', salt: 'SALT' }) });
     await assert.rejects(() => handleRoomDek(req, { DB: db }, ROOM_ID, ''), /forbidden|dueño/);
+    assert.equal(db.state.room.wrapped_dek_ct, undefined);
   });
 
-  it('lets a member plant the first key once the owner had 10 minutes (day-1 room left keyless)', async () => {
-    const user = { id: 'u2' };
-    const created_at = new Date(Date.now() - 11 * 60_000).toISOString();
-    const db = makeDb({ user, room: { id: ROOM_ID, role: 'member', created_at } });
+  it('lets the owner plant the first key', async () => {
+    const user = { id: 'u1' };
+    const db = makeDb({ user, room: { id: ROOM_ID, role: 'owner' } });
     const req = new Request('https://x/dek', { ...AUTH, method: 'PUT', body: JSON.stringify({ ct: 'CT', iv: 'IV', salt: 'SALT' }) });
     const res = await handleRoomDek(req, { DB: db }, ROOM_ID, '');
     assert.deepEqual(await res.json(), { ok: true });

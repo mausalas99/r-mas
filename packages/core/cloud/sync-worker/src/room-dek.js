@@ -67,38 +67,30 @@ async function handleGetRoomDek(db, request, roomId) {
   return Response.json({ dek: { ct: row.wrapped_dek_ct, iv: row.wrapped_dek_iv, salt: row.wrapped_dek_salt } });
 }
 
-/** A member may plant the first key only once the owner had this long to do it. */
-export const MEMBER_DEK_GRACE_MS = 10 * 60 * 1000;
-
 /**
  * Store the wrapped room DEK for the first time, and only once — after this,
  * changing the wrap goes through handlePutRoomDekRotate (paired with rotating the
- * room code). The owner normally does it at once. On day 1 the owner of a sala's
- * new month room can be someone who opened R+ and left (or another sala's device);
- * the room then stayed without a key all month. So a member may create it too,
- * once the room is MEMBER_DEK_GRACE_MS old and still has none. The write is
- * conditional, so two devices racing cannot replace each other's key.
+ * room code). Owner only: a member keying a room shared with clients that hold no
+ * key (v8.6.2 desktops open since before, phones signed in before) splits the room
+ * into sealed and plain writers (2026-12-11 IM room). The write is conditional, so
+ * two owner devices racing cannot replace each other's key.
  * @param {import('@cloudflare/workers-types').D1Database} db @param {Request} request @param {string} roomId
  */
-async function handlePutRoomDek(db, request, roomId, now = Date.now()) {
+async function handlePutRoomDek(db, request, roomId) {
   const user = await requireUser(db, request);
   const membership = await requireMembership(db, roomId, user.id);
+  if (membership.role !== 'owner') {
+    throw new SyncError('forbidden', 'Solo el dueño de la sala puede crear su llave.');
+  }
 
   const existing = await db
-    .prepare('SELECT wrapped_dek_ct, created_at FROM rooms WHERE id = ?')
+    .prepare('SELECT wrapped_dek_ct FROM rooms WHERE id = ?')
     .bind(roomId)
     .first();
   if (!existing) throw new SyncError('not_found', 'Sala no encontrada.');
   if (existing.wrapped_dek_ct) {
     throw new SyncError('conflict', 'Esta sala ya tiene una llave configurada. Usa rotate para reemplazarla.');
   }
-  if (membership.role !== 'owner') {
-    const createdMs = Date.parse(String(existing.created_at || ''));
-    if (!Number.isFinite(createdMs) || now - createdMs < MEMBER_DEK_GRACE_MS) {
-      throw new SyncError('forbidden', 'Solo el dueño de la sala puede crear su llave.');
-    }
-  }
-
   const { ct, iv, salt } = readWrappedFields(await parseJsonBody(request));
   const res = await db
     .prepare(
