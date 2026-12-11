@@ -1,4 +1,4 @@
-import { describe, it } from 'node:test';
+import { describe, it, mock } from 'node:test';
 import assert from 'node:assert/strict';
 
 function memoryStorage() {
@@ -163,6 +163,23 @@ describe('pushLocalClinicalOpsToSala: stale_clinicalOps', () => {
     const log = serve({ rejects: 5 });
     const res = await syncClinicalOpsForSala('Torre HU');
     assert.deepEqual(res, { ok: false, reason: 'stale_clinicalOps' });
+    assert.equal(log.filter((l) => l.startsWith('push')).length, 2);
+  });
+
+  // Root cause of the old flake: the echo guard skips an op whose path + updatedAt it
+  // already sent. Two clinicalOps pushes stamped in the same millisecond made the second
+  // one vanish (no POST) while the push still answered ok:true.
+  it('a second push in the same millisecond still goes out', async () => {
+    localSnapshot = { teams: [] };
+    const log = serve({ rejects: 0 });
+    const { pushLocalClinicalOpsToSala } = await import('./cloud-clinical-ops-sala.mjs');
+    mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-11T15:00:00.000Z') });
+    try {
+      await pushLocalClinicalOpsToSala('UCI');
+      await pushLocalClinicalOpsToSala('UCI');
+    } finally {
+      mock.timers.reset();
+    }
     assert.equal(log.filter((l) => l.startsWith('push')).length, 2);
   });
 

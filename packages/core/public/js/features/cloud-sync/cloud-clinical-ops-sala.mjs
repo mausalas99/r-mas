@@ -166,6 +166,20 @@ async function collectClinicalOpsForSala(sala) {
   return res.snapshot && typeof res.snapshot === 'object' ? res.snapshot : null;
 }
 
+let lastClinicalOpsStamp = '';
+/**
+ * A new stamp for every clinicalOps push, always later than the last one. The echo
+ * guard (cloud-sync-echo-guard.mjs) skips an op whose path + updatedAt it already sent,
+ * so two pushes in the same millisecond (or after the server clock offset moved back)
+ * would drop the second one while still answering ok:true.
+ */
+function nextClinicalOpsStamp() {
+  let at = cloudSyncNowIso();
+  if (at <= lastClinicalOpsStamp) at = new Date(Date.parse(lastClinicalOpsStamp) + 1).toISOString();
+  lastClinicalOpsStamp = at;
+  return at;
+}
+
 /**
  * Raw push, no merge. Not exported: an encrypted clinicalOps push replaces the
  * room copy whole, so a push from a Mac that has not pulled first drops peers'
@@ -187,7 +201,7 @@ export async function pushLocalClinicalOpsToSala(sala, opts = {}) {
   if (clinicalOps == null) return { ok: false, reason: 'no_snapshot' };
 
   const actorId = resolveCloudActorId();
-  const updatedAt = cloudSyncNowIso();
+  const updatedAt = nextClinicalOpsStamp();
   const api = createApi();
 
   const pushed = await pushCloudOpsDirect(
