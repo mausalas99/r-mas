@@ -40,7 +40,7 @@ import { fileURLToPath } from 'node:url';
 import { createA11yRecorder, acceptAbxDias } from './harness.mjs';
 import { DEMO_TOUR_LAB_PASTE, DEMO_GARCIA_LAB_REPORT } from '../../public/js/tour-demo-some-lab.mjs';
 import { LAB_BULK_PATIENT_SEPARATOR } from '../../public/js/lab-bulk-paste.mjs';
-import { goArea, onboardLocalOnly } from './harness.mjs';
+import { goArea, onboardLocalOnly, trackPage, crashText } from './harness.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 const runId = new Date().toISOString().replace(/[:.]/g, '-');
@@ -93,6 +93,7 @@ async function launch() {
     ipcMain.handle('lab-repo-fetch', () => ({ studies: [] }));
   });
   const page = await app.firstWindow();
+  trackPage(page);
   // Sala opens in the card view by default; these scenarios drive the sidebar.
   await page.waitForLoadState('domcontentloaded');
   const salaCards = await page.evaluate(() => { globalThis.localStorage.setItem('rplus-sala-view', 'bar'); globalThis.localStorage.setItem('rpc-registro-autoopen', 'off'); globalThis.localStorage.setItem('rpc-feature-hints-enabled', '0'); globalThis.localStorage.setItem('rpc-keyboard-tab-shortcuts-adopted', '1'); return !!globalThis.document.body.dataset.salaView; });
@@ -404,7 +405,7 @@ let crash = null;
 try {
   await run();
 } catch (err) {
-  crash = String((err && err.stack) || err).split('\n').slice(0, 6).join('\n');
+  crash = await crashText(err);
   check('scenario ran to the end', false, crash);
   if (lastPage) await shot(lastPage, 'crash').catch(() => {});
   console.log(String(err && err.stack).split('\n').filter((l) => l.includes('vpo.e2e')).join('\n'));

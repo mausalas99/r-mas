@@ -35,7 +35,7 @@ import {
   DEMO_GARCIA_LAB_REPORT,
 } from '../../public/js/tour-demo-some-lab.mjs';
 import { LAB_BULK_PATIENT_SEPARATOR } from '../../public/js/lab-bulk-paste.mjs';
-import { goArea, quietHints, hoverClinicoPill } from './harness.mjs';
+import { goArea, quietHints, hoverClinicoPill, trackPage, crashText } from './harness.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 const runId = new Date().toISOString().replace(/[:.]/g, '-');
@@ -94,6 +94,7 @@ async function launch() {
     };
   }, downloadsDir);
   const page = await app.firstWindow();
+  trackPage(page);
   // Sala opens in the card view by default; these scenarios drive the sidebar.
   await page.waitForLoadState('domcontentloaded');
   await quietHints(page);
@@ -321,7 +322,7 @@ let crash = null;
 try {
   await run();
 } catch (err) {
-  crash = String(err && err.stack || err).split('\n').slice(0, 6).join('\n');
+  crash = await crashText(err);
   check('scenario ran to the end', false, crash);
 }
 

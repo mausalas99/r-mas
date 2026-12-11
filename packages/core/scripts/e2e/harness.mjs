@@ -284,6 +284,15 @@ async function pageLine(page, errorText) {
   } catch (e) { return `PAGE unavailable: ${String(e.message).split('\n')[0]}`; }
 }
 
+let trackedPage = null;
+/** For tours that start Electron themselves: remember the page, so crashText() can describe it. */
+export function trackPage(page) { trackedPage = page; }
+/** The text of a tour's crash check: «PAGE {…}» first, then the first 6 lines of the stack. */
+export async function crashText(err) {
+  const text = String((err && err.stack) || err);
+  return `${await pageLine(trackedPage, text)}\n${text}`.split('\n').slice(0, 7).join('\n');
+}
+
 /** Hover the «clínico» group pill that opens the Expediente sections menu. */
 export async function hoverClinicoPill(page) {
   await page.locator('.exp-group-pill[data-group="clinico"]').hover();
