@@ -1,6 +1,7 @@
 import { cloudPullProgress } from '../../clinical-session-context.mjs';
-import { getCachedRoomDek, isRoomUnprotected } from './room-dek.mjs';
+import { getCachedRoomDek, isRoomUnprotected, loadActiveRoomDek } from './room-dek.mjs';
 import { sanitizeOpsForCloudPush } from './cloud-op-slim.mjs';
+import { isEncryptedEnvelope } from './crypto.mjs';
 import { drainCloudOps, recordRejectedCloudOps, MAX_OPS_PER_CHUNK } from './cloud-push-direct.mjs';
 import { nextWireIdStamp, resolveCloudPushMutationId } from './push-mutation-id.mjs';
 import { cloudSyncErrorMessage } from './cloud-sync-error-text.mjs';
@@ -232,29 +233,6 @@ async function beginFreshPull() {
   }
 }
 
-/**
- * A pull came back with content this device cannot open, and it holds no key
- * for the room: the room got its key after this device last looked (another
- * member created it, e.g. on their next login). Fetch it now with the room's
- * join code. Before, only rendering the ⇄ panel retried this, so the device
- * silently showed nothing new until someone opened ⇄.
- * @returns {Promise<boolean>} true when a key is now cached
- */
-async function loadMissingRoomDek(api, roomId) {
-  try {
-    const [{ loadRoomDek }, { getCloudSyncRoomSnapshot }] = await Promise.all([
-      import('./room-dek.mjs'),
-      import('./settings.mjs'),
-    ]);
-    if (getCachedRoomDek(roomId)) return false; // a key that still cannot open it: nothing to retry
-    const snap = getCloudSyncRoomSnapshot();
-    const code = snap && snap.id === roomId ? snap.code : '';
-    return !!(code && (await loadRoomDek(api, roomId, code)));
-  } catch {
-    return false;
-  }
-}
-
 /** Above this the id list would bloat every pull URL; the server then sends the full snapshot. */
 const LABS_HAVE_MAX_IDS = 300;
 
@@ -276,7 +254,7 @@ async function pullWithKeyRetry(api, roomId, since, pollMobile) {
   const labsHave = since > 0 ? await localPatientIdsForPull() : undefined;
   const opts = pollMobile || labsHave ? { mobile: !!pollMobile, labsHave } : undefined;
   const result = await api.pull(roomId, since, opts);
-  if (!result?.locked || !(await loadMissingRoomDek(api, roomId))) return result;
+  if (!result?.locked || !(await loadActiveRoomDek(api, roomId))) return result;
   return api.pull(roomId, since, opts);
 }
 
@@ -487,6 +465,7 @@ async function flushOutboxRows(ctx, roomId, rows, onProgress) {
     return null;
   } catch (err) {
     drainSyncedLabSidecarsFromOutbox(outbox);
+    if (err?.data?.error === 'room_key_required') dropRefusedClinicalOps(ctx, rows);
     const ids = new Set(rows.map((row) => String(row?.clientMutationId || '')));
     const stillPending = outbox.list().some(function (row) {
       return ids.has(String(row?.clientMutationId || ''));
@@ -499,6 +478,96 @@ async function flushOutboxRows(ctx, roomId, rows, onProgress) {
     });
     return err;
   }
+}
+
+/**
+ * The Worker refused a plain team list over its sealed one. Never resend it:
+ * it was built without the sealed rows, and a sealed team list replaces the
+ * room copy whole. Drop only the team op (patient ops in the row stay queued);
+ * the local DB keeps the truth and reexportClinicalOpsOnceKeyed sends a fresh,
+ * merged export once the key is held.
+ * @param {object} ctx @param {{ clientMutationId: string, ops?: unknown[] }[]} rows
+ */
+function dropRefusedClinicalOps(ctx, rows) {
+  for (const row of rows) {
+    const teamOps = rowOps(row).filter((op) => op?.path === 'clinicalOps');
+    if (!teamOps.length) continue;
+    ctx.outbox.removeOps(row.clientMutationId, teamOps);
+    ctx.reexportClinicalOps = true;
+    // api.push just loaded the key: no other queued team op goes out in this loop unmerged.
+    ctx.holdClinicalOps = true;
+  }
+}
+
+/** @param {{ path?: unknown, updatedAt?: unknown }} op */
+const teamOpKey = (op) => `${op?.updatedAt ?? ''}`;
+
+/**
+ * Queued team-list ops this device built before it merged the room's list.
+ * A keyed device sends clinicalOps sealed, and a sealed team list replaces the
+ * room copy whole with any fresh baseRevision: one queued while keyless (the
+ * key loaded later on a locked pull, or a refused 409) would erase peers' rows.
+ * The export this flush just made from the merged DB is not one of them.
+ * @param {object} ctx
+ */
+function queuedUnmergedClinicalOps(ctx) {
+  const fresh = ctx.freshClinicalOps || new Set();
+  return ctx.outbox.list().flatMap((row) =>
+    rowOps(row)
+      .filter((op) => op?.path === 'clinicalOps' && !fresh.has(teamOpKey(op)))
+      .map((op) => ({ row, op }))
+  );
+}
+
+/**
+ * The room's whole team list (scope=clinicalOps), merged into the local DB.
+ * @param {object} ctx @param {string} roomId @returns {Promise<boolean>} false: not merged
+ */
+async function pullAndMergeRoomTeamList(ctx, roomId) {
+  try {
+    const doc = (await ctx.api.pull(roomId, 0, { scope: 'clinicalOps' }))?.state?.clinicalOps;
+    if (doc == null) return true; // the room has no team list yet: nothing to lose
+    if (isEncryptedEnvelope(doc)) return false; // the key still cannot open it
+    const { applyClinicalOpsSnapshot } = await import('../../clinical-ops-sync.mjs');
+    return (await applyClinicalOpsSnapshot(doc))?.ok === true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Before a keyed device sends a queued team list (or after dropRefusedClinicalOps):
+ * pull the room's team list (scope=clinicalOps, the whole doc whatever the
+ * cursor), merge it into the local DB, drop the queued team ops and export again
+ * (pushCloudClinicalOpsNow). The only trigger for a device with no team sala and
+ * no room sala: pull-apply's repushClinicalOpsIfRoomLacksLocal needs a sala.
+ * Pull or merge fails → the queued team ops are held out of this flush (never
+ * dropped, never pushed unmerged); the next flush tries again.
+ * At the end of a flush only a refusal in this flush triggers it (afterRefusal),
+ * so a failing pull costs one try per flush.
+ * @param {object} ctx @param {string} roomId @param {{ afterRefusal?: boolean }} [o]
+ */
+async function reexportClinicalOpsOnceKeyed(ctx, roomId, o = {}) {
+  if (o.afterRefusal && !ctx.reexportClinicalOps) return;
+  ctx.holdClinicalOps = false;
+  if (!getCachedRoomDek(roomId)) return;
+  const stale = queuedUnmergedClinicalOps(ctx);
+  if (!ctx.reexportClinicalOps && !stale.length) return;
+  ctx.reexportClinicalOps = false;
+  if (!(await pullAndMergeRoomTeamList(ctx, roomId))) {
+    ctx.holdClinicalOps = stale.length > 0;
+    return;
+  }
+  for (const { row, op } of queuedUnmergedClinicalOps(ctx)) ctx.outbox.removeOps(row.clientMutationId, [op]);
+  try {
+    const { pushCloudClinicalOpsNow } = await import('./mutate-bridge-clinical-ops.mjs');
+    await pushCloudClinicalOpsNow();
+  } catch {
+    /* the local DB keeps the team list; the next team change exports it */
+  }
+  ctx.freshClinicalOps = new Set(
+    ctx.outbox.list().flatMap((row) => rowOps(row).filter((op) => op?.path === 'clinicalOps').map(teamOpKey))
+  );
 }
 
 /** @param {{ clientMutationId?: string, enqueuedAt?: number }} row */
@@ -607,10 +676,12 @@ async function pullThenRebuildMonitoreoOps(ctx) {
  */
 export function sendableOutboxRows(ctx) {
   const rows = ctx.outbox.list();
-  if (!ctx.holdMonitoreo) return rows;
-  return rows
-    .map((row) => ({ ...row, ops: rowOps(row).filter((op) => !MONITOREO_OP_PATH.test(String(op?.path || ''))) }))
-    .filter((row) => row.ops.length);
+  if (!ctx.holdMonitoreo && !ctx.holdClinicalOps) return rows;
+  /** @param {{ path?: unknown }} op */
+  const held = (op) =>
+    (ctx.holdMonitoreo && MONITOREO_OP_PATH.test(String(op?.path || ''))) ||
+    (ctx.holdClinicalOps && op?.path === 'clinicalOps');
+  return rows.map((row) => ({ ...row, ops: rowOps(row).filter((op) => !held(op)) })).filter((row) => row.ops.length);
 }
 
 /** @param {object} ctx */
@@ -623,9 +694,13 @@ async function runFlushOutbox(ctx) {
     return;
   }
   splitLabBackfillInOutbox(outbox);
+  // A refusal in an earlier flush, key loaded since: re-export even when nothing else is queued.
+  await reexportClinicalOpsOnceKeyed(ctx, roomId, { afterRefusal: true });
   if (outbox.list().length === 0) return;
   setStatus('syncing');
   await pullThenRebuildMonitoreoOps(ctx);
+  // That pull can load the room key (pullWithKeyRetry): merge a team list queued keyless before the send loop.
+  await reexportClinicalOpsOnceKeyed(ctx, roomId);
   /** One stuck row (e.g. one patient's oversized batch) must not block every other row. */
   let firstErr = null;
   let doneOps = 0;
@@ -660,6 +735,7 @@ async function runFlushOutbox(ctx) {
       if (!firstErr) throw err;
     }
   }
+  await reexportClinicalOpsOnceKeyed(ctx, roomId, { afterRefusal: true });
   if (firstErr) {
     setStatus('error', cloudSyncErrorMessage(firstErr, 'No se pudo enviar un cambio a la nube.'));
     throw firstErr;

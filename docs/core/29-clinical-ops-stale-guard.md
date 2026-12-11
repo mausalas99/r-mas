@@ -149,3 +149,11 @@ was 14:20:54 (rev 54965).
    newer push had stored.
 
 Both need a per-row stamp rule like the membership lists. Not changed yet.
+
+## Mixed versions: sealed team doc, keyless writer (2026-12-11)
+
+Rule: once the stored `clinicalOps` is sealed (`enc: 1`), the Worker refuses a push that carries a plain `clinicalOps` (or a plain `null`) in full: 409 `room_key_required`, nothing written, no revision, no sidecar row. Before this, the merge kept `enc/iv/ct` and hid the plain rows from every keyed device (IM room, 2026-12-11).
+The client never resends the refused ops: they were built without the sealed rows, and a sealed team list replaces the room copy whole. `api.push` only loads the key (active room, join code from the room meta; a code that fails is not tried again this session). The sala team push then pulls since 0, merges and pushes the union once, like a stale copy, and only when the pulled list opened and merged. A team op queued in the outbox is dropped on that 409 (patient ops in the row stay queued): resent later, sealed, with a fresh base revision, it would pass the stale guard and replace the list whole. Once the key is held, the flush pulls the room's team list (`scope=clinicalOps`), merges it and exports again (`reexportClinicalOpsOnceKeyed`). With no key, nothing goes out and the error line says to restart R+.
+Apple apps on the shared `NubeAPI` (R+ iOS, RPlusMac, HF, Neumo, widget) send `X-Client-Kind: ios`; below build `MIN_IOS_BUILD_SEALED_TEAM_DOC` (4) a plain team list gets 426 `update_required` instead (older builds drop a 409 row). This is a safety net: no old Apple build can send a plain or null `clinicalOps` into a sealed doc (only `teamWrite` builds it; keyless returns before any push, keyed sends sealed). Team writes are direct, not queued: a 426 shows its message and patient rows keep flowing. Only `/mutations`; a pull is never refused.
+A plain doc in a keyed room still merges as before; patient, lab, todo and settings paths have no gate.
+Open: a push to ANOTHER sala's sealed team doc stays refused until that room is opened on the device (only the active room's key is loaded); the other salas still push.

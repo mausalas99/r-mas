@@ -2,7 +2,7 @@ const API_PREFIX = '/api/sync/v1';
 
 import { cloudSyncHttpFetch } from './api-transport.mjs';
 import { getCachedAppVersion } from './app-version.mjs';
-import { getCachedRoomDek, markRoomUnprotected, notePulledPlaintext } from './room-dek.mjs';
+import { getCachedRoomDek, loadActiveRoomDek, markRoomUnprotected, notePulledPlaintext } from './room-dek.mjs';
 import { isEncryptedEnvelope } from './crypto.mjs';
 import {
   encryptOpsForPush,
@@ -114,7 +114,13 @@ async function decryptPulledPayload(dek, data) {
   return locked;
 }
 
-export function createCloudSyncApi({ getBaseUrl, getToken, getAdminKey, getRoomDek = getCachedRoomDek }) {
+export function createCloudSyncApi({
+  getBaseUrl,
+  getToken,
+  getAdminKey,
+  getRoomDek = getCachedRoomDek,
+  loadRoomKey = loadActiveRoomDek,
+}) {
   /**
    * @param {string} path
    * @param {{ method?: string, body?: unknown }} [opts]
@@ -167,7 +173,7 @@ export function createCloudSyncApi({ getBaseUrl, getToken, getAdminKey, getRoomD
     return data;
   }
 
-  return {
+  const api = {
     ping: () => req('/ping'),
     register: (body) => req('/auth/register', { method: 'POST', body: { ...body, appVersion: getCachedAppVersion() } }),
     login: (body) => req('/auth/login', { method: 'POST', body: { ...body, appVersion: getCachedAppVersion() } }),
@@ -216,7 +222,16 @@ export function createCloudSyncApi({ getBaseUrl, getToken, getAdminKey, getRoomD
         dek && Array.isArray(body?.ops)
           ? { ...body, ops: await encryptOpsForPush(dek, body.ops) }
           : body;
-      return req(`/rooms/${roomId}/mutations`, { method: 'POST', body: encryptedBody });
+      try {
+        return await req(`/rooms/${roomId}/mutations`, { method: 'POST', body: encryptedBody });
+      } catch (err) {
+        // The room got its key after this device loaded it. Load it for the next try,
+        // but never resend here: these ops were built without the sealed rows, and a
+        // sealed team list replaces the room copy whole. The caller pulls first
+        // (pushLocalClinicalOpsToSala) or keeps the ops queued (outbox).
+        if (err?.data?.error === 'room_key_required' && !getRoomDek(roomId)) await loadRoomKey(api, roomId);
+        throw err;
+      }
     },
 
     adminOverview: () => req('/admin/overview'),
@@ -250,4 +265,5 @@ export function createCloudSyncApi({ getBaseUrl, getToken, getAdminKey, getRoomD
       req('/admin/service-config', { method: 'PUT', body: { config }, headers: adminPin ? { 'X-Admin-Pin': adminPin } : undefined }),
     adminVersionStats: () => req('/admin/version-stats'),
   };
+  return api;
 }

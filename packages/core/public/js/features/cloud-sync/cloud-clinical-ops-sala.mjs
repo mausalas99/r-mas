@@ -3,6 +3,8 @@
  */
 import { createCloudSyncApi } from './api-client.mjs';
 import { pushCloudOpsDirect } from './cloud-push-direct.mjs';
+import { getCachedRoomDek } from './room-dek.mjs';
+import { isEncryptedEnvelope } from './crypto.mjs';
 import { cloudSyncNowIso } from './cloud-sync-clock.mjs';
 import { hydrateClinicalTeamsAfterCloudPull } from './clinical-ops-hydrate.mjs';
 import { createOpFold, foldCloudOp } from './pull-apply-state.mjs';
@@ -181,6 +183,20 @@ function nextClinicalOpsStamp() {
 }
 
 /**
+ * The Worker refused this device's team list (stale copy, or plain over sealed):
+ * pull the room copy since 0, merge it, push the union once. A failed pull or a
+ * second refusal stops: no push loop.
+ * @param {string} normalized @param {{ retried?: boolean }} opts @param {string} reason
+ */
+async function repullThenPushOnce(normalized, opts, reason) {
+  if (opts.retried) return { ok: false, reason };
+  const pulled = await pullClinicalOpsForSala(normalized, { since: 0, repush: false }).catch(() => null);
+  // The push replaces the room's list whole: only push a list that merged the room's.
+  if (pulled?.ok !== true || pulled.merged !== true) return { ok: false, reason };
+  return pushLocalClinicalOpsToSala(normalized, { retried: true });
+}
+
+/**
  * Raw push, no merge. Not exported: an encrypted clinicalOps push replaces the
  * room copy whole, so a push from a Mac that has not pulled first drops peers'
  * leave tombstones and brings the member back for everyone. Callers use
@@ -204,7 +220,9 @@ export async function pushLocalClinicalOpsToSala(sala, opts = {}) {
   const updatedAt = nextClinicalOpsStamp();
   const api = createApi();
 
-  const pushed = await pushCloudOpsDirect(
+  let pushed;
+  try {
+    pushed = await pushCloudOpsDirect(
     api,
     String(room.id),
     [
@@ -220,15 +238,17 @@ export async function pushLocalClinicalOpsToSala(sala, opts = {}) {
     // brings the entry ops committed before ours (moving it here skipped them).
     (revision) => advanceSalaRoomRevision(normalized, revision)
   );
+  } catch (err) {
+    // Sealed room, and this device sent its list plain: api.push loaded the key.
+    // Same as a stale copy: pull the sealed list, merge it, push the union once.
+    const keyNowHeld = err?.data?.error === 'room_key_required' && getCachedRoomDek(String(room.id));
+    if (!keyNowHeld) throw err;
+    return repullThenPushOnce(normalized, opts, 'room_key_required');
+  }
 
   // The Worker refused a copy built on an old pull (docs/core/29): pull the room
   // copy, merge it in, push the union once more. A failed pull or a second refusal stops.
-  if (pushed.staleClinicalOps > 0) {
-    if (opts.retried) return { ok: false, reason: 'stale_clinicalOps' };
-    const pulled = await pullClinicalOpsForSala(normalized, { since: 0, repush: false }).catch(() => null);
-    if (pulled?.ok !== true) return { ok: false, reason: 'stale_clinicalOps' };
-    return pushLocalClinicalOpsToSala(normalized, { retried: true });
-  }
+  if (pushed.staleClinicalOps > 0) return repullThenPushOnce(normalized, opts, 'stale_clinicalOps');
 
   return { ok: true, sala: normalized, roomId: String(room.id), ...pushed };
 }
@@ -382,20 +402,19 @@ function foldClinicalOpsFromOps(ops) {
   return fold.clinicalOps ?? null;
 }
 
-/** @param {unknown} clinicalOps */
+/** @param {unknown} clinicalOps @returns {Promise<boolean>} true when the copy merged */
 async function applyClinicalOpsSnapshot(clinicalOps) {
   const { isClinicalOpsSyncAvailable, applyClinicalOpsSnapshot } = await import(
     '../../clinical-ops-sync.mjs'
   );
   if (isClinicalOpsSyncAvailable()) {
-    await applyClinicalOpsSnapshot(clinicalOps);
-    return;
+    return (await applyClinicalOpsSnapshot(clinicalOps))?.ok === true;
   }
   // iPad/PWA: no SQLCipher — hydrate session scope from the snapshot directly.
   const { applyClinicalScopeFromOpsSnapshot } = await import(
     '../../clinical-access-runtime.mjs'
   );
-  applyClinicalScopeFromOpsSnapshot(clinicalOps);
+  return !!applyClinicalScopeFromOpsSnapshot(clinicalOps);
 }
 
 /** @param {string} sala */
@@ -453,13 +472,16 @@ export async function pullClinicalOpsForSala(sala, opts = {}) {
   }
 
   const { ops, clinicalOps } = resolveClinicalOpsFromPull(pull);
+  // merged: the room's team list is now in the local DB. Not so when the merge
+  // failed or the copy is still sealed (no key, or a key that cannot open it).
+  let merged = false;
   if (clinicalOps != null) {
-    await applyClinicalOpsSnapshot(clinicalOps);
+    merged = (await applyClinicalOpsSnapshot(clinicalOps)) && !isEncryptedEnvelope(clinicalOps);
     if (opts.repush !== false) await repushClinicalOpsIfRoomLacksLocal(normalized, clinicalOps);
   }
 
   await hydrateClinicalTeamsAfterCloudPull();
-  return { ok: true, sala: normalized, ops: ops.length };
+  return { ok: true, sala: normalized, ops: ops.length, merged };
 }
 
 /**
@@ -488,13 +510,22 @@ export async function pushClinicalOpsForSalas(salas) {
   ];
   if (!targets.length) return { ok: false, reason: 'no_salas' };
   let last = { ok: false, reason: 'no_push' };
+  let firstErr = null;
   for (const sala of targets) {
-    last = await syncClinicalOpsForSala(sala);
+    // One sala's refusal (e.g. another sala's sealed room this device holds no key
+    // for) must not stop the salas after it. The first error is thrown at the end.
+    try {
+      last = await syncClinicalOpsForSala(sala);
+    } catch (err) {
+      firstErr ||= err;
+      last = { ok: false, reason: 'push_failed' };
+    }
     // Each sala fires two document-wide CustomEvents to dozens of listeners.
     // Yield a frame between salas so a multi-sala sync can't chain them into
     // one unbroken block on the main thread.
     await new Promise(requestAnimationFrame);
   }
+  if (firstErr) throw firstErr;
   return last;
 }
 

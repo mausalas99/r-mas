@@ -341,3 +341,30 @@ describe('admin «Cambiar código» with the atomic Worker endpoint', () => {
     assert.equal((await planRoomCodeChange(api, 'room-1')).kind, 'legacy');
   });
 });
+
+describe('loadActiveRoomDek — a stale room code is tried once per session', () => {
+  it('a wrong code fetches and fails once; the next automatic try does not fetch again', async () => {
+    const { loadActiveRoomDek } = await import('./room-dek.mjs');
+    clearRoomDekCache();
+    let wrapped = null;
+    await ensureRoomDek({ setRoomDek: async (_id, body) => { wrapped = body; return { ok: true }; } }, 'room-stale', 'GOOD23');
+    clearRoomDekCache();
+    const store = new Map([['rpc-cloud-sync-room-meta', JSON.stringify({ id: 'room-stale', code: 'OLD999' })]]);
+    const prev = globalThis.sessionStorage;
+    globalThis.sessionStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+    let fetches = 0;
+    const api = { getRoomDek: async () => { fetches += 1; return { dek: wrapped }; } };
+    try {
+      assert.equal(await loadActiveRoomDek(api, 'room-stale'), false);
+      assert.equal(fetches, 1, 'first try fetches the wrapped key');
+      assert.equal(await loadActiveRoomDek(api, 'room-stale'), false);
+      assert.equal(fetches, 1, 'same stale code: no second fetch');
+      store.set('rpc-cloud-sync-room-meta', JSON.stringify({ id: 'room-stale', code: 'GOOD23' }));
+      assert.equal(await loadActiveRoomDek(api, 'room-stale'), true, 'a new code is tried again');
+      assert.equal(fetches, 2);
+    } finally {
+      globalThis.sessionStorage = prev;
+      clearRoomDekCache();
+    }
+  });
+});

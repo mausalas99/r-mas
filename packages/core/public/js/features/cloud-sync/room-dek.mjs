@@ -61,11 +61,21 @@ const unprotectedRooms = new Set();
  */
 const plaintextSeenRooms = new Set();
 
+/**
+ * roomId + join code whose wrapped key did not open (stale code). The automatic
+ * loader (loadActiveRoomDek) skips them for the session, so a push or pull loop
+ * does not repeat the fetch, the PBKDF2 and a WRAP_FAILED audit row each time.
+ * @type {Set<string>}
+ */
+const wrongCodeRooms = new Set();
+const wrongCodeKey = (roomId, code) => `${roomId}\n${code}`;
+
 /** Drops all cached DEKs — call on logout. */
 export function clearRoomDekCache() {
   dekByRoomId.clear();
   unprotectedRooms.clear();
   plaintextSeenRooms.clear();
+  wrongCodeRooms.clear();
 }
 
 /**
@@ -205,6 +215,7 @@ export async function unwrapAndCacheRoomDek(roomId, wrapped, roomCode) {
     return dek;
   } catch (err) {
     unprotectedRooms.add(String(roomId));
+    wrongCodeRooms.add(wrongCodeKey(String(roomId), roomCode));
     await auditDekEvent(DEK_EVENTS.WRAP_FAILED, { roomId, phase: 'load', message: String(err?.message || err) });
     return null;
   }
@@ -253,6 +264,26 @@ export async function loadRoomDek(api, roomId, roomCode) {
 export async function retryRoomDekIfUnprotected(api, roomId, roomCode) {
   if (!isRoomUnprotected(roomId)) return;
   await loadRoomDek(api, roomId, roomCode).catch(() => {});
+}
+
+/**
+ * The server says this room has content (or a team doc) this device cannot open
+ * or must seal, and the device holds no key: the room got its key after this
+ * device last looked (another member created it, e.g. on their next login). Fetch
+ * it now with the active room's join code.
+ * @returns {Promise<boolean>} true when a key is now cached
+ */
+export async function loadActiveRoomDek(api, roomId) {
+  try {
+    if (getCachedRoomDek(roomId)) return false; // a key that still cannot open it: nothing to retry
+    const { getCloudSyncRoomSnapshot } = await import('./settings.mjs');
+    const snap = getCloudSyncRoomSnapshot();
+    const code = snap && snap.id === roomId ? snap.code : '';
+    if (!code || wrongCodeRooms.has(wrongCodeKey(String(roomId), code))) return false;
+    return !!(await loadRoomDek(api, roomId, code));
+  } catch {
+    return false;
+  }
 }
 
 /**

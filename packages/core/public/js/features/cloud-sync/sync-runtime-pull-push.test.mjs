@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createOutbox } from './outbox.mjs';
 import { createPullPush } from './sync-runtime-pull-push.mjs';
 import { cloudPullProgress } from '../../clinical-session-context.mjs';
-import { ensureRoomDek, clearRoomDekCache, markRoomUnprotected } from './room-dek.mjs';
+import { ensureRoomDek, clearRoomDekCache, markRoomUnprotected, getCachedRoomDek } from './room-dek.mjs';
 
 // Node's navigator has no onLine; the flush skips while offline.
 Object.defineProperty(globalThis.navigator, 'onLine', { value: true, configurable: true });
@@ -120,6 +120,199 @@ test('a failed grouped POST retries rows one by one, so the good row still goes 
   assert.deepEqual(pushed, [[bad, good], [bad], [good]]);
   assert.deepEqual(left, ['bad']);
   assert.equal(error?.status, 400);
+});
+
+/**
+ * Device with no team sala and no room sala (team list goes by the outbox).
+ * Local DB: MINE. Room's sealed list (as the keyed client decrypts it): PEER.
+ * `push`/`pull` override the fake Worker; both get the shared `server`.
+ */
+async function teamOutboxHarness({ push, pull } = {}) {
+  seq += 1;
+  clearRoomDekCache();
+  const MINE = { team_id: `t-synth-mine-${seq}` };
+  const PEER = { team_id: `t-synth-peer-${seq}` };
+  const note = { path: `entries/p${seq}/note`, value: { texto: 'demo' }, updatedAt: '2026-12-11T12:00:01.000Z' };
+  const h = { MINE, PEER, note, local: { teams: [MINE] } };
+  const prevWindow = globalThis.window;
+  const prevSession = globalThis.sessionStorage;
+  globalThis.window = {
+    rplusDb: {
+      dbClinicalOpsExport: async () => ({ snapshot: structuredClone(h.local) }),
+      dbClinicalOpsMerge: async ({ snapshot }) => {
+        const ids = new Set(h.local.teams.map((t) => t.team_id));
+        h.local = { teams: [...h.local.teams, ...(snapshot?.teams || []).filter((t) => !ids.has(t.team_id))] };
+        return { ok: true, changed: true };
+      },
+    },
+    dispatchEvent() {},
+  };
+  // The re-export and the monitoreo rebuild load UI modules that touch a bare
+  // document, also after the test ends: the stub stays for the whole file.
+  globalThis.document ??= {
+    readyState: 'complete',
+    dispatchEvent: () => true,
+    addEventListener() {},
+    removeEventListener() {},
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    getElementById: () => null,
+  };
+  const store = new Map();
+  globalThis.sessionStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+  const server = { teams: [PEER], refused: 0, scopedPulls: 0, pulls: 0, pushedPaths: [] };
+  h.server = server;
+  const mem = [];
+  const outbox = createOutbox({ load: () => mem.slice(), save: (next) => mem.splice(0, mem.length, ...next) });
+  h.outbox = outbox;
+  outbox.enqueue({ clientMutationId: 'm-team', ops: [{ path: 'clinicalOps', value: { teams: [MINE] }, updatedAt: '2026-12-11T12:00:00.000Z' }, note] });
+  const api = {
+    push: async (roomId, body) => {
+      server.pushedPaths.push(...body.ops.map((op) => op.path));
+      const answer = push && (await push(roomId, body, server));
+      if (answer) return answer;
+      for (const op of body.ops) if (op.path === 'clinicalOps') server.teams = op.value.teams;
+      return { revision: 2 };
+    },
+    pull: async (roomId, since, opts) => {
+      if (opts?.scope === 'clinicalOps') {
+        server.scopedPulls += 1;
+        return (
+          (pull && (await pull(roomId, since, opts, server))) ||
+          { revision: 1, scope: 'clinicalOps', state: { clinicalOps: { teams: structuredClone(server.teams) } } }
+        );
+      }
+      server.pulls += 1;
+      return (pull && (await pull(roomId, since, opts, server))) || { revision: 1, ops: [] };
+    },
+  };
+  h.api = api;
+  const { configureCloudMutateBridge } = await import('./mutate-bridge.mjs');
+  const { setCloudRoomConnected } = await import('./nube-sync-policy.mjs');
+  configureCloudMutateBridge({ outbox, getRevision: () => 1, flush() {}, getActorId: () => 'actor-synth' });
+  setCloudRoomConnected(true);
+  Object.assign(h, createPullPush(
+    { api, outbox, getRoomId: () => 'room-1', getRevision: () => 1, setRevision() {}, applyPullResult: async () => {} },
+    () => {},
+    { pendingCount: () => outbox.list().length, refreshIdleStatus() {} },
+    { markLocalWrite() {} },
+  ));
+  h.cleanup = () => {
+    setCloudRoomConnected(false);
+    configureCloudMutateBridge(null);
+    globalThis.window = prevWindow;
+    globalThis.sessionStorage = prevSession;
+    clearRoomDekCache();
+  };
+  h.teamIds = (teams) => teams.map((t) => t.team_id).sort();
+  h.assertAllSentWithPeer = () => {
+    assert.equal(outbox.list().length, 0);
+    assert.deepEqual(h.teamIds(server.teams), h.teamIds([MINE, PEER]), 'the peer row survives');
+  };
+  h.queuedTeamOps = () => outbox.list().flatMap((r) => r.ops).filter((op) => op.path === 'clinicalOps');
+  return h;
+}
+
+const keyRequiredErr = () => Object.assign(new Error('La sala ahora está protegida.'), { status: 409, data: { error: 'room_key_required' } });
+
+test('room_key_required on a queued team list: the team op leaves the queue, patient ops stay; once keyed, the merged list goes out', async () => {
+  const h = await teamOutboxHarness({
+    push: async (_roomId, body, server) => {
+      if (!body.ops.some((op) => op.path === 'clinicalOps') || getCachedRoomDek('room-1')) return null;
+      server.refused += 1;
+      // Like api-client: load the room key on this answer, then rethrow.
+      await ensureRoomDek({ setRoomDek: async () => ({ ok: true }) }, 'room-1', 'CODE23');
+      throw keyRequiredErr();
+    },
+  });
+  try {
+    const err = await h.flushOutbox().then(() => null, (e) => e);
+    assert.equal(err?.data?.error, 'room_key_required');
+    assert.equal(h.server.refused, 1);
+    assert.equal(h.server.scopedPulls, 1, 'the key loaded: the sealed list was pulled and merged');
+    assert.deepEqual(h.teamIds(h.local.teams), h.teamIds([h.MINE, h.PEER]));
+    const paths = h.outbox.list().flatMap((row) => row.ops.map((op) => op.path));
+    assert.ok(paths.includes(h.note.path), 'the patient op stays queued');
+    assert.equal(h.outbox.list().find((r) => r.clientMutationId === 'm-team')?.ops.some((op) => op.path === 'clinicalOps'), false, 'the refused team op left the queue');
+    assert.equal(h.queuedTeamOps().length, 1, 'a fresh export of the merged list is queued');
+    await h.flushOutbox();
+    h.assertAllSentWithPeer();
+  } finally {
+    h.cleanup();
+  }
+});
+
+test('a team list queued keyless, then a locked pull loads the key: the flush merges first, the peer row survives, no scoped-pull loop', async () => {
+  let wrapped = null;
+  await ensureRoomDek({ setRoomDek: async (_id, body) => { wrapped = body; return { ok: true }; } }, 'room-1', 'CODE23');
+  let teamPushRefused = true;
+  const h = await teamOutboxHarness({
+    // The normal pull comes back locked once: pullWithKeyRetry loads the key and pulls again.
+    pull: async (_roomId, _since, opts, server) => (opts?.scope ? null : server.pulls === 1 ? { revision: 1, ops: [], locked: true } : { revision: 5, ops: [] }),
+    // The fresh export is refused during the first flush: it stays queued for the next one.
+    // (400, not 503: a 503 would shrink the shared push pacer for later tests.)
+    push: async (_roomId, body) => {
+      if (teamPushRefused && body.ops.some((op) => op.path === 'clinicalOps')) {
+        throw Object.assign(new Error('rechazado'), { status: 400 });
+      }
+      return null;
+    },
+  });
+  h.api.getRoomDek = async () => ({ dek: wrapped });
+  sessionStorage.setItem('rpc-cloud-sync-room-meta', JSON.stringify({ id: 'room-1', code: 'CODE23' }));
+  try {
+    await h.pullLatest();
+    assert.ok(getCachedRoomDek('room-1'), 'the locked pull loaded the key');
+    await h.flushOutbox().catch(() => {});
+    assert.equal(h.server.scopedPulls, 1);
+    assert.deepEqual(h.teamIds(h.local.teams), h.teamIds([h.MINE, h.PEER]));
+    assert.equal(h.queuedTeamOps().length, 1, 'only the fresh export is queued (the refusal kept it)');
+    teamPushRefused = false;
+    await h.flushOutbox();
+    assert.equal(h.server.scopedPulls, 1, 'the fresh export does not start another scoped pull');
+    h.assertAllSentWithPeer();
+  } finally {
+    h.cleanup();
+  }
+});
+
+test('a queued monitoreo op makes the flush pull first; that locked pull loads the key: the team list still merges before it goes out', async () => {
+  let wrapped = null;
+  await ensureRoomDek({ setRoomDek: async (_id, body) => { wrapped = body; return { ok: true }; } }, 'room-1', 'CODE23');
+  const h = await teamOutboxHarness({
+    // Only the flush's own pull (pullThenRebuildMonitoreoOps) runs: locked once, then open.
+    pull: async (_roomId, _since, opts, server) => (opts?.scope ? null : server.pulls === 1 ? { revision: 1, ops: [], locked: true } : { revision: 5, ops: [] }),
+  });
+  h.api.getRoomDek = async () => ({ dek: wrapped });
+  sessionStorage.setItem('rpc-cloud-sync-room-meta', JSON.stringify({ id: 'room-1', code: 'CODE23' }));
+  h.outbox.enqueue({ clientMutationId: 'm-mon', ops: [{ path: `entries/pm${seq}/monitoreo`, value: { historial: [] }, updatedAt: '2026-12-11T12:00:02.000Z' }] });
+  try {
+    await h.flushOutbox().catch(() => {});
+    assert.ok(getCachedRoomDek('room-1'), 'the flush pull loaded the key');
+    assert.equal(h.server.scopedPulls, 1);
+    assert.deepEqual(h.teamIds(h.server.teams), h.teamIds([h.MINE, h.PEER]), 'the peer row survives');
+  } finally {
+    h.cleanup();
+  }
+});
+
+test('keyed, but the team-list pull fails: the queued team op is held (not dropped, not pushed); patient ops still go', async () => {
+  const h = await teamOutboxHarness({
+    pull: async (_roomId, _since, opts) => {
+      if (opts?.scope) throw Object.assign(new Error('busy'), { status: 503 });
+      return null;
+    },
+  });
+  await ensureRoomDek({ setRoomDek: async () => ({ ok: true }) }, 'room-1', 'CODE23');
+  try {
+    await h.flushOutbox().catch(() => {});
+    assert.equal(h.server.scopedPulls, 1);
+    assert.ok(h.server.pushedPaths.includes(h.note.path), 'the patient op went out');
+    assert.ok(!h.server.pushedPaths.includes('clinicalOps'), 'the team op was not pushed');
+    assert.deepEqual(h.queuedTeamOps().map((op) => op.value), [{ teams: [h.MINE] }], 'the team op is still queued');
+  } finally {
+    h.cleanup();
+  }
 });
 
 /** Pull-only harness: no outbox, revision from the caller. */

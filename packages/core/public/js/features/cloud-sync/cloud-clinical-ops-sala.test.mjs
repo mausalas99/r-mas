@@ -192,3 +192,143 @@ describe('pushLocalClinicalOpsToSala: stale_clinicalOps', () => {
     assert.deepEqual(log, ['push base=0', 'pull']);
   });
 });
+
+/** Fake Worker for the sealed-room tests: answers ensure-turn, hands the rest to `handle`. */
+function fakeSalaWorker(handle) {
+  globalThis.fetch = async (url, init = {}) => {
+    const u = decodeURIComponent(String(url));
+    if (u.endsWith('/rooms/ensure-turn')) {
+      const sala = JSON.parse(String(init.body || '{}')).sala;
+      return json({ room: { id: `room-${sala}`, code: 'ABC123', sala, turnKey: currentTurnKey() } });
+    }
+    return handle(init.method || 'GET', u, init);
+  };
+}
+const keyRequired = () =>
+  new Response(JSON.stringify({ error: 'room_key_required', message: 'La sala ahora está protegida.' }), {
+    status: 409,
+    headers: { 'content-type': 'application/json' },
+  });
+
+/**
+ * A keyless device (open since before the keying) and a sealed sala room. The
+ * Worker refuses its plain team list (409 room_key_required). The device must
+ * load the key, PULL the sealed doc and merge it, and only then push sealed:
+ * a blind sealed resend of its own old list would erase the peer's rows.
+ */
+describe('pushLocalClinicalOpsToSala: room_key_required (sealed room, keyless device)', () => {
+  globalThis.requestAnimationFrame ??= (cb) => setTimeout(cb, 0);
+  const PEER = { team_id: 'team-peer-synth', name: 'EQUIPO DEMO PAR' };
+  const MINE = { team_id: 'team-mine-synth', name: 'EQUIPO DEMO MIO' };
+  const SALA_K = 'Sala 1';
+  const ROOM_K = `room-${SALA_K}`;
+
+  /** @param {{ rotated?: boolean }} [o] rotated: the doc is sealed with a key the room code no longer opens */
+  async function sealedRoom(o = {}) {
+    const { deriveInternoSubkey, encryptValue, generateDek } = await import('./crypto.mjs');
+    const { ensureRoomDek, clearRoomDekCache } = await import('./room-dek.mjs');
+    let wrapped = null;
+    const dek = await ensureRoomDek({ setRoomDek: async (_id, body) => { wrapped = body; return { ok: true }; } }, ROOM_K, 'ABC123');
+    clearRoomDekCache(); // this device never loaded the key
+    const teamKey = await deriveInternoSubkey(o.rotated ? await generateDek() : dek); // clinicalOps uses the Interno subkey
+    const server = { revision: 20, coRev: 20, stored: await encryptValue(teamKey, { teams: [PEER] }), refused: 0, posts: 0 };
+    fakeSalaWorker(async (method, u, init) => {
+      if (u.endsWith(`/rooms/${ROOM_K}/dek`)) return json({ dek: wrapped });
+      if (method === 'GET') return json({ revision: server.revision, scope: 'clinicalOps', state: { clinicalOps: server.stored } });
+      if (!u.includes('/mutations')) return json({ ok: true });
+      server.posts += 1;
+      const body = JSON.parse(String(init.body));
+      const value = body.ops[0].value;
+      if (!value?.enc) {
+        server.refused += 1;
+        return keyRequired();
+      }
+      if (body.baseRevision < server.coRev) {
+        return json({ revision: server.revision, applied: [], rejected: [{ op: { path: 'clinicalOps' }, reason: 'stale_clinicalOps' }], needPull: true, noop: true });
+      }
+      server.stored = value;
+      server.revision += 1;
+      server.coRev = server.revision;
+      return json({ revision: server.revision, applied: [{ path: 'clinicalOps' }], rejected: [], needPull: false });
+    });
+    return { teamKey, server };
+  }
+
+  /**
+   * Keyless device with MINE only syncs the sala. `mergeOk` false: the local
+   * SQLCipher merge fails. Returns the server, the result and the stored teams.
+   * @param {{ rotated?: boolean, mergeOk?: boolean }} [o]
+   */
+  async function syncKeyless(o = {}) {
+    const prevDb = globalThis.window.rplusDb;
+    globalThis.window.rplusDb = {
+      dbClinicalOpsExport: async () => ({ ok: true, snapshot: localSnapshot }),
+      // Local SQLCipher merge: a sealed envelope this device cannot open changes nothing.
+      dbClinicalOpsMerge: async ({ snapshot }) => {
+        if (o.mergeOk === false) return { ok: false };
+        if (snapshot && !snapshot.enc) {
+          const byId = new Map([...localSnapshot.teams, ...(snapshot.teams || [])].map((t) => [t.team_id, t]));
+          localSnapshot = { ...localSnapshot, teams: [...byId.values()] };
+        }
+        return { ok: true };
+      },
+    };
+    sessionStorage.setItem('rpc-cloud-sync-room-meta', JSON.stringify({ id: ROOM_K, code: 'ABC123', sala: SALA_K }));
+    try {
+      localSnapshot = { teams: [MINE] };
+      const { teamKey, server } = await sealedRoom(o);
+      const res = await syncClinicalOpsForSala(SALA_K);
+      const { decryptValue } = await import('./crypto.mjs');
+      const stored = await decryptValue(teamKey, server.stored);
+      return { server, res, ids: (stored?.teams || []).map((t) => t.team_id).sort() };
+    } finally {
+      globalThis.window.rplusDb = prevDb;
+      sessionStorage.removeItem('rpc-cloud-sync-room-meta');
+      const { clearRoomDekCache } = await import('./room-dek.mjs');
+      clearRoomDekCache();
+    }
+  }
+
+  it('loads the key, pulls and merges the sealed doc, then pushes: the peer row survives', async () => {
+    const { server, res, ids } = await syncKeyless();
+    assert.deepEqual(ids, [MINE.team_id, PEER.team_id].sort(), 'peer row kept, own row added');
+    assert.equal(server.refused, 1, 'one plain push refused');
+    assert.equal(res.ok, true);
+  });
+
+  it('the local merge fails after the key loads: nothing is pushed', async () => {
+    const { server, res, ids } = await syncKeyless({ mergeOk: false });
+    assert.equal(server.posts, 1, 'only the refused plain push');
+    assert.equal(res.ok, false);
+    assert.deepEqual(ids, [PEER.team_id]);
+  });
+
+  it('the loaded key cannot open the doc (rotated): nothing is pushed', async () => {
+    const { server, res, ids } = await syncKeyless({ rotated: true });
+    assert.equal(server.posts, 1, 'only the refused plain push');
+    assert.equal(res.ok, false);
+    assert.deepEqual(ids, [PEER.team_id]);
+  });
+});
+
+describe('pushClinicalOpsForSalas: one sala refused, the next still pushes', () => {
+  globalThis.requestAnimationFrame ??= (cb) => setTimeout(cb, 0);
+  it('a 409 on the first sala does not stop the second; the first error is thrown at the end', async () => {
+    const { pushClinicalOpsForSalas } = await import('./cloud-clinical-ops-sala.mjs');
+    localSnapshot = { teams: [] };
+    const pushedRooms = [];
+    fakeSalaWorker(async (method, u, init) => {
+      if (u.endsWith('/dek')) return json({ dek: null });
+      if (method === 'GET') return json({ revision: 3, scope: 'clinicalOps', state: { clinicalOps: { teams: [] } } });
+      if (!u.includes('/mutations')) return json({ ok: true });
+      const room = /\/rooms\/([^/]+)\/mutations/.exec(u)[1];
+      pushedRooms.push(room);
+      if (room === 'room-Torre HU') {
+        return keyRequired();
+      }
+      return json({ revision: 4, applied: [{ path: 'clinicalOps' }], rejected: [], needPull: false });
+    });
+    await assert.rejects(pushClinicalOpsForSalas(['Torre HU', 'UX']), (err) => err?.data?.error === 'room_key_required');
+    assert.deepEqual(pushedRooms, ['room-Torre HU', 'room-UX']);
+  });
+});

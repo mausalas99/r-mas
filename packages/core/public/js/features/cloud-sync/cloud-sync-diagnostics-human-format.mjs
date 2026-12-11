@@ -24,6 +24,8 @@ const ERROR_CODE_EXPLAIN = {
   auth_required: 'Se requiere iniciar sesión en Nube.',
   forbidden: 'No tienes permiso para esta acción en la sala.',
   not_member: 'Tu usuario no pertenece a esta sala.',
+  room_key_required:
+    'La sala ahora está protegida. Reinicia R+ para enviar tus cambios. Si sigue, vuelve a entrar a la sala con el código nuevo.',
   not_found: 'Sala o recurso no encontrado en el servidor.',
   payload_too_large: 'El cambio es demasiado grande para enviar.',
   push_failed: 'No se pudo enviar el censo u operación a Nube.',

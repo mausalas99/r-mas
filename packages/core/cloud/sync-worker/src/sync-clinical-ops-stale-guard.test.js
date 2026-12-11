@@ -5,6 +5,8 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { handleSync, loadRoomState } from './sync.js';
 import { sqliteD1, seedUser } from './test-sqlite-d1.mjs';
+import { encodeRoomState } from './crypto-at-rest.js';
+import { emptyRoomState } from './rooms.js';
 
 const KEY = 'ab'.repeat(32);
 let roomSeq = 0;
@@ -82,9 +84,16 @@ describe('stale clinicalOps guard', () => {
 
   it('plaintext clinicalOps (Worker-merged) is not guarded', async () => {
     const ctx = await setup();
-    await push(ctx, 0, [coOp(sealed('A'))]);
-    const b = await push(ctx, 0, [coOp({ teams: [] })]);
+    // Plain room copy at clinicalOpsRevision 5 (a sealed write once set it), room at 5.
+    const state = { ...emptyRoomState(), clinicalOps: { teams: [{ team_id: 't-synth-a' }] }, clinicalOpsRevision: 5 };
+    const { ciphertext, iv } = await encodeRoomState(ctx.env, state);
+    ctx.d1.sqlite.prepare('UPDATE room_state SET ciphertext = ?, iv = ? WHERE room_id = ?').run(ciphertext, iv, ctx.roomId);
+    ctx.d1.sqlite.prepare('UPDATE rooms SET revision = 5 WHERE id = ?').run(ctx.roomId);
+    // Base 0 < 5: a sealed copy would be refused as stale; a plain one is merged.
+    const b = await push(ctx, 0, [coOp({ teams: [{ team_id: 't-synth-b' }] })]);
     assert.deepEqual(b.rejected.filter((r) => r.reason === 'stale_clinicalOps'), []);
+    assert.equal(b.applied.length, 1);
+    assert.deepEqual((await roomCopy(ctx)).teams.map((t) => t.team_id).sort(), ['t-synth-a', 't-synth-b']);
   });
 
   it('kill switch: CLINICAL_OPS_STALE_GUARD other than "1" applies the stale copy, still records the revision', async () => {

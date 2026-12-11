@@ -889,6 +889,32 @@ async function handleSyncRoute(request, env, roomId, sub, ctx) {
   throw new SyncError('not_found', 'Ruta de sync no encontrada.');
 }
 
+/** First R+ iOS build that keeps a refused team-doc push queued (iOS session, 2026-12-11). */
+export const MIN_IOS_BUILD_SEALED_TEAM_DOC = 4;
+
+/**
+ * A device without the room key sends the team doc plain. Over a sealed doc the
+ * merge keeps enc/iv/ct, so keyed devices never see the plain rows (IM room,
+ * 2026-12-11). Refuse the whole push: the client keeps its ops queued and loads
+ * the key. A plain null is refused too: no keyed client sends one. Older iPhone
+ * builds drop a refused row from their queue, so they get 426 (kept, retried).
+ * @param {Request} request @param {{ clinicalOps?: unknown }} state @param {unknown[]} ops
+ */
+function assertTeamDocKeyGate(request, state, ops) {
+  if (!isEncryptedEnvelope(state.clinicalOps)) return;
+  if (!ops.some((op) => op?.path === 'clinicalOps' && !isEncryptedEnvelope(op.value))) return;
+  if (request.headers.get('X-Client-Kind') === 'ios') {
+    const build = String(request.headers.get('X-iOS-Build') ?? '').trim();
+    if (!/^\d{1,9}$/.test(build) || Number(build) < MIN_IOS_BUILD_SEALED_TEAM_DOC) {
+      throw new SyncError('update_required', 'Actualiza R+ para editar equipos. Tus pacientes y signos se siguen enviando.');
+    }
+  }
+  throw new SyncError(
+    'room_key_required',
+    'La sala ahora está protegida. Reinicia R+ para enviar tus cambios. Si sigue, vuelve a entrar a la sala con el código nuevo.'
+  );
+}
+
 /** @param {Request} request @param {{ WORKER_DATA_KEY?: string, CLINICAL_OPS_STALE_GUARD?: string }} env @param {import('@cloudflare/workers-types').D1Database} db @param {string} roomId */
 async function handleMutations(request, env, db, roomId, ctx = undefined) {
   checkMutationPushRateLimit(roomId);
@@ -979,6 +1005,7 @@ async function handleMutations(request, env, db, roomId, ctx = undefined) {
     lastNeedPull = baseRevision < expectedRevision;
     const { state, legacyShardBytes, labSetBytes, coreBytesAtLoad, labsSkipped, shardBaseline } =
       await loadRoomState(env, db, roomId, labLoadOpts);
+    assertTeamDocKeyGate(request, state, lwwOps);
     // Lab shards were not read (or only some patients): their size is whatever
     // the last total held beyond the old core blob.
     const priorLabBytes = labsSkipped
