@@ -242,7 +242,10 @@ async function openEstadoActual(page, p) {
   await goArea(page, 'nota');
   await page.waitForTimeout(500);
   // The board shows a short name ("DEMO ALFA"): match on the last word.
-  const card = page.getByText(new RegExp('^DEMO.*' + p.name.split(' ').pop() + '$', 'i')).locator('visible=true').first();
+  // fe86d93b: the sidebar row shows the short name, so ALFA and BETA both read «DEMO ESTRES». The full name is in the title.
+  const sideRow = page.locator(`.p-name[title*="${p.name}"]`).locator('visible=true').first();
+  const card = (await sideRow.isVisible().catch(() => false)) ? sideRow
+    : page.getByText(new RegExp('^DEMO.*' + p.name.split(' ').pop() + '$', 'i')).locator('visible=true').first();
   if (await card.isVisible().catch(() => false)) await card.click();
   await page.locator('.exp-group-pill[data-group="clinico"]').hover();
   await page.locator('.exp-group-section[data-section="estadoActual"]').click();

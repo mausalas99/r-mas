@@ -142,7 +142,9 @@ export function createRun(name, { hints: runHints = false } = {}) {
     // translate here and the tours stay as they are. On macOS the key string is passed through unchanged.
     if (process.platform !== 'darwin') {
       const press = page.keyboard.press.bind(page.keyboard);
-      page.keyboard.press = (key, options) => press(String(key).replace(/\bMeta\b/g, 'Control'), options);
+      // Cmd+Arrow moves the caret to the start or end of a text on macOS. On Linux that is Ctrl+Home / Ctrl+End.
+      const CARET = { 'Meta+ArrowUp': 'Control+Home', 'Meta+ArrowDown': 'Control+End' };
+      page.keyboard.press = (key, options) => press(CARET[key] || String(key).replace(/\bMeta\b/g, 'Control'), options);
     }
     for (const ev of ['crash', 'close']) page.on(ev, () => console.log(`[e2e] ${profile} window ${ev} at ${new Date().toISOString()}`));
     // Sala opens in the card view by default; these scenarios drive the sidebar.
