@@ -22,11 +22,21 @@ let signedOutToken = '';
 /** Expired token already handled: late 403s of its in-flight requests do nothing. */
 let expiredToken = '';
 
-/** Drop the dead token and open the Nube panel on its empty login form. */
-async function openLoginForExpiredSession() {
-  const { clearCloudSyncSession } = await import('./settings.mjs');
-  clearCloudSyncSession();
-  await openNubeLogin();
+/**
+ * Drop the dead token and open the Nube panel on its empty login form.
+ * The token is already gone if the open fails, so a failure is logged and the
+ * «Sin sesión Nube» pill stays as the way back to the login. One retry, no loop.
+ * @param {() => unknown} [open]
+ */
+export async function openLoginForExpiredSession(open = openNubeLogin) {
+  try {
+    const { clearCloudSyncSession } = await import('./settings.mjs');
+    clearCloudSyncSession();
+    await Promise.resolve().then(open).catch(open);
+  } catch (e) {
+    console.error('[nube] expired-session open failed', e);
+    setPromptVisible(true);
+  }
 }
 
 /**
@@ -44,7 +54,7 @@ export function noteNubeAuthResponse(status, data, token) {
     setPromptVisible(true);
     if (token && token !== expiredToken && typeof document !== 'undefined') {
       expiredToken = token;
-      openLoginForExpiredSession().catch(() => {});
+      void openLoginForExpiredSession();
     }
   }
 }
