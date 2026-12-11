@@ -1,4 +1,4 @@
-/* global document */
+/* global document, getComputedStyle, requestAnimationFrame, innerWidth, innerHeight */
 /**
  * Shared E2E harness: launch the real R+ Electron app on a throwaway userData,
  * stub the outside world (hospital lab repository, native dialogs, Downloads),
@@ -225,6 +225,56 @@ export async function quietHints(page) {
  * Switch the main area (Paciente, Laboratorio, Manejo, Agenda). The top bar
  * folds the areas into one pill that shows the active one: hover it first.
  */
+/**
+ * Hover the «clínico» group pill that opens the Expediente sections menu. On green this is a plain hover.
+ * On a timeout it adds the page state to the error text (open patient, area, the pill's box and style, focus,
+ * window size, running animations, and how long 3 animation frames take), so a red run explains itself.
+ */
+export async function hoverClinicoPill(page) {
+  try {
+    await page.locator('.exp-group-pill[data-group="clinico"]').hover();
+  } catch (err) {
+    let diag;
+    try {
+      diag = await Promise.race([
+        page.evaluate(async () => {
+          const pill = document.querySelector('.exp-group-pill[data-group="clinico"]');
+          const css = (el) => { const c = getComputedStyle(el); return { display: c.display, visibility: c.visibility, opacity: c.opacity }; };
+          let hiddenBy = null;
+          let anim = 0;
+          for (let el = pill; el; el = el.parentElement) {
+            anim += el.getAnimations ? el.getAnimations().length : 0;
+            const c = getComputedStyle(el);
+            if (!hiddenBy && (c.display === 'none' || c.visibility === 'hidden' || Number(c.opacity) === 0)) hiddenBy = `${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]}`;
+          }
+          const r = pill ? pill.getBoundingClientRect() : null;
+          const t0 = performance.now();
+          const frames = await Promise.race([
+            new Promise((res) => { let n = 0; const tick = () => (++n >= 3 ? res(Math.round(performance.now() - t0)) : requestAnimationFrame(tick)); requestAnimationFrame(tick); }),
+            new Promise((res) => setTimeout(() => res('no 3 frames in 3000'), 3000)),
+          ]);
+          return {
+            patient: document.querySelector('.patient-card.active .p-name, .p-name.active')?.getAttribute('title') || null,
+            areas: [...document.querySelectorAll('.topbar-area-btn')].filter((b) => /active|selected|current/.test(b.className + (b.getAttribute('aria-pressed') || '') + (b.getAttribute('aria-selected') || '') + (b.getAttribute('aria-current') || ''))).map((b) => b.textContent.trim()),
+            pills: document.querySelectorAll('.exp-group-pill[data-group="clinico"]').length,
+            box: r && [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)],
+            css: pill ? css(pill) : null,
+            hiddenBy,
+            animations: anim,
+            frames3ms: frames,
+            visibilityState: document.visibilityState,
+            hasFocus: document.hasFocus(),
+            window: [innerWidth, innerHeight],
+          };
+        }),
+        new Promise((res) => setTimeout(() => res('diagnostic timed out'), 8000)),
+      ]);
+    } catch (e) { diag = `diagnostic failed: ${e.message}`; }
+    err.message += `\nDIAG ${JSON.stringify(diag)}`;
+    throw err;
+  }
+}
+
 export async function goArea(page, id) {
   const tab = page.locator(`#apptab-${id}`);
   if (await tab.evaluate((el) => el.classList.contains('active'))) return;

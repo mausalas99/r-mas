@@ -49,7 +49,7 @@ import { fileURLToPath } from 'node:url';
 import { createA11yRecorder } from './harness.mjs';
 import { DEMO_TOUR_LAB_PASTE, DEMO_GARCIA_LAB_REPORT } from '../../public/js/tour-demo-some-lab.mjs';
 import { LAB_BULK_PATIENT_SEPARATOR } from '../../public/js/lab-bulk-paste.mjs';
-import { quietHints, goArea, pasteAndSave, readClipboard } from './harness.mjs';
+import { quietHints, goArea, pasteAndSave, readClipboard, hoverClinicoPill } from './harness.mjs';
 import { header, TABLE } from './some-fixtures.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
@@ -176,9 +176,9 @@ async function openEstadoActual(page) {
   await closeToasts(page);
   await goArea(page, 'nota');
   await page.waitForTimeout(500);
-  const boardCard = page.locator('.ic-line .ic-line__name', { hasText: 'DEMO PÉREZ JUAN' }).locator('visible=true').first();
+  const boardCard = page.locator('.ic-line .ic-line__name[title*="9000095-7"], .p-name[title*="DEMO PÉREZ JUAN"]').locator('visible=true').first();
   if (await boardCard.isVisible().catch(() => false)) await boardCard.click();
-  await page.locator('.exp-group-pill[data-group="clinico"]').hover();
+  await hoverClinicoPill(page);
   await page.locator('.exp-group-section[data-section="estadoActual"]').click();
   await page.locator('#ea-snapshot').waitFor({ state: 'visible' });
 }
@@ -188,9 +188,9 @@ async function checkSalaActionBar(page) {
   await closeToasts(page);
   await goArea(page, 'nota');
   await page.waitForTimeout(400);
-  const boardCard = page.locator('.ic-line .ic-line__name', { hasText: 'DEMO PÉREZ JUAN' }).locator('visible=true').first();
+  const boardCard = page.locator('.ic-line .ic-line__name[title*="9000095-7"], .p-name[title*="DEMO PÉREZ JUAN"]').locator('visible=true').first();
   if (await boardCard.isVisible().catch(() => false)) await boardCard.click();
-  await page.locator('.exp-group-pill[data-group="clinico"]').hover();
+  await hoverClinicoPill(page);
   await page.locator('.exp-group-section[data-section="estadoActual"]').click();
   await page.locator('#ea-snapshot').waitFor({ state: 'visible' });
   const bar = await page.evaluate(() => {

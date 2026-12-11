@@ -33,7 +33,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { createRun, onboardLocalOnly, openPatient, pasteAndSave, closeToasts, quietHints, until, dismissLearnHub, goArea, readClipboard as harnessReadClipboard, addEstadoMed } from './harness.mjs';
+import { createRun, onboardLocalOnly, openPatient, pasteAndSave, closeToasts, quietHints, until, dismissLearnHub, goArea, readClipboard as harnessReadClipboard, addEstadoMed, hoverClinicoPill } from './harness.mjs';
 import { header, TABLE } from './some-fixtures.mjs';
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -247,7 +247,7 @@ async function openEstadoActual(page, p) {
   const card = (await sideRow.isVisible().catch(() => false)) ? sideRow
     : page.getByText(new RegExp('^DEMO.*' + p.name.split(' ').pop() + '$', 'i')).locator('visible=true').first();
   if (await card.isVisible().catch(() => false)) await card.click();
-  await page.locator('.exp-group-pill[data-group="clinico"]').hover();
+  await hoverClinicoPill(page);
   await page.locator('.exp-group-section[data-section="estadoActual"]').click();
   await page.locator('#ea-snapshot').waitFor({ state: 'visible' });
   await page.mouse.move(5, 5);

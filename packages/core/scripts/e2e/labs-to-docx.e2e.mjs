@@ -35,7 +35,7 @@ import {
   DEMO_GARCIA_LAB_REPORT,
 } from '../../public/js/tour-demo-some-lab.mjs';
 import { LAB_BULK_PATIENT_SEPARATOR } from '../../public/js/lab-bulk-paste.mjs';
-import { goArea, quietHints } from './harness.mjs';
+import { goArea, quietHints, hoverClinicoPill } from './harness.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 const runId = new Date().toISOString().replace(/[:.]/g, '-');
@@ -227,11 +227,11 @@ async function run() {
   await page.waitForTimeout(500); // let the IC screen settle
   await shot(page, 'interconsulta');
   // With a patient already open, IC mode may skip its team board.
-  // The board card and the sidebar both show the full name (DEMO PÉREZ JUAN).
+  // Find Pérez by his registro (board card title) or by the full name in the sidebar title: the shown name is short since fe86d93b.
   await page.mouse.move(0, 600); // close the area menu goArea left open
-  const boardCard = page.getByText(/^DEMO (PÉREZ )?JUAN$/i).locator('visible=true').first();
+  const boardCard = page.locator('.ic-line .ic-line__name[title*="9000095-7"], .p-name[title*="DEMO PÉREZ JUAN"]').locator('visible=true').first();
   if (await boardCard.isVisible().catch(() => false)) await boardCard.click();
-  await page.locator('.exp-group-pill[data-group="clinico"]').hover();
+  await hoverClinicoPill(page);
   t0 = performance.now();
   await page.locator('.exp-group-section[data-section="notas"]').click();
   // "Generar nota (.docx)" now lives in the board's ⋯ menu; wait for the note itself.
