@@ -61,6 +61,9 @@ jobs:
         run: npm run build:ui
 
       - name: E2E — SOME paste → labs → .docx
+        # The runner display is 1024 x 700. Below 1100 px the section row is hidden, so give the window laptop size.
+        env:
+          E2E_WINDOW: 1440x900
         run: npm run e2e:labs-to-docx
 
       - name: Keep the run artifact (report.json, .docx, screenshots)
