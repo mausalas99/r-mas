@@ -1,0 +1,36 @@
+R+ 8.6.3 (estable — release 8.6.3)
+======================================
+
+Fecha: 2026-12-11
+
+## Resumen
+
+El PIN del servicio ahora vive en Nube y es el mismo en todas las computadoras. La lista de equipos y el cambio de mes quedan más seguros.
+
+## Nuevo / mejorado
+
+- **PIN del servicio:** un solo PIN, guardado en Nube, para todas las computadoras. Se cambia en la app y pide el PIN actual. Ajustes › Servicio lo pide cada vez que entras. Las versiones anteriores ya no pueden enviar los ajustes de Servicio a Nube. Sin conexión o sin sesión, las acciones de administración se rechazan.
+- **Administración:** el rango «Admin» ya no se asigna sin el PIN, ni por sincronización ni al guardar un perfil.
+- **Ajustes › Servicio:** agrega, renombra o retira salas y rotaciones sin tocar código. Al retirar una sala eliges a dónde van sus pacientes, médicos y equipos. Exporta e importa los ajustes en un archivo.
+- **Estado de R+:** pantalla que revisa que todo esté en orden.
+- **Equipos en sala con llave:** la lista de equipos ya no se pisa con una copia sin cifrar. Si R+ rechaza un cambio, dice «La sala ahora está protegida. Reinicia R+ para enviar tus cambios.»
+- **Llave de la sala:** solo quien creó la sala puede crear su llave. Antes cualquier miembro podía, y otros dispositivos mandaban datos sin cifrar.
+- **Rotación por mes:** al crear un equipo eliges «¿Para qué rotación?» (este mes o el próximo). El día 1 cada quien pasa solo a su equipo nuevo. El equipo anterior se archiva cuando ya no queda nadie, y sus pacientes pasan al equipo siguiente o quedan libres. No se pierden.
+- **Cambio de mes en Nube:** a las 00:00 del día 1 se crea la sala del mes, y todos entran a la misma. Antes de pasar, R+ sincroniza la sala anterior. Quien sigue en la sala del mes pasado recibe el aviso de pasar a la nueva.
+- **Equipos:** ya no se pierde un miembro por una baja vieja.
+- **Laboratorios:** una fecha sin año toma el año de la fecha del reporte. Las flechas de tendencia salen en los chips «Alterados».
+- **Respaldos:** copia diaria cifrada dentro de R+ y restauración más segura.
+- **Panel de administración:** borrar varios a la vez pide confirmación.
+- **Pantallas:** las ventanas de Administración, Equipo y Mi perfil recuperan su ancho. Resumen cabe en una pantalla sin desplazarte. La barra lateral muestra el primer nombre y el primer apellido.
+- **VPO:** panel y calculadora rediseñados, con límites en los valores que escribes.
+- **Sesión de Nube vencida:** si el panel de entrada no abre, R+ lo intenta otra vez.
+
+## Instalación
+
+El bloque **Descargar** al inicio de las notas en GitHub tiene los tres instaladores con nombres legibles.
+
+- Mac Apple Silicon (M1–M4): `R+-8.6.3-Mac-Apple-Silicon.dmg`
+- Mac Intel: `R+-8.6.3-Mac-Intel.dmg`
+- Windows: `Instalar-R+-8.6.3-Windows.exe`
+
+Tras el build local: `npm run build:mac` / `npm run build:win` (incluye write-release-yml.js).

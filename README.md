@@ -51,9 +51,17 @@ Instalación silenciosa (`/S`) y códigos de salida del instalador NSIS: [`docs/
 
 ---
 
-**Versión estable actual:** [8.6.2](https://github.com/mausalas99/r-mas/releases/tag/v8.6.2) — en *Releases* verás siempre el instalador más reciente con el número de versión en el nombre del archivo.
+**Versión estable actual:** [8.6.3](https://github.com/mausalas99/r-mas/releases/tag/v8.6.3) — en *Releases* verás siempre el instalador más reciente con el número de versión en el nombre del archivo.
 
 ---
+
+## R+ 8.6.3 (estable — release 8.6.3)
+
+- **PIN del servicio:** un solo PIN en Nube para todas las computadoras.
+- **Equipos y cambio de mes:** la lista de equipos queda protegida en salas con llave, y el cambio de rotación por mes es más seguro.
+- **Respaldos y pantallas:** copia diaria cifrada dentro de R+, confirmación al borrar en lote y pantallas más claras.
+
+Notas: `docs/RELEASE_NOTES_8.6.3.txt`.
 
 ## R+ 8.6.2 (estable — release 8.6.2)
 
