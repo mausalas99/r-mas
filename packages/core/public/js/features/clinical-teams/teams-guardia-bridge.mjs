@@ -11,10 +11,12 @@ export async function publishClinicalTeamsToSync() {
   try {
     const mod = await import('../cloud-sync/mutate-bridge-clinical-ops.mjs');
     if (typeof mod.pushCloudClinicalOpsNow === 'function') {
-      return mod.pushCloudClinicalOpsNow();
+      // await: a refused push (e.g. 409 room_key_required) must land in this catch,
+      // not escape as an uncaught rejection from every caller.
+      return await mod.pushCloudClinicalOpsNow();
     }
   } catch {
-    /* optional */
+    /* optional: the team list stays in the local DB and goes out on the next push */
   }
   return { ok: false, code: 'NO_CLOUD' };
 }
