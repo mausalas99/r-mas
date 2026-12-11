@@ -470,7 +470,7 @@ await r.finish('Guardia handoff: R2 → on-call R1 over Nube, both ways, restart
   await B3.page.locator('#btn-open-settings').waitFor({ state: 'visible', timeout: 30000 });
   await enterGuardia(B3.page).catch(() => {});
   check('a 25 h old sala has expired: the census is back to the team\'s sala',
-    (await card(B3.page, P1).count()) === 1);
+    await until(async () => (await card(B3.page, P1).count()) === 1, 20000));
 
   // ── Orphan entregas: the R1 deletes P2 locally; its handoff stays on the guardia list ──
   await closeToasts(B3.page);

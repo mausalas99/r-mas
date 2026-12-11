@@ -138,6 +138,12 @@ export function createRun(name, { hints: runHints = false } = {}) {
       a.on('browser-window-created', (_e, w) => watch(w));
     });
     const page = await app.firstWindow();
+    // Tours press Meta+<key> for the macOS shortcut. Off macOS the app listens for Control (main.js maps Ctrl), so
+    // translate here and the tours stay as they are. On macOS the key string is passed through unchanged.
+    if (process.platform !== 'darwin') {
+      const press = page.keyboard.press.bind(page.keyboard);
+      page.keyboard.press = (key, options) => press(String(key).replace(/\bMeta\b/g, 'Control'), options);
+    }
     for (const ev of ['crash', 'close']) page.on(ev, () => console.log(`[e2e] ${profile} window ${ev} at ${new Date().toISOString()}`));
     // Sala opens in the card view by default; these scenarios drive the sidebar.
     await page.waitForLoadState('domcontentloaded');

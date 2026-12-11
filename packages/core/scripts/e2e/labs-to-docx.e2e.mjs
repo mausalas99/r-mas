@@ -196,7 +196,10 @@ async function run() {
 
   // ── Pérez: two lab days, complete admission ─────────────────────────────
   t0 = performance.now();
-  await page.locator('.p-name', { hasText: 'DEMO PÉREZ JUAN' }).locator('visible=true').first().click();
+  await page.locator('.p-name[title*="DEMO PÉREZ JUAN"], .p-name:has-text("DEMO PÉREZ JUAN")').locator('visible=true').first().click();
+  // Owner rule (fe86d93b): the sidebar row shows the short name, the full name stays in the title.
+  const perezRow = page.locator('.p-name[title*="DEMO PÉREZ JUAN"]').locator('visible=true').first();
+  check('sidebar row shows the short name JUAN DEMO', ((await perezRow.textContent().catch(() => '')) || '').trim() === 'JUAN DEMO');
   await page.locator('#m-servicio').waitFor({ state: 'visible' });
   timings['open patient → admission form'] = since(t0);
   // "&" and "<" must reach the .docx escaped, or Word refuses to open it.

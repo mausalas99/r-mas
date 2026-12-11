@@ -147,7 +147,7 @@ async function admitDemoPatient(page) {
     await page.locator('#patient-registro-tunnel-confirm').waitFor({ state: 'hidden' });
   }
   await closeToasts(page);
-  await page.locator('.p-name', { hasText: 'DEMO PÉREZ JUAN' }).locator('visible=true').first().click();
+  await page.locator('.p-name[title*="DEMO PÉREZ JUAN"], .p-name:has-text("DEMO PÉREZ JUAN")').locator('visible=true').first().click();
   await page.locator('#m-servicio').waitFor({ state: 'visible' });
   await page.locator('#m-servicio').fill('MEDICINA INTERNA');
   await page.locator('#modal-save-btn').click();
