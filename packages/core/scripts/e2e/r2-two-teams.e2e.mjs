@@ -34,7 +34,11 @@ await r.finish('R1 leads teams; R2 joins two of them', async () => {
     await until(() => A.page.locator('#clinical-team-create-panel[open]').isVisible(), 4000);
     await A.page.locator('#clinical-team-create-name').fill(name);
     await A.page.locator('#clinical-team-create-form [type="submit"]').click();
-    await A.page.waitForTimeout(1500);
+    // Wait for the real state, not a fixed 1500 ms: the form closed, the team is listed, the «crear» button is back.
+    const created = await until(async () => !(await A.page.locator('#clinical-team-create-panel[open]').isVisible())
+      && (await A.page.evaluate(() => document.body.innerText)).includes(name)
+      && (await A.page.locator('#btn-clinical-team-create-open').isVisible()), 15000, 250);
+    check(`team «${name}»: form closed, team listed, create button back`, !!created);
     await closeToasts(A.page);
   }
   const mine = await A.page.evaluate(() => document.body.innerText);

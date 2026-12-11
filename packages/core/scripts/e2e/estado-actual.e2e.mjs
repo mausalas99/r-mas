@@ -49,7 +49,7 @@ import { fileURLToPath } from 'node:url';
 import { createA11yRecorder } from './harness.mjs';
 import { DEMO_TOUR_LAB_PASTE, DEMO_GARCIA_LAB_REPORT } from '../../public/js/tour-demo-some-lab.mjs';
 import { LAB_BULK_PATIENT_SEPARATOR } from '../../public/js/lab-bulk-paste.mjs';
-import { quietHints, goArea, pasteAndSave, readClipboard, hoverClinicoPill, trackPage, crashText, removeTempDir, applyE2eWindow } from './harness.mjs';
+import { quietHints, goArea, pasteAndSave, readClipboard, until, hoverClinicoPill, trackPage, crashText, removeTempDir, applyE2eWindow } from './harness.mjs';
 import { header, TABLE } from './some-fixtures.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
@@ -67,7 +67,7 @@ function check(name, ok, detail) {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail !== undefined ? '  — ' + JSON.stringify(detail) : ''}`);
 }
 
-/** Diagnostic only (gate 2026-12-09, one blank kcal): screen box, saved kcal, focus. Log line, no check. */
+/** Diagnostic only (gate 2026-12-09, one blank kcal; 2026-12-11, one note without protein): screen box, saved kcal and protein, focus. Log line, no check. */
 async function logKcalState(page, at) {
   const d = await page.evaluate(async () => {
     const b = (await window.electronAPI.dbClinicalLoadAll()).blobs;
@@ -75,6 +75,8 @@ async function logKcalState(page, at) {
     return {
       box: document.querySelector('[data-ea-ec="kcal"]')?.value ?? null,
       saved: pts.map((p) => p?.monitoreo?.estadoClinico?.kcal ?? null).filter((v) => v),
+      protBox: document.querySelector('[data-ea-ec="proteinG"]')?.value ?? null,
+      protSaved: pts.map((p) => p?.monitoreo?.estadoClinico?.proteinG ?? null).filter((v) => v),
       hasFocus: document.hasFocus(),
       active: document.activeElement?.id || document.activeElement?.getAttribute?.('data-ea-ec') || document.activeElement?.tagName || null,
     };
@@ -723,7 +725,9 @@ async function copyEa(page, app) {
   await app.evaluate(({ clipboard }) => clipboard.clear());
   await closeToasts(page);
   await page.locator('#ea-copy-fab').click();
-  await page.waitForTimeout(300);
+  // The clipboard was emptied above (the fake and the real one both support clear), so any text here is this copy.
+  // Wait for it, not a fixed 300 ms: on a loaded runner the copy can land later. A copy that never lands returns empty.
+  await until(async () => (await readClipboard(app)).text !== '', 4000, 100);
   return readClipboard(app);
 }
 
@@ -1020,7 +1024,7 @@ async function ioTotals(page, app) {
   await fillVital(form, 'fc', [80]);
   await submitRegistro(page, form);
   const T = (await copyEa(page, app)).text;
-  check('copied text: a word evacuación is upper-cased with no CC', /EVACUACIONES MELENA(?! CC)/i.test(T), T.match(/EVACUACIONES[^\n,]*/i)?.[0]);
+  check('copied text: a word evacuación is upper-cased with no CC', /EVACUACIONES MELENA(?! CC)/i.test(T), T.match(/EVACUACIONES[^\n,]*/i)?.[0] ?? `no EVACUACIONES in copied text, first 160 chars: ${JSON.stringify(T.slice(0, 160))}`);
 }
 
 /** PICO of the temperature: the earlier of two Temp layers, only from 38 °C. */
@@ -1085,12 +1089,14 @@ async function run() {
   await checkMedGrid(page);
 
   const medsShown = () => page.locator('.ea-estado-clinico [data-ea-med-remove]').count();
+  // The list is redrawn after a screen change or a registro: wait for 8 rows, then check (a count read at once can be mid-redraw).
+  const medsBack = async () => (await until(async () => (await medsShown()) === 8, 5000, 150)) && (await medsShown()) === 8;
   await page.locator('.exp-group-pill[data-group="clinico"]').hover();
   await page.locator('.exp-group-section[data-section="notas"]').click();
   await page.locator('.exp-group-pill[data-group="clinico"]').hover();
   await page.locator('.exp-group-section[data-section="estadoActual"]').click();
   await page.locator('#ea-snapshot').waitFor({ state: 'visible' });
-  check('medications survive leaving the screen', (await medsShown()) === 8, await medsShown());
+  check('medications survive leaving the screen', await medsBack(), await medsShown());
 
   await page.locator('[data-ea-ec="dieta"]').fill('BLANDA PICADA');
   await page.locator('[data-ea-ec="kcalKg"]').fill('25');
@@ -1104,7 +1110,7 @@ async function run() {
   await logKcalState(page, 'after the fills');
 
   await busyRegistro(page);
-  check('medications survive a registro', (await medsShown()) === 8, await medsShown());
+  check('medications survive a registro', await medsBack(), await medsShown());
   await vitalsOnlyRegistro(page);
   await page.waitForTimeout(400);
   await shot(page, 'estado-actual-busy');
