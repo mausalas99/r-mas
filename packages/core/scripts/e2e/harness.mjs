@@ -270,8 +270,9 @@ export async function hoverClinicoPill(page) {
         new Promise((res) => setTimeout(() => res('diagnostic timed out'), 8000)),
       ]);
     } catch (e) { diag = `diagnostic failed: ${e.message}`; }
-    err.message += `\nDIAG ${JSON.stringify(diag)}`;
-    throw err;
+    // finish() prints only the first 6 lines of err.stack, and Playwright's own call log fills 6 lines, so the
+    // diagnostic goes FIRST, in a new error whose stack carries it.
+    throw new Error(`DIAG ${JSON.stringify(diag)}\n${err.message}`, { cause: err });
   }
 }
 
