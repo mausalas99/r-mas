@@ -49,7 +49,7 @@ import { fileURLToPath } from 'node:url';
 import { createA11yRecorder } from './harness.mjs';
 import { DEMO_TOUR_LAB_PASTE, DEMO_GARCIA_LAB_REPORT } from '../../public/js/tour-demo-some-lab.mjs';
 import { LAB_BULK_PATIENT_SEPARATOR } from '../../public/js/lab-bulk-paste.mjs';
-import { quietHints, goArea, pasteAndSave, readClipboard, hoverClinicoPill, trackPage, crashText } from './harness.mjs';
+import { quietHints, goArea, pasteAndSave, readClipboard, hoverClinicoPill, trackPage, crashText, applyE2eWindow } from './harness.mjs';
 import { header, TABLE } from './some-fixtures.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
@@ -112,6 +112,7 @@ async function launch() {
   });
   const page = await app.firstWindow();
   trackPage(page);
+  await applyE2eWindow(app);
   // Sala opens in the card view by default; these scenarios drive the sidebar.
   await page.waitForLoadState('domcontentloaded');
   const salaCards = await page.evaluate(() => { globalThis.localStorage.setItem('rplus-sala-view', 'bar'); return !!globalThis.document.body.dataset.salaView; });
