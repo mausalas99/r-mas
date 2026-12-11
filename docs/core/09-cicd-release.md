@@ -403,11 +403,12 @@ Check out the last good commit and run `npm run deploy` in that Worker folder.
 |---|---|---|
 | `.github/workflows/ci.yml` | Push to `main`, pull requests | `npm ci`, `build:ui`, `lint`, `metrics:check`, `test` on macOS |
 | `.github/workflows/ci.yml`, job `e2e-labs-to-docx` | Same triggers, in parallel with `verify` | `npm ci`, `build:ui`, then `npm run e2e:labs-to-docx` (SOME paste, labs, `.docx`) in the real Electron app. Keeps `e2e-artifacts/labs-to-docx/` for 14 days. **It has never run on GitHub.** The first run comes with the next push. Expect about 7 to 10 minutes. |
-| `.github/workflows/e2e-tours.yml` | Push to `main`, or by hand (`workflow_dispatch`, optional `tours` list) | All tours on 5 macOS runners (shards from `packages/core/scripts/e2e/shard-plan.json`, one tour at a time per runner, real clipboard). The job **`E2E gate`** is the one result to read: green means every tour passed on that commit. Uploads only `summary.tsv` per shard, and the logs of red tours after a patient-data scan; the job log is printed only after the same scan. No screenshots, no secrets, `contents: read` |
+| `.github/workflows/e2e-tours.yml` | Push to `main`, or by hand (`workflow_dispatch`, optional `tours` list) | Hybrid. Most tours run on 5 GitHub Linux runners (shards 1 to 5 of `packages/core/scripts/e2e/shard-plan.json`, 2 tours at a time, xvfb, 1440 x 900). The tours that cannot pass on Linux (the LAST list of `shard-plan.json`, today `manejo-receta`: a font width check) run in one small job, **`mac tours`**, on a macOS runner. The job **`E2E gate`** is the one result to read: green means every tour that ran passed on that commit. If GitHub gives no Mac runner, `mac tours` is cancelled, the push stays green, and the gate prints «mac tours: no result». Then run them on your Mac: `npm run e2e -- --shard=6/6`. `npm run e2e:gate` before a release runs every tour on your Mac, those too. Uploads only `summary.tsv` per shard, and the logs of red tours after a patient-data scan; the job log is printed only after the same scan. No screenshots, no secrets, `contents: read` |
 | `.github/workflows/pages.yml` | Push that changes the landing page or release notes | Builds and publishes the landing page |
 
 A new tour must be added to a shard in `shard-plan.json`
-(`node scripts/e2e/shard-plan.mjs check` tells you; the gate runs it).
+(`node scripts/e2e/shard-plan.mjs check` tells you; the gate runs it). A tour that can only
+pass on a Mac goes in the last list, and nowhere else.
 The GitHub tours need a push: the owner pushes `main`, then reads `E2E gate` on the
 commit page. A tour that is red there is red on a clean machine; rerun one tour
 with the Actions page, «Run workflow», `tours` = its name.
