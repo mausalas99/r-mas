@@ -1,4 +1,5 @@
 import { handleAdmin } from './admin.js';
+import { handleAdminPin } from './admin-pin.js';
 import { handleAuth } from './auth.js';
 import { assertNubeClient } from './auth-util.js';
 import { SyncError, jsonSyncError, syncErrorStatus } from './errors.js';
@@ -71,6 +72,10 @@ export async function handleApiRoute(request, env, ctx) {
     if (subpath === '/sala-request' || subpath.startsWith('/sala-request/')) {
       if (!env.DB) throw new SyncError('error', 'Base de datos no configurada.');
       return await handleSalaRequest(env.DB, request, subpath.slice('/sala-request'.length) || '/');
+    }
+
+    if (subpath === '/admin-pin' || subpath.startsWith('/admin-pin/')) {
+      return await handleAdminPin(request, env, subpath.slice('/admin-pin'.length) || '/');
     }
 
     if (subpath === '/admin' || subpath.startsWith('/admin/')) {

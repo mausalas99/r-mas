@@ -50,4 +50,35 @@ describe('db:service-config IPC', () => {
     assert.equal((await h.invoke('db:service-config-save', { config, adminCode: '246810' })).ok, true);
     h.done();
   });
+
+  // Server PIN mode (docs/core/33-server-admin-pin.md): once the flag is on, Nube checks the PIN,
+  // even when the payload claims local mode; the local PIN no longer opens anything.
+  it('server PIN mode: Nube checks the PIN, offline is refused', async () => {
+    const h = await harness();
+    await h.mgr.withTransaction((db) => {
+      db.prepare(`INSERT INTO app_meta (key, value) VALUES ('admin_pin_server', '1')`).run();
+      setAdminAccessCode(db, { userId: 'u', newCode: 'local-pin-1' });
+    });
+    const realFetch = globalThis.fetch;
+    const seen = [];
+    globalThis.fetch = async (url, init) => {
+      seen.push(String(url));
+      const pin = JSON.parse(init.body).pin;
+      return { status: 200, json: async () => ({ ok: pin === 'server-pin-1' }) };
+    };
+    try {
+      const config = addWard(defaultServiceConfig(), { label: 'Aislados B' });
+      const nube = { on: false, token: 'tok-demo', url: 'https://evil.example' };
+      assert.equal((await h.invoke('db:service-config-save', { config, adminCode: 'local-pin-1', nube })).ok, false);
+      assert.ok(!seen.some((u) => u.includes('evil')), 'payload URL ignored');
+      assert.equal((await h.invoke('db:service-config-save', { config, adminCode: 'server-pin-1', nube })).ok, true);
+      globalThis.fetch = async () => { throw new TypeError('fetch failed'); };
+      const off = await h.invoke('db:service-config-save', { config, adminCode: 'server-pin-1', nube });
+      assert.equal(off.ok, false);
+      assert.match(off.error, /Sin conexión: el PIN se verifica en Nube\./);
+    } finally {
+      globalThis.fetch = realFetch;
+      h.done();
+    }
+  });
 });

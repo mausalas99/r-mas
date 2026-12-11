@@ -89,3 +89,19 @@ export function movePatients(patients, moves) {
   }
   return moved;
 }
+
+/**
+ * Servicio lock (owner 2026-12-11: "have it ask for admin code whenever someone tries to enter
+ * that screen"). `prompt` checks the code in the main process and resolves to it, or to null on
+ * cancel; a wrong code keeps the prompt open. The code lives in memory only and goes with the save.
+ * @param {() => Promise<string|null>} prompt
+ */
+export async function unlockService(prompt) {
+  const code = (await prompt()) || null;
+  return { code, cancelled: !code };
+}
+
+/** Leaving the section or closing Ajustes locks it again. */
+export function relockService() {
+  return { code: null, cancelled: false };
+}

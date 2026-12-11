@@ -90,6 +90,46 @@ const ADMIN_CODE_MODES = {
   },
 };
 
+const ADMIN_CODE_TITLE = 'Privilegios de administración';
+
+/** Server PIN mode (docs/core/33-server-admin-pin.md): one PIN for the service, held by Nube. */
+const ADMIN_CODE_MODES_SERVER = {
+  verify: {
+    lead: 'Introduce el PIN del servicio para activar privilegios de administración.',
+    currentLabel: 'PIN',
+    submit: 'Activar',
+  },
+  setup: {
+    lead: 'Aún no hay PIN del servicio. Créalo con una cuenta Nube con rol admin. Sirve en todas las computadoras.',
+    currentLabel: '',
+    submit: 'Guardar y activar',
+  },
+  change: {
+    lead: 'Cambia el PIN del servicio. Todas las computadoras usan el PIN nuevo.',
+    currentLabel: 'PIN actual',
+    submit: 'Guardar PIN',
+  },
+};
+const ADMIN_CODE_TITLE_SERVER = 'PIN del servicio';
+
+/**
+ * What main needs to reach Nube for the PIN: Nube on/off and the session token.
+ * Never a URL: main uses its own.
+ * @returns {Promise<{ on: boolean, token: string }>}
+ */
+export async function nubePinAuth() {
+  const [{ isCloudSyncActive }, { getCloudSyncToken }] = await Promise.all([
+    import('../cloud-sync/nube-sync-policy.mjs'),
+    import('../cloud-sync/settings.mjs'),
+  ]);
+  return { on: isCloudSyncActive(), token: String(getCloudSyncToken() || '') };
+}
+
+/** @returns {Promise<{ ok?: boolean, isSet?: boolean, server?: boolean, error?: string }>} */
+async function adminCodeStatusNow(api) {
+  return (await api.adminCodeStatus({ nube: await nubePinAuth() })) || {};
+}
+
 export function adminCodeModalBackdropEl() {
   return document.getElementById('clinical-admin-code-backdrop');
 }
@@ -113,16 +153,25 @@ function closeAdminCodeModal() {
   bd.setAttribute('aria-hidden', 'true');
 }
 
-function openAdminCodeModal(mode) {
+/**
+ * @typedef {{ title?: string, verify?: { lead: string, submit: string }, setup?: { lead: string, submit: string } }} AdminCodeCopy
+ * @param {'verify'|'setup'|'change'} mode
+ * @param {AdminCodeCopy | ((server: boolean) => AdminCodeCopy)} [copy]
+ *   wording from a caller that only opens a screen with the PIN (Servicio); Mi perfil uses the defaults.
+ * @param {boolean} [server] the PIN lives on Nube (one for the service)
+ */
+function openAdminCodeModal(mode, copy, server = false) {
+  if (typeof copy === 'function') copy = copy(server);
   const bd = adminCodeModalBackdropEl();
   const current = adminCodeField('clinical-admin-code-input');
   if (!bd || !current) return Promise.resolve(null);
   adminCodeMode = mode;
-  const cfg = ADMIN_CODE_MODES[mode];
+  const cfg = { ...(server ? ADMIN_CODE_MODES_SERVER : ADMIN_CODE_MODES)[mode], ...(copy?.[mode] || {}) };
   const setText = (id, text) => {
     const el = document.getElementById(id);
     if (el) el.textContent = text;
   };
+  setText('clinical-admin-code-title', copy?.title || (server ? ADMIN_CODE_TITLE_SERVER : ADMIN_CODE_TITLE));
   setText('clinical-admin-code-lead', cfg.lead);
   setText('clinical-admin-code-input-label', cfg.currentLabel);
   setText('btn-clinical-admin-code-submit', cfg.submit);
@@ -150,22 +199,33 @@ function openAdminCodeModal(mode) {
 /**
  * Asks for the admin code and checks it in the main process.
  * No code saved yet → asks the user to create one first.
+ * @param {Parameters<typeof openAdminCodeModal>[1]} [copy] optional wording (see openAdminCodeModal)
  * @returns {Promise<string|null>} verified code, or null on cancel.
  */
-export async function promptAdminAccessCode() {
+export async function promptAdminAccessCode(copy) {
   const api = dbApi();
   if (typeof api?.adminCodeStatus !== 'function') {
     toast('Privilegios de administración solo disponibles en la app de escritorio.', 'error');
     return null;
   }
-  const status = await api.adminCodeStatus();
-  return openAdminCodeModal(status?.isSet ? 'verify' : 'setup');
+  const status = await adminCodeStatusNow(api);
+  if (status.ok === false) {
+    // Offline, signed out of Nube, …: say why in the dialog; a submit gets the same answer.
+    const pending = openAdminCodeModal('verify', copy, true);
+    showAdminCodeError(status.error || 'No se pudo revisar el PIN.');
+    return pending;
+  }
+  return openAdminCodeModal(status.isSet ? 'verify' : 'setup', copy, !!status.server);
 }
 
 /** Change the saved admin code. Needs the current code. */
 export async function openChangeAdminCodeModal() {
-  const code = await openAdminCodeModal('change');
-  if (code) toast('PIN de administrador actualizado.', 'success');
+  const status = await adminCodeStatusNow(dbApi());
+  const server = !!status.server;
+  const pending = openAdminCodeModal(status.isSet === false ? 'setup' : 'change', undefined, server);
+  if (status.ok === false) showAdminCodeError(status.error || 'No se pudo revisar el PIN.');
+  const code = await pending;
+  if (code) toast(server ? 'PIN del servicio actualizado.' : 'PIN de administrador actualizado.', 'success');
   return !!code;
 }
 
@@ -182,7 +242,7 @@ function adminCodeValue(id) {
 
 async function submitAdminCodeVerify(api) {
   const code = adminCodeValue('clinical-admin-code-input');
-  const res = await api?.adminCodeVerify?.({ code });
+  const res = await api?.adminCodeVerify?.({ code, nube: await nubePinAuth() });
   if (!res?.valid) {
     showAdminCodeError(res?.error || 'Código incorrecto.');
     adminCodeField('clinical-admin-code-input')?.focus();
@@ -205,7 +265,7 @@ async function submitAdminCodeSet(api) {
   }
   const currentCode =
     adminCodeMode === 'change' ? adminCodeValue('clinical-admin-code-input') : undefined;
-  const res = await api?.adminCodeSet?.({ userId: currentUserId(), currentCode, newCode: next });
+  const res = await api?.adminCodeSet?.({ userId: currentUserId(), currentCode, newCode: next, nube: await nubePinAuth() });
   if (!res?.ok) {
     showAdminCodeError(res?.error || 'No se pudo guardar el PIN.');
     return;

@@ -39,17 +39,28 @@ function resolveMergeUserHandle(db, row) {
   return { uid, handle };
 }
 
+/**
+ * Admin power is local-only in sync (server admin PIN plan, docs/core/33-server-admin-pin.md):
+ * a pulled row never touches is_program_admin and never raises a rank to 'Admin'.
+ * Not MIN(local, incoming): a stale computer must not demote an admin either.
+ * @param {string|null|undefined} localRank rank stored here, or null for a new row
+ */
+function syncedRank(incomingRank, localRank) {
+  const rank = String(incomingRank || 'R1');
+  if (rank !== 'Admin' || localRank === 'Admin') return rank;
+  return localRank || 'R1';
+}
+
 function applyClinicalUserRowUpdate(db, userId, row, handle) {
+  const local = db.prepare('SELECT rank FROM users WHERE user_id = ?').get(userId);
   db.prepare(
-    `UPDATE users SET username = ?, rank = ?, clinical_name = ?, sala = ?,
-     is_program_admin = COALESCE(?, is_program_admin)
+    `UPDATE users SET username = ?, rank = ?, clinical_name = ?, sala = ?
      WHERE user_id = ?`
   ).run(
     handle,
-    String(row.rank || 'R1'),
+    syncedRank(row.rank, local?.rank),
     row.clinical_name ?? null,
     row.sala ?? null,
-    row.is_program_admin != null ? Number(row.is_program_admin) : null,
     userId
   );
   if (row.last_activity_at) {
@@ -64,16 +75,15 @@ function mergeClinicalUserByHandle(db, row, handle, stats) {
   if (!byHandle) return false;
   const targetId = String(byHandle.user_id);
   if (targetId === String(row?.user_id || '')) return false;
+  const local = db.prepare('SELECT rank FROM users WHERE user_id = ?').get(targetId);
 
   db.prepare(
-    `UPDATE users SET rank = ?, clinical_name = ?, sala = ?,
-     is_program_admin = COALESCE(?, is_program_admin)
+    `UPDATE users SET rank = ?, clinical_name = ?, sala = ?
      WHERE user_id = ?`
   ).run(
-    String(row.rank || 'R1'),
+    syncedRank(row.rank, local?.rank),
     row.clinical_name ?? null,
     row.sala ?? null,
-    row.is_program_admin != null ? Number(row.is_program_admin) : null,
     targetId
   );
   if (row.last_activity_at) {
@@ -104,14 +114,13 @@ export function mergeClinicalUsers(db, incomingRows) {
 
     db.prepare(
       `INSERT INTO users (user_id, username, password_hash, rank, public_key, encrypted_private_key, clinical_name, sala, is_program_admin, last_activity_at)
-       VALUES (?, ?, '', ?, '', '', ?, ?, ?, ?)`
+       VALUES (?, ?, '', ?, '', '', ?, ?, 0, ?)`
     ).run(
       uid,
       handle,
-      String(row.rank || 'R1'),
+      syncedRank(row.rank, null),
       row.clinical_name ?? null,
       row.sala ?? null,
-      row.is_program_admin != null ? Number(row.is_program_admin) : 0,
       row.last_activity_at ? String(row.last_activity_at) : null
     );
     // Seed the Historial log too — the UPDATE paths get it via touchClinicalUserActivity.

@@ -6,7 +6,7 @@ import {
   persistClinicalUserBinding,
   readRpcSettings,
 } from '../../clinical-settings.mjs';
-import { dbApi, toast, currentUserId } from './shared.mjs';
+import { dbApi, toast, currentUserId, nubePinAuth } from './shared.mjs';
 import { syncProfileSalaNudge } from '../profile-sala-nudge.mjs';
 import { maybeMarkCloudSalaUpgrade } from '../cloud-sync/cloud-sala-upgrade.mjs';
 
@@ -83,6 +83,8 @@ async function submitProfileUpsert(api, userId, fields) {
     sala: fields.sala ?? clinicalSessionContext.user?.sala ?? null,
     isProgramAdmin: fields.isProgramAdmin,
     adminAccessCode: fields.adminAccessCode ?? undefined,
+    // Main sends the PIN to Nube in server PIN mode; only with a PIN, so a plain save stays offline-safe.
+    nube: fields.adminAccessCode ? await nubePinAuth() : undefined,
   });
   if (!res || res.ok === false) {
     toast(res?.error || 'No se guardó el perfil.', 'error');

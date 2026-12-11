@@ -46,11 +46,20 @@ import {
   assignPatientToTeam,
   fetchActivePatientTeamId,
   upsertClinicalProfile,
+  setClinicalUserProfileFromAdmin,
+  provisionClinicalUserFromCloudIdentity,
   touchClinicalUserActivity,
   completeActiveGuardiaPendiente,
   listDirectoryUsers,
   deleteDirectoryUser,
 } from './clinical-access-db.mjs';
+
+/** A program admin the honest way: a plain user, then the flag (what Mi perfil + PIN sets). */
+function programAdmin(db, clientId) {
+  const user = ensureClinicalUser(db, { clientId, rank: 'R1' });
+  db.prepare('UPDATE users SET is_program_admin = 1 WHERE user_id = ?').run(user.userId);
+  return user;
+}
 
 describe('clinical-access-db', () => {
   /** @type {import('better-sqlite3').Database} */
@@ -59,6 +68,15 @@ describe('clinical-access-db', () => {
   beforeEach(() => {
     db = new Database(':memory:');
     applyMigrations(db);
+  });
+
+  // A new row never starts as rank 'Admin' from a payload (no PIN there): it clamps to R1.
+  it("ensureClinicalUser clamps a new rank 'Admin' to R1 and leaves an existing row alone", () => {
+    const fresh = ensureClinicalUser(db, { clientId: 'boot-admin', rank: 'Admin' });
+    const row = db.prepare('SELECT rank, is_program_admin FROM users WHERE user_id = ?').get(fresh.userId);
+    assert.deepEqual({ ...row }, { rank: 'R1', is_program_admin: 0 });
+    db.prepare(`UPDATE users SET rank = 'Admin' WHERE user_id = ?`).run(fresh.userId);
+    assert.equal(ensureClinicalUser(db, { clientId: 'boot-admin', rank: 'R2' }).rank, 'Admin');
   });
 
   it('ensureClinicalUser creates and reuses a device user', () => {
@@ -817,6 +835,58 @@ describe('clinical-access-db', () => {
     assert.equal(profile.is_program_admin, 1);
   });
 
+  // Server admin PIN plan: rank 'Admin' gives admin powers, so raising it needs the code like the flag.
+  it("upsertClinicalProfile requires the admin code to raise rank to 'Admin'", () => {
+    const u = ensureClinicalUser(db, { clientId: 'device-rank', rank: 'R2' });
+    const base = { userId: u.userId, clinicalName: 'Dr. Demo', sala: 'Sala 1' };
+    assert.throws(() => upsertClinicalProfile(db, { ...base, rank: 'Admin' }), /Código de administración incorrecto/);
+    setAdminAccessCode(db, { userId: u.userId, newCode: 'owner-code-2' });
+    assert.throws(() => upsertClinicalProfile(db, { ...base, rank: 'Admin', adminAccessCode: 'wrong-code' }), /Código de administración incorrecto/);
+    assert.equal(upsertClinicalProfile(db, { ...base, rank: 'Admin', adminAccessCode: 'owner-code-2' }).rank, 'Admin');
+    // Already Admin: other edits need no code; turning admin off (the checkbox) lowers the rank, no code.
+    assert.equal(upsertClinicalProfile(db, { ...base, clinicalName: 'Dr. Demo 2', rank: 'Admin' }).rank, 'Admin');
+    assert.equal(upsertClinicalProfile(db, { ...base, rank: 'R3', isProgramAdmin: false }).rank, 'R3');
+    // Server PIN mode: main passes Nube's answer; it wins over the local PIN.
+    assert.throws(() => upsertClinicalProfile(db, { ...base, rank: 'Admin', adminAccessCode: 'owner-code-2', adminCodeVerified: false }), /Código de administración incorrecto/);
+    assert.equal(upsertClinicalProfile(db, { ...base, rank: 'Admin', adminCodeVerified: true }).rank, 'Admin');
+    upsertClinicalProfile(db, { ...base, rank: 'R3', isProgramAdmin: false });
+    // A program admin (flag) already has the powers: rank 'Admin' needs no code.
+    db.prepare('UPDATE users SET is_program_admin = 1 WHERE user_id = ?').run(u.userId);
+    assert.equal(upsertClinicalProfile(db, { ...base, rank: 'Admin' }).rank, 'Admin');
+  });
+
+  // Rank «Admin» is no longer offered in any form (admin power = the checkbox + PIN). A user who
+  // already holds it sees R1 in Mi perfil, and saving without touching the checkbox must keep it.
+  it("an existing rank 'Admin' survives a profile save that sends R1..R4", () => {
+    const u = ensureClinicalUser(db, { clientId: 'device-keep-admin', rank: 'R2' });
+    db.prepare(`UPDATE users SET rank = 'Admin', is_program_admin = 0 WHERE user_id = ?`).run(u.userId);
+    const base = { userId: u.userId, clinicalName: 'Dr. Demo', sala: 'Sala 1' };
+    let p = upsertClinicalProfile(db, { ...base, rank: 'R1' });
+    assert.equal(p.rank, 'Admin');
+    assert.equal(p.is_program_admin, 0);
+    p = upsertClinicalProfile(db, { ...base, clinicalName: 'Dr. Demo 3', rank: 'R2' });
+    assert.equal(p.rank, 'Admin');
+    assert.equal(p.clinical_name, 'Dr. Demo 3');
+    // Only turning admin off lowers it.
+    p = upsertClinicalProfile(db, { ...base, rank: 'R2', isProgramAdmin: false });
+    assert.equal(p.rank, 'R2');
+    assert.equal(p.is_program_admin, 0);
+  });
+
+  // The Nube admin panel carries no PIN: it can never raise anyone to rank 'Admin'.
+  it("admin panel and provisioning refuse a raise to rank 'Admin' and keep a held one", () => {
+    const u = ensureClinicalUser(db, { clientId: 'panel-dev', rank: 'R2' });
+    claimUsername(db, { userId: u.userId, username: 'demo_panel' });
+    assert.throws(() => setClinicalUserProfileFromAdmin(db, { username: 'demo_panel', rank: 'Admin' }), /Privilegios de administración/);
+    assert.throws(() => setClinicalUserProfileFromAdmin(db, { username: 'demo_nuevo', rank: 'Admin' }), /Privilegios de administración/);
+    assert.throws(() => provisionClinicalUserFromCloudIdentity(db, { username: 'demo_nuevo2', rank: 'Admin' }), /Privilegios de administración/);
+    assert.equal(setClinicalUserProfileFromAdmin(db, { username: 'demo_panel', rank: 'R3' }).rank, 'R3');
+    db.prepare(`UPDATE users SET rank = 'Admin' WHERE user_id = ?`).run(u.userId);
+    // A holder shows as R1 in the panel: saving the row keeps 'Admin'; re-saving 'Admin' is fine too.
+    assert.equal(setClinicalUserProfileFromAdmin(db, { username: 'demo_panel', rank: 'R1', displayName: 'Dr. Panel' }).rank, 'Admin');
+    assert.equal(setClinicalUserProfileFromAdmin(db, { username: 'demo_panel', rank: 'Admin' }).rank, 'Admin');
+  });
+
   it('updateTeam and archiveTeam require elevated roster privileges', () => {
     const r2 = ensureClinicalUser(db, { clientId: 'r2-dev', rank: 'R2' });
     const r4 = ensureClinicalUser(db, { clientId: 'r4-dev', rank: 'R4' });
@@ -926,7 +996,7 @@ describe('clinical-access-db', () => {
   });
 
   it('getClinicalScopeContext includes active patient team assignments', () => {
-    const admin = ensureClinicalUser(db, { clientId: 'admin-scope', rank: 'Admin' });
+    const admin = programAdmin(db, 'admin-scope');
     const team = createTeam(db, {
       name: 'Equipo A',
       service: 'Sala',
@@ -948,7 +1018,7 @@ describe('clinical-access-db', () => {
   });
 
   it('getClinicalScopeContext includes teams_archived for month handoff', () => {
-    const admin = ensureClinicalUser(db, { clientId: 'admin-arch', rank: 'Admin' });
+    const admin = programAdmin(db, 'admin-arch');
     const team = createTeam(db, {
       name: 'Dr. Fer',
       service: 'Sala',
@@ -965,7 +1035,7 @@ describe('clinical-access-db', () => {
   });
 
   it('archiveTeam unassigns the patients that were on the team', () => {
-    const admin = ensureClinicalUser(db, { clientId: 'admin', rank: 'Admin' });
+    const admin = programAdmin(db, 'admin');
     const team = createTeam(db, {
       name: 'Dr. Fer',
       service: 'Sala',
@@ -991,7 +1061,7 @@ describe('clinical-access-db', () => {
   });
 
   it('fetchIncomingAssignments uses only patients columns present in schema', () => {
-    const admin = ensureClinicalUser(db, { clientId: 'admin', rank: 'Admin' });
+    const admin = programAdmin(db, 'admin');
     upsertRotationCycle(db, {
       monthEndAt: '2026-05-31T23:59:59',
       effectiveAt: '2026-06-01T00:00:00',

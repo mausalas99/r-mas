@@ -7,6 +7,7 @@ import { hashPassword } from './password.js';
 import { QUOTAS } from './quotas.js';
 import { randomRoomCode, ROOM_CODE_ALPHABET } from './rooms.js';
 import { readWrappedFields } from './room-dek.js';
+import { assertServiceConfigPin } from './admin-pin.js';
 import { ADMIN_ROLES } from './admin-roles.js';
 // Namespace import: only the R+ core copy has handleServiceConfigAdmin (HF/Neumo vendor this file).
 import * as salaAllowlist from './sala-allowlist.js';
@@ -656,6 +657,7 @@ export async function handleAdmin(request, env, subpath) {
 
   if (subpath === '/service-config' && (method === 'GET' || method === 'PUT') && salaAllowlist.handleServiceConfigAdmin) {
     await requireAdminUser(db, request, env);
+    if (method === 'PUT') await assertServiceConfigPin(db, request);
     return salaAllowlist.handleServiceConfigAdmin(request, env);
   }
 

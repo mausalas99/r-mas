@@ -230,6 +230,12 @@ function wireDropdownAndDynamicLayers(registry) {
     },
   });
 
+  // The admin PIN prompt opens on top of Ajustes (Servicio) and Mi perfil: registered after them,
+  // so it owns focus and Escape. «Cancelar» is its one close path (clinical-teams/shared.mjs).
+  regOpenClass(registry, 'clinical-admin-code-backdrop', function () {
+    document.getElementById('btn-clinical-admin-code-cancel')?.click();
+  });
+
   registry.register({
     isOpen: function () {
       return DYNAMIC_BACKDROP_IDS.some(function (id) {

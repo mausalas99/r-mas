@@ -12,10 +12,10 @@ import {
 import { signClinicalChange, verifyIncomingPeerChange } from './clinical-crypto.mjs';
 import { bindIpcHandler } from './ipc-handlers-bind.mjs';
 import {
-  hasAdminAccessCode,
   verifyAdminAccessCode,
   setAdminAccessCode,
 } from '../admin-access-code.mjs';
+import { adminPinStatus, checkAdminPin, pinCtxFor, setAdminPin } from '../admin-pin-server.mjs';
 
 /** @param {import('./ipc-handlers-context.mjs').IpcHandlerContext} ctx */
 function registerDbProfileCrudHandlers(ctx) {
@@ -39,6 +39,10 @@ function registerDbProfileCrudHandlers(ctx) {
   });
 
   bindIpcHandler(ipcMain, 'db:clinical-profile-upsert', async (payload) => {
+    // A PIN is sent only to raise admin power. In server PIN mode, Nube checks it first.
+    const pin = String(payload.adminAccessCode ?? '').trim();
+    const check = pin ? await checkAdminPin(pinCtxFor(dbManager, payload), pin) : null;
+    const adminCodeVerified = check?.mode === 'server' ? check.valid : undefined;
     const profile = await dbManager.withTransaction((db) =>
       upsertClinicalProfile(db, {
         userId: String(payload.userId || ''),
@@ -48,17 +52,20 @@ function registerDbProfileCrudHandlers(ctx) {
         username: payload.username != null ? String(payload.username) : undefined,
         isProgramAdmin: payload.isProgramAdmin,
         adminAccessCode: payload.adminAccessCode,
+        adminCodeVerified,
       })
     );
     return { ok: true, profile };
   });
 
-  bindIpcHandler(ipcMain, 'db:admin-code-status', async () => {
-    const isSet = await dbManager.withTransaction((db) => hasAdminAccessCode(db));
-    return { ok: true, isSet };
+  // Server PIN mode or local PIN: lib/admin-pin-server.mjs decides, never the payload.
+  bindIpcHandler(ipcMain, 'db:admin-code-status', async (payload) => {
+    return { ok: true, ...(await adminPinStatus(pinCtxFor(dbManager, payload))) };
   });
 
   bindIpcHandler(ipcMain, 'db:admin-code-verify', async (payload) => {
+    const check = await checkAdminPin(pinCtxFor(dbManager, payload), payload.code);
+    if (check.mode === 'server') return { ok: true, valid: check.valid };
     const valid = await dbManager.withTransaction((db) =>
       verifyAdminAccessCode(db, payload.code)
     );
@@ -66,6 +73,8 @@ function registerDbProfileCrudHandlers(ctx) {
   });
 
   bindIpcHandler(ipcMain, 'db:admin-code-set', async (payload) => {
+    const set = await setAdminPin(pinCtxFor(dbManager, payload), payload);
+    if (set.mode === 'server') return { ok: true };
     await dbManager.withTransaction((db) =>
       setAdminAccessCode(db, {
         userId: String(payload.userId || ''),

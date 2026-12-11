@@ -2,7 +2,8 @@ import { mutationPruneCeiling } from './pull-strategy.js';
 import { QUOTAS } from './quotas.js';
 
 /**
- * Daily maintenance — expired sessions, stale D1 tombstones, old mutation tails.
+ * Daily maintenance — expired sessions, stale D1 tombstones, old mutation tails,
+ * admin PIN events over 30 days.
  * @param {{ DB?: import('@cloudflare/workers-types').D1Database }} env
  */
 export async function runScheduledPurge(env) {
@@ -24,6 +25,11 @@ export async function runScheduledPurge(env) {
     .bind(tombstoneCutoff)
     .run();
 
+  const adminPinEventsResult = await db
+    .prepare('DELETE FROM admin_pin_events WHERE at < ?')
+    .bind(new Date(Date.now() - 30 * 864e5).toISOString())
+    .run();
+
   const { results: rooms } = await db.prepare('SELECT id, revision FROM rooms').all();
   let mutationsDeleted = 0;
   for (const row of rooms ?? []) {
@@ -41,5 +47,6 @@ export async function runScheduledPurge(env) {
     sessionsDeleted: Number(sessionsResult.meta?.changes ?? 0),
     tombstonesDeleted: Number(tombstonesResult.meta?.changes ?? 0),
     mutationsDeleted,
+    adminPinEventsDeleted: Number(adminPinEventsResult.meta?.changes ?? 0),
   };
 }

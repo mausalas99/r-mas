@@ -49,12 +49,15 @@ export function equiposWardList(config) {
   return config.wards.filter((w) => !w.retired && w.kind !== 'rotacion').map((w) => ({ id: w.id, label: w.label }));
 }
 
-/** Nube: needs a signed-in session; the Worker refuses a user who is not admin. */
-async function sendToNube(config) {
+/**
+ * Nube: needs a signed-in session; the Worker refuses a user who is not admin.
+ * Once Nube holds the service PIN, the PUT also needs it in X-Admin-Pin.
+ */
+async function sendToNube(config, adminPin) {
   const settings = await import('./features/cloud-sync/settings.mjs');
   if (!settings.getCloudSyncUrl() || !settings.getCloudSyncToken()) return false;
   const { createCloudSyncApi } = await import('./features/cloud-sync/api-client.mjs');
-  await createCloudSyncApi({ getBaseUrl: settings.getCloudSyncUrl, getToken: settings.getCloudSyncToken }).adminPutServiceConfig(config);
+  await createCloudSyncApi({ getBaseUrl: settings.getCloudSyncUrl, getToken: settings.getCloudSyncToken }).adminPutServiceConfig(config, { adminPin });
   return true;
 }
 
@@ -71,13 +74,14 @@ async function sendToEquipos(list) {
  * A server with no session or key is skipped; a failure is reported, never thrown
  * (the local save already happened).
  * @param {import('../../lib/clinical-ward-config.mjs').ServiceConfig} config
+ * @param {string|null} [adminPin] the PIN checked for this save (memory only)
  * @returns {Promise<{ sent: string[], problems: string[] }>}
  */
-export async function pushServiceConfigToServers(config, send = { nube: sendToNube, equipos: sendToEquipos }) {
+export async function pushServiceConfigToServers(config, send = { nube: sendToNube, equipos: sendToEquipos }, adminPin = null) {
   const sent = [];
   const problems = [];
   const jobs = [
-    ['Nube', () => send.nube(config)],
+    ['Nube', () => send.nube(config, adminPin)],
     ['Lista de espera de equipos', () => send.equipos(equiposWardList(config))],
   ];
   for (const [name, run] of jobs) {

@@ -3,7 +3,8 @@ import { CLINICAL_SALAS } from '../clinical-teams/shared.mjs';
 import { getCycleLetterOptionsForRank } from '../../clinico-access.mjs';
 import { resolveMembershipCycleForUser } from '../../clinico-access.mjs';
 
-export const CLINICAL_RANK_OPTIONS = ['R1', 'R2', 'R3', 'R4', 'Admin'];
+// No 'Admin': this panel has no PIN (main refuses a raise to 'Admin' here).
+export const CLINICAL_RANK_OPTIONS = ['R1', 'R2', 'R3', 'R4'];
 
 /** Option lists are plain data: `{ value, label, selected }`. @param {string} selectedRank */
 export function rankOptions(selectedRank) {

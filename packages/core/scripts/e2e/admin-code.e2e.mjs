@@ -19,19 +19,28 @@
  * which only exists behind a Nube profile: check "Privilegios de administración"
  * → setup mode (no code yet) → «Cambiar PIN de administrador» → change mode,
  * wrong current code and a confirm mismatch both show inline errors.
+ * With Nube on, that PIN is the SERVICE PIN held by the (local) Worker
+ * (docs/core/33-server-admin-pin.md): the Nube account gets the admin role
+ * first, since only a Nube admin can create it.
  *
  * Artifact: e2e-artifacts/admin-code/<run-id>/ with report.json.
  *
  *   npm run e2e:admin-code
  */
 import { createRun, onboardLocalOnly } from './harness.mjs';
-import { startWorker, stopWorker, nubeDevices, onboardNube } from './nube-worker.mjs';
+import { startWorker, stopWorker, nubeDevices, onboardNube, d1Query } from './nube-worker.mjs';
 
 const r = createRun('admin-code');
 const { check } = r;
 
 const api = (page, method, arg) =>
   page.evaluate(([m, a]) => window.electronAPI[m](a), [method, arg]);
+/** Same call with the Nube session the app sends (server PIN mode needs it). */
+const apiNube = (page, method, arg) =>
+  page.evaluate(([m, a]) => {
+    const token = globalThis.sessionStorage.getItem('rpc-cloud-sync-token') || globalThis.localStorage.getItem('rpc-cloud-sync-token') || '';
+    return window.electronAPI[m]({ ...a, nube: { on: true, token } });
+  }, [method, arg]);
 
 await r.finish('Admin code set + change in app', async () => {
   let { app, page, pageErrors } = await r.launch();
@@ -83,6 +92,8 @@ await r.finish('Admin code set + change in app', async () => {
   const tag = Date.now().toString(36).slice(-6);
   const D = await launchDevice('nube-admin', 3795);
   await onboardNube(D.page, { username: `demo_admin_${tag}`, name: 'Dra. Demo Admin', rank: 'R2' });
+  // Only a Nube account with the admin role may create the service PIN.
+  d1Query(`UPDATE users SET role = 'admin' WHERE username = 'demo_admin_${tag}'`);
   await D.page.getByRole('button', { name: 'Abrir Equipo' }).click();
   // The profile form lives in the Mi perfil window (person icon, top bar).
   await D.page.locator('#btn-connection-dropdown-close').evaluate((b) => b.click());
@@ -97,7 +108,7 @@ await r.finish('Admin code set + change in app', async () => {
   await r.shot(D.page, 'admin-code-setup');
   const setupLead = await D.page.locator('#clinical-admin-code-lead').textContent();
   // A-46 (UI review 2026-12-07, fixed): the admin secret is named «PIN de administrador».
-  check('no code yet → modal opens in setup mode', /Aún no hay PIN de administrador/.test(setupLead), setupLead);
+  check('no code yet → modal opens in setup mode (service PIN on Nube)', /Aún no hay PIN del servicio/.test(setupLead), setupLead);
   check('setup mode hides the "current code" field', await D.page.locator('#clinical-admin-code-current-group').isHidden());
   await D.page.locator('#clinical-admin-code-new').fill('mi-clave-1');
   await D.page.locator('#clinical-admin-code-confirm').fill('mi-clave-1');
@@ -112,7 +123,7 @@ await r.finish('Admin code set + change in app', async () => {
   await changeBtn.evaluate((b) => b.click());
   await modal.waitFor({ state: 'visible' });
   const changeLead = await D.page.locator('#clinical-admin-code-lead').textContent();
-  check('«Cambiar PIN» opens in change mode', /Cambia el PIN de administrador/.test(changeLead), changeLead);
+  check('«Cambiar PIN» opens in change mode', /Cambia el PIN del servicio/.test(changeLead), changeLead);
   await D.page.locator('#clinical-admin-code-input').fill('wrong-code');
   await D.page.locator('#clinical-admin-code-new').fill('mi-clave-2');
   await D.page.locator('#clinical-admin-code-confirm').fill('mi-clave-2');
@@ -128,9 +139,12 @@ await r.finish('Admin code set + change in app', async () => {
   await D.page.locator('#clinical-admin-code-confirm').fill('mi-clave-2');
   await D.page.locator('#btn-clinical-admin-code-submit').click();
   await modal.waitFor({ state: 'hidden' });
-  await D.page.locator('.toast', { hasText: 'PIN de administrador actualizado' }).waitFor({ timeout: 5000 });
-  check('old code no longer verifies (UI change)', (await api(D.page, 'adminCodeVerify', { code: 'mi-clave-1' }))?.valid === false);
-  check('new code verifies (UI change)', (await api(D.page, 'adminCodeVerify', { code: 'mi-clave-2' }))?.valid === true);
+  await D.page.locator('.toast', { hasText: 'PIN del servicio actualizado' }).waitFor({ timeout: 5000 });
+  const nubeStatus = await apiNube(D.page, 'adminCodeStatus', {});
+  check('the PIN lives on Nube', nubeStatus?.server === true && nubeStatus.isSet === true, nubeStatus);
+  check('old code no longer verifies (UI change)', (await apiNube(D.page, 'adminCodeVerify', { code: 'mi-clave-1' }))?.valid === false);
+  check('new code verifies (UI change)', (await apiNube(D.page, 'adminCodeVerify', { code: 'mi-clave-2' }))?.valid === true);
+  check('without the Nube session it is refused, never the local PIN', (await api(D.page, 'adminCodeVerify', { code: 'mi-clave-2' }))?.ok === false);
   await D.app.close();
   await stopWorker();
 });

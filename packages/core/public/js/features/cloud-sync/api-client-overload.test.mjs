@@ -64,3 +64,20 @@ test('pull with labsHave asks for a patient-delta catch-up snapshot', async () =
   assert.equal(q.get('labsHave'), 'p1,p2');
   assert.equal(q.get('patientsDelta'), '1');
 });
+
+// Server admin PIN (docs/core/33-server-admin-pin.md): the Servicio PUT carries the session bearer and X-Admin-Pin.
+test('adminPutServiceConfig sends the session bearer and X-Admin-Pin', async () => {
+  let seen;
+  await withFetch(async (_url, init) => {
+    seen = init.headers;
+    return new Response(JSON.stringify({ ok: true }), { status: 200 });
+  }, async () => {
+    const authed = createCloudSyncApi({ getBaseUrl: () => 'https://nube.test', getToken: () => 'tok-demo' });
+    await authed.adminPutServiceConfig({ wards: [] }, { adminPin: 'pin-demo-123' });
+    assert.equal(seen.Authorization, 'Bearer tok-demo');
+    assert.equal(seen['X-Admin-Pin'], 'pin-demo-123');
+    assert.equal(seen['X-Sync-Admin-Key'], undefined);
+    await authed.adminPutServiceConfig({ wards: [] });
+    assert.equal(seen['X-Admin-Pin'], undefined);
+  });
+});

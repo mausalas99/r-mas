@@ -9,7 +9,8 @@ import {
 } from '../clinical-settings.mjs';
 import { resumeClinicalIdentityByUsername } from '../clinical-access-runtime.mjs';
 
-const RANKS = ['R1', 'R2', 'R3', 'R4', 'Admin'];
+// No 'Admin': admin power comes only from «Privilegios de administración» + PIN (main keeps a held 'Admin').
+const RANKS = ['R1', 'R2', 'R3', 'R4'];
 
 function dbApi() {
   if (typeof window === 'undefined') return null;

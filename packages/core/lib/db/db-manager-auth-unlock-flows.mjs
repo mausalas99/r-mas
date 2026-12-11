@@ -12,7 +12,7 @@ import {
   unwrapDek,
   wrapDek,
 } from './crypto.mjs';
-import { getAppMeta, setAppMeta } from './db-manager-app-meta.mjs';
+import { ADMIN_PIN_SERVER_META_KEY, getAppMeta, setAppMeta } from './db-manager-app-meta.mjs';
 import {
   archiveClinicalDbFiles,
   assertDbFileOpens,
@@ -455,6 +455,9 @@ async function swapInDbFile(ctx, source, keyHex) {
   const { deps } = ctx;
   const dbPath = clinicalDbPath(deps.userDataPath);
   const incoming = `${dbPath}.restoring`;
+  // The one-way server-PIN flag outlives any swap: an older copy must not turn it off.
+  const live = deps.getDb();
+  const serverPin = live ? getAppMeta(live, ADMIN_PIN_SERVER_META_KEY) === '1' : false;
   fs.copyFileSync(source, incoming);
   try {
     deps.getDb()?.close();
@@ -465,6 +468,7 @@ async function swapInDbFile(ctx, source, keyHex) {
   for (const suffix of ['-wal', '-shm']) fs.rmSync(dbPath + suffix, { force: true });
   fs.renameSync(incoming, dbPath);
   await openDatabaseConnection(ctx, { keyHex });
+  if (serverPin) setAppMeta(deps.getDb(), ADMIN_PIN_SERVER_META_KEY, '1');
 }
 
 /** Puts the pre-rekey copy back and reopens the session with the old key. */

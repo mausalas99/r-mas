@@ -26,6 +26,16 @@ describe('Ajustes › Servicio sends the list to the servers', () => {
     assert.deepEqual(res, { sent: [], problems: ['Nube: Se requiere administrador.'] });
   });
 
+  it('passes the checked PIN to the Nube send only', async () => {
+    const got = {};
+    await pushServiceConfigToServers(config, {
+      nube: async (c, pin) => { got.nube = pin; return true; },
+      equipos: async (list, pin) => { got.equipos = pin; return true; },
+    }, 'pin-demo-123');
+    assert.equal(got.nube, 'pin-demo-123');
+    assert.equal(got.equipos, undefined);
+  });
+
   it('equipos list leaves out retired wards', () => {
     const retired = { ...config, wards: config.wards.map((w) => (w.id === 'Eme' ? { ...w, retired: true } : w)) };
     assert.ok(!equiposWardList(retired).some((w) => w.id === 'Eme'));

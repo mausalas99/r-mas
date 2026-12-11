@@ -328,8 +328,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   dbVerifyClinicalChange: function(opts) {
     return ipcRenderer.invoke('db:verify-clinical-change', opts);
   },
-  adminCodeStatus: function() {
-    return ipcRenderer.invoke('db:admin-code-status');
+  adminCodeStatus: function(opts) {
+    return ipcRenderer.invoke('db:admin-code-status', opts);
   },
   adminCodeVerify: function(opts) {
     return ipcRenderer.invoke('db:admin-code-verify', opts);

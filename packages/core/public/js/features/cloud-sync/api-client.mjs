@@ -139,7 +139,7 @@ export function createCloudSyncApi({ getBaseUrl, getToken, getAdminKey, getRoomD
    * @param {string} path
    * @param {{ method?: string, body?: unknown }} [opts]
    */
-  async function reqOnce(path, { method = 'GET', body } = {}) {
+  async function reqOnce(path, { method = 'GET', body, headers: extraHeaders } = {}) {
     const baseUrl = String(getBaseUrl() || '').replace(/\/$/, '');
     assertCloudBaseUrl(baseUrl);
     const headers = { Accept: 'application/json' };
@@ -150,6 +150,7 @@ export function createCloudSyncApi({ getBaseUrl, getToken, getAdminKey, getRoomD
     const adminKey = getAdminKey?.();
     if (adminKey) headers['X-Sync-Admin-Key'] = adminKey;
     if (body !== undefined) headers['Content-Type'] = 'application/json';
+    Object.assign(headers, extraHeaders);
 
     const res = await cloudSyncHttpFetch(`${baseUrl}${API_PREFIX}${path}`, {
       method,
@@ -244,7 +245,9 @@ export function createCloudSyncApi({ getBaseUrl, getToken, getAdminKey, getRoomD
       req(`/admin/sala-requests/${id}/approve`, { method: 'POST', body: sala ? { sala } : {} }),
     adminRejectSalaRequest: (id, reason) =>
       req(`/admin/sala-requests/${id}/reject`, { method: 'POST', body: reason ? { reason } : {} }),
-    adminPutServiceConfig: (config) => req('/admin/service-config', { method: 'PUT', body: { config } }),
+    // X-Admin-Pin: needed once Nube holds the service PIN (with the session bearer, not the admin key alone).
+    adminPutServiceConfig: (config, { adminPin } = {}) =>
+      req('/admin/service-config', { method: 'PUT', body: { config }, headers: adminPin ? { 'X-Admin-Pin': adminPin } : undefined }),
     adminVersionStats: () => req('/admin/version-stats'),
   };
 }

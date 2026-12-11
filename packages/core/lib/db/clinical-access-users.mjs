@@ -11,7 +11,9 @@ import { reconcileTeamMembershipForSalaChange } from './clinical-access-teams-me
  */
 export function ensureClinicalUser(db, { clientId, rank = 'R1', clinicalName, sala }) {
   const username = String(clientId || 'local-device').slice(0, 64);
-  const allowed = new Set(['R1', 'R2', 'R3', 'R4', 'Admin']);
+  // No 'Admin' for a new row: the payload has no PIN (admin power = the flag, set with the PIN).
+  // 'Admin' clamps to R1, so an old settings.clinicalRank of 'Admin' still boots.
+  const allowed = new Set(['R1', 'R2', 'R3', 'R4']);
   const safeRank = allowed.has(rank) ? rank : 'R1';
 
   const existing = db
@@ -311,13 +313,18 @@ function parseProgramAdminFlag(isProgramAdmin) {
   return isProgramAdmin === true || isProgramAdmin === 1 || isProgramAdmin === '1' ? 1 : 0;
 }
 
-function assertAdminPromotionAllowed(db, userId, adminFlag, adminAccessCode) {
-  if (adminFlag !== 1) return;
-  const currentAdmin = db
-    .prepare('SELECT is_program_admin FROM users WHERE user_id = ?')
+/**
+ * Turning on admin power needs the admin code: the program-admin flag, or rank 'Admin'
+ * (it gives the same powers). Someone who already has either needs no code.
+ */
+function assertAdminPromotionAllowed(db, userId, adminFlag, adminAccessCode, rank, adminCodeVerified) {
+  if (adminFlag !== 1 && rank !== 'Admin') return;
+  const current = db
+    .prepare('SELECT is_program_admin, rank FROM users WHERE user_id = ?')
     .get(userId);
-  if (currentAdmin?.is_program_admin === 1) return;
-  if (!verifyAdminAccessCode(db, adminAccessCode)) {
+  if (current?.is_program_admin === 1 || current?.rank === 'Admin') return;
+  // adminCodeVerified: main already asked Nube (server PIN mode); else the local PIN.
+  if (!(adminCodeVerified ?? verifyAdminAccessCode(db, adminAccessCode))) {
     throw new Error('Código de administración incorrecto.');
   }
 }
@@ -354,13 +361,17 @@ function insertClinicalProfile(db, userId, fields) {
 
 export function upsertClinicalProfile(
   db,
-  { userId, clinicalName, rank, sala, username, isProgramAdmin, adminAccessCode }
+  { userId, clinicalName, rank, sala, username, isProgramAdmin, adminAccessCode, adminCodeVerified }
 ) {
   const existing = db.prepare('SELECT user_id FROM users WHERE user_id = ?').get(userId);
   const fields = { clinicalName, rank, sala, adminFlag: parseProgramAdminFlag(isProgramAdmin) };
 
   if (existing) {
-    assertAdminPromotionAllowed(db, userId, fields.adminFlag, adminAccessCode);
+    // No form offers rank 'Admin' any more (admin power = the checkbox + PIN), so a holder's
+    // form sends R1..R4: keep 'Admin' unless this save turns admin off.
+    const stored = db.prepare('SELECT rank FROM users WHERE user_id = ?').get(userId);
+    if (stored?.rank === 'Admin' && fields.adminFlag !== 0) fields.rank = 'Admin';
+    assertAdminPromotionAllowed(db, userId, fields.adminFlag, adminAccessCode, fields.rank, adminCodeVerified);
     updateExistingClinicalProfile(db, userId, fields);
     reconcileTeamMembershipForSalaChange(db, userId, sala);
     if (username != null && String(username).trim()) {
@@ -369,6 +380,7 @@ export function upsertClinicalProfile(
     // Profile edits (incl. admin/onboarding) must not stamp last_activity_at.
     // Real use: db:clinical-user-touch / clinical save-all actor only.
   } else {
+    assertAdminPromotionAllowed(db, userId, null, adminAccessCode, rank, adminCodeVerified);
     insertClinicalProfile(db, userId, fields);
   }
   return getClinicalProfile(db, userId);
@@ -400,6 +412,21 @@ export function resolveClinicalUserByUsername(db, { username }) {
 
 const CLINICAL_RANKS = new Set(['R1', 'R2', 'R3', 'R4', 'Admin']);
 
+/**
+ * Rank from a path with no PIN (Nube admin panel, provisioning). It never raises anyone to 'Admin':
+ * admin power comes only from «Privilegios de administración» + PIN. A held 'Admin' is kept,
+ * because those forms show the holder as R1.
+ * @param {string|null|undefined} currentRank stored rank, or null for a new user
+ * @param {string} nextRank already one of CLINICAL_RANKS
+ */
+function rankWithoutPin(currentRank, nextRank) {
+  if (currentRank === 'Admin') return 'Admin';
+  if (nextRank === 'Admin') {
+    throw new Error('El rango Admin no se da aquí. Usa «Privilegios de administración» con el PIN en Mi perfil.');
+  }
+  return nextRank;
+}
+
 /** @param {{ username?: string, displayName?: string, rank?: string, sala?: string|null }} opts */
 function parseCloudIdentityProvisionOpts(opts) {
   const handle = normalizeUsername(opts?.username || '');
@@ -409,7 +436,7 @@ function parseCloudIdentityProvisionOpts(opts) {
   return {
     handle,
     displayName: String(opts?.displayName || '').trim(),
-    safeRank: CLINICAL_RANKS.has(String(opts?.rank || '')) ? String(opts.rank) : 'R1',
+    safeRank: rankWithoutPin(null, CLINICAL_RANKS.has(String(opts?.rank || '')) ? String(opts.rank) : 'R1'),
     sala: opts?.sala != null && String(opts.sala).trim() ? String(opts.sala).trim() : null,
   };
 }
@@ -495,7 +522,7 @@ export function setClinicalUserProfileFromAdmin(db, opts) {
   db.prepare(
     `UPDATE users SET rank = ?, clinical_name = COALESCE(?, clinical_name), sala = COALESCE(?, sala)
      WHERE user_id = ?`
-  ).run(safeRank, displayName || null, sala, uid);
+  ).run(rankWithoutPin(existing.rank, safeRank), displayName || null, sala, uid);
   reconcileTeamMembershipForSalaChange(db, uid, sala);
   // Admin profile edits must not fake "última actividad".
   return getClinicalProfile(db, uid);

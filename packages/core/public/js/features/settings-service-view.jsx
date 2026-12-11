@@ -3,9 +3,11 @@
  * rotation names in one list, a save bar that says what will change, export/import of
  * one settings file, and a warning that asks where people go before a ward is retired.
  * Data: lib/clinical-ward-config.mjs (rules), db:service-config-* (save), ./settings-service-model.mjs.
+ * Locked on every entry: the editor shows only after the admin code is checked in the main
+ * process (the Mi perfil PIN dialog), and locks again when the section is left or Ajustes closes.
  */
 import { render } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { Button } from '../ui-kit/kit.jsx';
 import {
   addWard,
@@ -16,7 +18,7 @@ import {
 } from '../../../lib/clinical-ward-config.mjs';
 import { currentServiceConfig, loadServiceConfig, publishServiceConfig, pushServiceConfigToServers } from '../service-config-runtime.mjs';
 import { getPatients, persistClinicalState } from '../app-state.mjs';
-import { changeLines, movePatients, patientCountsByWard, wardInUse, wardRows } from './settings-service-model.mjs';
+import { changeLines, movePatients, patientCountsByWard, relockService, unlockService, wardInUse, wardRows } from './settings-service-model.mjs';
 
 const clone = (v) => JSON.parse(JSON.stringify(v));
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -92,6 +94,80 @@ function WardRow({ row, rotation, retiring, targets, onLabel, onKind, onRetire, 
   );
 }
 
+const PANEL_ID = 'settings-accordion-service';
+
+/**
+ * Calls onShow / onHide when the Servicio section becomes visible or stops being visible
+ * (nav click, Ajustes search, a deep link, Ajustes opened or closed). Also remembers the
+ * section that was open before, for «Cancelar».
+ */
+function watchServicePanel(onShow, onHide) {
+  const dd = document.getElementById('settings-dropdown');
+  if (!dd || typeof MutationObserver !== 'function') return { stop() {}, previous: () => null };
+  let shown = false;
+  let previous = null;
+  const check = () => {
+    // Look the panel up each time: Ajustes swaps the <details> for a new panel element when it builds the nav.
+    const panel = document.getElementById(PANEL_ID);
+    const active = dd.querySelector('.settings-panel.is-active');
+    if (active && active !== panel) previous = active.id;
+    const now = !!panel && dd.classList.contains('open') && panel.classList.contains('is-active') && !panel.hidden;
+    if (now === shown) return;
+    shown = now;
+    (now ? onShow : onHide)();
+  };
+  const mo = new MutationObserver(check);
+  mo.observe(dd, { attributes: true, attributeFilter: ['class', 'hidden'], subtree: true });
+  check();
+  return { stop: () => mo.disconnect(), previous: () => previous };
+}
+
+/** «Cancelar» on the code prompt: back to the section that was open before (else the first one). */
+function leaveServicePanel(previousId) {
+  const items = [...document.querySelectorAll('#settings-dropdown .settings-nav-item[data-settings-target]')]
+    .filter((b) => !b.hidden && b.getAttribute('data-settings-target') !== PANEL_ID);
+  const back = items.find((b) => b.getAttribute('data-settings-target') === previousId) || items[0];
+  back?.click();
+  back?.focus();
+}
+
+async function askAdminCode() {
+  const shared = await import('./clinical-teams/shared.mjs');
+  shared.wireAdminCodeModalControls();
+  // The PIN only opens this section here: no admin privileges, so the dialog says so.
+  return shared.promptAdminAccessCode((server) => ({
+    title: 'Servicio',
+    verify: {
+      lead: server ? 'Introduce el PIN del servicio para abrir Servicio.' : 'Introduce el PIN de administrador de esta computadora para abrir Servicio.',
+      submit: 'Abrir',
+    },
+    setup: {
+      lead: server
+        ? 'Aún no hay PIN del servicio. Créalo con una cuenta Nube con rol admin para abrir Servicio.'
+        : 'Aún no hay PIN de administrador en esta computadora. Crea uno para abrir Servicio.',
+      submit: 'Guardar y abrir',
+    },
+  }));
+}
+
+/** @param {{ adminCodeSet: boolean, server: boolean, onAsk: () => void }} p server: the PIN lives on Nube */
+function ServiceLock({ adminCodeSet, server, onAsk }) {
+  // Server mode: whether Nube holds a PIN is not known here (no network call), so one neutral line;
+  // the dialog itself asks Nube and opens in verify or setup.
+  const hint = server
+    ? 'Esta sección se abre con el PIN del servicio.'
+    : adminCodeSet
+      ? 'Escribe el PIN de administrador para cambiar el servicio.'
+      : 'Crea un PIN de administrador para cambiar el servicio.';
+  return (
+    <section class="svc-lock" aria-labelledby="svc-lock-title">
+      <h5 id="svc-lock-title" class="settings-card__title">Sección protegida</h5>
+      <p class="settings-acc-hint">{hint}</p>
+      <Button primary class="wb-btn-sm" onClick={onAsk}>{server || adminCodeSet ? 'Escribir PIN' : 'Crear PIN'}</Button>
+    </section>
+  );
+}
+
 function ImportPreview({ preview, targets, onChange, onCancel, onUse }) {
   return (
     <div class="svc-import" role="region" aria-label="Revisar archivo">
@@ -121,16 +197,43 @@ function ImportPreview({ preview, targets, onChange, onCancel, onUse }) {
   );
 }
 
-export function SettingsService({ initial } = {}) {
+export function SettingsService({ initial, code: initialCode = null } = {}) {
   const loaded = useServiceConfig() || initial;
   const [draft, setDraft] = useState(null);
   const [moves, setMoves] = useState({});
   const [retiring, setRetiring] = useState(null);
   const [preview, setPreview] = useState(null);
-  const [adminCode, setAdminCode] = useState('');
+  // The checked admin code: memory only, never localStorage or a log. Sent with the save.
+  const [adminCode, setAdminCode] = useState(initialCode);
   const [message, setMessage] = useState({ error: '', notice: '' });
   const [busy, setBusy] = useState(false);
+  const lock = useRef({ asking: false, watch: null });
+  // Nube on (no server flag yet) also means the service PIN: read locally, no network.
+  const [nubeOn, setNubeOn] = useState(false);
+  useEffect(() => {
+    import('./cloud-sync/nube-sync-policy.mjs').then((m) => setNubeOn(m.isCloudSyncActive()), () => {});
+  }, []);
+  const ask = async () => {
+    if (lock.current.asking) return;
+    lock.current.asking = true;
+    const res = await unlockService(askAdminCode);
+    lock.current.asking = false;
+    if (res.code) setAdminCode(res.code);
+    else leaveServicePanel(lock.current.watch?.previous());
+  };
+  useEffect(() => {
+    const watch = watchServicePanel(() => void ask(), () => {
+      setAdminCode(relockService().code);
+      setDraft(null); setMoves({}); setRetiring(null); setPreview(null); setMessage({ error: '', notice: '' });
+    });
+    lock.current.watch = watch;
+    return watch.stop;
+  }, []);
   if (!loaded) return <p class="settings-acc-hint">Abre R+ con tu contraseña para ver el servicio.</p>;
+  if (!adminCode) {
+    const server = !!loaded.adminPinServer || nubeOn;
+    return <ServiceLock adminCodeSet={loaded.adminCodeSet} server={server} onAsk={() => void ask()} />;
+  }
 
   const saved = loaded.config;
   const work = draft || saved;
@@ -161,16 +264,18 @@ export function SettingsService({ initial } = {}) {
 
   const save = async () => {
     setBusy(true);
-    const res = await window.electronAPI.dbServiceConfigSave({ config: work, moves, adminCode });
+    // Main asks Nube first in server PIN mode (lib/admin-pin-server.mjs).
+    const { nubePinAuth } = await import('./clinical-teams/shared.mjs');
+    const res = await window.electronAPI.dbServiceConfigSave({ config: work, moves, adminCode, nube: await nubePinAuth() });
     setBusy(false);
     if (!res?.ok) return setMessage({ error: res?.error || 'No se pudo guardar.', notice: '' });
     const moved = movePatients(getPatients(), moves);
     if (moved) await persistClinicalState({ immediate: true });
-    publishServiceConfig({ config: res.config, usage: res.usage, adminCodeSet: loaded.adminCodeSet });
-    setDraft(null); setMoves({}); setAdminCode('');
+    publishServiceConfig({ config: res.config, usage: res.usage, adminCodeSet: loaded.adminCodeSet, adminPinServer: loaded.adminPinServer });
+    setDraft(null); setMoves({});
     const done = moved ? `Guardado. ${plural(moved, 'paciente cambió', 'pacientes cambiaron')} de sala.` : 'Guardado.';
     setMessage({ error: '', notice: `${done} Enviando a los servidores…` });
-    const pushed = await pushServiceConfigToServers(res.config);
+    const pushed = await pushServiceConfigToServers(res.config, undefined, adminCode);
     setMessage({
       error: pushed.problems.length ? `No se actualizó: ${pushed.problems.join(' · ')}` : '',
       notice: pushed.sent.length ? `${done} Enviado a: ${pushed.sent.join(', ')}.` : done,
@@ -281,11 +386,6 @@ export function SettingsService({ initial } = {}) {
             <p class="settings-card__title">{plural(lines.length, 'cambio sin guardar', 'cambios sin guardar')}</p>
             <ul class="svc-lines">{lines.map((l) => <li>{l}</li>)}</ul>
           </div>
-          {loaded.adminCodeSet && (
-            <label class="svc-field">Código de administrador
-              <input class="profile-input" type="password" autocomplete="off" value={adminCode} onInput={(e) => setAdminCode(e.currentTarget.value)} />
-            </label>
-          )}
           <div class="svc-actions">
             <Button class="wb-btn-secondary wb-btn-sm" onClick={discard}>Descartar</Button>
             <Button primary class="wb-btn-sm" onClick={save} disabled={busy}>{busy ? 'Guardando…' : 'Guardar cambios'}</Button>

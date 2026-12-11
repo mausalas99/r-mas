@@ -358,9 +358,13 @@ describe('db IPC handlers — rotation and audit', () => {
   it('db:rotation-cycle-upsert and get', async () => {
     const boot = await harness.ipc.invoke('db:clinical-access-bootstrap', {
       clientId: 'ipc-test-client',
-      rank: 'Admin',
+      rank: 'R1',
       preferredUsername: 'rotation_admin',
     });
+    // Admin the honest way: the flag (a payload rank 'Admin' clamps to R1).
+    await harness.mgr.withTransaction((db) =>
+      db.prepare('UPDATE users SET is_program_admin = 1 WHERE user_id = ?').run(boot.user.userId)
+    );
     const upserted = await harness.ipc.invoke('db:rotation-cycle-upsert', {
       monthEndAt: '2026-06-30T23:59:59.000Z',
       effectiveAt: '2026-06-01T00:00:00.000Z',
@@ -412,5 +416,60 @@ describe('db IPC handlers — teams list for elevated users', () => {
     );
     const listed = await harness.ipc.invoke('db:clinical-teams-list', { userId: boot.user.userId });
     assert.ok(listed.teams.some((t) => t.team_id === created.team.team_id));
+  });
+});
+
+// Server admin PIN (docs/core/33-server-admin-pin.md): the IPC gates themselves. Synthetic PINs.
+describe('db IPC handlers — admin PIN gates', () => {
+  const harness = createIpcHarness();
+  beforeEach(() => harness.init());
+  afterEach(() => harness.teardown());
+  const boot = (username, rank = 'R1') =>
+    harness.ipc.invoke('db:clinical-access-bootstrap', { clientId: `pin-${username}`, rank, preferredUsername: username });
+  const profile = (userId) => harness.ipc.invoke('db:clinical-profile-get', { userId });
+  const base = (userId) => ({ userId, clinicalName: 'Dr. Demo', rank: 'R2', sala: 'Sala 1' });
+
+  it("bootstrap with rank 'Admin' stores R1", async () => {
+    const b = await boot('pin_boot', 'Admin');
+    const p = await profile(b.user.userId);
+    assert.equal(p.profile.rank, 'R1');
+    assert.equal(p.profile.is_program_admin, 0);
+  });
+
+  it('a payload adminCodeVerified: true is ignored', async () => {
+    const b = await boot('pin_forge');
+    const res = await harness.ipc.invoke('db:clinical-profile-upsert', {
+      ...base(b.user.userId), isProgramAdmin: true, adminCodeVerified: true,
+    });
+    assert.equal(res.ok, false);
+    assert.match(res.error, /Código de administración incorrecto/);
+    assert.equal((await profile(b.user.userId)).profile.is_program_admin, 0);
+  });
+
+  it('server PIN mode: a promotion with no PIN, or with the local PIN, is refused', async () => {
+    const b = await boot('pin_server');
+    await harness.ipc.invoke('db:admin-code-set', { userId: b.user.userId, newCode: 'local-pin-1' });
+    await harness.mgr.withTransaction((db) =>
+      db.prepare(`INSERT INTO app_meta (key, value) VALUES ('admin_pin_server', '1')`).run()
+    );
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = async (_url, init) => ({ status: 200, json: async () => ({ ok: JSON.parse(init.body).pin === 'server-pin-1' }) });
+    try {
+      const nube = { on: false, token: 'tok-demo' };
+      const noPin = await harness.ipc.invoke('db:clinical-profile-upsert', { ...base(b.user.userId), isProgramAdmin: true, nube });
+      assert.equal(noPin.ok, false);
+      const localPin = await harness.ipc.invoke('db:clinical-profile-upsert', {
+        ...base(b.user.userId), isProgramAdmin: true, adminAccessCode: 'local-pin-1', nube,
+      });
+      assert.equal(localPin.ok, false);
+      assert.equal((await profile(b.user.userId)).profile.is_program_admin, 0);
+      const ok = await harness.ipc.invoke('db:clinical-profile-upsert', {
+        ...base(b.user.userId), isProgramAdmin: true, adminAccessCode: 'server-pin-1', nube,
+      });
+      assert.equal(ok.ok, true);
+      assert.equal(ok.profile.is_program_admin, 1);
+    } finally {
+      globalThis.fetch = realFetch;
+    }
   });
 });

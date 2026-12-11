@@ -223,6 +223,20 @@ describe('daily DB backup', () => {
     done();
   });
 
+  // Server admin PIN: the one-way flag must survive a restore of a copy made before it,
+  // or a "local mode" payload would reach the local PIN again.
+  it('R1b: restore keeps the one-way server PIN flag', async () => {
+    const { mgr, done } = setup();
+    await mgr.unlockWithPassphrase('daily-pass-phrase', { remember: false });
+    const before = await mgr.createDailyBackup({ keep: 7 });
+    await mgr.withTransaction((db) => db.prepare(`INSERT INTO app_meta (key, value) VALUES ('admin_pin_server', '1')`).run());
+    await mgr.restoreDailyBackup(before.name);
+    assert.equal(mgr.getDb().prepare("SELECT value FROM app_meta WHERE key = 'admin_pin_server'").get()?.value, '1');
+    const { checkAdminPin, pinCtxFor } = await import('../admin-pin-server.mjs');
+    await assert.rejects(checkAdminPin(pinCtxFor(mgr, { nube: { on: false } }), 'pin-demo-123'), /Inicia sesión en Nube/);
+    done();
+  });
+
   it('R2: a copy still on an older password is refused and the live DB is untouched', async () => {
     const { dir, mgr, done } = setup();
     await mgr.unlockWithPassphrase('original-pass-phrase', { remember: false });
