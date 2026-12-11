@@ -45,15 +45,24 @@ await r.finish('Expired Nube session opens the login panel', async () => {
     const snap = api.cloudSyncRememberGetSync?.();
     if (snap?.token) await api.cloudSyncRememberSet({ ...snap, remember: true, token: 'expired-demo-token' });
   }, TOKEN_KEY);
+  // Evidence for a red run: every Nube API call after the reload (path, status, ms since the reload).
+  const calls = [];
+  const tReload = Date.now();
+  const ms = () => Date.now() - tReload;
+  const apiPath = (u) => { try { return new URL(u).pathname; } catch { return String(u); } };
+  page.on('response', (res) => { if (res.url().includes('/api/sync/v1/')) calls.push(`${ms()}ms ${res.request().method()} ${apiPath(res.url())} ${res.status()}`); });
+  page.on('requestfailed', (req) => { if (req.url().includes('/api/sync/v1/')) calls.push(`${ms()}ms ${req.method()} ${apiPath(req.url())} FAILED ${req.failure()?.errorText || ''}`); });
   await page.reload();
   const opened = await until(() => page.evaluate(() => globalThis.document.body.classList.contains('connection-dropdown-open')), 40000);
-  check('Nube panel opened by itself', opened);
+  // The detail is the call list: on green it is the info line, on red it says what the page did.
+  check('Nube panel opened by itself', opened, { openedAfterMs: opened ? ms() : null, calls: calls.slice(0, 25) });
   check('dead token removed', !(await hasToken()));
   await page.waitForTimeout(1500);
   await r.shot(page, '2-login-panel');
   const fields = await page.evaluate(() => [...globalThis.document.querySelectorAll('#connection-dropdown input[id^="cloud-sync-login"]')]
     .filter((i) => i.offsetParent && i.type !== 'hidden' && i.type !== 'checkbox')
     .map((i) => ({ id: i.id, type: i.type, empty: !i.value })));
-  check('login fields shown and empty', fields.length > 0 && fields.every((f) => f.empty), fields);
+  const fieldsOk = fields.length > 0 && fields.every((f) => f.empty);
+  check('login fields shown and empty', fieldsOk, fieldsOk ? fields : { fields, calls: calls.slice(0, 25) });
   check('no red expiry bar on the main app', await page.evaluate(() => !globalThis.document.getElementById('nube-session-banner')));
 });
