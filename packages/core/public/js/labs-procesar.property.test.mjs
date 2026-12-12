@@ -5,6 +5,8 @@
  * from the real row shapes (random subset of analytes, random values, random
  * flags, random whitespace noise) and checks rules that must always hold:
  *   - every pasted value comes out under its own label, unchanged
+ *   - a value is flagged abnormal (*) exactly when it is outside its reference range,
+ *     including values sitting on a limit
  *   - no analyte that was not pasted is ever reported
  *   - Windows line endings / trailing spaces do not change the result
  *   - the order of the study blocks does not change the result
@@ -72,17 +74,35 @@ function valueArb([min, max, decimals]) {
   return fc.integer({ min: Math.round(min * scale), max: Math.round(max * scale) }).map((n) => (n / scale).toFixed(decimals));
 }
 
-/** A random, well-formed SOME report: a subset of chemistry studies (random order) + optional BH. */
-const reportArb = fc
+/** A pasted reference range «0.6 - 1.4» → [0.6, 1.4]. */
+const refLimits = (ref) => ref.split('-').map((x) => Number(x.trim()));
+
+/**
+ * Values that sit on a reference limit or one printed step outside it, mixed with random
+ * ones: an off-by-one in the abnormal flag only shows exactly there.
+ */
+function limitBiasedValueArb(spec) {
+  const [lo, hi] = refLimits(spec.ref);
+  const d = spec.range[2];
+  const step = 10 ** -d;
+  const edges = [lo - step, lo, hi, hi + step].filter((v) => v > 0).map((v) => v.toFixed(d));
+  return fc.oneof(valueArb(spec.range), fc.constantFrom(...edges));
+}
+
+/**
+ * A random, well-formed SOME report: a subset of chemistry studies (random order) + optional BH.
+ * @param {(spec: object) => fc.Arbitrary<string>} valueFor
+ */
+const reportArbWith = (valueFor) => fc
   .record({
     chem: fc.subarray(CHEM, { minLength: 1 }).chain((specs) =>
       fc.tuple(
         fc.shuffledSubarray(specs, { minLength: specs.length, maxLength: specs.length }),
-        fc.tuple(...specs.map((s) => fc.tuple(valueArb(s.range), fc.constantFrom(...FLAGS)))),
+        fc.tuple(...specs.map((s) => fc.tuple(valueFor(s), fc.constantFrom(...FLAGS)))),
       ).map(([order, vals]) => order.map((s) => ({ ...s, value: vals[specs.indexOf(s)][0], flag: vals[specs.indexOf(s)][1] }))),
     ),
     bh: fc.option(
-      fc.tuple(...BH.map((s) => fc.tuple(valueArb(s.range), fc.constantFrom(...FLAGS)))).map((vals) =>
+      fc.tuple(...BH.map((s) => fc.tuple(valueFor(s), fc.constantFrom(...FLAGS)))).map((vals) =>
         BH.map((s, i) => ({ ...s, value: vals[i][0], flag: vals[i][1] })),
       ),
       { nil: null },
@@ -100,12 +120,24 @@ const reportArb = fc
     return { text, chem, bh };
   });
 
+const reportArb = reportArbWith((s) => valueArb(s.range));
+
 /** "QS\tGlu 94 Cr 1.35 ..." lines → { 'QS|Glu': 94, ... } (flags like "*" stripped). */
 function readValues(res) {
   const out = {};
   for (const line of res.resLabs || []) {
     const [section, rest = ''] = String(line).split('\t');
     for (const m of rest.matchAll(/([A-Za-z][A-Za-z/%]*)\s+(-?\d+(?:\.\d+)?)\*?/g)) out[`${section}|${m[1]}`] = Number(m[2]);
+  }
+  return out;
+}
+
+/** "QS\tGlu 94* Cr 1.35 ..." lines → { 'QS|Glu': true, 'QS|Cr': false, ... } (true = flagged abnormal). */
+function readFlags(res) {
+  const out = {};
+  for (const line of res.resLabs || []) {
+    const [section, rest = ''] = String(line).split('\t');
+    for (const m of rest.matchAll(/([A-Za-z][A-Za-z/%]*)\s+(-?\d+(?:\.\d+)?)(\*?)/g)) out[`${section}|${m[1]}`] = m[3] === '*';
   }
   return out;
 }
@@ -122,6 +154,22 @@ test('every pasted value comes out under its own label, unchanged', () => {
       for (const p of pasted(rep)) {
         assert.ok(p.key in got, `${p.row} (${p.key}) missing from output`);
         assert.equal(got[p.key], p.value, `${p.row}: pasted ${p.value}, got ${got[p.key]}`);
+      }
+    }),
+    opts(),
+  );
+});
+
+test('the abnormal flag (*) is set exactly when the value is outside its pasted reference range', () => {
+  // The SOME flag column (*, A, B) is random on purpose: R+ must flag from the range, not copy it.
+  const specs = new Map([...CHEM.map((s) => [`${s.section}|${s.label}`, s]), ...BH.map((s) => [`BH|${s.label}`, s])]);
+  fc.assert(
+    fc.property(reportArbWith(limitBiasedValueArb), (rep) => {
+      const flags = readFlags(procesarLabs(rep.text));
+      for (const p of pasted(rep)) {
+        const [lo, hi] = refLimits(specs.get(p.key).ref);
+        const outside = p.value < lo || p.value > hi;
+        assert.equal(flags[p.key], outside, `${p.row} ${p.value} with range ${lo}–${hi}: ${outside ? 'must' : 'must not'} be flagged`);
       }
     }),
     opts(),

@@ -2,7 +2,7 @@
  * Umbrales de valores críticos de laboratorio (pánico), no rangos normales.
  * Fuente: convención hospitalaria estándar de valores de pánico.
  */
-import { sortLabHistoryChronological, getSetTrendValueForSeries } from './tend-core.mjs';
+import { sortLabHistoryChronological } from './tend-core.mjs';
 
 var CRITICAL_LAB_CHECKS = [
   { section: 'ESC', field: 'K', low: 2.5, high: 6.5 },
@@ -19,31 +19,63 @@ var CRITICAL_LAB_CHECKS = [
 ];
 
 /**
- * One shown value (label as printed, e.g. «K», «Plt») past a panic threshold.
+ * A shown lab value («6.8», «3,5», «>9.0*», «<1.5», { val: '15' }) → number plus its
+ * «<» / «>» qualifier (a value the lab only reports as beyond its measuring limit).
+ * @param {unknown} raw
+ * @returns {{ n: number, q: '' | '<' | '>' } | null}
+ */
+function parseShownLabValue_(raw) {
+  if (raw == null) return null;
+  var s = String(typeof raw === 'object' && /** @type {any} */ (raw).val != null ? /** @type {any} */ (raw).val : raw)
+    .replace(/\*/g, '')
+    .trim();
+  var q = /** @type {'' | '<' | '>'} */ ('');
+  var m = s.match(/^([<>])\s*/);
+  if (m) {
+    q = /** @type {'<' | '>'} */ (m[1]);
+    s = s.slice(m[0].length);
+  }
+  var n = parseFloat(s.replace(',', '.'));
+  return Number.isFinite(n) ? { n: n, q: q } : null;
+}
+
+/**
+ * Past the panic threshold. «<X» is critical-low only when every value below X is
+ * (X ≤ low); «>X» is critical-high only when every value above X is (X ≥ high).
  * Plt prints in miles (248) or units (248000); both compare in units.
+ * @param {{ field: string, low?: number, high?: number }} c
+ * @param {{ n: number, q: '' | '<' | '>' }} shown
+ */
+function isPastThreshold_(c, shown) {
+  var n = c.field === 'Plt' && shown.n < 1000 ? shown.n * 1000 : shown.n;
+  var pastLow = c.low != null && (shown.q === '<' ? n <= c.low : shown.q === '' && n < c.low);
+  var pastHigh = c.high != null && (shown.q === '>' ? n >= c.high : shown.q === '' && n > c.high);
+  return pastLow || pastHigh;
+}
+
+/**
+ * One shown value (label as printed, e.g. «K», «Plt») past a panic threshold.
  * @param {string} label @param {string|number} value
  */
 export function isCriticalLabValue(label, value) {
-  var v = parseFloat(String(value).replace(',', '.'));
-  if (Number.isNaN(v)) return false;
+  var shown = parseShownLabValue_(value);
+  if (!shown) return false;
   var key = String(label || '').trim().toUpperCase();
+  if (!key) return false;
   return CRITICAL_LAB_CHECKS.some(function (c) {
     if (c.field.toUpperCase() !== key && String(c.label || '').toUpperCase() !== key) return false;
-    var n = c.field === 'Plt' && v < 1000 ? v * 1000 : v;
-    return (c.low != null && n < c.low) || (c.high != null && n > c.high);
+    return isPastThreshold_(c, shown);
   });
 }
 
 /** @param {unknown[]} sets historial de laboratorios de un paciente */
 export function hasCriticalLabValue(sets) {
-  var latest = sortLabHistoryChronological(sets || [])[0];
-  if (!latest) return false;
+  var latest = /** @type {any} */ (sortLabHistoryChronological(sets || [])[0]);
+  if (!latest || !latest.parsedBySection) return false;
   return CRITICAL_LAB_CHECKS.some(function (c) {
-    var v = getSetTrendValueForSeries(latest, c.section, c.field);
-    if (v == null) return false;
-    if (c.low != null && v < c.low) return true;
-    if (c.high != null && v > c.high) return true;
-    return false;
+    var section = latest.parsedBySection[c.section];
+    var shown = section ? parseShownLabValue_(section[c.field]) : null;
+    return !!shown && isPastThreshold_(c, shown);
   });
 }
 

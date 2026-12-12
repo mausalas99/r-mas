@@ -461,6 +461,9 @@ export function marcarSegunRango(valorStr, min, max) {
   if (valorStr === '---' || valorStr == null) return valorStr;
   var v = labValueNumber_(valorStr);
   if (v == null || min == null || max == null) return valorStr;
+  // «<0.5» with range 0.5–1.2 is below range even though 0.5 itself is not.
+  var qualifier = String(valorStr).trim().charAt(0);
+  if ((qualifier === '<' && v <= min) || (qualifier === '>' && v >= max)) return valorStr + '*';
   return (v < min || v > max) ? valorStr + '*' : valorStr;
 }
 
