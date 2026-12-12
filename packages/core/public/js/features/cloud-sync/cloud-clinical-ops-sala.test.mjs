@@ -56,6 +56,28 @@ describe('syncClinicalOpsForSala', () => {
   });
 });
 
+describe('a ward this account is not approved for', () => {
+  it('is skipped: no room, no push, no throw', async () => {
+    const calls = [];
+    globalThis.fetch = async (url, init = {}) => {
+      const method = init.method || 'GET';
+      calls.push(`${method} ${String(url)}`);
+      if (String(url).endsWith('/rooms/ensure-turn')) {
+        return new Response(JSON.stringify({ error: 'sala_not_approved', message: 'no' }), {
+          status: 403,
+          headers: { 'content-type': 'application/json' },
+        });
+      }
+      return json({ ok: true, revision: 1 });
+    };
+
+    const res = await syncClinicalOpsForSala('UCI');
+
+    assert.deepEqual(res, { ok: false, reason: 'no_room' });
+    assert.deepEqual(calls.filter((c) => !c.endsWith('/rooms/ensure-turn')), []);
+  });
+});
+
 /**
  * Room copy by WebSocket while HTTP pulls fail (admin pick A, 2026-12-08):
  * a copy after a missed revision (gap) may lack a peer's change, so the repush waits

@@ -24,7 +24,8 @@ export function syncErrorStatus(err) {
     code === 'auth_required' ||
     code === 'forbidden' ||
     code === 'not_member' ||
-    code === 'pending_approval'
+    code === 'pending_approval' ||
+    code === 'sala_not_approved'
   ) {
     return 403;
   }

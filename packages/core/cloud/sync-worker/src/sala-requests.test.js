@@ -50,8 +50,12 @@ describe('sala approval', () => {
     const login = await call(e, 'POST', '/auth/login', { body: { username: 'dra_prueba', password: 'clave-segura-123' } });
     assert.equal(login.json.approval.status, 'approved');
 
-    const room = await call(e, 'POST', '/rooms/ensure-turn', { token, body: { sala: 'Sala 1' } });
+    // Approved for the ward the admin assigned (Sala 2), not the one first asked for.
+    const asked = await call(e, 'POST', '/rooms/ensure-turn', { token, body: { sala: 'Sala 1' } });
+    assert.deepEqual([asked.status, asked.json.error], [403, 'sala_not_approved']);
+    const room = await call(e, 'POST', '/rooms/ensure-turn', { token, body: { sala: 'Sala 2' } });
     assert.equal(room.status, 200);
+    assert.equal(room.json.room.sala, 'Sala 2');
   });
 
   it('rejected can re-request; plain register stays approved', async () => {

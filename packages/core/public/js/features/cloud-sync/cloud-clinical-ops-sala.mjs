@@ -145,7 +145,9 @@ export async function ensureTurnRoomForSala(sala) {
   try {
     data = await api.ensureTurn({ sala: normalized, createIfMissing: false, setActive: false });
   } catch (err) {
-    if (String(err?.data?.error || '') === 'not_found') return null;
+    // No room yet, or this account is not approved for that ward: nothing to push to.
+    const code = String(err?.data?.error || '');
+    if (code === 'not_found' || code === 'sala_not_approved') return null;
     throw err;
   }
   const room = data?.room;

@@ -8,6 +8,7 @@ import { handleRoomDek } from './room-dek.js';
 import { handleSync, loadRoomState } from './sync.js';
 import { userFromAuthHeader } from './session.js';
 import { assertApproved } from './sala-requests.js';
+import { ADMIN_ROLES } from './admin-roles.js';
 import { assertNotRateLimited, clientIp, rateLimitKeys, recordAuthFailure } from './rate-limit.mjs';
 
 /** Unambiguous uppercase alphanumeric (no 0/O, 1/I/L). */
@@ -441,6 +442,38 @@ async function handleGetRoom(db, request, roomId) {
 
 
 /** @param {{ WORKER_DATA_KEY?: string }} env @param {import('@cloudflare/workers-types').D1Database} db @param {Request} request */
+/**
+ * Wards `user` may enter through ensure-turn. ensure-turn finds a ward's room by name, so
+ * without this any account could make itself a member of any ward. Allowed:
+ *  - admins (any ward);
+ *  - a ward from an approved request (the ward the admin assigned, else the one asked for);
+ *  - a ward the user is already in a room of (any month): existing users keep moving to
+ *    the next month's room, and a room code someone shared counts as an invitation.
+ * @param {import('@cloudflare/workers-types').D1Database} db
+ * @param {{ id: string, role?: string }} user
+ * @param {string} sala normalized
+ */
+export async function userMayUseSala(db, user, sala) {
+  if (ADMIN_ROLES.has(String(user?.role || ''))) return true;
+  const approved = await db
+    .prepare(
+      `SELECT 1 FROM sala_requests
+       WHERE user_id = ? AND status = 'approved' AND COALESCE(assigned_sala, requested_sala) = ?
+       LIMIT 1`
+    )
+    .bind(user.id, sala)
+    .first();
+  if (approved) return true;
+  const member = await db
+    .prepare(
+      `SELECT 1 FROM room_members m JOIN rooms r ON r.id = m.room_id
+       WHERE m.user_id = ? AND r.sala = ? LIMIT 1`
+    )
+    .bind(user.id, sala)
+    .first();
+  return !!member;
+}
+
 async function handleEnsureTurn(env, db, request) {
   const user = await requireUser(db, request);
   assertApproved(user);
@@ -456,6 +489,13 @@ async function handleEnsureTurn(env, db, request) {
   // an outsider its owner, and the owner is who creates the room key.
   const createIfMissing = body?.createIfMissing !== false;
   const setActive = body?.setActive !== false;
+
+  if (!(await userMayUseSala(db, user, sala))) {
+    throw new SyncError(
+      'sala_not_approved',
+      `Tu cuenta no tiene acceso aprobado a ${sala}. Pide a un administrador que apruebe la sala o que te comparta su código.`
+    );
+  }
 
   const existingRoom = await findTurnRoom(db, sala, turnKey);
   if (existingRoom) return joinTurnRoom(db, user, existingRoom, { setActive });

@@ -2,7 +2,7 @@
 // quota and which room counts as the user's active one.
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { sqliteD1, seedUser } from './test-sqlite-d1.mjs';
+import { sqliteD1, seedUser, approveSala } from './test-sqlite-d1.mjs';
 import { handleApiRoute } from './routes.js';
 import { countOwnedRooms, pickActiveRoom } from './rooms.js';
 import { defaultTurnKey } from './turn-key.js';
@@ -32,6 +32,8 @@ describe('ensure-turn on day 1', () => {
     const e = env();
     await seedUser(e.DB, { env: e, id: 'ana', token: 'ta' });
     await seedUser(e.DB, { env: e, id: 'luis', token: 'tl' });
+    approveSala(e.DB, 'ana', 'Sala 1');
+    approveSala(e.DB, 'luis', 'Sala 1');
     // Count UNIQUE failures so the test proves the race path really ran.
     const batch = e.DB.batch;
     let uniqueHits = 0;
@@ -76,6 +78,7 @@ describe('room quota counts only the current month', () => {
   it('a user who created ten past months can still create this month', async () => {
     const e = env();
     await seedUser(e.DB, { env: e, id: 'ana', token: 'ta' });
+    approveSala(e.DB, 'ana', 'Sala 1');
     for (let m = 1; m <= 10; m++) {
       insertRoom(e.DB, { id: `past${m}`, owner: 'ana', turnKey: `2020-${String(m).padStart(2, '0')}` });
     }
@@ -155,6 +158,8 @@ describe('another sala room: join only, active room untouched', () => {
   it('createIfMissing:false does not create the room; setActive:false keeps the active room', async () => {
     const e = env();
     await seedUser(e.DB, { env: e, id: 'ana', token: 'ta' });
+    approveSala(e.DB, 'ana', 'Sala 1');
+    approveSala(e.DB, 'ana', 'Sala 2');
     const home = await call(e, 'POST', '/rooms/ensure-turn', { token: 'ta', body: { sala: 'Sala 1' } });
     assert.equal(home.status, 200, JSON.stringify(home.json));
 

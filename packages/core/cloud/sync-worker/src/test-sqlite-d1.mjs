@@ -63,3 +63,11 @@ export async function seedUser(d1, { env,  id, role = 'member', token, roomId, m
     if (member) db.prepare('INSERT INTO room_members (room_id, user_id, joined_at) VALUES (?, ?, ?)').run(roomId, id, NOW);
   }
 }
+
+/** An approved sala request: `userId` may use `sala` through ensure-turn. */
+export function approveSala(d1, userId, sala, { assigned = sala, status = 'approved' } = {}) {
+  d1.sqlite
+    .prepare(`INSERT INTO sala_requests (id, user_id, requested_sala, assigned_sala, status, created_at, decided_at)
+              VALUES (?, ?, ?, ?, ?, ?, ?)`)
+    .run(`req-${userId}-${sala}-${status}`, userId, sala, assigned, status, NOW, NOW);
+}
