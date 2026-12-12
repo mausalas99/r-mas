@@ -194,20 +194,13 @@ describe('end to end through handleEquiposApi', () => {
     r = await call(db, '/admin/access/set-active', { method: 'POST', headers: admin, body: { active: false } });
     assert.equal(r.status, 200);
     assert.equal((await call(db, '/board/stamp', { headers: { 'x-equipos-token': fresh } })).json.error, 'invalid_token');
-    r = await call(db, '/access/invite');
-    assert.deepEqual([r.status, r.json.error], [400, 'access_inactive'], 'the public invite link stops handing out the token');
   });
 
-  it('the public invite link is refused before the first rotation, then returns the live token', async () => {
-    const db = sqliteD1();
-    let r = await call(db, '/access/invite');
-    assert.equal(r.json.error, 'access_inactive');
-    await setEquiposProgramActive(db, true);
-    r = await call(db, '/access/invite');
-    assert.equal(r.json.error, 'access_not_ready', 'active but no token yet');
-    const { access_token: token } = await rotateEquiposProgramToken(db, 'test');
-    r = await call(db, '/access/invite');
-    assert.deepEqual(r.json, { ok: true, token });
+  it('the open invite never hands out the program token, active or not', async () => {
+    const { db, token } = await activeDb();
+    const r = await call(db, '/access/invite');
+    assert.deepEqual([r.status, r.json.error], [400, 'invite_disabled']);
+    assert.equal(JSON.stringify(r.json).includes(token), false);
   });
 
   it('purge-queue (frees every device, empties its queue) needs the admin key, not the program token', async () => {

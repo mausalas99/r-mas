@@ -7,7 +7,6 @@ import {
   clearAccessToken,
   readTokenFromCookieHeader,
   readTokenFromUrl,
-  fetchCloudInviteToken,
 } from './equipos-token.mjs';
 
 describe('equipos-token', () => {
@@ -67,31 +66,10 @@ describe('equipos-token', () => {
     assert.match(globalThis.document.cookie, /rpc-equipos-token=saved-token/);
   });
 
-  it('fetchCloudInviteToken persists token from invite endpoint', async () => {
-    globalThis.fetch = async (url) => {
-      assert.equal(url, 'https://rmas-lista-de-espera.example/api/equipos/v1/access/invite');
-      return {
-        ok: true,
-        json: async () => ({ ok: true, token: 'cloud-invite-token' }),
-      };
-    };
-    const token = await fetchCloudInviteToken('https://rmas-lista-de-espera.example');
-    assert.equal(token, 'cloud-invite-token');
-    assert.equal(store[TOKEN_KEY], 'cloud-invite-token');
-  });
-
   it('clearAccessToken removes storage and cookie', () => {
     persistAccessToken('stale-token');
     clearAccessToken();
     assert.equal(store[TOKEN_KEY], undefined);
     assert.match(globalThis.document.cookie, /max-age=0/);
-  });
-
-  it('fetchCloudInviteToken returns empty on inactive invite', async () => {
-    globalThis.fetch = async () => ({
-      ok: false,
-      json: async () => ({ error: 'access_inactive' }),
-    });
-    assert.equal(await fetchCloudInviteToken('https://example.test'), '');
   });
 });

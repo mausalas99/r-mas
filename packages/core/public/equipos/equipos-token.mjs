@@ -83,29 +83,3 @@ export function loadAccessToken() {
   }
   return '';
 }
-
-/**
- * Cloud lista de espera: bare URL is enough — fetch program token from worker.
- * @param {string} apiBase
- * @param {AbortSignal} [signal]
- */
-export async function fetchCloudInviteToken(apiBase, signal) {
-  const base = String(apiBase || '').replace(/\/+$/, '');
-  if (!base) return '';
-  let res;
-  try {
-    res = await fetch(`${base}/api/equipos/v1/access/invite`, {
-      cache: 'no-store',
-      signal,
-    });
-  } catch (_e) {
-    void _e;
-    return '';
-  }
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) return '';
-  const token = String(data.token || '').trim();
-  if (!token) return '';
-  persistAccessToken(token);
-  return token;
-}

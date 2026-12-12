@@ -30,7 +30,6 @@ import {
   readTokenFromCookie,
   readTokenFromUrl,
   clearAccessToken,
-  fetchCloudInviteToken,
 } from './equipos-token.mjs';
 const NAME_KEY = 'rpc-equipos-name';
 const ROT_KEY = 'rpc-equipos-rotation';
@@ -124,14 +123,8 @@ async function resolveToken() {
     persistAccessToken(fromUrl);
     return fromUrl;
   }
-  const origin = typeof window !== 'undefined' ? window.location : null;
-  if (!origin) return loadAccessToken();
-  const base = `${origin.protocol}//${origin.host}`;
-  if (isCloudEquiposMode()) {
-    const invited = await fetchCloudInviteToken(base);
-    if (invited) return invited;
-    return '';
-  }
+  // Cloud and LAN alike: the token saved from the admin's ?t= link or QR. There is no open
+  // invite any more (it gave the token to anyone who knew the page URL).
   return loadAccessToken();
 }
 
@@ -148,8 +141,8 @@ async function recoverCloudAccessToken() {
       void _e;
     }
   }
-  const base = apiBase || `${location.protocol}//${location.host}`;
-  return fetchCloudInviteToken(base);
+  // The saved token was rotated or switched off: only a new link or QR from the admin helps.
+  return '';
 }
 
 function renderMissingTokenScreen() {

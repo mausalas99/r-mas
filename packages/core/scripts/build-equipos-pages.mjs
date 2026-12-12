@@ -136,7 +136,7 @@ if (fs.existsSync(cloudIndex)) {
   const html = fs.readFileSync(cloudIndex, 'utf8');
   fs.writeFileSync(
     cloudIndex,
-    html.replace(/equipos-app\.mjs\?v=cloud\d+/g, 'equipos-app.mjs?v=cloud16')
+    html.replace(/equipos-app\.mjs\?v=cloud\d+/g, 'equipos-app.mjs?v=cloud17')
   );
 }
 

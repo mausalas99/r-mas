@@ -123,22 +123,10 @@ export async function handleEquiposApi(req, env, subpath, execCtx) {
       return jsonOk({ ok: true, equipos: true, cloud: true, lease: null });
     }
 
+    // The open invite handed the program token to anyone who knew the page URL. New people
+    // now need the ?t= link or QR an admin shares; a device that saved the token keeps it.
     if (method === 'GET' && subpath === '/access/invite') {
-      const row = await getEquiposProgramAccess(db);
-      if (!row || row.is_active !== 1) {
-        throw new EquiposError(
-          'access_inactive',
-          'La lista de espera no está activa.'
-        );
-      }
-      const inviteToken = String(row.access_token || '').trim();
-      if (!inviteToken) {
-        throw new EquiposError(
-          'access_not_ready',
-          'Aún no hay enlace configurado.'
-        );
-      }
-      return jsonOk({ ok: true, token: inviteToken });
+      throw new EquiposError('invite_disabled', 'El enlace abierto está desactivado. Pide al R4 el enlace o QR de la lista.');
     }
 
     if (method === 'GET' && subpath === '/board/stamp') {
