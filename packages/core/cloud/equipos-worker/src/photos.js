@@ -20,6 +20,11 @@ async function insertEquiposPhotoRow(db, row) {
     .run();
 }
 
+/** JPEG signature: SOI marker FF D8, then the next marker's FF. @param {Uint8Array} buf */
+export function isJpeg(buf) {
+  return buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+}
+
 /**
  * @param {string} photoBase64
  * @param {{ deviceType: string, photoKind: string }} meta
@@ -40,6 +45,11 @@ export async function savePhotoFromBase64(photoBase64, meta, bucket, db) {
   }
   if (!buf.length || buf.length > MAX_PHOTO_BYTES) {
     throw new EquiposError('photo_too_large', 'La foto es demasiado grande.');
+  }
+  // Stored and served as image/jpeg: refuse anything that is not one (HTML, SVG, scripts).
+  // The app always re-encodes to JPEG in a canvas first (equipos-api.mjs resizeImageFile).
+  if (!isJpeg(buf)) {
+    throw new EquiposError('photo_invalid', 'La foto debe ser JPEG.');
   }
   const id = newEquiposId();
   const key = `photos/${id}.jpg`;

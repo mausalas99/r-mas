@@ -4,7 +4,7 @@ import { DEVICE_LABELS } from './equipos-rotaciones.mjs';
 import {
   clearEquiposAdminKey,
   equiposAdminFetch,
-  equiposAdminPhotoUrl,
+  fetchEquiposPhotoObjectUrl,
   EQUIPOS_ADMIN_HISTORY_DAYS,
   EQUIPOS_ADMIN_PAGE_SIZE,
   getEquiposAdminKey,
@@ -15,6 +15,7 @@ import {
 } from './equipos-admin-api.mjs';
 
 import { esc } from '../js/dom-escape.mjs';
+import { rowsToCsv } from './equipos-csv.mjs';
 const REPORT_KIND_LABELS = {
   malfunction: 'Falla',
   missing_material: 'Material faltante',
@@ -45,11 +46,30 @@ function paginationHtml(offset, total, pageSize, prevAct, nextAct) {
 /** @param {string} photoId */
 function photoThumb(photoId, label) {
   if (!photoId || !ctx) return '';
-  const src = equiposAdminPhotoUrl(ctx.apiBase, ctx.token, photoId);
+  // Filled in by loadPhotoThumbs: the photo is fetched with headers, never a secret in the URL.
   return (
-    `<a class="equipos-admin-photo" href="${esc(src)}" target="_blank" rel="noopener" title="${esc(label)}">` +
-    `<img src="${esc(src)}" alt="${esc(label)}" loading="lazy" />` +
+    `<a class="equipos-admin-photo" data-photo-id="${esc(photoId)}" target="_blank" rel="noopener" title="${esc(label)}">` +
+    `<img alt="${esc(label)}" />` +
     `</a>`
+  );
+}
+
+/** blob: URLs of the photos on screen, released on the next render. @type {string[]} */
+let photoObjectUrls = [];
+
+/** @param {HTMLElement} host */
+async function loadPhotoThumbs(host) {
+  for (const u of photoObjectUrls) URL.revokeObjectURL(u);
+  photoObjectUrls = [];
+  const links = [...host.querySelectorAll('a.equipos-admin-photo[data-photo-id]')];
+  await Promise.all(
+    links.map(async (a) => {
+      const src = await fetchEquiposPhotoObjectUrl(ctx.apiBase, ctx.token, a.getAttribute('data-photo-id'));
+      if (!src) return;
+      photoObjectUrls.push(src);
+      a.setAttribute('href', src);
+      a.querySelector('img')?.setAttribute('src', src);
+    })
   );
 }
 
@@ -83,9 +103,7 @@ function sessionsToCsv(sessions) {
     s.pickup_photo_id || '',
     s.return_photo_id || '',
   ]);
-  return [header, ...rows]
-    .map((row) => row.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(','))
-    .join('\n');
+  return rowsToCsv([header, ...rows]);
 }
 
 /** @param {object[]} reports */
@@ -102,9 +120,7 @@ function reportsToCsv(reports) {
     r.acknowledged_by_name ? `${r.acknowledged_by_name} (${r.acknowledged_by_rotation})` : '',
     r.photo_id || '',
   ]);
-  return [header, ...rows]
-    .map((row) => row.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(','))
-    .join('\n');
+  return rowsToCsv([header, ...rows]);
 }
 
 /** @param {string} filename @param {string} csv */
@@ -165,6 +181,7 @@ async function renderHistorial(host) {
     `</div>` +
     cards +
     paginationHtml(sessionOffset, res.total || 0, EQUIPOS_ADMIN_PAGE_SIZE, 'sess-prev', 'sess-next');
+  void loadPhotoThumbs(host);
 }
 
 async function renderReportes(host) {
@@ -195,6 +212,7 @@ async function renderReportes(host) {
     `</div>` +
     cards +
     paginationHtml(reportOffset, res.total || 0, EQUIPOS_ADMIN_PAGE_SIZE, 'rep-prev', 'rep-next');
+  void loadPhotoThumbs(host);
 }
 
 async function renderPersonas(host) {

@@ -101,7 +101,8 @@ export async function bundleInternoApp(entryPath, outfile) {
     target: ['es2020'],
     jsx: 'automatic',
     jsxImportSource: 'preact',
-    sourcemap: true,
+    // No source map: this bundle is served publicly, and a map hands out the readable source.
+    sourcemap: false,
     logLevel: 'info',
   });
 }

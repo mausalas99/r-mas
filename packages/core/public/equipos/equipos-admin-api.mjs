@@ -63,14 +63,11 @@ export async function equiposAdminFetch(apiBase, token, path, opts = {}) {
     err.code = 'admin_required';
     throw err;
   }
-  const q = { ...(opts.query || {}), ak: adminKey };
-  const qs = new URLSearchParams();
-  for (const [k, v] of Object.entries(q)) {
-    if (v !== undefined && v !== null && v !== '') qs.set(k, String(v));
-  }
+  // Secrets go in headers only: a URL ends up in server logs, proxies and browser history.
   const u = new URL(`${apiBase}/api/equipos/v1${path}`);
-  if (token) u.searchParams.set('t', token);
-  for (const [k, v] of qs.entries()) u.searchParams.set(k, v);
+  for (const [k, v] of Object.entries(opts.query || {})) {
+    if (v !== undefined && v !== null && v !== '') u.searchParams.set(k, String(v));
+  }
   const headers = {
     'Content-Type': 'application/json',
     'X-Equipos-Admin-Key': adminKey,
@@ -91,13 +88,30 @@ export async function equiposAdminFetch(apiBase, token, path, opts = {}) {
  * @param {string} token
  * @param {string} photoId
  */
-export function equiposAdminPhotoUrl(apiBase, token, photoId) {
+export function equiposAdminPhotoUrl(apiBase, photoId) {
   if (!photoId) return '';
+  return `${apiBase}/api/equipos/v1/photos/${encodeURIComponent(photoId)}`;
+}
+
+/**
+ * Loads a photo with the token and admin key in headers, never in the URL (an <img src>
+ * URL lands in server logs, proxies and history), and returns a local blob: URL for it.
+ * @param {string} apiBase @param {string} token @param {string} photoId
+ * @param {typeof fetch} [fetchImpl]
+ * @returns {Promise<string>} '' when the photo cannot be loaded
+ */
+export async function fetchEquiposPhotoObjectUrl(apiBase, token, photoId, fetchImpl = fetch) {
+  const url = equiposAdminPhotoUrl(apiBase, photoId);
+  if (!url) return '';
   const adminKey = normalizeAdminKey(getEquiposAdminKey());
-  const u = new URL(`${apiBase}/api/equipos/v1/photos/${encodeURIComponent(photoId)}`);
-  if (token) u.searchParams.set('t', token);
-  if (adminKey) u.searchParams.set('ak', adminKey);
-  return u.toString();
+  const headers = { ...(token ? bearerHeaders(token) : {}), ...(adminKey ? { 'X-Equipos-Admin-Key': adminKey } : {}) };
+  try {
+    const res = await fetchImpl(url, { headers });
+    if (!res.ok) return '';
+    return URL.createObjectURL(await res.blob());
+  } catch {
+    return '';
+  }
 }
 
 /** @param {string} apiBase @param {string} token @param {string} adminKey */
@@ -109,8 +123,6 @@ export async function verifyEquiposAdminKey(apiBase, token, adminKey) {
     throw err;
   }
   const u = new URL(`${apiBase}/api/equipos/v1/admin/verify`);
-  if (token) u.searchParams.set('t', token);
-  u.searchParams.set('ak', key);
   const res = await fetch(u.toString(), {
     method: 'POST',
     headers: {

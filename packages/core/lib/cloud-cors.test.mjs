@@ -32,3 +32,18 @@ test('worker wrappers keep their header lists; preflight', async () => {
   assert.equal(corsPreflight(new Request('https://w.example/', { method: 'GET' })), null);
   assert.equal(corsPreflight(new Request('https://w.example/', { method: 'OPTIONS' })).status, 204);
 });
+
+test('every worker response gets the security headers; a page keeps its own CSP', () => {
+  const req = new Request('https://w.example/api/x', { headers: { Origin: 'https://evil.example' } });
+  for (const apply of [syncCors, equiposCors]) {
+    const res = apply(req, new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    assert.equal(res.headers.get('X-Content-Type-Options'), 'nosniff');
+    assert.equal(res.headers.get('Referrer-Policy'), 'no-referrer');
+    assert.equal(res.headers.get('X-Frame-Options'), 'DENY');
+    assert.equal(res.headers.get('Content-Security-Policy'), "frame-ancestors 'none'");
+    assert.equal(res.headers.get('Strict-Transport-Security'), 'max-age=31536000');
+    assert.equal(res.headers.get('Access-Control-Allow-Origin'), null, 'a foreign origin still cannot read it');
+  }
+  const page = syncCors(req, new Response('<html>', { headers: { 'Content-Security-Policy': "default-src 'self'" } }));
+  assert.equal(page.headers.get('Content-Security-Policy'), "default-src 'self'");
+});

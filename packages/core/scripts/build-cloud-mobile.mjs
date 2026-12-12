@@ -342,7 +342,8 @@ export async function bundleCloudMobileRenderer(outDir) {
     target: ['es2020'],
     jsx: 'automatic',
     jsxImportSource: 'preact',
-    sourcemap: true,
+    // No source map: this bundle is served publicly, and a map hands out the readable source.
+    sourcemap: false,
     metafile: true,
     logLevel: 'info',
     plugins: [createCloudMobileLanStripPlugin()],
@@ -352,14 +353,16 @@ export async function bundleCloudMobileRenderer(outDir) {
     throw new Error('cloud-mobile bundle build produced no app.bundle.js');
   }
   fs.renameSync(legacyOutfile, outfile);
-  const legacyMap = path.join(outDir, 'app.bundle.js.map');
-  const mjsMap = path.join(outDir, 'app.bundle.mjs.map');
-  if (fs.existsSync(legacyMap)) {
-    if (fs.existsSync(mjsMap)) fs.unlinkSync(mjsMap);
-    fs.renameSync(legacyMap, mjsMap);
+  // Maps from an earlier build must not stay in the deployed folder.
+  for (const stale of ['app.bundle.js.map', 'app.bundle.mjs.map']) {
+    const p = path.join(outDir, stale);
+    if (fs.existsSync(p)) fs.unlinkSync(p);
   }
 
-  const metaPath = path.join(outDir, 'app.bundle.meta.json');
+  // Build metadata lists every source path: keep it next to, not inside, the deployed public/.
+  const metaPath = path.join(DEST, '..', '..', 'mobile-bundle.meta.json');
+  const staleMeta = path.join(outDir, 'app.bundle.meta.json');
+  if (fs.existsSync(staleMeta)) fs.unlinkSync(staleMeta);
   fs.writeFileSync(metaPath, JSON.stringify(result.metafile, null, 2) + '\n');
 
   for (const outPath of Object.keys(result.metafile.outputs)) {

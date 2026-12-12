@@ -22,6 +22,23 @@ export function isAllowedOrigin(origin, req) {
 }
 
 /**
+ * Set on every worker response, API and served pages alike:
+ * - nosniff: a JSON reply or an uploaded photo is never run as script or HTML;
+ * - no-referrer: a page opened from a ?t= link does not send that token onward;
+ * - no framing (clickjacking): nothing embeds these pages;
+ * - HSTS: browsers stay on HTTPS once they have seen it.
+ * A page's own <meta> Content-Security-Policy still applies; this header only adds frame-ancestors.
+ * @param {Headers} headers
+ */
+export function applySecurityHeaders(headers) {
+  headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('Referrer-Policy', 'no-referrer');
+  headers.set('X-Frame-Options', 'DENY');
+  if (!headers.has('Content-Security-Policy')) headers.set('Content-Security-Policy', "frame-ancestors 'none'");
+  headers.set('Strict-Transport-Security', 'max-age=31536000');
+}
+
+/**
  * @param {string} allowHeaders value of Access-Control-Allow-Headers
  * @returns {(req: Request, res: Response) => Response}
  */
@@ -38,6 +55,7 @@ export function makeApplyCors(allowHeaders) {
     }
     headers.set('Access-Control-Allow-Methods', 'GET,PUT,POST,PATCH,DELETE,OPTIONS');
     headers.set('Access-Control-Allow-Headers', allowHeaders);
+    applySecurityHeaders(headers);
 
     // WebSocket upgrade: never rebuild — copying body drops `webSocket` (client code 1006).
     // Cross-origin WS handshakes do not need CORS headers on the 101 response.

@@ -70,6 +70,18 @@ export async function handleSyncWorkerRequest(request, env, ctx) {
   return applyCors(request, Response.json({ error: 'not_found' }, { status: 404 }));
 }
 
+/**
+ * What a 500 tells the client. The raw message stays in the Worker log only: a D1 error
+ * can carry SQL, row values or a dump of stored ciphertext. The D1_ERROR marker is kept
+ * because the app retries those as transient (cloud-sync-timing.mjs isCloudOverloadError).
+ * @param {string} raw
+ */
+export function publicServerErrorMessage(raw) {
+  return /D1_ERROR/i.test(String(raw || ''))
+    ? 'Error interno del servidor (D1_ERROR). Se reintentará.'
+    : 'Error interno del servidor.';
+}
+
 export default {
   async fetch(request, env, ctx) {
     try {
@@ -81,7 +93,7 @@ export default {
         return applyCors(
           request,
           Response.json(
-            { error: 'overloaded', message },
+            { error: 'overloaded', message: 'Servidor ocupado (D1). Se reintenta en unos segundos.' },
             {
               status: syncErrorStatus({ code: 'overloaded' }),
               headers: { 'Retry-After': '5' },
@@ -91,7 +103,7 @@ export default {
       }
       return applyCors(
         request,
-        Response.json({ error: 'internal_error', message }, { status: 500 })
+        Response.json({ error: 'internal_error', message: publicServerErrorMessage(message) }, { status: 500 })
       );
     }
   },

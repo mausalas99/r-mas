@@ -392,6 +392,8 @@ export async function handleEquiposApi(req, env, subpath, execCtx) {
     return jsonOk({ error: 'not_found', message: 'Ruta no encontrada.' }, 404);
   } catch (e) {
     if (e instanceof EquiposError) return jsonErr(e);
-    return jsonOk({ error: 'server_error', message: e?.message || 'Error interno.' }, 500);
+    // The raw message (SQL, R2 or D1 details) goes to the Worker log, never to the client.
+    console.error('equipos unhandled', e?.message || e);
+    return jsonOk({ error: 'server_error', message: 'Error interno del servidor.' }, 500);
   }
 }
