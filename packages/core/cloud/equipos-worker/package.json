@@ -8,8 +8,8 @@
     "dev": "wrangler dev",
     "predeploy": "node ../../scripts/build-equipos-pages.mjs",
     "deploy": "wrangler deploy",
-    "db:migrate:local": "wrangler d1 execute rplus-equipos --local --file=./schema/001-init.sql && wrangler d1 execute rplus-equipos --local --file=./schema/002-push.sql",
-    "db:migrate:remote": "wrangler d1 execute rplus-equipos --remote --file=./schema/001-init.sql && wrangler d1 execute rplus-equipos --remote --file=./schema/002-push.sql"
+    "db:migrate:local": "wrangler d1 execute rplus-equipos --local --file=./schema/001-init.sql && wrangler d1 execute rplus-equipos --local --file=./schema/002-push.sql && wrangler d1 execute rplus-equipos --local --file=./schema/003-rotaciones.sql && wrangler d1 execute rplus-equipos --local --file=./schema/004-device-keys.sql",
+    "db:migrate:remote": "wrangler d1 execute rplus-equipos --remote --file=./schema/001-init.sql && wrangler d1 execute rplus-equipos --remote --file=./schema/002-push.sql && wrangler d1 execute rplus-equipos --remote --file=./schema/003-rotaciones.sql && wrangler d1 execute rplus-equipos --remote --file=./schema/004-device-keys.sql"
   },
   "devDependencies": {
     "wrangler": "^4.14.0"

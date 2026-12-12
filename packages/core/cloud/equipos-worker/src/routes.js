@@ -259,7 +259,8 @@ export async function handleEquiposApi(req, env, subpath, execCtx) {
           photoKind: 'return',
         }, bucket, db);
       }
-      const out = await equiposReturn(db, { ...body, returnPhotoId });
+      // adminForce counts only with the admin key, never from the body alone.
+      const out = await equiposReturn(db, { ...body, returnPhotoId, adminForce: auth.isAdmin && !!body.adminForce });
       const kind = out.deviceType === 'lumify' ? 'lumify_return' : 'device_available';
       const pushTask = scheduleEquiposWaitlistTopTwoKindPush(
         db,
@@ -283,14 +284,14 @@ export async function handleEquiposApi(req, env, subpath, execCtx) {
 
     if (method === 'POST' && subpath === '/waitlist/leave') {
       await assertEquiposAuth(db, auth);
-      await equiposWaitlistLeave(db, body);
+      await equiposWaitlistLeave(db, { ...body, adminForce: auth.isAdmin && !!body.adminForce });
       await handlePushLeaveCleanup(env, body);
       return jsonOk({ ok: true });
     }
 
     if (method === 'POST' && subpath === '/waitlist/skip') {
       await assertEquiposAuth(db, auth);
-      const out = await equiposWaitlistSkip(db, body);
+      const out = await equiposWaitlistSkip(db, { ...body, adminForce: auth.isAdmin && !!body.adminForce });
       if (out.wasNext && body?.deviceType) {
         const pushTask = scheduleEquiposWaitlistHeadPush(db, execCtx, body.deviceType, vapidJwk);
         await settlePushForLocalDev(req, pushTask);

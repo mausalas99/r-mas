@@ -31,6 +31,8 @@ import {
   readTokenFromUrl,
   clearAccessToken,
 } from './equipos-token.mjs';
+import { getEquiposDeviceKey } from './equipos-device-key.mjs';
+
 const NAME_KEY = 'rpc-equipos-name';
 const ROT_KEY = 'rpc-equipos-rotation';
 const POLL_MS = 30000;
@@ -74,6 +76,7 @@ function identity() {
   return {
     reporterName: localStorage.getItem(NAME_KEY) || '',
     rotation: localStorage.getItem(ROT_KEY) || '',
+    deviceKey: getEquiposDeviceKey(),
   };
 }
 

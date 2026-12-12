@@ -6,6 +6,13 @@ import {
 } from './constants.js';
 import { EquiposError } from './errors.js';
 import {
+  assertDeviceKey,
+  clearDeviceKey,
+  deviceKeyAllows,
+  pruneWaitlistKeys,
+  setDeviceKey,
+} from './device-key.js';
+import {
   getEquiposDevice,
   getOpenSessionForDevice,
   insertEquiposEvent,
@@ -26,6 +33,17 @@ function validateIdentity(reporterName, rotation) {
   if (!name) throw new EquiposError('invalid_name', 'Nombre inv?lido.');
   if (!rot) throw new EquiposError('invalid_rotation', 'Rotaci?n inv?lida.');
   return { name, rot };
+}
+
+/** The queue spot typed as (name, rotation) on `deviceType`, or null. */
+async function findWaitlistRow(db, deviceType, name, rot) {
+  return db
+    .prepare(
+      `SELECT id, position FROM equipos_waitlist
+       WHERE device_type = ? AND reporter_name = ? AND rotation = ?`
+    )
+    .bind(deviceType, name, rot)
+    .first();
 }
 
 /** @param {import('@cloudflare/workers-types').D1Database} db @param {string} deviceType */
@@ -96,10 +114,14 @@ export async function equiposCheckout(db, input) {
   }
 
   const waitlist = await listWaitlistForDevice(db, deviceType);
+  // A spot typed with this name but made on another phone is not this caller's spot:
+  // to the queue gate they are not in the queue at all.
+  const ownRow = waitlist.find((r) => r.reporter_name === name && r.rotation === rot) || null;
+  const ownsSpot = !!ownRow && (await deviceKeyAllows(db, 'waitlist', ownRow.id, input.deviceKey));
   const gate = resolveCheckoutQueueGate(
     waitlist,
-    name,
-    rot,
+    ownsSpot ? name : '',
+    ownsSpot ? rot : '',
     !!input.forceQueueBypass
   );
 
@@ -137,13 +159,11 @@ export async function equiposCheckout(db, input) {
     .bind(name, rot, now, now, deviceType)
     .run();
 
-  await db
-    .prepare(
-      `DELETE FROM equipos_waitlist
-       WHERE device_type = ? AND reporter_name = ? AND rotation = ?`
-    )
-    .bind(deviceType, name, rot)
-    .run();
+  if (ownsSpot) {
+    await db.prepare(`DELETE FROM equipos_waitlist WHERE id = ?`).bind(ownRow.id).run();
+    await clearDeviceKey(db, 'waitlist', ownRow.id);
+  }
+  await setDeviceKey(db, 'holder', deviceType, input.deviceKey);
 
   await insertEquiposEvent(db, 'checkout', {
     deviceType,
@@ -170,8 +190,9 @@ export async function equiposReturn(db, input) {
     throw new EquiposError('not_in_use', 'El dispositivo no est? en uso.');
   }
   const isHolder = device.holder_name === name && device.holder_rotation === rot;
-  if (!isHolder && !input.adminForce) {
-    throw new EquiposError('not_holder', 'Solo quien lo tiene puede entregarlo.');
+  if (!input.adminForce) {
+    if (!isHolder) throw new EquiposError('not_holder', 'Solo quien lo tiene puede entregarlo.');
+    await assertDeviceKey(db, 'holder', deviceType, input.deviceKey);
   }
   if (photoRequired(deviceType) && !input.returnPhotoId) {
     throw new EquiposError('photo_required', 'Se requiere foto al entregar.');
@@ -203,6 +224,7 @@ export async function equiposReturn(db, input) {
     )
     .bind(lumifyCharge, gelEmpty, now, deviceType)
     .run();
+  await clearDeviceKey(db, 'holder', deviceType);
 
   await insertEquiposEvent(db, 'return', { deviceType, reporterName: name, rotation: rot });
 
@@ -241,6 +263,7 @@ export async function equiposWaitlistJoin(db, input) {
     )
     .bind(id, deviceType, name, rot, now, (maxPos?.m || 0) + 1)
     .run();
+  await setDeviceKey(db, 'waitlist', id, input.deviceKey);
 
   await insertEquiposEvent(db, 'waitlist_join', { deviceType, reporterName: name, rotation: rot });
   return { id };
@@ -250,14 +273,11 @@ export async function equiposWaitlistJoin(db, input) {
 export async function equiposWaitlistLeave(db, input) {
   const deviceType = normalizeEquiposDeviceType(input.deviceType);
   const { name, rot } = validateIdentity(input.reporterName, input.rotation);
-  const res = await db
-    .prepare(
-      `DELETE FROM equipos_waitlist
-       WHERE device_type = ? AND reporter_name = ? AND rotation = ?`
-    )
-    .bind(deviceType, name, rot)
-    .run();
-  if (!res.meta.changes) throw new EquiposError('not_in_queue', 'No est?s en la cola.');
+  const row = await findWaitlistRow(db, deviceType, name, rot);
+  if (!row) throw new EquiposError('not_in_queue', 'No est?s en la cola.');
+  if (!input.adminForce) await assertDeviceKey(db, 'waitlist', row.id, input.deviceKey);
+  await db.prepare(`DELETE FROM equipos_waitlist WHERE id = ?`).bind(row.id).run();
+  await clearDeviceKey(db, 'waitlist', row.id);
   await insertEquiposEvent(db, 'waitlist_leave', { deviceType, reporterName: name, rotation: rot });
   return { ok: true };
 }
@@ -274,6 +294,7 @@ export async function equiposWaitlistSkip(db, input) {
   const list = await listWaitlistForDevice(db, deviceType);
   const myIndex = list.findIndex((r) => r.reporter_name === name && r.rotation === rot);
   if (myIndex < 0) throw new EquiposError('not_in_queue', 'No est?s en la cola.');
+  if (!input.adminForce) await assertDeviceKey(db, 'waitlist', list[myIndex].id, input.deviceKey);
   if (myIndex >= list.length - 1) {
     throw new EquiposError('cannot_skip', 'Eres el ?ltimo en la cola.');
   }
@@ -430,6 +451,7 @@ export async function equiposAdminPurgeQueue(db, input) {
         .bind(now, deviceType)
         .run();
     }
+    await clearDeviceKey(db, 'holder', deviceType);
     await insertEquiposEvent(db, 'admin_purge_queue', {
       deviceType,
       reporterName: input.adminName || 'Admin',
@@ -437,6 +459,7 @@ export async function equiposAdminPurgeQueue(db, input) {
     });
     results.push({ deviceType, cleared, hadCustody });
   }
+  await pruneWaitlistKeys(db);
   return results;
 }
 
