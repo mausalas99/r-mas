@@ -147,8 +147,8 @@ describe('PUT /dek: the first key is planted once, by the owner only', () => {
   });
 });
 
-describe('PUT /dek/rotate: re-wrap after the room code rotates', () => {
-  it('a member who holds the key replaces the wrap', async () => {
+describe('PUT /dek/rotate: re-wrap after the room code rotates (owner or app admin only)', () => {
+  it('the owner replaces the wrap', async () => {
     const d1 = await setup();
     setStoredWrap(d1, 'OLD');
     const res = await call(d1, 'tok-owner', '/rotate', 'PUT', { ct: 'NEW', iv: 'NEW-iv', salt: 'NEW-salt' });
@@ -162,6 +162,35 @@ describe('PUT /dek/rotate: re-wrap after the room code rotates', () => {
     await rejectsWith(call(d1, null, '/rotate', 'PUT', WRAP), 'auth_required');
     await rejectsWith(call(d1, 'tok-stranger', '/rotate', 'PUT', WRAP), 'not_member');
     await rejectsWith(call(d1, 'tok-outsider', '/rotate', 'PUT', WRAP), 'not_member');
+    assert.equal(stored(d1).wrapped_dek_ct, 'OLD');
+  });
+
+  it('a plain member is refused and the key stays: a member cannot swap the room key for one they chose', async () => {
+    const d1 = await setup();
+    setStoredWrap(d1, 'OLD');
+    await rejectsWith(call(d1, 'tok-member', '/rotate', 'PUT', WRAP), 'forbidden');
+    assert.deepEqual(
+      [stored(d1).wrapped_dek_ct, stored(d1).wrapped_dek_iv, stored(d1).wrapped_dek_salt],
+      ['OLD', 'OLD-iv', 'OLD-salt']
+    );
+  });
+
+  it('an app admin who is a member (not the owner) re-locks after rotating the code', async () => {
+    for (const role of ['admin', 'program_admin']) {
+      const d1 = await setup();
+      await seedUser(d1, { env, id: 'appadmin', role, token: 'tok-appadmin', roomId: ROOM });
+      setStoredWrap(d1, 'OLD');
+      const res = await call(d1, 'tok-appadmin', '/rotate', 'PUT', { ct: 'NEW', iv: 'NEW-iv', salt: 'NEW-salt' });
+      assert.equal(res.status, 200, role);
+      assert.equal(stored(d1).wrapped_dek_ct, 'NEW', role);
+    }
+  });
+
+  it('an app admin outside the room is still refused here (membership comes first)', async () => {
+    const d1 = await setup();
+    await seedUser(d1, { env, id: 'appadmin', role: 'admin', token: 'tok-appadmin' });
+    setStoredWrap(d1, 'OLD');
+    await rejectsWith(call(d1, 'tok-appadmin', '/rotate', 'PUT', WRAP), 'not_member');
     assert.equal(stored(d1).wrapped_dek_ct, 'OLD');
   });
 });

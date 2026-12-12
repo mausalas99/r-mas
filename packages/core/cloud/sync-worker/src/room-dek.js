@@ -1,5 +1,6 @@
 import { SyncError } from './errors.js';
 import { userFromAuthHeader } from './session.js';
+import { ADMIN_ROLES } from './admin-roles.js';
 
 /**
  * The room DEK is wrapped ONCE per room, with a key derived from the room's own
@@ -109,11 +110,17 @@ async function handlePutRoomDek(db, request, roomId) {
  * Replace the wrapped room DEK — used only when the room's join code rotates
  * (a device that already holds the unwrapped DEK re-wraps it under the new code
  * and pushes it here, so future joiners with the new code can unlock it).
+ * Owner, or an app admin who is a member: code rotation is an admin action and
+ * older clients re-lock through here after it (handleRotateCodeLegacy). An
+ * ordinary member must not be able to swap the room's key for one they chose.
  * @param {import('@cloudflare/workers-types').D1Database} db @param {Request} request @param {string} roomId
  */
 async function handlePutRoomDekRotate(db, request, roomId) {
   const user = await requireUser(db, request);
-  await requireMembership(db, roomId, user.id);
+  const membership = await requireMembership(db, roomId, user.id);
+  if (membership.role !== 'owner' && !ADMIN_ROLES.has(String(user.role || ''))) {
+    throw new SyncError('forbidden', 'Solo el dueño de la sala o un administrador puede cambiar su llave.');
+  }
 
   const existing = await db.prepare('SELECT wrapped_dek_ct FROM rooms WHERE id = ?').bind(roomId).first();
   if (!existing) throw new SyncError('not_found', 'Sala no encontrada.');
