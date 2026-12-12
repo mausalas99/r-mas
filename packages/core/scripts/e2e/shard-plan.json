@@ -1,8 +1,11 @@
 [
-  ["lab-paste-rules","nube-sync-merge"],
-  ["admin-code","admin-panel","datos-meds-strike","estado-actual","ic-sugerencias-paste","module-update","nota-evolucion","nube-sala-switch","paste-smart","sala-cards-archive","stress","stress-exports","stress-layout","stress-sync","top-bar"],
-  ["ajustes-panel","backup-restore","datos-panel","equipos-panel","feature-hints","guardia-handoff","interconsulta-triage","lab-repo-update","nube-panel","nube-sync","patients","prompt-dialogs"],
-  ["censo-columnas","clipboard-fake","cultivos","first-run","lab-patient-switch","listado","nube-join-code","nube-leave","nube-notes","nube-notes-ic","nube-rotate-code","pendientes","r2-two-teams","speed","stress-data","stress-layout-dark"],
-  ["agenda","db-unlock","estado-actual-stress","interconsulta-timer","lab-paste-rules-fluids","lab-trends","labs-to-docx","learn-hub-tour","nube-owner-key","nube-session-expired","nube-team-doc-key-gate","refactoring-ui-tour","resumen-glance","sala-view","torre-reparto","vpo"],
+  ["nube-sync"],
+  ["backup-restore","clipboard-fake","cultivos","db-unlock","lab-trends","module-update","paste-smart","sala-cards-archive","stress","stress-sync"],
+  ["admin-code","ajustes-panel","ic-sugerencias-paste","nube-leave","nube-team-doc-key-gate","patients","stress-exports","stress-layout","vpo"],
+  ["equipos-panel","estado-actual-stress","first-run","interconsulta-timer","lab-paste-rules-fluids","lab-repo-update","resumen-glance","stress-layout-dark","torre-reparto"],
+  ["censo-columnas","datos-panel","estado-actual","guardia-handoff","nota-evolucion","nube-notes","prompt-dialogs","refactoring-ui-tour","top-bar"],
+  ["admin-panel","learn-hub-tour","listado","nube-join-code","nube-notes-ic","nube-owner-key","nube-panel","stress-data"],
+  ["agenda","lab-paste-rules","lab-patient-switch","labs-to-docx","nube-rotate-code","nube-session-expired"],
+  ["datos-meds-strike","feature-hints","interconsulta-triage","nube-sala-switch","nube-sync-merge","pendientes","r2-two-teams","sala-view","speed"],
   ["manejo-receta"]
 ]

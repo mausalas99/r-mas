@@ -3,7 +3,9 @@ name: E2E tours
 # Hybrid gate. Most tours run on GitHub Linux runners (plentiful: 20 at once). The tours that cannot pass on Linux
 # (the last list in packages/core/scripts/e2e/shard-plan.json) run in one small macOS job. When GitHub has no Mac
 # free, that job is cancelled: the gate then says "mac tours: no result" (not red), and the owner runs them on his Mac
-# with `npm run e2e -- --shard=6/6` (`npm run e2e:gate` before a release runs them too).
+# with `npm run e2e -- --shard=9/9` (`npm run e2e:gate` before a release runs them too).
+# Linux: 8 runners, ONE tour at a time each (--jobs=1). Two busy tours on one runner made fixed-moment reads fail
+# on 2026-12-11. Lists 1 to 8 are Linux, list 9 is the Mac-only list.
 # Read the result in one place: the job «E2E gate» (green = every tour that ran passed on this commit).
 # Public repo: only summary.tsv and the logs of a RED tour are uploaded, after a patient-data scan. No secret is used.
 #
@@ -38,13 +40,13 @@ concurrency:
 
 jobs:
   shard:
-    name: linux shard ${{ matrix.shard }}/5
+    name: linux shard ${{ matrix.shard }}/8
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     env:
       # The tours expect the hospital's clock; a UTC runner would move dates and the turn rollover.
       TZ: America/Monterrey
@@ -97,7 +99,7 @@ jobs:
           mkdir -p e2e-artifacts/run-log
           rc=0
           # shellcheck disable=SC2086
-          xvfb-run -a -s "-screen 0 1440x900x24" node packages/core/scripts/e2e/run-all.mjs --jobs=2 --shard="$SHARD/6" $TOURS > e2e-artifacts/run-log/shard.log 2>&1 || rc=$?
+          xvfb-run -a -s "-screen 0 1440x900x24" node packages/core/scripts/e2e/run-all.mjs --jobs=1 --shard="$SHARD/9" $TOURS > e2e-artifacts/run-log/shard.log 2>&1 || rc=$?
           if node packages/core/scripts/e2e/shard-plan.mjs phi e2e-artifacts/run-log; then
             cat e2e-artifacts/run-log/shard.log
           else
@@ -173,7 +175,7 @@ jobs:
           mkdir -p e2e-artifacts/run-log
           rc=0
           # shellcheck disable=SC2086
-          node packages/core/scripts/e2e/run-all.mjs --jobs=1 --shard=6/6 $TOURS > e2e-artifacts/run-log/mac.log 2>&1 || rc=$?
+          node packages/core/scripts/e2e/run-all.mjs --jobs=1 --shard=9/9 $TOURS > e2e-artifacts/run-log/mac.log 2>&1 || rc=$?
           if node packages/core/scripts/e2e/shard-plan.mjs phi e2e-artifacts/run-log; then
             cat e2e-artifacts/run-log/mac.log
           else
