@@ -1,182 +1,212 @@
+/* global Request -- Node 18+ has the Fetch API; the Worker tests build real Requests. */
+/**
+ * Room key (wrapped DEK) access, against the real schema on SQLite (test-sqlite-d1.mjs), not a
+ * SQL-string fake: membership is a real query, so a wrong WHERE clause is caught here.
+ * Each refusal asserts the exact error code AND that the stored key did not change.
+ */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { handleRoomDek } from './room-dek.js';
+import { sqliteD1, seedUser } from './test-sqlite-d1.mjs';
 
-const ROOM_ID = 'room-1';
+const ROOM = 'room-1';
+const env = { WORKER_DATA_KEY: 'cd'.repeat(32) };
+const WRAP = { ct: 'CT', iv: 'IV', salt: 'SALT' };
+const RESCUE = { ct: 'ACT', iv: 'AIV', ephemeralPubKey: 'PUB', keyId: 'admin-1' };
 
-/** @param {{ user?: object, room?: object, member?: boolean }} opts */
-function makeDb({ user, room, member = true }) {
-  const state = { room: { ...room } };
+/**
+ * room-1: `owner` (role owner) and `member`; `stranger` belongs to no room;
+ * `outsider` belongs to room-2 only.
+ */
+async function setup() {
+  const d1 = sqliteD1();
+  await seedUser(d1, { env, id: 'owner', token: 'tok-owner', roomId: ROOM });
+  d1.sqlite.prepare("UPDATE room_members SET role = 'owner' WHERE user_id = 'owner'").run();
+  await seedUser(d1, { env, id: 'member', token: 'tok-member', roomId: ROOM });
+  await seedUser(d1, { env, id: 'stranger', token: 'tok-stranger' });
+  await seedUser(d1, { env, id: 'outsider', token: 'tok-outsider', roomId: 'room-2' });
+  return d1;
+}
+
+/** @param {any} d1 @param {string|null} token @param {string} subpath @param {string} [method] @param {object} [body] */
+function call(d1, token, subpath, method = 'GET', body) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const request = new Request(`https://x/rooms/${ROOM}/dek${subpath}`, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  return handleRoomDek(request, { DB: d1 }, ROOM, subpath);
+}
+
+/** @param {Promise<unknown>} promise @param {string} code */
+function rejectsWith(promise, code) {
+  return assert.rejects(promise, (err) => {
+    assert.equal(/** @type {any} */ (err).code, code);
+    return true;
+  });
+}
+
+/** The key columns of room-1 as stored. */
+function stored(d1) {
   return {
-    state,
+    ...d1.sqlite
+      .prepare(
+        `SELECT wrapped_dek_ct, wrapped_dek_iv, wrapped_dek_salt,
+                admin_wrapped_dek_ct, admin_wrapped_dek_iv, admin_wrapped_ephemeral_pubkey, admin_key_id
+         FROM rooms WHERE id = ?`
+      )
+      .get(ROOM),
+  };
+}
+
+function setStoredWrap(d1, ct) {
+  d1.sqlite.prepare('UPDATE rooms SET wrapped_dek_ct = ?, wrapped_dek_iv = ?, wrapped_dek_salt = ? WHERE id = ?').run(ct, ct + '-iv', ct + '-salt', ROOM);
+}
+
+/** A D1 where another writer lands between the handler's read and its UPDATE (two devices racing). */
+function racingD1(d1, updatePrefix, racer) {
+  return {
+    ...d1,
     prepare(sql) {
-      const q = String(sql);
-      return {
-        bind(...args) {
-          return {
-            async first() {
-              if (q.includes('JOIN users u ON u.id = s.user_id')) {
-                return user || null;
-              }
-              if (q.includes('FROM room_members')) {
-                const [roomId] = args;
-                if (roomId !== ROOM_ID || !user || !member) return null;
-                return { role: state.room.role || 'member' };
-              }
-              if (q.includes('SELECT wrapped_dek_ct, wrapped_dek_iv, wrapped_dek_salt FROM rooms')) {
-                return state.room.id ? { ...state.room } : null;
-              }
-              if (q.includes('SELECT wrapped_dek_ct, created_at FROM rooms')) {
-                return state.room.id ? { wrapped_dek_ct: state.room.wrapped_dek_ct, created_at: state.room.created_at } : null;
-              }
-              if (q.includes('SELECT wrapped_dek_ct FROM rooms')) {
-                return state.room.id ? { wrapped_dek_ct: state.room.wrapped_dek_ct } : null;
-              }
-              if (q.includes('SELECT admin_wrapped_dek_ct, admin_wrapped_dek_iv')) {
-                return state.room.id ? { ...state.room } : null;
-              }
-              if (q.includes('SELECT admin_wrapped_dek_ct FROM rooms')) {
-                return state.room.id ? { admin_wrapped_dek_ct: state.room.admin_wrapped_dek_ct || null } : null;
-              }
-              return null;
-            },
-            async run() {
-              if (q.includes('UPDATE rooms SET wrapped_dek_ct')) {
-                const [ct, iv, salt] = args;
-                state.room.wrapped_dek_ct = ct;
-                state.room.wrapped_dek_iv = iv;
-                state.room.wrapped_dek_salt = salt;
-              }
-              if (q.includes('UPDATE rooms SET admin_wrapped_dek_ct')) {
-                const [ct, iv, ephemeralPubKey, keyId] = args;
-                state.room.admin_wrapped_dek_ct = ct;
-                state.room.admin_wrapped_dek_iv = iv;
-                state.room.admin_wrapped_ephemeral_pubkey = ephemeralPubKey;
-                state.room.admin_key_id = keyId;
-              }
-              return { meta: { changes: 1 } };
-            },
-          };
-        },
-      };
+      if (String(sql).trim().startsWith(updatePrefix)) racer();
+      return d1.prepare(sql);
     },
   };
 }
 
-const AUTH = { headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' } };
-
-describe('handleRoomDek — room wrap (GET/PUT /dek)', () => {
-  it('rejects unauthenticated requests', async () => {
-    const db = makeDb({ room: { id: ROOM_ID } });
-    const req = new Request('https://x/dek');
-    await assert.rejects(() => handleRoomDek(req, { DB: db }, ROOM_ID, ''), /auth_required|Sesión/);
+describe('GET /dek: only members of the room read its wrapped key', () => {
+  it('a signed-out request is refused', async () => {
+    const d1 = await setup();
+    await rejectsWith(call(d1, null, ''), 'auth_required');
+    await rejectsWith(call(d1, 'not-a-token', ''), 'auth_required');
   });
 
-  it('rejects a non-member', async () => {
-    const user = { id: 'stranger' };
-    const db = makeDb({ user, room: { id: ROOM_ID }, member: false });
-    const req = new Request('https://x/dek', AUTH);
-    await assert.rejects(() => handleRoomDek(req, { DB: db }, ROOM_ID, ''), /not_member|miembro/);
+  it('a signed-in user who belongs to no room is refused', async () => {
+    const d1 = await setup();
+    setStoredWrap(d1, 'SECRET');
+    await rejectsWith(call(d1, 'tok-stranger', ''), 'not_member');
   });
 
-  it('returns null dek for a room with no key set yet', async () => {
-    const user = { id: 'u1' };
-    const db = makeDb({ user, room: { id: ROOM_ID } });
-    const req = new Request('https://x/dek', AUTH);
-    const res = await handleRoomDek(req, { DB: db }, ROOM_ID, '');
-    assert.deepEqual(await res.json(), { dek: null });
+  it('a member of another room is refused', async () => {
+    const d1 = await setup();
+    setStoredWrap(d1, 'SECRET');
+    await rejectsWith(call(d1, 'tok-outsider', ''), 'not_member');
   });
 
-  it('refuses the first wrap from a non-owner member', async () => {
-    const user = { id: 'u2' };
-    const db = makeDb({ user, room: { id: ROOM_ID, role: 'member' } });
-    const req = new Request('https://x/dek', { ...AUTH, method: 'PUT', body: JSON.stringify({ ct: 'CT', iv: 'IV', salt: 'SALT' }) });
-    await assert.rejects(() => handleRoomDek(req, { DB: db }, ROOM_ID, ''), /forbidden|dueño/);
-    assert.equal(db.state.room.wrapped_dek_ct, undefined);
-  });
-
-  it('refuses a member even on an old keyless room (no member keying)', async () => {
-    const user = { id: 'u2' };
-    const created_at = new Date(Date.now() - 24 * 60 * 60_000).toISOString();
-    const db = makeDb({ user, room: { id: ROOM_ID, role: 'member', created_at } });
-    const req = new Request('https://x/dek', { ...AUTH, method: 'PUT', body: JSON.stringify({ ct: 'CT', iv: 'IV', salt: 'SALT' }) });
-    await assert.rejects(() => handleRoomDek(req, { DB: db }, ROOM_ID, ''), /forbidden|dueño/);
-    assert.equal(db.state.room.wrapped_dek_ct, undefined);
-  });
-
-  it('lets the owner plant the first key', async () => {
-    const user = { id: 'u1' };
-    const db = makeDb({ user, room: { id: ROOM_ID, role: 'owner' } });
-    const req = new Request('https://x/dek', { ...AUTH, method: 'PUT', body: JSON.stringify({ ct: 'CT', iv: 'IV', salt: 'SALT' }) });
-    const res = await handleRoomDek(req, { DB: db }, ROOM_ID, '');
-    assert.deepEqual(await res.json(), { ok: true });
-    assert.equal(db.state.room.wrapped_dek_ct, 'CT');
-  });
-
-  it('rejects a second plain PUT once a dek is already set', async () => {
-    const user = { id: 'u1' };
-    const db = makeDb({ user, room: { id: ROOM_ID, role: 'owner', wrapped_dek_ct: 'EXISTING' } });
-    const req = new Request('https://x/dek', { ...AUTH, method: 'PUT', body: JSON.stringify({ ct: 'CT', iv: 'IV', salt: 'SALT' }) });
-    await assert.rejects(() => handleRoomDek(req, { DB: db }, ROOM_ID, ''), /conflict|ya tiene/);
+  it('a member gets null before any key is set, then exactly the stored wrap', async () => {
+    const d1 = await setup();
+    assert.deepEqual(await (await call(d1, 'tok-member', '')).json(), { dek: null });
+    setStoredWrap(d1, 'SECRET');
+    assert.deepEqual(await (await call(d1, 'tok-member', '')).json(), {
+      dek: { ct: 'SECRET', iv: 'SECRET-iv', salt: 'SECRET-salt' },
+    });
   });
 });
 
-describe('handleRoomDek — rotate (PUT /dek/rotate)', () => {
-  it('replaces an existing wrap (used when the room code rotates)', async () => {
-    const user = { id: 'u1' };
-    const db = makeDb({ user, room: { id: ROOM_ID, wrapped_dek_ct: 'OLD', wrapped_dek_iv: 'OLD', wrapped_dek_salt: 'OLD' } });
-    const req = new Request('https://x/dek/rotate', { ...AUTH, method: 'PUT', body: JSON.stringify({ ct: 'NEW', iv: 'NEW', salt: 'NEW' }) });
-    const res = await handleRoomDek(req, { DB: db }, ROOM_ID, '/rotate');
-    assert.equal(res.status, 200);
-    assert.equal(db.state.room.wrapped_dek_ct, 'NEW');
+describe('PUT /dek: the first key is planted once, by the owner only', () => {
+  it('the owner plants it', async () => {
+    const d1 = await setup();
+    assert.deepEqual(await (await call(d1, 'tok-owner', '', 'PUT', WRAP)).json(), { ok: true });
+    assert.equal(stored(d1).wrapped_dek_ct, 'CT');
+    assert.equal(stored(d1).wrapped_dek_salt, 'SALT');
   });
 
-  it('works even if no wrap exists yet (rotate before anyone ever set one)', async () => {
-    const user = { id: 'u1' };
-    const db = makeDb({ user, room: { id: ROOM_ID } });
-    const req = new Request('https://x/dek/rotate', { ...AUTH, method: 'PUT', body: JSON.stringify({ ct: 'NEW', iv: 'NEW', salt: 'NEW' }) });
-    const res = await handleRoomDek(req, { DB: db }, ROOM_ID, '/rotate');
-    assert.equal(res.status, 200);
+  it('a plain member is refused and nothing is stored', async () => {
+    const d1 = await setup();
+    await rejectsWith(call(d1, 'tok-member', '', 'PUT', WRAP), 'forbidden');
+    assert.equal(stored(d1).wrapped_dek_ct, null);
   });
 
-  it('rejects a non-member', async () => {
-    const user = { id: 'stranger' };
-    const db = makeDb({ user, room: { id: ROOM_ID }, member: false });
-    const req = new Request('https://x/dek/rotate', { ...AUTH, method: 'PUT', body: JSON.stringify({ ct: 'NEW', iv: 'NEW', salt: 'NEW' }) });
-    await assert.rejects(() => handleRoomDek(req, { DB: db }, ROOM_ID, '/rotate'), /not_member|miembro/);
+  it('a stranger and a member of another room are refused', async () => {
+    const d1 = await setup();
+    await rejectsWith(call(d1, 'tok-stranger', '', 'PUT', WRAP), 'not_member');
+    await rejectsWith(call(d1, 'tok-outsider', '', 'PUT', WRAP), 'not_member');
+    assert.equal(stored(d1).wrapped_dek_ct, null);
+  });
+
+  it('a second PUT is a conflict and keeps the first key', async () => {
+    const d1 = await setup();
+    await call(d1, 'tok-owner', '', 'PUT', WRAP);
+    await rejectsWith(call(d1, 'tok-owner', '', 'PUT', { ct: 'CT2', iv: 'IV2', salt: 'SALT2' }), 'conflict');
+    assert.equal(stored(d1).wrapped_dek_ct, 'CT');
+  });
+
+  it('two owner devices racing: the second write is a conflict and does not replace the first', async () => {
+    const d1 = await setup();
+    const racy = racingD1(d1, 'UPDATE rooms SET wrapped_dek_ct', () => setStoredWrap(d1, 'OTHER-DEVICE'));
+    await rejectsWith(call(racy, 'tok-owner', '', 'PUT', WRAP), 'conflict');
+    assert.equal(stored(d1).wrapped_dek_ct, 'OTHER-DEVICE');
+  });
+
+  it('an incomplete wrap is refused and nothing is stored', async () => {
+    const d1 = await setup();
+    await rejectsWith(call(d1, 'tok-owner', '', 'PUT', { ct: 'CT', iv: 'IV' }), 'invalid_request');
+    assert.equal(stored(d1).wrapped_dek_ct, null);
   });
 });
 
-describe('handleRoomDek — admin rescue wrap (GET/PUT /dek/admin)', () => {
-  it('returns null when no rescue wrap exists yet', async () => {
-    const user = { id: 'u1' };
-    const db = makeDb({ user, room: { id: ROOM_ID } });
-    const req = new Request('https://x/dek/admin', AUTH);
-    const res = await handleRoomDek(req, { DB: db }, ROOM_ID, '/admin');
-    assert.deepEqual(await res.json(), { dek: null });
-  });
-
-  it('lets a member create the rescue copy once', async () => {
-    const user = { id: 'u1' };
-    const db = makeDb({ user, room: { id: ROOM_ID } });
-    const req = new Request('https://x/dek/admin', {
-      ...AUTH,
-      method: 'PUT',
-      body: JSON.stringify({ ct: 'ACT', iv: 'AIV', ephemeralPubKey: 'PUB', keyId: 'admin-1' }),
-    });
-    const res = await handleRoomDek(req, { DB: db }, ROOM_ID, '/admin');
+describe('PUT /dek/rotate: re-wrap after the room code rotates', () => {
+  it('a member who holds the key replaces the wrap', async () => {
+    const d1 = await setup();
+    setStoredWrap(d1, 'OLD');
+    const res = await call(d1, 'tok-owner', '/rotate', 'PUT', { ct: 'NEW', iv: 'NEW-iv', salt: 'NEW-salt' });
     assert.equal(res.status, 200);
-    assert.equal(db.state.room.admin_wrapped_dek_ct, 'ACT');
+    assert.equal(stored(d1).wrapped_dek_ct, 'NEW');
   });
 
-  it('rejects a second PUT once the rescue copy already exists', async () => {
-    const user = { id: 'u1' };
-    const db = makeDb({ user, room: { id: ROOM_ID, admin_wrapped_dek_ct: 'EXISTING' } });
-    const req = new Request('https://x/dek/admin', {
-      ...AUTH,
-      method: 'PUT',
-      body: JSON.stringify({ ct: 'ACT', iv: 'AIV', ephemeralPubKey: 'PUB', keyId: 'admin-1' }),
+  it('a signed-out user, a stranger and a member of another room are refused; the key stays', async () => {
+    const d1 = await setup();
+    setStoredWrap(d1, 'OLD');
+    await rejectsWith(call(d1, null, '/rotate', 'PUT', WRAP), 'auth_required');
+    await rejectsWith(call(d1, 'tok-stranger', '/rotate', 'PUT', WRAP), 'not_member');
+    await rejectsWith(call(d1, 'tok-outsider', '/rotate', 'PUT', WRAP), 'not_member');
+    assert.equal(stored(d1).wrapped_dek_ct, 'OLD');
+  });
+});
+
+describe('/dek/admin: the admin rescue copy, created once by a member', () => {
+  it('a member creates it once; a second PUT is a conflict and keeps the first', async () => {
+    const d1 = await setup();
+    assert.deepEqual(await (await call(d1, 'tok-member', '/admin')).json(), { dek: null });
+    assert.equal((await call(d1, 'tok-member', '/admin', 'PUT', RESCUE)).status, 200);
+    await rejectsWith(call(d1, 'tok-owner', '/admin', 'PUT', { ...RESCUE, ct: 'ACT2' }), 'conflict');
+    assert.deepEqual(await (await call(d1, 'tok-owner', '/admin')).json(), {
+      dek: { ct: 'ACT', iv: 'AIV', ephemeralPubKey: 'PUB', keyId: 'admin-1' },
     });
-    await assert.rejects(() => handleRoomDek(req, { DB: db }, ROOM_ID, '/admin'), /conflict|rescate/);
+  });
+
+  it('a stranger and a member of another room can neither read nor create it', async () => {
+    const d1 = await setup();
+    d1.sqlite.prepare("UPDATE rooms SET admin_wrapped_dek_ct = 'SECRET' WHERE id = ?").run(ROOM);
+    await rejectsWith(call(d1, 'tok-stranger', '/admin'), 'not_member');
+    await rejectsWith(call(d1, 'tok-outsider', '/admin'), 'not_member');
+    await rejectsWith(call(d1, 'tok-outsider', '/admin', 'PUT', RESCUE), 'not_member');
+    assert.equal(stored(d1).admin_wrapped_dek_ct, 'SECRET');
+  });
+
+  it('two members racing: the second write is a conflict and does not replace the first', async () => {
+    const d1 = await setup();
+    const racy = racingD1(d1, 'UPDATE rooms SET admin_wrapped_dek_ct', () =>
+      d1.sqlite.prepare("UPDATE rooms SET admin_wrapped_dek_ct = 'OTHER-DEVICE' WHERE id = ?").run(ROOM)
+    );
+    await rejectsWith(call(racy, 'tok-member', '/admin', 'PUT', RESCUE), 'conflict');
+    assert.equal(stored(d1).admin_wrapped_dek_ct, 'OTHER-DEVICE');
+  });
+
+  it('an incomplete rescue copy is refused', async () => {
+    const d1 = await setup();
+    await rejectsWith(call(d1, 'tok-member', '/admin', 'PUT', { ct: 'ACT', iv: 'AIV' }), 'invalid_request');
+    assert.equal(stored(d1).admin_wrapped_dek_ct, null);
+  });
+});
+
+describe('routing', () => {
+  it('an unknown method or subpath is not_found', async () => {
+    const d1 = await setup();
+    await rejectsWith(call(d1, 'tok-owner', '', 'DELETE'), 'not_found');
+    await rejectsWith(call(d1, 'tok-owner', '/rotate', 'GET'), 'not_found');
+    await rejectsWith(call(d1, 'tok-owner', '/other'), 'not_found');
   });
 });

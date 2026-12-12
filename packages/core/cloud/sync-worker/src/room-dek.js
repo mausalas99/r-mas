@@ -173,12 +173,16 @@ async function handlePutAdminDek(db, request, roomId) {
     throw new SyncError('invalid_request', 'Llave de rescate incompleta.');
   }
 
-  await db
+  // Conditional, like the first room key: two members racing cannot replace each other's copy.
+  const res = await db
     .prepare(
-      'UPDATE rooms SET admin_wrapped_dek_ct = ?, admin_wrapped_dek_iv = ?, admin_wrapped_ephemeral_pubkey = ?, admin_key_id = ? WHERE id = ?'
+      'UPDATE rooms SET admin_wrapped_dek_ct = ?, admin_wrapped_dek_iv = ?, admin_wrapped_ephemeral_pubkey = ?, admin_key_id = ? WHERE id = ? AND admin_wrapped_dek_ct IS NULL'
     )
     .bind(ct, iv, ephemeralPubKey, keyId, roomId)
     .run();
+  if (Number(res?.meta?.changes ?? 1) === 0) {
+    throw new SyncError('conflict', 'Esta sala ya tiene una llave de rescate configurada.');
+  }
 
   return Response.json({ ok: true });
 }
