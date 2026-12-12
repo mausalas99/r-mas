@@ -721,14 +721,22 @@ async function setEc(page, key, val) {
   }
   await page.waitForTimeout(150);
 }
-async function copyEa(page, app) {
-  await app.evaluate(({ clipboard }) => clipboard.clear());
-  await closeToasts(page);
-  await page.locator('#ea-copy-fab').click();
-  // The clipboard was emptied above (the fake and the real one both support clear), so any text here is this copy.
-  // Wait for it, not a fixed 300 ms: on a loaded runner the copy can land later. A copy that never lands returns empty.
-  await until(async () => (await readClipboard(app)).text !== '', 4000, 100);
-  return readClipboard(app);
+/**
+ * Copy the note and return it. `want` is what the copy must hold (the state the caller just made): a person cannot
+ * click copy within the same tick as the registro save, the tour can, so a copy without `want` is stale and is taken again.
+ * A copy that never gets `want` is returned as it is, and the caller's check fails.
+ */
+async function copyEa(page, app, want = /./) {
+  let out = { text: '', html: '' };
+  await until(async () => {
+    await app.evaluate(({ clipboard }) => clipboard.clear());
+    await closeToasts(page);
+    await page.locator('#ea-copy-fab').click();
+    await until(async () => (await readClipboard(app)).text !== '', 1500, 100);
+    out = await readClipboard(app);
+    return want.test(out.text);
+  }, 8000, 300);
+  return out;
 }
 
 /** Med splits, duplicate add, remove, escaping, diet and ventilatory variants: all read from the copied text. */
@@ -745,7 +753,7 @@ async function copyVariants(page, app) {
   check('adding the same medication twice keeps one row', cef === 1, cef);
   const titles = await page.locator('[data-ea-med-cat="analgesia"] [title]').evaluateAll((els) => els.map((e) => e.getAttribute('title')));
   check('a "<" in a medication is shown as text, tooltips are not double-escaped', (await page.locator('[data-ea-med-cat="analgesia"]').innerText()).includes('<5 DIAS') && !titles.some((t) => /&lt;|&amp;/.test(t || '')), titles);
-  const c = await copyEa(page, app);
+  const c = await copyEa(page, app, /BUPRENORFINA/);
   const T = c.text;
   check('note copy: BUPRENORFINA stays under ANALGESIA', /ANALGESIA: [^|\n]*BUPRENORFINA/.test(T) && !/ANTIPIRETICOS: [^|\n]*BUPRENORFINA/.test(T), T.match(/ANALGESIA:[^|\n]*/)?.[0]);
   check('note copy: METAMIZOL joins PARACETAMOL under ANALGESIA / ANTIPIRETICOS', /ANALGESIA \/ ANTIPIRETICOS: [^|\n]*PARACETAMOL[^|\n]*METAMIZOL/.test(T), T.match(/ANTIPIRETICOS:[^|\n]*/)?.[0]);
@@ -765,7 +773,7 @@ async function copyVariants(page, app) {
   const diet = async (dieta, extra) => {
     await setEc(page, 'dieta', dieta);
     for (const [k, v] of Object.entries(extra || {})) await setEc(page, k, v);
-    return (await copyEa(page, app)).text;
+    return (await copyEa(page, app, new RegExp(`DIETA ${dieta.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`))).text;
   };
   check('diet AYUNO reads DIETA AYUNO', /DIETA AYUNO/.test(await diet('AYUNO')));
   check('diet SUPLEMENTO reads DIETA SUPLEMENTO', /DIETA SUPLEMENTO/.test(await diet('SUPLEMENTO')));
@@ -961,7 +969,7 @@ async function pasteIo(page, app) {
   check('Pegar: the SAT tail «AL AIRE AMBIENTE» sets the soporte in the panel', soporte === 'Aire ambiente', soporte);
   await cancelRegistro(page);
 
-  const T = (await copyEa(page, app)).text;
+  const T = (await copyEa(page, app, /INGRESOS 300/)).text;
   check('copied I/O reads as one clause: INGRESOS, DIURESIS (sum, 3T), custom source, EVACUACIONES, BALANCE', /INGRESOS 300 CC, DIURESIS \(1200, 3T\), SONDA NASOGÁSTRICA 250 CC, EVACUACIONES 3, BALANCE -1150 CC/.test(T), T.match(/INGRESOS[^|\n]*/)?.[0]);
 }
 
@@ -1023,22 +1031,22 @@ async function ioTotals(page, app) {
   await goStep(page, 0);
   await fillVital(form, 'fc', [80]);
   await submitRegistro(page, form);
-  const T = (await copyEa(page, app)).text;
+  const T = (await copyEa(page, app, /EVACUACIONES MELENA/)).text;
   check('copied text: a word evacuación is upper-cased with no CC', /EVACUACIONES MELENA(?! CC)/i.test(T), T.match(/EVACUACIONES[^\n,]*/i)?.[0] ?? `no EVACUACIONES in copied text, first 160 chars: ${JSON.stringify(T.slice(0, 160))}`);
 }
 
 /** PICO of the temperature: the earlier of two Temp layers, only from 38 °C. */
 async function tempPeak(page, app) {
-  const reg = async (vals) => {
+  const reg = async (vals, want) => {
     const form = await openRegistro(page);
     await setRecordedAt(page, 0.1);
     await fillVital(form, 'temp', vals);
     await submitRegistro(page, form);
-    return (await copyEa(page, app)).text;
+    return (await copyEa(page, app, want)).text;
   };
-  let T = await reg([38.6, 37.1]);
+  let T = await reg([38.6, 37.1], /TEMPERATURA 37\.1 °C \(PICO 38\.6/);
   check('copied Temp documents a PICO from 38 °C', /TEMPERATURA 37\.1 °C \(PICO 38\.6 °C/.test(T), T.match(/TEMPERATURA[^\n]*/)?.[0]);
-  T = await reg([37.9, 37.2]);
+  T = await reg([37.9, 37.2], /TEMPERATURA 37\.2 °C/);
   check('copied Temp has no PICO below 38 °C', /TEMPERATURA 37\.2 °C/.test(T) && !/PICO/.test(T), T.match(/TEMPERATURA[^\n]*/)?.[0]);
   check('UNREACHABLE buildAlteredAtDefaults: only the Interno app (lib/interno/interno-vitals.mjs) calls it, no Estado actual UI path', true, 'keep old test');
 }

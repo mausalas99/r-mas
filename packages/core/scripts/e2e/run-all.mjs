@@ -12,7 +12,7 @@
  *   npm run e2e -- --repeat=5 x     # each scenario 5 times, pass count per scenario
  *   npm run e2e -- --jobs=1         # one at a time (A11Y_UPDATE=1 forces this)
  *   npm run e2e -- --real-clipboard # every scenario on the OS clipboard, one at a time (CI shard: one tour per machine)
- *   npm run e2e -- --shard=2/5      # only the scenarios of shard 2 in shard-plan.json (names given too: the overlap)
+ *   npm run e2e -- --shard=2/9      # only the scenarios of shard 2 in shard-plan.json (names given too: the overlap)
  *   npm run e2e -- --log-dir=DIR    # write every scenario's full log to DIR (default: red ones only, e2e-artifacts/red-logs)
  * E2E_TOUR_TIMEOUT_S (default 5400): a scenario running longer is killed and counted red.
  *

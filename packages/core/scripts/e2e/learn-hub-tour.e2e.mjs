@@ -79,9 +79,9 @@ async function runGuardiaModule(page, chapter) {
   const nextBtn = page.locator('#tour-btn-next');
   for (let i = 0; i < chapter.steps.length; i++) {
     const stepId = chapter.steps[i];
-    await page.waitForTimeout(400); // 140ms internal scroll delay + margin
-    const spotCount = await page.locator('.tour-spotlight-action, .tour-spotlight-soap').count();
-    spotlightSeen.push(spotCount > 0);
+    // Wait for the spotlight itself, not a fixed 400 ms: it appears after the step's own scroll and panel open.
+    const spot = page.locator('.tour-spotlight-action, .tour-spotlight-soap');
+    spotlightSeen.push(await until(async () => (await spot.count()) > 0, 4000, 100));
     if (ACTION_STEPS.has(stepId)) {
       if (stepId === 'gv7_guardia_toggle') {
         // Profile has no assigned sala: entering guardia opens the "Activar

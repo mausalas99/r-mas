@@ -35,7 +35,7 @@ import {
   DEMO_GARCIA_LAB_REPORT,
 } from '../../public/js/tour-demo-some-lab.mjs';
 import { LAB_BULK_PATIENT_SEPARATOR } from '../../public/js/lab-bulk-paste.mjs';
-import { goArea, quietHints, hoverClinicoPill, trackPage, crashText, removeTempDir, applyE2eWindow } from './harness.mjs';
+import { until, goArea, quietHints, hoverClinicoPill, trackPage, crashText, removeTempDir, applyE2eWindow } from './harness.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 const runId = new Date().toISOString().replace(/[:.]/g, '-');
@@ -174,7 +174,10 @@ async function run() {
   const preview = page.locator('#lab-bulk-preview-confirm');
   await preview.waitFor({ state: 'visible' });
   timings['paste 2 patients → preview'] = since(t0);
-  const previewText = await page.locator('.modal-backdrop.open', { has: preview }).innerText();
+  const previewBox = page.locator('.modal-backdrop.open', { has: preview });
+  // The box opens with the count first: wait for both names, then read.
+  await until(async () => (await previewBox.innerText()).includes('DEMO GARCÍA ANA'), 5000, 100);
+  const previewText = await previewBox.innerText();
   await shot(page, 'preview');
   check('preview lists Pérez', previewText.includes('DEMO PÉREZ JUAN'));
   check('preview lists García', previewText.includes('DEMO GARCÍA ANA'));
