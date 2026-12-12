@@ -210,6 +210,17 @@ describe('end to end through handleEquiposApi', () => {
     assert.deepEqual(r.json, { ok: true, token });
   });
 
+  it('purge-queue (frees every device, empties its queue) needs the admin key, not the program token', async () => {
+    const { db, token } = await activeDb();
+    db.sqlite.prepare("UPDATE equipos_device SET status = 'in_use', holder_name = 'Dra. A' WHERE device_type = 'lumify'").run();
+    let r = await call(db, '/admin/purge-queue', { method: 'POST', headers: { 'x-equipos-token': token }, body: { deviceType: 'all' } });
+    assert.deepEqual([r.status, r.json.error], [403, 'admin_required']);
+    assert.equal(db.sqlite.prepare("SELECT status FROM equipos_device WHERE device_type = 'lumify'").get().status, 'in_use');
+    r = await call(db, '/admin/purge-queue', { method: 'POST', headers: { 'x-equipos-admin-key': ADMIN_KEY }, body: { deviceType: 'all' } });
+    assert.equal(r.status, 200);
+    assert.equal(db.sqlite.prepare("SELECT status FROM equipos_device WHERE device_type = 'lumify'").get().status, 'available');
+  });
+
   it('an admin key works on admin routes only when the server has one configured', async () => {
     const db = sqliteD1();
     let r = await call(db, '/admin/ping', { headers: { 'x-equipos-admin-key': ADMIN_KEY }, env: {} });

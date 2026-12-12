@@ -8,6 +8,7 @@ import { handleRoomDek } from './room-dek.js';
 import { handleSync, loadRoomState } from './sync.js';
 import { userFromAuthHeader } from './session.js';
 import { assertApproved } from './sala-requests.js';
+import { assertNotRateLimited, clientIp, rateLimitKeys, recordAuthFailure } from './rate-limit.mjs';
 
 /** Unambiguous uppercase alphanumeric (no 0/O, 1/I/L). */
 export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -325,6 +326,9 @@ export async function handleJoinRoom(db, request) {
   if (!code) {
     throw new SyncError('invalid_request', 'Código de sala requerido.');
   }
+  // A 6-letter code is guessable without a limit: count wrong codes per user and per IP.
+  const rlKeys = rateLimitKeys('join', clientIp(request), user.id);
+  await assertNotRateLimited(db, rlKeys);
 
   const room = await db
     .prepare(
@@ -335,6 +339,7 @@ export async function handleJoinRoom(db, request) {
     .first();
 
   if (!room) {
+    await recordAuthFailure(db, rlKeys);
     throw new SyncError('not_found', 'Sala no encontrada.');
   }
 

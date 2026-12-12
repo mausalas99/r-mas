@@ -3,7 +3,7 @@ import { QUOTAS } from './quotas.js';
 
 /**
  * Daily maintenance — expired sessions, stale D1 tombstones, old mutation tails,
- * admin PIN events over 30 days.
+ * admin PIN events over 30 days, rate-limiter failures over a day.
  * @param {{ DB?: import('@cloudflare/workers-types').D1Database }} env
  */
 export async function runScheduledPurge(env) {
@@ -30,6 +30,11 @@ export async function runScheduledPurge(env) {
     .bind(new Date(Date.now() - 30 * 864e5).toISOString())
     .run();
 
+  const authFailuresResult = await db
+    .prepare('DELETE FROM auth_failures WHERE at < ?')
+    .bind(new Date(Date.now() - 864e5).toISOString())
+    .run();
+
   const { results: rooms } = await db.prepare('SELECT id, revision FROM rooms').all();
   let mutationsDeleted = 0;
   for (const row of rooms ?? []) {
@@ -48,5 +53,6 @@ export async function runScheduledPurge(env) {
     tombstonesDeleted: Number(tombstonesResult.meta?.changes ?? 0),
     mutationsDeleted,
     adminPinEventsDeleted: Number(adminPinEventsResult.meta?.changes ?? 0),
+    authFailuresDeleted: Number(authFailuresResult.meta?.changes ?? 0),
   };
 }

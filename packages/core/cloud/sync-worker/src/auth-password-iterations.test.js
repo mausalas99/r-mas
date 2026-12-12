@@ -12,6 +12,10 @@ function makeDb() {
 
   return {
     usersByUsername,
+    // The rate limiter (rate-limit.mjs) batches its writes; its own tests run on real SQLite.
+    async batch(stmts) {
+      return Promise.all(stmts.map((st) => st.run()));
+    },
     prepare(sql) {
       const q = String(sql);
       return {

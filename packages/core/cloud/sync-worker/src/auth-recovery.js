@@ -1,15 +1,10 @@
 import { SyncError } from './errors.js';
 import { normalizeUsername, validatePassword } from './auth-util.js';
-import { checkRateLimit, recordFailure, clearFailures } from './rate-limit.mjs';
+import { assertNotRateLimited, clearAuthFailures, rateLimitKeys, recordAuthFailure } from './rate-limit.mjs';
 import { dbBlobToHex, userPayload, parseJsonBody } from './auth-util.js';
 import { hashPassword } from './password.js';
 import { hashRecoveryCode, verifyRecoveryCode, generateRecoveryCode } from './recovery-code.js';
 import { createSession, userFromAuthHeader } from './session.js';
-
-/** @param {string} username @param {string} ip */
-function recoveryRateLimitKey(username, ip) {
-  return `recover:${normalizeUsername(username)}|${ip}`;
-}
 
 /** @param {import('@cloudflare/workers-types').D1Database} db @param {string} userId */
 export async function mintRecoveryForUser(db, userId) {
@@ -44,8 +39,8 @@ export async function handleRecover(db, request, ip) {
     );
   }
 
-  const rlKey = recoveryRateLimitKey(username, ip);
-  checkRateLimit(rlKey);
+  const rlKeys = rateLimitKeys('recover', ip, normalizeUsername(username));
+  await assertNotRateLimited(db, rlKeys);
 
   const row = await db
     .prepare(
@@ -55,20 +50,20 @@ export async function handleRecover(db, request, ip) {
     .bind(username)
     .first();
 
-  const fail = () => {
-    recordFailure(rlKey);
+  const fail = async () => {
+    await recordAuthFailure(db, rlKeys);
     throw new SyncError('invalid_credentials', 'Usuario o código incorrecto.');
   };
 
   if (!row || Number(row.disabled) !== 0 || !row.recovery_hash) {
-    fail();
+    await fail();
   }
 
   const recSaltHex = dbBlobToHex(row.recovery_salt);
   const recHashHex = dbBlobToHex(row.recovery_hash);
   const ok = await verifyRecoveryCode(recoveryCode, recSaltHex, recHashHex);
   if (!ok) {
-    fail();
+    await fail();
   }
 
   validatePassword(newPassword);
@@ -85,7 +80,7 @@ export async function handleRecover(db, request, ip) {
   await db.prepare(`DELETE FROM sessions WHERE user_id = ?`).bind(row.id).run();
 
   const newRecoveryCode = await mintRecoveryForUser(db, row.id);
-  clearFailures(rlKey);
+  await clearAuthFailures(db, rlKeys);
 
   const session = await createSession(db, row.id);
   return Response.json({

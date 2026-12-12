@@ -1,11 +1,11 @@
 import { SyncError } from './errors.js';
 import { hashPassword, verifyPassword } from './password.js';
 import {
-  checkRateLimit,
-  clearFailures,
+  assertNotRateLimited,
+  clearAuthFailures,
   clientIp,
-  rateLimitKey,
-  recordFailure,
+  rateLimitKeys,
+  recordAuthFailure,
 } from './rate-limit.mjs';
 import { approvalPayload, pendingRequestStatements, validateSala } from './sala-requests.js';
 import { createSession, revokeSession, userFromAuthHeader } from './session.js';
@@ -40,16 +40,15 @@ async function handleRegister(db, request, ip, gateEnabled) {
   validatePassword(password);
   const requestedSala = body?.requestedSala ? validateSala(body.requestedSala) : null;
 
-  const rlKey = rateLimitKey(ip, username);
-  checkRateLimit(rateLimitKey(ip));
-  checkRateLimit(rlKey);
+  const rlKeys = rateLimitKeys('register', ip, username);
+  await assertNotRateLimited(db, rlKeys);
 
   const existing = await db
     .prepare('SELECT id, disabled FROM users WHERE username = ? COLLATE NOCASE')
     .bind(username)
     .first();
   if (existing) {
-    recordFailure(rlKey);
+    await recordAuthFailure(db, rlKeys);
     if (Number(existing.disabled) !== 0) {
       throw new SyncError('forbidden', 'Cuenta deshabilitada.');
     }
@@ -71,13 +70,13 @@ async function handleRegister(db, request, ip, gateEnabled) {
       .run();
   } catch (err) {
     if (String(err?.message || '').includes('UNIQUE')) {
-      recordFailure(rlKey);
+      await recordAuthFailure(db, rlKeys);
       throw new SyncError('conflict', 'Ese usuario ya existe.');
     }
     throw err;
   }
 
-  clearFailures(rlKey);
+  await clearAuthFailures(db, rlKeys);
   if (requestedSala) await db.batch(pendingRequestStatements(db, id, requestedSala).statements);
   const session = await createSession(db, id);
   const recoveryCode = await mintRecoveryForUser(db, id);
@@ -101,9 +100,8 @@ async function handleLogin(db, request, ip, gateEnabled) {
   }
   const stamp = gateEnabled ? assertNubeClient(body) : sanitizeAppVersion(body?.appVersion);
 
-  const rlKey = rateLimitKey(ip, username);
-  checkRateLimit(rateLimitKey(ip));
-  checkRateLimit(rlKey);
+  const rlKeys = rateLimitKeys('login', ip, username);
+  await assertNotRateLimited(db, rlKeys);
 
   const row = await db
     .prepare(
@@ -114,7 +112,7 @@ async function handleLogin(db, request, ip, gateEnabled) {
     .first();
 
   if (!row) {
-    recordFailure(rlKey);
+    await recordAuthFailure(db, rlKeys);
     throw new SyncError('invalid_credentials', 'Usuario o contraseña incorrectos.');
   }
 
@@ -122,7 +120,7 @@ async function handleLogin(db, request, ip, gateEnabled) {
   const hashHex = dbBlobToHex(row.password_hash);
   const ok = await verifyPassword(password, saltHex, hashHex, Number(row.password_iterations) || undefined);
   if (!ok) {
-    recordFailure(rlKey);
+    await recordAuthFailure(db, rlKeys);
     throw new SyncError('invalid_credentials', 'Usuario o contraseña incorrectos.');
   }
 
@@ -130,7 +128,7 @@ async function handleLogin(db, request, ip, gateEnabled) {
     throw new SyncError('forbidden', 'Cuenta deshabilitada.');
   }
 
-  clearFailures(rlKey);
+  await clearAuthFailures(db, rlKeys);
   const appVersion = stamp;
   if (appVersion) {
     await db

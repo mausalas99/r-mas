@@ -13,6 +13,7 @@ import { ADMIN_ROLES } from './admin-roles.js';
 import * as salaAllowlist from './sala-allowlist.js';
 import { decideSalaRequest, listSalaRequests } from './sala-requests.js';
 import { userFromAuthHeader } from './session.js';
+import { assertNotRateLimited, clientIp, rateLimitKeys, recordAuthFailure } from './rate-limit.mjs';
 import { loadRoomState, refattenRoomCore } from './sync.js';
 const PROMOTABLE_ROLES = new Set(['admin', 'program_admin', 'member']);
 const OPS_JSON_TRUNC = 500;
@@ -72,6 +73,13 @@ async function generateUniqueRoomCode(db) {
 /** @param {import('@cloudflare/workers-types').D1Database} db @param {Request} request */
 async function requireAdminUser(db, request, env) {
   const user = await userFromAuthHeader(db, request);
+  // A wrong X-Sync-Admin-Key is a guess at the key: limited per IP like a wrong password.
+  const headerKey = request.headers.get('X-Sync-Admin-Key') ?? '';
+  if (headerKey) {
+    const rlKeys = rateLimitKeys('adminkey', clientIp(request), 'key');
+    await assertNotRateLimited(db, rlKeys);
+    if (!env.SYNC_ADMIN_KEY || !timingSafeEqual(headerKey, env.SYNC_ADMIN_KEY)) await recordAuthFailure(db, rlKeys);
+  }
   assertAdmin(request, env, user);
   return user;
 }
@@ -740,8 +748,7 @@ export async function handleAdmin(request, env, subpath) {
 
   const promoteMatch = /^\/users\/([^/]+)\/promote$/.exec(subpath);
   if (promoteMatch && method === 'POST') {
-    const user = await userFromAuthHeader(db, request);
-    assertAdmin(request, env, user);
+    await requireAdminUser(db, request, env);
     return handlePromote(db, promoteMatch[1], request);
   }
 

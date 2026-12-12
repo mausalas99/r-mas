@@ -362,8 +362,8 @@ export async function handleEquiposApi(req, env, subpath, execCtx) {
     }
 
     if (method === 'POST' && subpath === '/admin/purge-queue') {
-      if (!auth.isAdmin) await assertEquiposAuth(db, auth);
-      else assertAdminAuth(env, auth);
+      // Frees every device and empties its queue: admin key only, never the shared program token.
+      assertAdminAuth(env, auth);
       const results = await equiposAdminPurgeQueue(db, {
         deviceType: body.deviceType || 'all',
         adminUserId: body.adminUserId,
