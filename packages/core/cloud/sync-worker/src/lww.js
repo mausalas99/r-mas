@@ -4,6 +4,7 @@ import { mergeMonitoreo } from '../../../lib/monitoreo-merge.mjs';
 import { mergeCardioDailyLww } from './cardioDaily-lww.js';
 import { mergeNeumoStudiesLww } from './neumoStudies-lww.js';
 import { userSettingsPathOwner } from './user-settings.js';
+import { isCanonicalIsoClock } from './op-clock.js';
 
 /** @returns {import('./lww.js').RoomSyncState} */
 export function emptyState() {
@@ -33,6 +34,20 @@ function isNewerVersion(op, current) {
   if (atCmp > 0) return true;
   if (atCmp < 0) return false;
   return String(op.actorId).localeCompare(String(current.actorId)) > 0;
+}
+
+/**
+ * updatedAt must be a canonical ISO clock; so must a tombstone's deletedAt when present,
+ * since it becomes the boundary a re-admit is compared against.
+ * @param {SyncOp} op
+ */
+function hasValidClocks(op) {
+  if (!isCanonicalIsoClock(op?.updatedAt)) return false;
+  if (/^tombstones\//.test(String(op.path || ''))) {
+    const deletedAt = op.value && typeof op.value === 'object' ? /** @type {any} */ (op.value).deletedAt : undefined;
+    if (deletedAt !== undefined && deletedAt !== '' && !isCanonicalIsoClock(deletedAt)) return false;
+  }
+  return true;
 }
 
 /** @param {RoomSyncState} state @param {string} patientId */
@@ -433,8 +448,12 @@ export function applyOps(state, ops, userId = '') {
   /** @type {RejectedOp[]} */
   const staleRejected = [];
   let hasFresh = false;
+  /** @type {RejectedOp[]} */
+  const clockRejected = [];
   for (const op of list) {
-    if (MERGED_ENTRY_PATH.test(op.path)) {
+    if (!hasValidClocks(op)) {
+      clockRejected.push({ op, reason: 'invalid_clock' });
+    } else if (MERGED_ENTRY_PATH.test(op.path)) {
       hasFresh = true; // stale merged entry fields may still merge; decided in the main loop
     } else if (!isNewerVersion(op, state.entityVersions[op.path])) {
       staleRejected.push({ op, reason: 'stale' });
@@ -443,7 +462,7 @@ export function applyOps(state, ops, userId = '') {
     }
   }
   if (!hasFresh) {
-    return { state, applied: [], rejected: staleRejected };
+    return { state, applied: [], rejected: [...clockRejected, ...staleRejected] };
   }
 
   const next = {
@@ -469,6 +488,10 @@ export function applyOps(state, ops, userId = '') {
   const rejected = [];
 
   for (const op of list) {
+    if (!hasValidClocks(op)) {
+      rejected.push({ op, reason: 'invalid_clock' });
+      continue;
+    }
     try {
       const current = next.entityVersions[op.path];
       if (!isNewerVersion(op, current)) {

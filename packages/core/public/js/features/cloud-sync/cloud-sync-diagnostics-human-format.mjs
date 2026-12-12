@@ -18,6 +18,8 @@ const ERROR_CODE_EXPLAIN = {
     'La revisión local está desactualizada. R+ hará pull y reintentará el envío.',
   conflict: 'Conflicto de versiones con la sala. Se reintenta tras actualizar.',
   quota_exceeded: 'Límite de la sala alcanzado en el servidor.',
+  invalid_clock:
+    'La sala rechazó cambios con una fecha en formato inválido. Avisa a soporte: es un error de R+, no de tu equipo.',
   invalid_credentials: 'Usuario o contraseña incorrectos.',
   unauthorized: 'Sesión no autorizada. Vuelve a iniciar sesión en Conexión.',
   invalid_token: 'Token de sesión inválido o expirado. Cierra sesión y vuelve a entrar.',

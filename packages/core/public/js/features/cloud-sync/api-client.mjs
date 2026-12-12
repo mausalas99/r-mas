@@ -13,7 +13,7 @@ import {
   describeLockedOps,
   listContentFieldEntries,
 } from './cloud-sync-crypto-wire.mjs';
-import { noteServerDate } from './cloud-sync-clock.mjs';
+import { canonicalizeOpClocks, noteServerDate } from './cloud-sync-clock.mjs';
 import { noteNubeAuthResponse } from './session-expired-prompt.mjs';
 import { CLOUD_OVERLOAD_USER_MESSAGE, isCloudOverloadError } from './cloud-sync-timing.mjs';
 
@@ -216,8 +216,10 @@ export function createCloudSyncApi({
       }
       return data;
     },
-    push: async (roomId, body) => {
+    push: async (roomId, rawBody) => {
       const dek = getRoomDek(roomId);
+      // The Worker refuses clocks not in toISOString form; fix any parseable one here.
+      const body = Array.isArray(rawBody?.ops) ? { ...rawBody, ops: canonicalizeOpClocks(rawBody.ops) } : rawBody;
       const encryptedBody =
         dek && Array.isArray(body?.ops)
           ? { ...body, ops: await encryptOpsForPush(dek, body.ops) }

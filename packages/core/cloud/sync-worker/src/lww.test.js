@@ -70,10 +70,10 @@ describe('applyOps LWW', () => {
         {
           path: `labSidecars/p1/${i}`,
           value: {
-            setAt: `2026-08-01T${String(i).padStart(2, '0')}:00:00.000Z`,
+            setAt: `2026-08-01T10:${String(i).padStart(2, '0')}:00.000Z`,
             resLabs: [],
           },
-          updatedAt: `2026-08-01T${String(i).padStart(2, '0')}:00:00.000Z`,
+          updatedAt: `2026-08-01T10:${String(i).padStart(2, '0')}:00.000Z`,
           actorId: 'a',
         },
       ]));

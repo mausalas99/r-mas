@@ -160,6 +160,7 @@ export async function drainCloudOps({
 const REJECT_REASON_LABEL = {
   quota_exceeded: 'límite de la sala',
   stale_clinicalOps: 'copia de equipos desactualizada',
+  invalid_clock: 'fecha en formato inválido',
 };
 
 /** Path and clock of the first 3 stale ops, so the diagnostics name what keeps bouncing. */
