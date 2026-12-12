@@ -48,6 +48,26 @@ function nombreConBoundary_(nombre) {
   return /\s$/.test(nombre) ? esc.replace(/\s+$/, '\\s') : esc;
 }
 
+var RANGO_RE_ = /(\d+[.,]?\d*)\s*-\s*(\d+[.,]?\d*)/;
+
+/**
+ * Rango de referencia «min - max» de la FILA del valor (índice relativo a `sub`), o null.
+ * Una fila del SOME puede partirse en varias líneas («SEGMENTADOS / A / 77 / %  50 - 70»),
+ * así que el límite no es el salto de línea sino el resultado de la fila siguiente: si entre
+ * el valor y el rango aparece otro número suelto, el rango es de otra fila. Antes pO2 sin
+ * rango («N/A») heredaba el 0.9 - 1.9 del Lactato de abajo. Dígitos pegados a una unidad
+ * (10^3/uL, mL/min/1.73) no cuentan como resultado.
+ * @param {string} sub @param {{ index: number }} mValor
+ */
+export function matchRangoDeLaFila_(sub, mValor) {
+  var m = sub.match(RANGO_RE_);
+  if (!m) return null;
+  var valorLen = (sub.slice(mValor.index).match(/^-?[\d.,]+/) || [''])[0].length;
+  var entre = sub.slice(mValor.index + valorLen, m.index);
+  if (/(^|\s)[<>]?-?\d+(?:[.,]\d+)?(?=\s|$)/.test(entre)) return null;
+  return m;
+}
+
 /** True si el "valor" detectado es en realidad el mínimo del rango de referencia,
  * no un resultado real (columna Resultado vacía, solo '*' — muestra hemolizada/rechazada). */
 export function esValorDelRango_(mValor, mRango) {
@@ -67,7 +87,7 @@ export function extraerConRango(nombres, texto) {
     var sub = texto.substring(start, start + 220);
     var mValor = matchValorLab_(sub);
     if (!mValor) continue;
-    var mRango = sub.match(/(\d+[.,]?\d*)\s*-\s*(\d+[.,]?\d*)/);
+    var mRango = matchRangoDeLaFila_(sub, mValor);
     if (esValorDelRango_(mValor, mRango)) continue;
     var valorStr = mValor[1];
     if (!mRango) return { valor: valorStr, min: null, max: null };
@@ -174,7 +194,7 @@ export function extraerConRangoBH(nombres, texto) {
         start = idx + nombre.length;
         continue;
       }
-      var mRango = sub.match(/(\d+[.,]?\d*)\s*-\s*(\d+[.,]?\d*)/);
+      var mRango = matchRangoDeLaFila_(sub, mValor);
       if (esValorDelRango_(mValor, mRango)) {
         start = idx + nombre.length;
         continue;
@@ -212,7 +232,7 @@ function extraerValorRangoTrasIndice_(texto, subStart) {
   var sub = texto.substring(subStart, subStart + 220);
   var mValor = matchValorLab_(sub);
   if (!mValor) return null;
-  var mRango = sub.match(/(\d+[.,]?\d*)\s*-\s*(\d+[.,]?\d*)/);
+  var mRango = matchRangoDeLaFila_(sub, mValor);
   if (esValorDelRango_(mValor, mRango)) return null;
   var valorStr = mValor[1];
   if (!mRango) return { valor: valorStr, min: null, max: null };
@@ -281,7 +301,7 @@ export function extraerIndiceAterogenico_(texto) {
           max: parseFloat(mRiesgo[1].replace(',', '.')),
         };
       }
-      var mRango = sub.match(/(\d+[.,]?\d*)\s*-\s*(\d+[.,]?\d*)/);
+      var mRango = matchRangoDeLaFila_(sub, mValor);
       if (mRango) {
         return {
           valor: valorStr,
@@ -444,7 +464,7 @@ export function extraerConRangoPanel(nombres, texto) {
     stripped = stripped.replace(reName, ' ');
     var mValor = matchValorLab_(stripped);
     if (!mValor) continue;
-    var mRango = stripped.match(/(\d+[.,]?\d*)\s*-\s*(\d+[.,]?\d*)/);
+    var mRango = matchRangoDeLaFila_(stripped, mValor);
     if (esValorDelRango_(mValor, mRango)) continue;
     var valorStr = mValor[1];
     if (!mRango) return { valor: valorStr, min: null, max: null };

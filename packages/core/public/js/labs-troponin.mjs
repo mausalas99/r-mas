@@ -1,4 +1,4 @@
-import { marcarSegunRango, fmt, esValorDelRango_, matchValorLab_, labValueNumber_ } from './labs-extract.mjs';
+import { marcarSegunRango, fmt, esValorDelRango_, matchRangoDeLaFila_, matchValorLab_, labValueNumber_ } from './labs-extract.mjs';
 
 /** Umbral URL hs-cTnI (ng/L) cuando el reporte no trae rango numérico útil. */
 export const TROPONINA_HS_NORMAL_MAX_NG_L = 34;
@@ -76,7 +76,7 @@ export function extractAllTroponinaFromText_(textoBruto) {
       var sub = texto.substring(idx, idx + 320);
       var subText = texto.substring(idx + nameUp.length, idx + nameUp.length + 220);
       var mValor = matchValorLab_(subText);
-      var mRango = mValor ? subText.match(/(\d+[.,]?\d*)\s*-\s*(\d+[.,]?\d*)/) : null;
+      var mRango = mValor ? matchRangoDeLaFila_(subText, mValor) : null;
       if (mValor && !esValorDelRango_(mValor, mRango)) {
         hits.push({
           valor: mValor[1],

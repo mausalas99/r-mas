@@ -7,6 +7,7 @@
  *   - every pasted value comes out under its own label, unchanged
  *   - a value is flagged abnormal (*) exactly when it is outside its reference range,
  *     including values sitting on a limit
+ *   - each row keeps its own reference range; a row without one never borrows a neighbour's
  *   - no analyte that was not pasted is ever reported
  *   - Windows line endings / trailing spaces do not change the result
  *   - the order of the study blocks does not change the result
@@ -92,18 +93,24 @@ function limitBiasedValueArb(spec) {
 /**
  * A random, well-formed SOME report: a subset of chemistry studies (random order) + optional BH.
  * @param {(spec: object) => fc.Arbitrary<string>} valueFor
+ * @param {(spec: object) => fc.Arbitrary<string>} [refFor] the row's «Valor de Referencia»
  */
-const reportArbWith = (valueFor) => fc
+const reportArbWith = (valueFor, refFor = (s) => fc.constant(s.ref)) => fc
   .record({
     chem: fc.subarray(CHEM, { minLength: 1 }).chain((specs) =>
       fc.tuple(
         fc.shuffledSubarray(specs, { minLength: specs.length, maxLength: specs.length }),
-        fc.tuple(...specs.map((s) => fc.tuple(valueFor(s), fc.constantFrom(...FLAGS)))),
-      ).map(([order, vals]) => order.map((s) => ({ ...s, value: vals[specs.indexOf(s)][0], flag: vals[specs.indexOf(s)][1] }))),
+        fc.tuple(...specs.map((s) => fc.tuple(valueFor(s), fc.constantFrom(...FLAGS), refFor(s)))),
+      ).map(([order, vals]) =>
+        order.map((s) => {
+          const [value, flag, ref] = vals[specs.indexOf(s)];
+          return { ...s, value, flag, ref };
+        }),
+      ),
     ),
     bh: fc.option(
-      fc.tuple(...BH.map((s) => fc.tuple(valueFor(s), fc.constantFrom(...FLAGS)))).map((vals) =>
-        BH.map((s, i) => ({ ...s, value: vals[i][0], flag: vals[i][1] })),
+      fc.tuple(...BH.map((s) => fc.tuple(valueFor(s), fc.constantFrom(...FLAGS), refFor(s)))).map((vals) =>
+        BH.map((s, i) => ({ ...s, value: vals[i][0], flag: vals[i][1], ref: vals[i][2] })),
       ),
       { nil: null },
     ),
@@ -143,8 +150,8 @@ function readFlags(res) {
 }
 
 const pasted = ({ chem, bh }) => [
-  ...chem.map((r) => ({ key: `${r.section}|${r.label}`, value: Number(r.value), row: r.row })),
-  ...(bh || []).map((r) => ({ key: `BH|${r.label}`, value: Number(r.value), row: r.row })),
+  ...chem.map((r) => ({ key: `${r.section}|${r.label}`, value: Number(r.value), row: r.row, ref: r.ref })),
+  ...(bh || []).map((r) => ({ key: `BH|${r.label}`, value: Number(r.value), row: r.row, ref: r.ref })),
 ];
 
 test('every pasted value comes out under its own label, unchanged', () => {
@@ -170,6 +177,21 @@ test('the abnormal flag (*) is set exactly when the value is outside its pasted 
         const [lo, hi] = refLimits(specs.get(p.key).ref);
         const outside = p.value < lo || p.value > hi;
         assert.equal(flags[p.key], outside, `${p.row} ${p.value} with range ${lo}–${hi}: ${outside ? 'must' : 'must not'} be flagged`);
+      }
+    }),
+    opts(),
+  );
+});
+
+test('a row keeps exactly its own reference range; a row without one («N/A») borrows none', () => {
+  fc.assert(
+    fc.property(reportArbWith((s) => valueArb(s.range), (s) => fc.constantFrom(s.ref, 'N/A')), (rep) => {
+      const refs = procesarLabs(rep.text).refsBySection || {};
+      for (const p of pasted(rep)) {
+        const [section, label] = p.key.split('|');
+        const got = refs[section] && refs[section][label];
+        if (p.ref === 'N/A') assert.equal(got, undefined, `${p.row} has no range but got ${JSON.stringify(got)}`);
+        else assert.deepEqual(got, refLimits(p.ref), `${p.row}: range ${p.ref}`);
       }
     }),
     opts(),

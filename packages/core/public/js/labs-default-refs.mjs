@@ -106,6 +106,39 @@ function isValidRangePair_(r) {
  * @param {Array<{ refsBySection?: object }>} history
  * @returns {{ [section: string]: { [field: string]: [number, number] } }}
  */
+function defaultRangeFor_(sec, field) {
+  return (sec === 'GASES' ? DEFAULT_GASO_REFS : DEFAULT_LAB_REFS)[field];
+}
+
+/**
+ * True when a saved range was copied from another row of the same report: it equals another
+ * analyte's range in the same section AND does not even overlap this analyte's standard range.
+ * Until 2026-12 the parser gave a row without range («pO2 … N/A») the next row's range
+ * (Lactato 0.9 - 1.9); those sets are still in patients' history.
+ * Two real analytes may share a range (AST/ALT 10 - 42): those overlap their standards, kept.
+ * @param {string} sec @param {{ [field: string]: unknown }} row @param {string} field
+ */
+export function esRangoDeOtraFila_(sec, row, field) {
+  var r = /** @type {any} */ (row[field]);
+  var d = defaultRangeFor_(sec, field);
+  if (!isValidRangePair_(r) || !isValidRangePair_(d)) return false;
+  if (r[1] >= d[0] && r[0] <= d[1]) return false;
+  return Object.keys(row).some(function (other) {
+    var o = /** @type {any} */ (row[other]);
+    return other !== field && isValidRangePair_(o) && o[0] === r[0] && o[1] === r[1];
+  });
+}
+
+/** A saved section of ranges without the ones copied from another row. */
+function sinRangosDeOtraFila_(sec, row) {
+  if (!row || typeof row !== 'object') return row;
+  var out = Object.create(null);
+  Object.keys(row).forEach(function (k) {
+    if (!esRangoDeOtraFila_(sec, row, k)) out[k] = row[k];
+  });
+  return out;
+}
+
 export function collectPriorRefsFromHistory(history) {
   var out = Object.create(null);
   if (!history || !history.length) return out;
@@ -113,7 +146,7 @@ export function collectPriorRefsFromHistory(history) {
     var refs = history[i] && history[i].refsBySection;
     if (!refs || typeof refs !== 'object') continue;
     Object.keys(refs).forEach(function (sec) {
-      var row = refs[sec];
+      var row = sinRangosDeOtraFila_(sec, refs[sec]);
       if (!row || typeof row !== 'object') return;
       if (!out[sec]) out[sec] = Object.create(null);
       Object.keys(row).forEach(function (k) {
@@ -194,7 +227,7 @@ export function mergeRefsBySection_(reportRefs, priorBySec) {
 }
 
 export function mergeGasRefs_(base, overlay) {
-  return mergeRefsMap_(base, overlay);
+  return mergeRefsMap_(sinRangosDeOtraFila_('GASES', base), sinRangosDeOtraFila_('GASES', overlay));
 }
 
 /**
