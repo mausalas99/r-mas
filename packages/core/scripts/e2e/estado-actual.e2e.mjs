@@ -1098,7 +1098,7 @@ async function run() {
 
   const medsShown = () => page.locator('.ea-estado-clinico [data-ea-med-remove]').count();
   // The list is redrawn after a screen change or a registro: wait for 8 rows, then check (a count read at once can be mid-redraw).
-  const medsBack = async () => (await until(async () => (await medsShown()) === 8, 5000, 150)) && (await medsShown()) === 8;
+  const medsBack = async () => { let n = 0; await until(async () => (n = await medsShown()) === 8, 5000, 150); return n === 8; };
   await page.locator('.exp-group-pill[data-group="clinico"]').hover();
   await page.locator('.exp-group-section[data-section="notas"]').click();
   await page.locator('.exp-group-pill[data-group="clinico"]').hover();

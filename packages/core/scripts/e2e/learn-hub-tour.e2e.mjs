@@ -29,7 +29,7 @@
  *
  *   npm run e2e:learn-hub-tour
  */
-import { createRun, onboardLocalOnly, closeToasts, until, pasteAndSave, goArea, dismissLearnHub } from './harness.mjs';
+import { createRun, onboardLocalOnly, closeToasts, until, pasteAndSave, goArea, dismissLearnHub, midweek, pinClock } from './harness.mjs';
 import { startWorker, stopWorker, nubeDevices, onboardNube, BASE } from './nube-worker.mjs';
 import { header, TABLE } from './some-fixtures.mjs';
 
@@ -376,6 +376,7 @@ await r.finish('Learn Hub: guardia-v7 track, gating, progress, tour demo data', 
   // ── interconsulta-demo-seed + interconsulta-demo-toggle ──────────────────
   const icDevice = await r.launch({ profile: 'ic' });
   await onboardLocalOnly(icDevice.page);
+  await pinClock(icDevice, midweek()); // a weekend board hides every team but guardia
   await openLearnHubUi(icDevice.page);
   await icDevice.page.locator('[data-onclick*="startHelpTourInterconsulta"], button', { hasText: 'Tutorial · Interconsulta' }).first().click().catch(async () => {
     // Fallback: the same entry lives in the quick-help "Aprender R+" panel.
@@ -404,6 +405,7 @@ await r.finish('Learn Hub: guardia-v7 track, gating, progress, tour demo data', 
     icHtml.slice(0, 500)
   );
   check('interconsulta-demo-seed: the guardia team lists its consults as flat rows', icGuardiaRows > 0, icGuardiaRows);
+
   await icDevice.page.locator('#tour-btn-pause').click().catch(() => {});
   await closeToasts(icDevice.page);
 
@@ -434,6 +436,13 @@ await r.finish('Learn Hub: guardia-v7 track, gating, progress, tour demo data', 
     /Equipo Demo/.test(afterToggleOn),
     afterToggleOn.slice(0, 200)
   );
+  // Weekend rule (interconsulta-team-board-view.jsx): on a Saturday only the on-call team section is left.
+  await pinClock(icDevice, new Date(midweek().getTime() + 3 * 86400000));
+  const teamRoles = () => icDevice.page.locator('#ic-board-mount .ic-board-section')
+    .evaluateAll((els) => els.map((e) => e.dataset.role).filter((x) => x !== 'sin-equipo').join());
+  await until(async () => (await teamRoles()) === 'guardia', 10000, 100);
+  check('weekend rule: a Saturday board shows only the guardia team', (await teamRoles()) === 'guardia', await teamRoles());
+  await pinClock(icDevice, null);
   check('no page errors', icDevice.pageErrors.length === 0, icDevice.pageErrors);
   await icDevice.app.close();
 

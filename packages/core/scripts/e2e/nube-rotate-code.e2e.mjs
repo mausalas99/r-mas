@@ -12,7 +12,7 @@
  *   - a sala without a key cannot get a new code
  */
 import { createRun } from './harness.mjs';
-import { startWorker, BASE, PASSWORD, d1Query } from './nube-worker.mjs';
+import { startWorker, BASE, PASSWORD, d1Query, approveSala } from './nube-worker.mjs';
 
 globalThis.__RPC_CLOUD_MOBILE_APP_VERSION__ = '8.4.2';
 const { createCloudSyncApi } = await import('../../public/js/features/cloud-sync/api-client.mjs');
@@ -37,6 +37,7 @@ await r.finish('Cambiar código keeps the sala key in step', async () => {
   // Owner: a sala with a key (as «Crear sala» makes it).
   const ownerToken = await account(`demo_own_${tag}`);
   const owner = client(ownerToken);
+  for (const sala of ['Sala E', 'Torre HU']) approveSala(`demo_own_${tag}`, sala);
   const { room } = await owner.ensureTurn({ sala: 'Sala E', turnKey: '2099-01' });
   const dek = await dekMod.ensureRoomDek(owner, room.id, room.code);
   check('the sala has a key locked with its code', !!dek && /1/.test(d1Query(`SELECT wrapped_dek_ct IS NOT NULL AS k FROM rooms WHERE id = '${room.id}'`)));

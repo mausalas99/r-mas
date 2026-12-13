@@ -477,7 +477,7 @@ export async function setPortalScript(app, steps) {
 export async function waitForBoot(page) {
   await page.waitForFunction(() => {
     const d = globalThis.document;
-    const now = Date.now();
+    const now = performance.now();
     if (d.documentElement.classList.contains('clinical-onboarding-active') || d.querySelector('.clinical-onboard-boot-loader')) {
       globalThis.__e2eBootClearSince = 0;
       return false;
@@ -770,4 +770,39 @@ export function makeBHelpers({ page, app }) {
   return {
     pasteAndSave, P, hdr, st, bh, qs, lcr, serumAlbS, asc, pleu, gasS, esc, trop, cult, dateSel, open, days, outText, altered, day, stored, row, clip, toastSeen,
   };
+}
+
+/** Wednesday 10:00 of the current week (kept inside this month): a day with every IC team present. */
+export function midweek(now = new Date()) {
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (3 - now.getDay()), 10);
+  if (d.getMonth() !== now.getMonth()) d.setDate(d.getDate() + (d < now ? 7 : -7));
+  return d;
+}
+
+/**
+ * Move the app's «today» to `to` (null = real clock), in both processes: the main one builds the
+ * clinical scope context the IC board reads (reload so the app asks again), the renderer dates the
+ * demo patients. The clocks still run. Restoring does not reload.
+ */
+export async function pinClock({ app, page }, to) {
+  const at = to ? to.getTime() : null;
+  // Runs inside each process, so it must stay self-contained.
+  const shift = (v) => {
+    const g = globalThis;
+    g.__RealDate ||= g.Date;
+    const R = g.__RealDate;
+    if (v === null) { g.Date = R; return; }
+    const off = v - R.now();
+    g.Date = class extends R {
+      constructor(...a) { if (a.length) super(...a); else super(R.now() + off); }
+      static now() { return R.now() + off; }
+      static [Symbol.hasInstance](x) { return x instanceof R; }
+    };
+  };
+  await app.evaluate((_, [src, v]) => (0, eval)(`(${src})`)(v), [String(shift), at]);
+  if (to) {
+    await page.reload();
+    await waitForBoot(page);
+  }
+  await page.evaluate(shift, at);
 }

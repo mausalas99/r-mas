@@ -1134,9 +1134,9 @@ await r.finish('SOME paste rules', async () => {
     'DIMERO D\n' + TABLE + 'DIMERO D\t\nA\n2227\nng/mL\t0 - 500\n');
   const dc = await dayText(SIETE, '05/03/2026');
   const dcAlt = await alteredValues();
-  check('differential + coag report → BH "Dif." Seg 71% altered, Lin 25%, Meta 3%, no "Coag." in BH; one COAG row TP 14.2 … Fib 405 … DD 2227; FROTIS HIPOCROMIA',
+  check('differential + coag report → BH "Dif." Seg 71% not altered (no range of its own), DD altered, Lin 25%, Meta 3%, no "Coag." in BH; one COAG row TP 14.2 … Fib 405 … DD 2227; FROTIS HIPOCROMIA',
     /BH: Dif\. Seg 71%/.test(dc) && /Lin 25%/.test(dc) && /Meta 3%/.test(dc) && !/Coag\./.test(dc) && (dc.match(/(^|\s)COAG\s/g) || []).length === 1 &&
-      /COAG TP 14\.2 .*Fib 405.*DD 2227/.test(dc) && /FROTIS .*HIPOCROMIA/.test(dc) && dcAlt.some((v) => /^71/.test(v)),
+      /COAG TP 14\.2 .*Fib 405.*DD 2227/.test(dc) && /FROTIS .*HIPOCROMIA/.test(dc) && !dcAlt.some((v) => /^71/.test(v)) && dcAlt.some((v) => /^2227/.test(v)),
     { dc, dcAlt });
 
 

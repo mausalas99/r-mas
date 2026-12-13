@@ -60,7 +60,7 @@
 import JSZip from 'jszip';
 import fs from 'node:fs';
 import path from 'node:path';
-import { createRun, onboardLocalOnly, closeToasts, pasteAndSave, openPatient, dismissLearnHub, until, goArea, quietHints, waitForBoot } from './harness.mjs';
+import { createRun, onboardLocalOnly, closeToasts, pasteAndSave, openPatient, dismissLearnHub, until, goArea, quietHints, waitForBoot, midweek, pinClock } from './harness.mjs';
 import { fullLabs } from './some-fixtures.mjs';
 
 // «Generar …» opens the print preview; the .docx comes from its «Generar .docx» button.
@@ -255,6 +255,8 @@ await r.finish('Nota de evolución + Indicaciones: profile, census dx, rows, Wor
   await icPanel.waitFor({ state: 'hidden' });
 
   // ── Interconsulta › Nota de evolución ─────────────────────────────────
+  // The board hides every team but guardia on weekends: read it on a Wednesday, whatever day this runs.
+  await pinClock({ app, page }, midweek());
   await setMode(page, 'interconsulta');
 
   // ── Board chrome (the old top INTERCONSULTA bar is retired/always hidden;
@@ -360,7 +362,7 @@ await r.finish('Nota de evolución + Indicaciones: profile, census dx, rows, Wor
   const pL = letter(byRole('postguardia')[0]);
   const aL = byRole('activo').map(letter);
   check('team roles: the guardia letter is on guardia, the letter before it is postguardia, the other two are activo',
-    gL >= 0 && (new Date().getDate() === 1 /* the A–D cycle restarts each month */ || pL === (gL + 3) % 4) && aL.every((x) => x >= 0 && x !== gL && x !== pL) && new Set([gL, pL, ...aL]).size === 4,
+    gL >= 0 && (midweek().getDate() === 1 /* the A–D cycle restarts each month */ || pL === (gL + 3) % 4) && aL.every((x) => x >= 0 && x !== gL && x !== pL) && new Set([gL, pL, ...aL]).size === 4,
     { gL, pL, aL });
   check('guardia has 6 rows and each activo team 2 (flat list, no buckets)',
     byRole('guardia')[0].ids.length === 6 && byRole('activo').every((l) => l.ids.length === 2), L.map((l) => l.ids.length));
@@ -396,6 +398,7 @@ await r.finish('Nota de evolución + Indicaciones: profile, census dx, rows, Wor
   await closeToasts(page);
   const offTxt = await page.locator('#ic-board-mount').innerText();
   check('demo off: the demo patients go and the real patients are back on the board', /DEMO (NOTA )?DOS/i.test(offTxt) && !/Equipo Demo/.test(offTxt), offTxt.slice(0, 300));
+  await pinClock({ app, page }, null); // the note checks below compare with today
 
   await pickPatient(page, P1);
   await goClinico(page, 'notas');
@@ -571,11 +574,12 @@ await r.finish('Nota de evolución + Indicaciones: profile, census dx, rows, Wor
   // New teams start in this rotation, so the second one shows on the board.
   const { startWorker, nubeDevices, onboardNube, openNubeView, flat } = await import('./nube-worker.mjs');
   check('local Worker answers /ping', await startWorker());
-  const { page: ic } = await nubeDevices(r)('ic', 3793);
+  const icDev = await nubeDevices(r)('ic', 3793);
+  const { page: ic } = icDev;
   await onboardNube(ic, { username: `demo_ic_${Date.now().toString(36)}`, name: 'Dr. Demo Interconsulta', rank: 'R2', sala: 'Interconsultas' });
   const letterOf = (d) => 'ABCD'[(d.getDate() - 1) % 4];
-  const gLetter = letterOf(new Date());
-  const pLetter = letterOf(new Date(Date.now() - 86400000));
+  const gLetter = letterOf(midweek());
+  const pLetter = letterOf(new Date(midweek().getTime() - 86400000));
   const otherLetter = [...'ABCD'].find((x) => x !== gLetter && x !== pLetter);
   const createIcTeam = async (name, letter, first) => {
     await closeToasts(ic);
@@ -594,6 +598,7 @@ await r.finish('Nota de evolución + Indicaciones: profile, census dx, rows, Wor
   const T_G = `EQUIPO DEMO IC ${gLetter}`;
   const T_2 = `EQUIPO DEMO IC ${otherLetter}`;
   await createIcTeam(T_G, gLetter, true);
+  await pinClock(icDev, midweek()); // a weekend board hides the 2nd (activo) team
   await createIcTeam(T_2, otherLetter, false);
   await goArea(ic, 'lab');
   await pasteAndSave(ic, fullLabs(P3, 'Sep 22 2026 9:00AM'));
@@ -614,6 +619,7 @@ await r.finish('Nota de evolución + Indicaciones: profile, census dx, rows, Wor
     role('postguardia')[0]?.empty === 'Sin equipo.' && role('postguardia')[0]?.drop === null, role('postguardia'));
   check('a 2nd IC team made while one is active starts in this rotation and shows on the board',
     icL.some((l) => (l.title || '').includes(T_2)), icL);
+  await pinClock(icDev, null);
 
   // ── ⇄ Cuenta rank: an R2 moves freely among R1–R3, never to R4 ──────────
   // Only an R4 or Admin grants R4. A Nube pull used to put the room's old rank
