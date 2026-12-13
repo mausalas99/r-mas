@@ -361,7 +361,8 @@ function generateEstadoActualText(monitoreo, patient, activeId, opts) {
     pesoRef: monitoreo.estadoClinico && monitoreo.estadoClinico.pesoRef,
   });
   if (monitoreo.estadoClinico) syncDietKcalFromWeight(monitoreo.estadoClinico, weightKg);
-  var id = activeId != null ? activeId : getEaPanelRuntime().getActiveId();
+  // El texto es del paciente recibido (⌘⇧C copia varios), no del abierto.
+  var id = activeId != null ? activeId : (patient && patient.id) || getEaPanelRuntime().getActiveId();
   var recetaBlock = id && getMedRecetaByPatient() ? getMedRecetaByPatient()[id] : null;
   return buildEstadoActualText(
     estadoClinicoForText(monitoreo, eaManejoFechaOpts(id, monitoreo)),
