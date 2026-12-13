@@ -188,7 +188,8 @@ export const closeConexion = (page) => page.locator('#btn-connection-dropdown-cl
  */
 export const tapNet = (d, { serverDate = true } = {}) => d.app.evaluate(({ ipcMain }, withDate) => {
   const g = (globalThis.__e2e ||= {});
-  if (g.netTapped) return;
+  // A second tap only changes the date option: the wrapper is already there.
+  if (g.netTapped) { g.withDate = withDate; return; }
   const orig = ipcMain._invokeHandlers.get('cloud-sync-fetch');
   if (!orig) throw new Error('cloud-sync-fetch handler not found');
   Object.assign(g, { netTapped: true, net: [], block: null, blockStatus: 0, withDate });
@@ -196,9 +197,13 @@ export const tapNet = (d, { serverDate = true } = {}) => d.app.evaluate(({ ipcMa
   ipcMain.handle('cloud-sync-fetch', async (e, payload) => {
     const key = `${payload?.method || 'GET'} ${new URL(String(payload?.url || ''), 'http://x').pathname}`;
     const body = typeof payload?.body === 'string' ? payload.body : '';
-    g.net.push({ at: Date.now(), key, bytes: body.length, paths: [...body.matchAll(/"path":"([^"]+)"/g)].map((m) => m[1]) });
+    const entry = { at: Date.now(), key, bytes: body.length, paths: [...body.matchAll(/"path":"([^"]+)"/g)].map((m) => m[1]) };
+    g.net.push(entry);
     if (g.block && new RegExp(g.block).test(key)) return { ok: false, status: g.blockStatus, statusText: 'e2e blocked', data: { error: 'e2e blocked' }, retryAfterMs: null };
     const res = await orig(e, payload);
+    // For a red run's log: the status, and for room calls the answer's shape (no id, no code).
+    entry.status = res?.status;
+    if (/\/rooms\//.test(key)) entry.answer = { fields: Object.keys(res?.data || {}), error: res?.data?.error, message: res?.data?.message };
     // wrangler dev sends no Date header (Cloudflare's edge does): stand in for it so the app can learn its clock offset.
     if (g.withDate && res && !res.serverDate) res.serverDate = new Date().toUTCString();
     return res;

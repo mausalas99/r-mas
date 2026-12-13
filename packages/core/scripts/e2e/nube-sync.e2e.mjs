@@ -114,6 +114,22 @@ const hasTeam = (ops, name) => JSON.stringify(ops.teams || []).includes(name);
 /** «Unirme» of the EQUIPO DEMO ALFA row (later blocks see several teams). */
 const alfaJoinBtn = (page) => page.locator("xpath=//*[contains(text(),'EQUIPO DEMO ALFA')]/ancestor::*[.//button[normalize-space()='Unirme']][1]//button[normalize-space()='Unirme']").first();
 
+// ── Red-run diagnostics, printed only by a failed check. The GitHub log is public: mask and cut. ──
+const safe = (v) => String(v ?? '')
+  .replaceAll(PASSWORD, '####')
+  .replace(/R\+[A-Z0-9-]{8,}/g, 'R+####')
+  .replace(/\b([0-9a-f]{4})[0-9a-f]{4}-[0-9a-f-]{27}\b/gi, '$1…')
+  .replace(/(bearer|token|password|c[oó]digo|code)(["'=:\s]+)[^\s"',&}]+/gi, '$1$2####')
+  .replace(/\b[A-Z0-9]{6}\b/g, '######')
+  .replace(/[A-Za-z0-9_-]{24,}/g, '####')
+  .slice(0, 200);
+// Read from the device's database: the built app serves no app-state module to import.
+const storedFiux = (page) => page.evaluate(async (exp) => {
+  const { blobs } = await window.electronAPI.dbClinicalLoadAll();
+  const p = JSON.parse(blobs?.patients || '[]').find((x) => JSON.stringify(x).includes(exp));
+  return p ? p.fiuxFecha ?? '' : 'patient not found';
+}, P1.exp);
+
 await r.finish('Nube sync: two devices, both ways, offline, restart, delete', async () => {
   check('local Worker answers /ping', await startWorker(), BASE);
 
@@ -130,9 +146,17 @@ await r.finish('Nube sync: two devices, both ways, offline, restart, delete', as
   await r.shot(A.page, 'a-signed-up');
 
   const B = await launchDevice('b', 3792);
+  await tapNet(B, { serverDate: false }); // records B's room requests from sign-up on
   await onboardNube(B.page, USER_B);
   const roomB = await until(() => roomMeta(B.page), 15000);
-  check('B: same Sala 1 room as A', roomB?.id === roomA?.id, { a: roomA?.id, b: roomB?.id });
+  const sameRoom = roomB?.id === roomA?.id;
+  const joinDiag = async () => ({
+    a: roomA?.id?.slice(0, 4),
+    b: roomB?.id?.slice(0, 4) ?? null,
+    bRoomCalls: (await netSince(B, /\/rooms\/(ensure-turn|join)/)).slice(-4).map((x) => safe(`${x.key} -> ${x.status} ${JSON.stringify(x.answer)}`)),
+    bConsole: (B.consoleLog || []).filter((l) => /^(error|warning)\b|nube|sala|room|sync|turn/i.test(l)).slice(-12).map(safe),
+  });
+  check('B: same Sala 1 room as A', sameRoom, sameRoom ? { a: roomA?.id, b: roomB?.id } : await joinDiag().catch((e) => safe(e.message)));
 
   // ── Team: A creates it, B finds it through Nube and joins ─────────────
   await A.page.getByRole('button', { name: 'Abrir Equipo' }).click();
@@ -249,6 +273,7 @@ await r.finish('Nube sync: two devices, both ways, offline, restart, delete', as
     await until(async () => !(await page.locator('#exp-datos-modal-backdrop.open').count()), 3000);
   };
   await openPatient(B.page, P1);
+  const tFiux = Date.now();
   await openDatos(B.page);
   await fiuxInput(B.page).evaluate((el, v) => {
     el.value = v;
@@ -257,8 +282,7 @@ await r.finish('Nube sync: two devices, both ways, offline, restart, delete', as
   await closeDatos(B.page);
   await openPatient(A.page, P1);
   let fiuxOnA = '';
-  check('A: FIUX date set in Datos on B arrives (19/09/2026)',
-    await until(async () => {
+  const fiuxArrived = await until(async () => {
       // until() swallows throws: close in finally, or one slow open leaves the modal blocking every retry.
       try {
         await openDatos(A.page);
@@ -267,7 +291,14 @@ await r.finish('Nube sync: two devices, both ways, offline, restart, delete', as
         await closeDatos(A.page).catch(() => {});
       }
       return fiuxOnA === FIUX;
-    }, 45000), fiuxOnA);
+    }, 45000);
+  const dateDiag = async () => ({
+    aInput: fiuxOnA,
+    aStored: await storedFiux(A.page),
+    bStored: await storedFiux(B.page),
+    bPushes: (await netSince(B, /^POST .*\/mutations$/, tFiux)).slice(-6).map((x) => safe(`${x.status} ${x.paths.join(',')}`)),
+  });
+  check('A: FIUX date set in Datos on B arrives (19/09/2026)', fiuxArrived, fiuxArrived ? fiuxOnA : await dateDiag().catch((e) => safe(e.message)));
 
   // ── VPO, listado de problemas, perfil farmacológico: A → B ─────────────
   const VPO_TEXT = 'DEMO VALORACION PREOPERATORIA SINCRONIA';
