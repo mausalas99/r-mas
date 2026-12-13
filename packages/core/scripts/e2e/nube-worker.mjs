@@ -161,7 +161,7 @@ export const patientVisible = (page, p) =>
 process.env.R_PLUS_CLOUD_SYNC_URL = BASE;
 execFileSync(WRANGLER, ['d1', 'migrations', 'apply', DB_NAME, ...CFG, '--local', '--persist-to', stateDir],
   { cwd: WORKER_DIR, env: wEnv, stdio: 'ignore' });
-// The tours' stand-in for the admin (ward gate, rooms.js userMayUseSala): a sign-up's ward
+// The tours' stand-in for the admin (account approval, assertApproved): a sign-up's ward
 // request is approved as it is made, so its first ensure-turn passes. The app asks right after
 // register, so approving later would be a race. Writes what /admin/sala-requests/:id/approve writes.
 d1Query(`CREATE TRIGGER e2e_approve AFTER UPDATE OF approval_status ON users WHEN NEW.approval_status = 'pending' BEGIN

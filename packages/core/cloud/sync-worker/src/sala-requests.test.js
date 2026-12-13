@@ -50,12 +50,23 @@ describe('sala approval', () => {
     const login = await call(e, 'POST', '/auth/login', { body: { username: 'dra_prueba', password: 'clave-segura-123' } });
     assert.equal(login.json.approval.status, 'approved');
 
-    // Approved for the ward the admin assigned (Sala 2), not the one first asked for.
+    // Owner 2026-12-13: an approved account opens any ward, not only the one assigned.
     const asked = await call(e, 'POST', '/rooms/ensure-turn', { token, body: { sala: 'Sala 1' } });
-    assert.deepEqual([asked.status, asked.json.error], [403, 'sala_not_approved']);
+    assert.equal(asked.status, 200, JSON.stringify(asked.json));
     const room = await call(e, 'POST', '/rooms/ensure-turn', { token, body: { sala: 'Sala 2' } });
     assert.equal(room.status, 200);
     assert.equal(room.json.room.sala, 'Sala 2');
+  });
+
+  it('an approved account with no request and no membership joins another ward room', async () => {
+    const e = env();
+    const owner = await call(e, 'POST', '/auth/register', { body: { username: 'dueno', password: 'clave-segura-123' } });
+    const made = await call(e, 'POST', '/rooms/ensure-turn', { token: owner.json.token, body: { sala: 'UCI' } });
+    assert.equal(made.status, 200, JSON.stringify(made.json));
+    const other = await call(e, 'POST', '/auth/register', { body: { username: 'otra', password: 'clave-segura-123' } });
+    const r = await call(e, 'POST', '/rooms/ensure-turn', { token: other.json.token, body: { sala: 'UCI' } });
+    assert.equal(r.status, 200, JSON.stringify(r.json));
+    assert.deepEqual([r.json.room.id, r.json.room.role], [made.json.room.id, 'member']);
   });
 
   it('rejected can re-request; plain register stays approved', async () => {

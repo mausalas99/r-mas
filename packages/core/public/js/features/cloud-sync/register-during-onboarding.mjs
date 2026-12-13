@@ -147,8 +147,8 @@ async function authAndBridge(client, mode, chosenUser, password, remember = fals
     password,
     displayName: chosenUser.displayName,
   };
-  // A new account asks for its ward: the server lets an account into a ward's room only
-  // once an admin approved it (see userMayUseSala in the sync worker).
+  // A new account asks for its ward: the account waits for an admin's approval, then may
+  // open any ward (no per-ward gate since 2026-12-13).
   if (mode !== 'login') body.requestedSala = chosenUser.sala;
   const data = mode === 'login' ? await client.login(body) : await client.register(body);
   setCloudSyncToken(data.token, { remember });
