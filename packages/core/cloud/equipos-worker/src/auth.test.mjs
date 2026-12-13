@@ -3,7 +3,6 @@
 // D1 schema (seed row: empty token, inactive). Every refusal pins its exact code.
 import { describe, it, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { sqliteD1 } from './test-sqlite-d1.mjs';
 import {
   assertAdminAuth,
   assertEquiposAuth,
@@ -15,6 +14,10 @@ import {
 } from './auth.js';
 import { handleEquiposApi } from './routes.js';
 import { resetEquiposRotaciones } from './constants.js';
+import { sqliteD1 as sqliteD1For } from '../../sync-worker/src/test-sqlite-d1.mjs';
+
+// The sync Worker's D1 test adapter, on this Worker's schema/*.sql.
+const sqliteD1 = () => sqliteD1For(new URL('../schema/', import.meta.url));
 
 const ADMIN_KEY = 'admin-key-0123456789abcdef';
 const ENV = { EQUIPOS_ADMIN_KEY: ADMIN_KEY };

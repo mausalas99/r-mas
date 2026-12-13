@@ -7,7 +7,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { canonicalizeOpClocks, toCanonicalOpClock } from './cloud-sync-clock.mjs';
 import { createCloudSyncApi } from './api-client.mjs';
-import { isCanonicalIsoClock } from '../../../../cloud/sync-worker/src/op-clock.js';
+import { isCanonicalIsoClock } from '../../../../cloud/sync-worker/src/lww.js';
 
 describe('toCanonicalOpClock', () => {
   it('keeps the same instant and produces what the Worker accepts', () => {

@@ -2,7 +2,10 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { isJpeg, savePhotoFromBase64 } from './photos.js';
-import { sqliteD1 } from './test-sqlite-d1.mjs';
+import { sqliteD1 as sqliteD1For } from '../../sync-worker/src/test-sqlite-d1.mjs';
+
+// The sync Worker's D1 test adapter, on this Worker's schema/*.sql.
+const sqliteD1 = () => sqliteD1For(new URL('../schema/', import.meta.url));
 
 const JPEG = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
 const b64 = (bytes) => btoa(String.fromCharCode(...bytes));

@@ -6,11 +6,14 @@
  */
 import { describe, it, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { sqliteD1 } from './test-sqlite-d1.mjs';
 import { rotateEquiposProgramToken } from './auth.js';
 import { handleEquiposApi } from './routes.js';
 import { resetEquiposRotaciones } from './constants.js';
-import { hashDeviceKey, normalizeDeviceKey } from './device-key.js';
+import { hashDeviceKey, normalizeDeviceKey } from './actions.js';
+import { sqliteD1 as sqliteD1For } from '../../sync-worker/src/test-sqlite-d1.mjs';
+
+// The sync Worker's D1 test adapter, on this Worker's schema/*.sql.
+const sqliteD1 = () => sqliteD1For(new URL('../schema/', import.meta.url));
 
 afterEach(() => resetEquiposRotaciones());
 

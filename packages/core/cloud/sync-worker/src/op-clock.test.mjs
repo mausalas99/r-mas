@@ -4,8 +4,7 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { isCanonicalIsoClock } from './op-clock.js';
-import { applyOps, emptyState } from './lww.js';
+import { applyOps, emptyState, isCanonicalIsoClock } from './lww.js';
 
 const OK = '2026-08-05T12:00:00.000Z';
 const BAD = [

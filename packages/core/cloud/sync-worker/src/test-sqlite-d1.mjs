@@ -11,10 +11,11 @@ const SCHEMA_DIR = new URL('../schema/', import.meta.url);
 const READ_RE = /^\s*(SELECT|WITH)\b/i;
 const toArg = (v) => (v === undefined ? null : v instanceof ArrayBuffer ? new Uint8Array(v) : v);
 
-export function sqliteD1() {
+/** @param {URL} [schemaDir] another Worker's schema/ (the Equipos tests); default: this Worker's. */
+export function sqliteD1(schemaDir = SCHEMA_DIR) {
   const sqlite = new DatabaseSync(':memory:');
-  for (const f of readdirSync(SCHEMA_DIR).filter((n) => n.endsWith('.sql')).sort()) {
-    sqlite.exec(readFileSync(new URL(f, SCHEMA_DIR), 'utf8'));
+  for (const f of readdirSync(schemaDir).filter((n) => n.endsWith('.sql')).sort()) {
+    sqlite.exec(readFileSync(new URL(f, schemaDir), 'utf8'));
   }
   const d1 = { calls: 0, sqlite };
   const exec = (sql, args) => {
