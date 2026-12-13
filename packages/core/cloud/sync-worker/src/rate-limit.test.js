@@ -1,7 +1,8 @@
 /* global Request -- Node 18+ has the Fetch API; the Worker tests build real Requests. */
 /**
  * Failed-attempt limiting on the real schema (auth_failures in D1) through the real handlers.
- * Counts live in the database, not in one isolate's memory, and the IP-wide count is really
+ * Counts live in the database, not in one isolate's memory. There is no IP-wide count: many
+ * people share one hospital address, so other users' failures never block a user
  * incremented. Each refusal asserts the exact code and that a correct secret is refused too
  * while limited (otherwise the limit only hides the error message).
  */
@@ -14,7 +15,6 @@ import { handleAdmin } from './admin.js';
 import { runScheduledPurge } from './cron-purge.mjs';
 import { sqliteD1, seedUser } from './test-sqlite-d1.mjs';
 import {
-  RATE_LIMIT_IP_MAX,
   RATE_LIMIT_MAX,
   RATE_LIMIT_USER_MAX,
   rateLimitKeys,
@@ -61,28 +61,31 @@ describe('login', () => {
     assert.equal(await code(login(d1, user, PASSWORD, '2.2.2.2')), 'ok', 'another IP is not blocked by this one');
   });
 
-  it('failures are stored in D1 under the user+IP, any-IP and IP-wide keys (no password stored)', async () => {
+  it('failures are stored in D1 under the user+IP and any-IP keys only (no IP-wide key, no password stored)', async () => {
     const d1 = sqliteD1();
     const user = await registered(d1);
     await code(login(d1, user, 'wrong-secret', '1.1.1.1'));
-    assert.deepEqual(failures(d1).sort(), ['ip|1.1.1.1', 'login|dra.gomez', 'login|dra.gomez|1.1.1.1']);
+    assert.deepEqual(failures(d1).sort(), ['login|dra.gomez', 'login|dra.gomez|1.1.1.1']);
     assert.equal(JSON.stringify(d1.sqlite.prepare('SELECT * FROM auth_failures').all()).includes('wrong-secret'), false);
   });
 
-  it('a success clears only this user+IP count, not the IP-wide or any-IP counts', async () => {
+  it('a success clears only this user+IP count, not the any-IP count', async () => {
     const d1 = sqliteD1();
     const user = await registered(d1);
     await code(login(d1, user, 'wrong', '1.1.1.1'));
     await code(login(d1, user, PASSWORD, '1.1.1.1'));
-    assert.deepEqual(failures(d1).sort(), ['ip|1.1.1.1', 'login|dra.gomez']);
+    assert.deepEqual(failures(d1).sort(), ['login|dra.gomez']);
   });
 
-  it(`one IP trying many accounts is stopped after ${RATE_LIMIT_IP_MAX} failures in total`, async () => {
+  it('60 failures by other user names on one IP (one hospital address) do not block another user there', async () => {
     const d1 = sqliteD1();
     const user = await registered(d1);
-    for (let i = 0; i < RATE_LIMIT_IP_MAX; i += 1) {
-      assert.equal(await code(login(d1, `nobody-${i}`, 'x', '3.3.3.3')), 'invalid_credentials');
+    for (let i = 0; i < 60; i += 1) {
+      assert.equal(await code(login(d1, `nobody-${i}`, 'x', '3.3.3.3')), 'invalid_credentials', `try ${i + 1}`);
     }
+    assert.equal(await code(login(d1, user, PASSWORD, '3.3.3.3')), 'ok');
+    // The per-user caps still hold on that same address.
+    for (let i = 0; i < RATE_LIMIT_MAX; i += 1) await code(login(d1, user, 'wrong', '3.3.3.3'));
     assert.equal(await code(login(d1, user, PASSWORD, '3.3.3.3')), 'rate_limited');
   });
 
@@ -107,11 +110,11 @@ describe('login', () => {
 
   it('the daily purge removes failures older than a day and keeps recent ones', async () => {
     const d1 = sqliteD1();
-    d1.sqlite.prepare('INSERT INTO auth_failures (key, at) VALUES (?, ?)').run('ip|old', new Date(Date.now() - 2 * 864e5).toISOString());
-    d1.sqlite.prepare('INSERT INTO auth_failures (key, at) VALUES (?, ?)').run('ip|new', new Date().toISOString());
+    d1.sqlite.prepare('INSERT INTO auth_failures (key, at) VALUES (?, ?)').run('login|old', new Date(Date.now() - 2 * 864e5).toISOString());
+    d1.sqlite.prepare('INSERT INTO auth_failures (key, at) VALUES (?, ?)').run('login|new', new Date().toISOString());
     const out = await runScheduledPurge({ DB: d1 });
     assert.equal(out.authFailuresDeleted, 1);
-    assert.deepEqual(failures(d1), ['ip|new']);
+    assert.deepEqual(failures(d1), ['login|new']);
   });
 });
 

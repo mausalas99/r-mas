@@ -4,12 +4,12 @@ import { SyncError } from './errors.js';
  * Failed-attempt limiter for login, register, recovery, room-join codes and the admin key.
  * Counts live in D1 (auth_failures), so they hold across every Worker isolate; an in-memory
  * map reset whenever Cloudflare moved the request to another isolate.
+ * No IP-wide count: a hospital puts many people behind one public address, so one person's
+ * (or many people's) failures must never block a different user there (owner, 2026-12-13).
  */
 export const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
 /** Per username + IP: the ordinary "wrong password" case. */
 export const RATE_LIMIT_MAX = 10;
-/** Per IP across every limited route: one address trying many accounts or codes. */
-export const RATE_LIMIT_IP_MAX = 50;
 /** Per username from any IP: guessing spread over many addresses. */
 export const RATE_LIMIT_USER_MAX = 30;
 
@@ -23,20 +23,20 @@ export function clientIp(request) {
 }
 
 /**
- * The keys one attempt counts against. `scope` separates routes (login, recover, join, adminkey)
- * for the per-subject keys; the per-IP key is shared by all of them.
+ * The keys one attempt counts against, per route (`scope`: login, register, recover, join,
+ * adminkey) and per subject (username, user id, 'key'). Every caller passes a subject; an
+ * empty one still gets a per-route + IP limit instead of none.
  * @param {string} scope @param {string} ip @param {string} [subject] username, user id…
  * @returns {Array<{ key: string, max: number }>}
  */
 export function rateLimitKeys(scope, ip, subject) {
   const addr = String(ip || 'unknown');
   const who = String(subject || '').trim().toLowerCase();
-  const keys = [{ key: `ip|${addr}`, max: RATE_LIMIT_IP_MAX }];
-  if (who) {
-    keys.push({ key: `${scope}|${who}|${addr}`, max: RATE_LIMIT_MAX });
-    keys.push({ key: `${scope}|${who}`, max: RATE_LIMIT_USER_MAX });
-  }
-  return keys;
+  if (!who) return [{ key: `${scope}||${addr}`, max: RATE_LIMIT_MAX }];
+  return [
+    { key: `${scope}|${who}|${addr}`, max: RATE_LIMIT_MAX },
+    { key: `${scope}|${who}`, max: RATE_LIMIT_USER_MAX },
+  ];
 }
 
 const sinceIso = () => new Date(Date.now() - RATE_LIMIT_WINDOW_MS).toISOString();
@@ -65,8 +65,8 @@ export async function recordAuthFailure(db, keys) {
 }
 
 /**
- * After a success, forget this subject's failures on this IP (not the IP-wide or
- * any-IP counts: a correct guess must not reset an attacker's budget elsewhere).
+ * After a success, forget this subject's failures on this IP (not the any-IP count:
+ * a correct guess must not reset an attacker's budget elsewhere).
  * @param {import('@cloudflare/workers-types').D1Database} db @param {Array<{ key: string, max: number }>} keys
  */
 export async function clearAuthFailures(db, keys) {
