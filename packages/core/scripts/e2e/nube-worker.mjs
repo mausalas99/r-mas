@@ -82,9 +82,16 @@ export function stopWorker() {
 }
 /** Read-only look at the Worker's D1, straight from the local sqlite file. */
 export function d1Query(sql) {
-  const out = execFileSync(WRANGLER, ['d1', 'execute', DB_NAME, ...CFG, '--local', '--persist-to', stateDir, '--json',
-    '--command', sql], { cwd: WORKER_DIR, env: wEnv, maxBuffer: 64 << 20 });
-  return String(out);
+  for (let left = 4; ; left--) {
+    try {
+      return String(execFileSync(WRANGLER, ['d1', 'execute', DB_NAME, ...CFG, '--local', '--persist-to', stateDir, '--json',
+        '--command', sql], { cwd: WORKER_DIR, env: wEnv, maxBuffer: 64 << 20 }));
+    } catch (e) {
+      // The running local Worker can hold the sqlite lock for a moment: wait and ask again.
+      if (!left || !/SQLITE_BUSY|database is locked/.test(`${e.message}${e.stdout}${e.stderr}`)) throw e;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 500);
+    }
+  }
 }
 
 /**
