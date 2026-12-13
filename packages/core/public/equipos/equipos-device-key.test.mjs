@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { webcrypto } from 'node:crypto';
 import { DEVICE_KEY_STORAGE, getEquiposDeviceKey } from './equipos-device-key.mjs';
-import { normalizeDeviceKey } from '../../cloud/equipos-worker/src/device-key.js';
+import { normalizeDeviceKey } from '../../cloud/equipos-worker/src/actions.js';
 
 function memoryStorage() {
   const m = new Map();
