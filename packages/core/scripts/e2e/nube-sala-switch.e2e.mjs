@@ -6,14 +6,14 @@
  *   - the chip only changes the screen and the profile keeps the old sala
  *   - the profile moves but the device stays in the old Nube room
  *   - the Worker does not list the user as a member of the new sala's room
- *   - a ward no admin approved lets the account in, or refuses it without saying why
+ *   - the tap on another ward does not move the account (no admin step per ward)
  *   - Mi perfil scrolls badly: not in its panel, a control out of reach, sideways scroll, or head/close lost
  *   - the Sala section cannot be collapsed, or forgets it after a reopen
  *   - new rotation (sala unset): no hint, the section stays collapsed, or the tap
  *     does not set the room code and start sync for the new room owner
  */
-import { createRun, closeToasts } from './harness.mjs';
-import { startWorker, stopWorker, d1Query, nubeDevices, onboardNube, approveSala, roomMeta, until, workerLog, BASE } from './nube-worker.mjs';
+import { createRun } from './harness.mjs';
+import { startWorker, stopWorker, d1Query, nubeDevices, onboardNube, roomMeta, until, workerLog, BASE } from './nube-worker.mjs';
 
 const tag = Date.now().toString(36).slice(-6);
 const r = createRun('nube-sala-switch');
@@ -32,12 +32,6 @@ await r.finish('Nube sala switch from Mi perfil', async () => {
   await openPerfil(D.page);
   const chip2 = D.page.locator('#profile-modal [data-perfil-sala="Sala 2"]');
   check('Mi perfil shows the sala chips', await until(() => chip2.isVisible().catch(() => false), 10000));
-  await D.page.locator('#profile-modal [data-perfil-sala="Torre HU"]').evaluate((b) => b.click());
-  const denied = D.page.locator('.toast', { hasText: 'Tu cuenta no tiene acceso aprobado a Torre HU' }).first();
-  check('a ward no admin approved says so', await until(() => denied.isVisible().catch(() => false), 20000));
-  check('and the device stays in its Sala 1 room', (await roomMeta(D.page))?.id === before?.id, await roomMeta(D.page));
-  await closeToasts(D.page);
-  approveSala(username, 'Sala 2');
   await chip2.evaluate((b) => b.click());
   check('the profile moves to Sala 2', await until(() => D.page.evaluate(() => globalThis.document.getElementById('clinical-profile-sala')?.value === 'Sala 2'), 10000));
   check('the device moves to a Sala 2 room', await until(async () => {
@@ -96,7 +90,6 @@ await r.finish('Nube sala switch from Mi perfil', async () => {
   check('sala unset: Mi perfil shows the pick hint', await until(() => hint.isVisible().catch(() => false), 10000), await N.page.locator('#profile-modal').innerText().catch(() => ''));
   check('sala unset: the Sala section is open despite the saved collapse', await N.page.locator('#profile-modal details.settings-perfil-sala').evaluate((d) => d.open));
   check('sala unset: the summary says Sin sala', /Sin sala/.test(await N.page.locator('#profile-modal details.settings-perfil-sala .settings-perfil-sala-current').innerText()));
-  approveSala(username, 'Sala E');
   const mark = workerLog.length;
   await N.page.locator('#profile-modal [data-perfil-sala="Sala E"]').evaluate((b) => b.click());
   const joined = await until(async () => (await roomMeta(N.page))?.sala === 'Sala E', 20000);
