@@ -204,7 +204,9 @@ await r.finish('Nube sync: two devices, both ways, offline, restart, delete', as
   await r.shot(B.page, 'b-p1-labs');
 
   // Nothing readable on the server: no names, expedientes or lab values in D1.
-  const dump = d1Query('SELECT * FROM room_state; SELECT * FROM room_state_lab_sets; SELECT * FROM mutations;');
+  // ISO times out: "…T12:34:11.852Z" holds "11.85" (updated_at / created_at, sync.js `now`).
+  const dump = d1Query('SELECT * FROM room_state; SELECT * FROM room_state_lab_sets; SELECT * FROM mutations;')
+    .replace(/\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z/g, '');
   const leaks = ['SINCRONIA', P1.exp, P2.exp, '11.85', 'HGB'].filter((w) => dump.includes(w));
   // On a leak, show where it sits in the dump (masked), to tell real data from a chance match.
   const where = leaks.map((w) => { const i = dump.indexOf(w); return { w, at: safe(dump.slice(Math.max(0, i - 30), i + w.length + 30)) }; });
@@ -615,19 +617,34 @@ await r.finish('Nube sync: two devices, both ways, offline, restart, delete', as
   check('fixes: B gets P4 and P5', await until(async () => (await patientVisible(B.page, P4)) && (await patientVisible(B.page, P5)), 60000));
 
   // Undo a delete on A2 → P4 back on B (chart + labs) and on A2 after the undo reload.
+  const p4Id = await patientIdOf(A2.page, P4);
   await deleteCard(A2.page, P4);
   check('fixes: B drops P4 after A deletes it', await until(async () => !(await patientVisible(B.page, P4)), 45000));
   await A2.page.locator('#btn-open-settings').click();
   const undoBtn = A2.page.locator('#btn-undo-op');
   check('fixes: A undo offers the P4 delete', await until(async () => undoBtn.isEnabled(), 8000), await undoBtn.textContent().catch(() => null));
+  const tUndo = Date.now();
+  // For a red run: A2's writes since the undo (the restore push is direct, one try), the room's P4 state, A2's console.
+  const undoDiag = async () => {
+    const st = await roomState(roomA.id);
+    return {
+      tomb: !!st.tombstones?.[p4Id],
+      entry: !!(st.entries || []).find((e) => String(e?.id) === p4Id),
+      a2Writes: (await netSince(A2, /^(POST|PUT|DELETE) /, tUndo)).slice(-6)
+        .map((x) => safe(`${((x.at - tUndo) / 1000).toFixed(1)}s ${x.key} -> ${x.status} ${x.answer?.error || ''} p4ops=${x.paths.filter((q) => q.includes(p4Id)).length}`)),
+      a2Console: (A2.consoleLog || []).filter((l) => /restore push|productivity|nube|sync/i.test(l)).slice(-8).map(safe),
+    };
+  };
   await undoBtn.evaluate((el) => el.click());
   await A2.page.locator('.wb-confirm-modal [data-wb-confirm-ok]').click();
   await A2.page.waitForLoadState('domcontentloaded');
   await A2.page.locator('.topbar-area-btn').waitFor({ timeout: 30000 });
   await backToLabs(A2.page);
+  const aKeepsP4 = await until(async () => patientVisible(A2.page, P4), 30000);
   check('fixes: A keeps P4 after the undo reload (one pull holds delete + undo: pull-apply-state fold)',
-    await until(async () => patientVisible(A2.page, P4), 30000));
-  check('fixes: B gets P4 back after A undid the delete (pushRestoredPatientToCloud)', await until(async () => patientVisible(B.page, P4), 45000));
+    aKeepsP4, aKeepsP4 ? undefined : await undoDiag().catch((e) => safe(e.message)));
+  const bGetsP4 = await until(async () => patientVisible(B.page, P4), 45000);
+  check('fixes: B gets P4 back after A undid the delete (pushRestoredPatientToCloud)', bGetsP4, bGetsP4 ? undefined : await undoDiag().catch((e) => safe(e.message)));
   await backToLabs(B.page);
   await openPatient(B.page, P4);
   check('fixes: B P4 chart back, no «Completar ingreso»', !(await B.page.locator('#m-servicio').isVisible()));
@@ -659,10 +676,11 @@ await r.finish('Nube sync: two devices, both ways, offline, restart, delete', as
     { tomb: !!st.tombstones?.[p5], entryKeys: p5Entry && Object.keys(p5Entry) });
   check('fixes: B does not get P5 back', !(await patientVisible(B.page, P5)));
   check('fixes: E drops P5 once it pulls the delete (push keeps the cursor on needPull)', await until(async () => !(await patientVisible(E.page, P5)), 45000));
-  const n1 = (await p5Pushed()).length;
+  // A loop sends the same path again. Not a count: the debounced monitoreo bundle
+  // (pushCloudLiveClinicalOps) can reach the Worker once, seconds after the other P5 ops.
   await E.page.waitForTimeout(30000);
-  const n2 = (await p5Pushed()).length;
-  check('fixes: E stops pushing P5 ops once the delete landed (no re-push loop)', n2 === n1, { before: n1, after: n2 });
+  const p5Paths = (await p5Pushed()).map((x) => x.replace(p5, 'P5'));
+  check('fixes: E stops pushing P5 ops once the delete landed (no re-push loop)', new Set(p5Paths).size === p5Paths.length, p5Paths);
   await r.shot(B.page, 'fixes-b-no-p5');
 
   // A2 makes a team; E (pulls blocked) must not push clinicalOps; after E pulls again it pushes its ECO team, and the room reaches B.
