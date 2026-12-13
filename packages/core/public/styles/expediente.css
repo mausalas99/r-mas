@@ -49,6 +49,17 @@
 #listado-form .listado-medicos-grid > * { min-width: 0; }
 #listado-form .listado-medicos-grid input { box-sizing: border-box; width: 100%; min-width: 0; }
 #listado-form .listado-row .rpc-date-field__label { white-space: nowrap; }
+/* The whole problem shows: the box is as tall as its text, never an inner scroll. */
+#listado-form .listado-row textarea { field-sizing: content; max-height: none; }
+#listado-form .listado-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+#listado-form .listado-letters { display: flex; flex-wrap: wrap; gap: 4px; }
+#listado-form .listado-pill { display: inline-block; list-style: none; border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; background: var(--surface); font: inherit; font-size: 12px; font-weight: 600; color: var(--action); cursor: pointer; }
+#listado-form .listado-pill::-webkit-details-marker { display: none; }
+#listado-form .listado-pill:disabled { color: var(--text-muted); cursor: default; }
+#listado-form .listado-pill:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--color-focus-ring); }
+#listado-form .listado-labs-list { list-style: none; margin: 8px 0 0; padding: 0; max-height: 240px; overflow: auto; border-bottom: 1px solid var(--divider); }
+#listado-form .listado-labs-list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 0; font-size: 12.5px; }
+#listado-form .listado-labs-note { font-size: 11px; font-weight: 400; color: var(--text-muted); }
 #listado-form .listado-field-group { display: flex; flex-direction: column; gap: 4px; font-size: 11px; font-weight: 600; color: var(--text-muted); }
 #listado-form .listado-field-group--full { grid-column: 1 / -1; }
 #listado-form .listado-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding-top: 12px; border-top: 1px solid var(--divider); }

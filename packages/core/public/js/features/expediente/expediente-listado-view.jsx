@@ -12,26 +12,52 @@ import { QuickExportButton, SignLine } from '../notes-indicaciones-view.jsx';
 const s = (v) => String(v || '');
 const args = (list) => JSON.stringify(list);
 
-function Row({ seccion, p, idx }) {
+const LETTERS = [['A', 'historia'], ['B', 'exploración'], ['C', 'laboratorios'], ['D', 'gabinete']];
+
+function Row({ seccion, p, idx, onLetter }) {
   const id = String(p.id);
   return (
     <div class="listado-row" data-id={s(p.id)} data-seccion={seccion}>
       <div class="listado-num listado-drag-handle" title="Arrastra para reordenar" aria-label="Arrastrar para reordenar">{String(idx + 1)}</div>
       <input type="date" class="rpc-date-input" value={s(p.fecha)} data-oninput="updateProblemaField" data-oninput-args={args([seccion, id, 'fecha'])} data-oninput-pass="value" aria-label="Fecha del problema" />
+      <div class="listado-text">
+      {seccion === 'activos' && <div class="listado-letters">{LETTERS.map(([l, what]) => (
+        <button type="button" class="listado-pill" onClick={() => onLetter(id, l)} aria-label={'Agregar línea ' + l + ') ' + what} title={'Línea ' + l + ') ' + what}>{'+ ' + l + ')'}</button>
+      ))}</div>}
       <textarea rows="1" placeholder="Descripción del problema" data-oninput="updateProblemaField" data-oninput-args={args([seccion, id, 'descripcion'])} data-oninput-pass="value" aria-label="Descripción">{s(p.descripcion)}</textarea>
+      </div>
       <button class="btn-remove-listado" data-onclick="removeProblemaUI" data-onclick-args={args([seccion, id])} aria-label="Quitar problema" title="Quitar">×</button>
     </div>
   );
 }
 
-function Seccion({ seccion, label, lst }) {
+function LabsHoy({ labs, onInsertLab }) {
+  if (!labs.length) {
+    return (
+      <div class="listado-labs"><button type="button" class="listado-pill" disabled>Traer labs de hoy</button> <span class="listado-labs-note">Sin labs de hoy</span></div>
+    );
+  }
+  return (
+    <details class="listado-labs">
+      <summary class="listado-pill">Traer labs de hoy</summary>
+      <ul class="listado-labs-list">{labs.map((l) => (
+        <li>
+          <span>{l.phrase} {l.vs && <span class="listado-labs-note">{'vs ' + l.vs}</span>}</span>
+          <button type="button" class="listado-pill" onClick={() => onInsertLab(l.phrase)} aria-label={'Insertar ' + l.name}>Insertar</button>
+        </li>
+      ))}</ul>
+    </details>
+  );
+}
+
+function Seccion({ seccion, label, lst, onLetter }) {
   const arr = lst[seccion] || [];
   return (
     <div class="listado-group" data-seccion-group={seccion}>
       <div class="listado-group-title">{label + ' (' + arr.length + ')'}</div>
       <div class="listado-group-body listado-sort-zone" data-seccion-rows={seccion}>
         {arr.length
-          ? arr.map((p, i) => <Row seccion={seccion} p={p} idx={i} />)
+          ? arr.map((p, i) => <Row seccion={seccion} p={p} idx={i} onLetter={onLetter} />)
           : <div class="listado-empty">{'Sin problemas ' + label.toLocaleLowerCase('es') + '.'}</div>}
       </div>
       <button type="button" class="listado-add-row listado-link" data-onclick="addProblemaUI" data-onclick-args={args([seccion])}>{'+ Agregar problema ' + label.toLocaleLowerCase('es').replace(/s$/, '')}</button>
@@ -51,7 +77,7 @@ function MedicoField({ k, label, full, medicos }) {
  * @param {{ patient: object, lst: object, medicos: object, hideAiPrompt: boolean }} props
  *   medicos — already merged with the profile template; hideAiPrompt — the profile preference.
  */
-export function ListadoForm({ patient, lst, medicos, hideAiPrompt, profile = {} }) {
+export function ListadoForm({ patient, lst, medicos, hideAiPrompt, profile = {}, labs = [], onLetter, onInsertLab }) {
   const patientLine = [
     patient.nombre,
     patient.registro ? ('Reg. ' + patient.registro) : '',
@@ -72,7 +98,9 @@ export function ListadoForm({ patient, lst, medicos, hideAiPrompt, profile = {} 
       </div>
       <div class="listado-layout">
         <div class="listado-main">
-          <Seccion seccion="activos" label="Activos" lst={lst} />
+          <div class="listado-patient-line">Fecha del problema (opcional) · ⇧↩ siguiente problema</div>
+          <LabsHoy labs={labs} onInsertLab={onInsertLab} />
+          <Seccion seccion="activos" label="Activos" lst={lst} onLetter={onLetter} />
           <Seccion seccion="inactivos" label="Inactivos" lst={lst} />
         </div>
         <div class="listado-side">

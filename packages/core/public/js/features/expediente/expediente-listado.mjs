@@ -14,13 +14,22 @@ import {
   emptyListado,
   addProblema as listadoAddProblema,
   removeProblema as listadoRemoveProblema,
+  insertLetterLine,
+  appendLabToC,
+  formatLabPhrase,
 } from '../../listado-problemas-core.mjs';
 import { LISTADO_PROBLEMAS_AI_PROMPT } from '../../listado-problemas-ai-prompt.mjs';
 import { isHideListadoProblemasAiPromptEnabled } from '../profile.mjs';
 import { rt, aid } from './expediente-runtime.mjs';
 import { drawListadoForm } from './expediente-listado-view.jsx';
+import { sortLabHistoryChronological, parseFechaLabToMs, parseTrendNumeric } from '../../tend-core.mjs';
+import { buildLabTrendLookup } from '../lab-trend-arrows.mjs';
+import { tendCardLabelParts } from '../tendencias-catalog.mjs';
+import { TEND_SERIES_CATALOG } from '../tendencias-constants.mjs';
 
 var _listadoSortables = [];
+// The active problem that had the cursor last: «Insertar» writes there.
+var _lastActiveProblemaId = '';
 
 function getMedicosForListado(lst) {
   var tpl = (rt.getSettings() || {}).medicosPlantilla || {};
@@ -72,9 +81,34 @@ function saveListado() {
   scheduleCloudSyncPush();
 }
 function _autoGrowTextarea(el) {
-  if (!el) return;
+  // Where CSS sizes the box to its text (expediente.css), an inline height would stop it on resize.
+  if (!el || (window.CSS && window.CSS.supports('field-sizing', 'content'))) return;
   el.style.height = 'auto';
-  el.style.height = Math.min(el.scrollHeight, 240) + 'px';
+  el.style.height = el.scrollHeight + 'px';
+}
+
+/** Write an edit into a problem's box and keep the cursor where it says; no redraw, no scroll jump. */
+function applyTextEdit(ta, edit) {
+  if (ta.value !== edit.text) {
+    ta.value = edit.text;
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  ta.focus();
+  ta.setSelectionRange(edit.caret, edit.caret);
+}
+
+function addLetterLine(id, letter) {
+  var ta = document.querySelector('#listado-form .listado-row[data-id="' + id + '"] textarea');
+  if (ta) applyTextEdit(ta, insertLetterLine(ta.value, letter));
+}
+
+function insertLabValue(phrase) {
+  var boxes = document.querySelectorAll('#listado-form .listado-row[data-seccion="activos"] textarea');
+  var ta = Array.prototype.find.call(boxes, function (el) {
+    return el.closest('.listado-row').getAttribute('data-id') === _lastActiveProblemaId;
+  }) || (boxes.length === 1 ? boxes[0] : null);
+  if (!ta) { rt.showToast('Pon el cursor en un problema activo', 'error'); return; }
+  applyTextEdit(ta, appendLabToC(ta.value, phrase));
 }
 
 function bindListadoTextareaPointerIsolation(root) {
@@ -82,6 +116,10 @@ function bindListadoTextareaPointerIsolation(root) {
   scope.querySelectorAll('.listado-row textarea').forEach(function (ta) {
     if (ta.dataset.listadoPointerBound === '1') return;
     ta.dataset.listadoPointerBound = '1';
+    ta.addEventListener('focus', function () {
+      var row = ta.closest('.listado-row');
+      if (row.getAttribute('data-seccion') === 'activos') _lastActiveProblemaId = row.getAttribute('data-id');
+    });
     ['mousedown', 'touchstart', 'pointerdown'].forEach(function (type) {
       ta.addEventListener(type, function (e) {
         e.stopPropagation();
@@ -90,6 +128,15 @@ function bindListadoTextareaPointerIsolation(root) {
     // Grow as the user types (was inline oninput="...; _autoGrowTextarea(this)").
     ta.addEventListener('input', function () {
       _autoGrowTextarea(ta);
+    });
+    // Shift+Enter: next problem row, or a new one after the last. Enter stays a newline.
+    ta.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' || !e.shiftKey || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
+      e.preventDefault();
+      var row = ta.closest('.listado-row');
+      var next = row.nextElementSibling && row.nextElementSibling.querySelector('textarea');
+      if (next) next.focus();
+      else addProblemaUI(row.getAttribute('data-seccion'));
     });
   });
 }
@@ -171,6 +218,39 @@ function mountListadoSortables() {
   });
 }
 
+// Today's lab values. The previous value comes from the same rule as the «vs dd/mm» arrows.
+/** @returns {Array<{key: string, name: string, vs: string, phrase: string}>} */
+function todayLabRows(history, now = new Date()) {
+  const today = now.toDateString();
+  const sets = sortLabHistoryChronological(history || []).filter((s) => {
+    const ms = parseFechaLabToMs(s && s.fecha, null);
+    return ms != null && new Date(ms).toDateString() === today;
+  });
+  if (!sets.length) return [];
+  // All of today's draws as one set, newest value wins (history comes newest first).
+  const parsed = {};
+  for (let i = sets.length - 1; i >= 0; i--) {
+    Object.entries(sets[i].parsedBySection || {}).forEach(([sec, fields]) => {
+      parsed[sec] = Object.assign(parsed[sec] || {}, fields);
+    });
+  }
+  const lookup = buildLabTrendLookup(history, { fecha: sets[0].fecha, hora: sets[0].hora, parsedBySection: parsed });
+  return TEND_SERIES_CATALOG.flatMap(({ sectionKey, fieldKey }) => {
+    const value = parseTrendNumeric(parsed[sectionKey] && parsed[sectionKey][fieldKey]);
+    if (value == null) return [];
+    const { title, unit } = tendCardLabelParts(sectionKey, fieldKey);
+    const trend = lookup(sectionKey, fieldKey);
+    const prev = trend ? String(Number((value - trend.delta).toFixed(6))) : '';
+    const now_ = String(parsed[sectionKey][fieldKey]).replace(/\*/g, '').trim();
+    return [{
+      key: sectionKey + '.' + fieldKey,
+      name: title,
+      vs: (trend && trend.vs) || '',
+      phrase: formatLabPhrase({ name: title, prev, now: now_, unit }),
+    }];
+  });
+}
+
 function renderListadoForm() {
   var c = document.getElementById('listado-form');
   if (!c) return;
@@ -185,6 +265,9 @@ function renderListadoForm() {
     medicos: getMedicosForListado(lst),
     profile: (rt.getSettings() || {}).medicosPlantilla,
     hideAiPrompt: isHideListadoProblemasAiPromptEnabled(),
+    labs: todayLabRows(rt.ensureParsedLabHistory(aid())),
+    onLetter: addLetterLine,
+    onInsertLab: insertLabValue,
   });
   refreshRpcDateFields(c);
   c.querySelectorAll('.listado-row textarea').forEach(_autoGrowTextarea);
@@ -326,6 +409,7 @@ async function previewListado() {
 }
 
 export {
+  todayLabRows,
   renderListadoForm,
   generateListado,
   previewListado,
