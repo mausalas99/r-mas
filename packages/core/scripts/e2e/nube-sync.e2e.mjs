@@ -206,7 +206,9 @@ await r.finish('Nube sync: two devices, both ways, offline, restart, delete', as
   // Nothing readable on the server: no names, expedientes or lab values in D1.
   const dump = d1Query('SELECT * FROM room_state; SELECT * FROM room_state_lab_sets; SELECT * FROM mutations;');
   const leaks = ['SINCRONIA', P1.exp, P2.exp, '11.85', 'HGB'].filter((w) => dump.includes(w));
-  check('Worker D1 holds no readable names / expedientes / lab values', leaks.length === 0, leaks);
+  // On a leak, show where it sits in the dump (masked), to tell real data from a chance match.
+  const where = leaks.map((w) => { const i = dump.indexOf(w); return { w, at: safe(dump.slice(Math.max(0, i - 30), i + w.length + 30)) }; });
+  check('Worker D1 holds no readable names / expedientes / lab values', leaks.length === 0, where);
 
   // ── Header chip + Diagnóstico Nube + Avanzado + Móvil, while online ───
   check('B: header ⇄ chip is live/local while synced, not degraded', !/degraded|offline/.test((await headerSyncModifier(B.page)) || ''), await headerSyncModifier(B.page));
