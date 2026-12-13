@@ -12,7 +12,7 @@
  * Artifact: e2e-artifacts/nube-notes-ic/<run-id>/ (report.json + screenshots).
  *   node scripts/e2e/nube-notes-ic.e2e.mjs   (or: npm run e2e:nube-notes-ic)
  */
-import { createRun, dismissLearnHub, closeToasts, pasteAndSave, openPatient, goArea, waitForBoot } from './harness.mjs';
+import { createRun, dismissLearnHub, closeToasts, pasteAndSave, openPatient, goArea, waitForBoot, midweek, pinClock } from './harness.mjs';
 import { startWorker, nubeDevices, onboardNube, patientVisible, roomMeta, d1Query, until, BASE } from './nube-worker.mjs';
 import { fullLabs } from './some-fixtures.mjs';
 import { OLDER_DEMO_SOME_LAB_REPORT } from '../../public/js/tour-demo-some-lab.mjs';
@@ -141,6 +141,9 @@ await r.finish('Nube notes IC: estado actual + nota + indicaciones A→B (sala I
   await openPatient(A.page, P1);
   check('B: P1 arrives', await until(() => patientVisible(B.page, P1), 45000));
   await openPatient(B.page, P1);
+  // A weekend board lists only the guardia team; this tour's team is not on guardia.
+  await pinClock(A, midweek());
+  await pinClock(B, midweek());
   await setMode(A.page, 'interconsulta');
   await setMode(B.page, 'interconsulta');
   await pickPatient(A.page, P1);
