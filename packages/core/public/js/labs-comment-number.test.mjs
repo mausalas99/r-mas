@@ -5,7 +5,6 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { procesarLabs } from './labs.js';
 
 const H =
@@ -116,8 +115,11 @@ for (const note of ['ORINA DE 24 HORAS', 'ORINA AL AZAR MUESTRA 2']) {
 }
 
 test('a culture note with a number on the COMENTARIO: line is kept', () => {
-  const raw = readFileSync(new URL('../../scripts/golden/corpus/labs/cultivo-urocultivo.txt', import.meta.url), 'utf8');
-  const sameLine = raw.replace(/COMENTARIO:\n\*\n[^\n]*/, 'COMENTARIO:\t*\tCEPA PRODUCTORA DE BLEE, AISLAMIENTO DE 2 MORFOTIPOS');
+  const sameLine =
+    H +
+    'BACTERIOLOGIA\nUROCULTIVO POR SONDA\nPRODUCTO\n*\nMICROORGANISMO\n*\nPseudomonas aeruginosa\n' +
+    'COMENTARIO:\t*\tCEPA PRODUCTORA DE BLEE, AISLAMIENTO DE 2 MORFOTIPOS\n' +
+    'CUENTA DE KASS\n*\n50,000 UFC/mL\nANTIBIOGRAMA\n*\nAMIKACINA\n>32\tR\nPIP/TAZO\n<=16\tS\n';
   assert.match(procesarLabs(sameLine).resLabs.join('\n'), /PSEUDOMONAS AERUGINOSA · BLEE/);
 });
 
