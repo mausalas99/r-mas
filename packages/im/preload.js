@@ -115,9 +115,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   cloudSyncRememberGetSync: function() {
     return ipcRenderer.sendSync('cloud-sync-remember-get-sync');
   },
-  cloudSyncRememberGet: function() {
-    return ipcRenderer.invoke('cloud-sync-remember-get');
-  },
   cloudSyncRememberSet: function(snapshot) {
     return ipcRenderer.invoke('cloud-sync-remember-set', snapshot);
   },
@@ -369,8 +366,5 @@ contextBridge.exposeInMainWorld('electronAPI', {
   },
   dbInternoAccessSetActive: function(opts) {
     return ipcRenderer.invoke('db:interno-access-set-active', opts);
-  },
-  dbEquiposReports: function(opts) {
-    return ipcRenderer.invoke('db:equipos-reports', opts);
   },
 });

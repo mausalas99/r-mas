@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import { addWard, defaultServiceConfig } from './clinical-ward-config.mjs';
 import { salaFromSlug } from '../cloud/sync-worker/src/interno/sala-slug.js';
 import { normalizeInternoSala } from './db/clinical-access-interno.mjs';
-import { normalizeEquiposRotation } from './equipos/equipos-constants.mjs';
 import { CLOUD_SALAS, isCloudSala, normalizeCloudSala, displayCloudSalaLabel } from '../public/js/features/cloud-sync/sala-allowlist.mjs';
 import { CLINICAL_TEAM_SERVICES } from '../public/js/features/clinical-teams/shared.mjs';
 import { filterInternoSalaRows } from '../public/js/features/cloud-sync/panel-interno-qr.mjs';
@@ -36,9 +35,8 @@ describe('one ward source', () => {
     assert.deepEqual(filterInternoSalaRows([]).map((r) => r.sala), ['Sala 1', 'Sala 2', 'Sala E', 'Sala Norte']);
   });
 
-  it('equipos and Nube lists follow the live list', () => {
+  it('Nube lists follow the live list', () => {
     liveConfig();
-    assert.equal(normalizeEquiposRotation('Terapia intermedia'), 'Terapia intermedia');
     assert.ok(CLOUD_SALAS.includes('Terapia intermedia'));
     assert.ok(!CLOUD_SALAS.includes('Eme'));
     assert.equal(isCloudSala('Terapia intermedia'), true);

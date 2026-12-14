@@ -2,7 +2,7 @@
 
 import { bearerHeaders } from '../lib/equipos/equipos-http-headers.mjs';
 
-/** Sync with lib/equipos/equipos-constants.mjs */
+/** Sync with cloud/equipos-worker/src/constants.js */
 const TARGET_DATA_URL_LEN = 320_000;
 const DEFAULT_MAX_DIM = 720;
 const DEFAULT_JPEG_QUALITY = 0.72;

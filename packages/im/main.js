@@ -1208,10 +1208,6 @@ ipcMain.on('cloud-sync-remember-get-sync', (event) => {
   }
 });
 
-ipcMain.handle('cloud-sync-remember-get', () => {
-  return readCloudSyncRememberStore(cloudSyncRememberUserData(), safeStorage);
-});
-
 ipcMain.handle('cloud-sync-remember-set', (_e, snapshot) => {
   return writeCloudSyncRememberStore(cloudSyncRememberUserData(), snapshot || null, safeStorage);
 });
