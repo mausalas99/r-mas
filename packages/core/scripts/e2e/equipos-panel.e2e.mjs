@@ -87,8 +87,24 @@ await r.finish('Equipo panel: pick a published team, then the joined view', asyn
 
   const A = await launchDevice('a', 3791);
   await onboardNube(A.page, R2);
+  const errors = [];
+  A.page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.text().slice(0, 160)); });
   await A.page.getByRole('button', { name: 'Abrir Equipo' }).click();
-  await A.page.locator('#btn-clinical-team-create-open').click();
+  const createOpen = A.page.locator('#btn-clinical-team-create-open');
+  const drawn = await until(() => createOpen.isVisible().catch(() => false), 30000);
+  // On a miss, say what the screen showed (demo data; codes and ids masked).
+  check('R2: the Equipo panel offers «Crear equipo»', drawn, drawn ? undefined : JSON.stringify({ ...(await A.page.evaluate(() => {
+    const section = document.querySelector('.cloud-sync-conexion[data-cloud-nube-section]');
+    const host = document.querySelector('[data-cloud-equipo-host]');
+    const text = (el) => (el?.innerText || '').replace(/\s+/g, ' ').slice(0, 300);
+    return {
+      view: section?.dataset.cloudView ?? 'no Nube section', host: host ? host.innerHTML.length : 'no equipo host', embed: text(host),
+      dropdown: text(document.querySelector('#connection-dropdown')), legacyModal: !!document.querySelector('.clinical-teams-modal-open'),
+      cards: document.querySelectorAll('.clinical-teams-card').length, onboarding: !!document.querySelector('[data-team-onboard-open]')?.checkVisibility(),
+      toasts: text(document.querySelector('.toast')),
+    };
+  })), errors: errors.slice(-6) }).replace(/\b[0-9a-f]{8}-[0-9a-f-]{27}\b/gi, '<id>').replace(/\b[A-Z0-9]{6}\b/g, '######'));
+  await createOpen.click();
   check('R2: «Crear equipo» opens its dialog', await until(() => A.page.locator('#clinical-team-create-panel[open]').isVisible(), 4000));
   await A.page.locator('#clinical-team-create-name').fill(TEAM);
   await A.page.locator('#clinical-team-create-form [type="submit"]').click();

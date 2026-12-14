@@ -52,7 +52,7 @@ async function copyRoomCode(section, ui) {
 }
 
 /** @param {HTMLElement} section @param {object} deps @param {object} ui */
-function buildConexionGoView(section, deps, ui) {
+export function buildConexionGoView(section, deps, ui) {
   return function goView(view) {
     applyConexionView(section, view, {
       onAdmin: ui.ensureAdminOpen,

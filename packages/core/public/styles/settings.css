@@ -3161,6 +3161,11 @@ select.profile-input.profile-select {
   justify-content: space-between;
   gap: var(--space-3);
 }
+/* Local-only: tighter spacing, so the window fits a 1440×900 screen without scrolling. */
+.settings-perfil.is-local-only .settings-perfil-form { gap: var(--space-2); }
+.settings-perfil.is-local-only .settings-perfil-col { padding-top: var(--space-2); }
+.settings-perfil.is-local-only .settings-perfil-nube-off { padding-block: var(--space-2); }
+.settings-perfil.is-local-only .settings-perfil-team .settings-card { padding-block: 2px; }
 /* Inside a card column the rows sit flat: no box in a box (board R2). */
 .settings-perfil-form > .settings-perfil-col .settings-card-stack,
 .settings-perfil-form > .settings-perfil-col .settings-card {

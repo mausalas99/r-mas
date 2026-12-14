@@ -103,6 +103,9 @@ await r.finish('Ajustes A + Mi perfil B', async () => {
       .map((el) => el.scrollHeight - el.clientHeight);
     return { over: Math.max(...scrolls), viewport: globalThis.innerHeight };
   });
+  // Measure the settled window: the local-only rows are drawn a moment after it opens.
+  await perfil.locator('.settings-perfil-nube-off').waitFor({ state: 'visible', timeout: 5000 });
+  await perfil.locator('[data-perfil-clinical-host] > *').first().waitFor({ state: 'visible', timeout: 5000 });
   const salaFit = await noScroll();
   check('Mi perfil (Sala) fits without scrolling', salaFit.over <= 1, salaFit);
   await A.page.locator('#profile-modal label:has(#app-mode-inter)').click();

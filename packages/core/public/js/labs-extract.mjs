@@ -12,9 +12,27 @@ export function matchValorLab_(s) {
   var m = s.match(/-?\d{1,3}(?:,\d{3})+(?:\.\d+)?(?![\d,])|-?\d+[.,]?\d*/);
   if (!m) return null;
   if (/^[eE][+-]?\d/.test(s.slice(m.index + m[0].length))) return null;
+  if (esNumeroDeTextoLibre_(s.slice(0, m.index), s.slice(m.index + m[0].length))) return null;
   var v = /^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(m[0]) ? m[0].replace(/,/g, '') : m[0];
   var sign = s.slice(Math.max(0, m.index - 2), m.index).match(/([<>]) ?$/);
   return { index: m.index, 1: (sign ? sign[1] : '') + v };
+}
+
+// Una fila del SOME pone el resultado tras la etiqueta, una bandera (* A B) o «:».
+// En texto libre (comentario, indicación) el número va tras una preposición o
+// palabra de lugar («en 6», «de 12», «el 12», «cama 12», «ext 4521») o antes de
+// una unidad de tiempo, fecha o dosis («6 horas», «12/12», «40 mEq»): no es un
+// resultado. «H» sola no cuenta como horas: es la bandera alto/bajo de otros formatos. Antes «repetir potasio en 6 horas» daba K 6*.
+var PROSA_ANTES_RE_ = /(?:^|[^A-Z])(?:EN|DE|DEL|EL|LA|LAS|LOS|AL|CADA|CON|POR|PARA|HASTA|DESDE|CAMA|CUARTO|HAB|HABITACION|EXT|EXTENSION|TEL|TELEFONO)[\s.:#=]*$/;
+var PROSA_DESPUES_RE_ = /^(?:\s*(?:HORAS?|HRS?|DIAS?|SEMANAS?|MESES)\b|\s*(?:MEQ|MG|MCG|G|GR|UI|AMPULAS?|TABLETAS?)(?=\s|$)(?!\s*[/%])|\/\d)/;
+
+function sinAcentosMayus_(s) {
+  return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
+}
+
+/** True si el número entre `antes` y `despues` es de texto libre, no un resultado. */
+function esNumeroDeTextoLibre_(antes, despues) {
+  return PROSA_ANTES_RE_.test(sinAcentosMayus_(antes)) || PROSA_DESPUES_RE_.test(sinAcentosMayus_(despues.slice(0, 16)));
 }
 
 /** Número de un valor de salida («12.3», «<0.01*», «>1000») sin signo ni «*», o null. */
@@ -110,17 +128,18 @@ function esContextoUrinario_(texto, idxNombre, nombreLen) {
 }
 
 /** «CLORO= 60.5» escrito en el COMENTARIO DE MUESTRA de un panel de orina: urinario. */
-export var RE_CLORO_COMENTARIO_ = /COMENTARIO\s+DE\s+(?:LA\s+)?MUESTRA[\s*]*CLORO\s*[=:]\s*(\d+[.,]?\d*)/i;
+export var RE_CLORO_COMENTARIO_ = /COMENTARIO\s+DE\s+(?:LA\s+)?MUESTRA[\s*]*(?:ORINA[^\n=:]{0,30}?\s)?CLORO\s*[=:]\s*(\d+[.,]?\d*)/i;
 
 function esCloroEnComentarioMuestra_(texto, idxNombre) {
-  var m = texto.substring(Math.max(0, idxNombre - 40), idxNombre + 24).match(RE_CLORO_COMENTARIO_);
+  var m = texto.substring(Math.max(0, idxNombre - 80), idxNombre + 24).match(RE_CLORO_COMENTARIO_);
   return !!m;
 }
 
 /** «CLORO» a secas es urinario si su COMENTARIO DE LA MUESTRA dice ORINA (el SOME no lo rotula). `desde` empieza en la palabra CLORO. */
 export function esCloroDeOrina_(desde) {
   if (!/^CLORO\b/i.test(desde)) return false;
-  var m = desde.match(/COMENTARIO\s+DE\s+LA\s+MUESTRA[\s*]*([^\n]*)/i);
+  // «DE LA MUESTRA» primero: SOME también imprime un «COMENTARIO DE MUESTRA» vacío como encabezado.
+  var m = desde.match(/COMENTARIO\s+DE\s+LA\s+MUESTRA[\s*]*([^\n]*)/i) || desde.match(/COMENTARIO\s+DE\s+MUESTRA[\s*]*([^\n]*)/i);
   return !!m && /ORINA/i.test(m[1]);
 }
 
