@@ -128,17 +128,18 @@ function esContextoUrinario_(texto, idxNombre, nombreLen) {
 }
 
 /** «CLORO= 60.5» escrito en el COMENTARIO DE MUESTRA de un panel de orina: urinario. */
-export var RE_CLORO_COMENTARIO_ = /COMENTARIO\s+DE\s+(?:LA\s+)?MUESTRA[\s*]*CLORO\s*[=:]\s*(\d+[.,]?\d*)/i;
+export var RE_CLORO_COMENTARIO_ = /COMENTARIO\s+DE\s+(?:LA\s+)?MUESTRA[\s*]*(?:ORINA[^\n=:]{0,30}?\s)?CLORO\s*[=:]\s*(\d+[.,]?\d*)/i;
 
 function esCloroEnComentarioMuestra_(texto, idxNombre) {
-  var m = texto.substring(Math.max(0, idxNombre - 40), idxNombre + 24).match(RE_CLORO_COMENTARIO_);
+  var m = texto.substring(Math.max(0, idxNombre - 80), idxNombre + 24).match(RE_CLORO_COMENTARIO_);
   return !!m;
 }
 
 /** «CLORO» a secas es urinario si su COMENTARIO DE LA MUESTRA dice ORINA (el SOME no lo rotula). `desde` empieza en la palabra CLORO. */
 export function esCloroDeOrina_(desde) {
   if (!/^CLORO\b/i.test(desde)) return false;
-  var m = desde.match(/COMENTARIO\s+DE\s+LA\s+MUESTRA[\s*]*([^\n]*)/i);
+  // «DE LA MUESTRA» primero: SOME también imprime un «COMENTARIO DE MUESTRA» vacío como encabezado.
+  var m = desde.match(/COMENTARIO\s+DE\s+LA\s+MUESTRA[\s*]*([^\n]*)/i) || desde.match(/COMENTARIO\s+DE\s+MUESTRA[\s*]*([^\n]*)/i);
   return !!m && /ORINA/i.test(m[1]);
 }
 

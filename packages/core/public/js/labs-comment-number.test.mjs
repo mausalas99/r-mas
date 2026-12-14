@@ -114,6 +114,18 @@ for (const note of ['ORINA DE 24 HORAS', 'ORINA AL AZAR MUESTRA 2']) {
   });
 }
 
+// Two urine chloride row forms SOME may print: the note row without «LA», and CLORO= after the note.
+test('a sample note row without LA marks plain CLORO as urine', () => {
+  const row = 'COMENTARIO DE MUESTRA\t\t*\tORINA ALEATORIA\n';
+  assert.deepEqual(procesarLabs(H + ORINA + row).resLabs, ['EU\tNa 69 K 25 Cl 64 Cr 84.92']);
+});
+const ORINA_SIN_CL = ORINA.slice(0, ORINA.indexOf('CLORO\n'));
+for (const row of ['COMENTARIO DE LA MUESTRA\t\t*\tORINA AL AZAR CLORO= 60.5', 'COMENTARIO DE MUESTRA\t*\tORINA ALEATORIA CLORO: 60.5', 'COMENTARIO DE LA MUESTRA\t\t*\tORINA DE 24 HORAS\tCLORO= 60.5']) {
+  test(`CLORO= after the urine note is urine chloride: ${row}`, () => {
+    assert.deepEqual(procesarLabs(H + ORINA_SIN_CL + row + '\n').resLabs, ['EU\tNa 69 K 25 Cl 60.5 Cr 84.92']);
+  });
+}
+
 test('a culture note with a number on the COMENTARIO: line is kept', () => {
   const sameLine =
     H +
