@@ -49,6 +49,30 @@ function parseLabUbicacion_(textoBruto) {
   return (uTok[0] || uRaw.split(/\s+(?:Medico|Médico|Edad)\s*:/i)[0] || uRaw).trim();
 }
 
+// Renglón de comentario: «Comentario: …», «Nota: …», «OBSERVACIONES * …». No «COMENTARIO DE
+// (LA) MUESTRA»: describe la muestra («ORINA DE 24 HORAS») y marca la fila como orina.
+var RENGLON_COMENTARIO_RE_ = /^\s*(?:COMENTARIOS?(?!\s+DE\s+(?:LA\s+)?MUESTRA)|OBSERVACION(?:ES)?|NOTAS?)\b/i;
+// Número tras 2+ palabras de una frase («potasio repetido 2 veces»), no tras «:»/«=» ni seguido de unidad.
+var FRASE_CON_NUMERO_RE_ = /[A-Za-zÁÉÍÓÚÑáéíóúñ+]{2,}\s+[A-Za-zÁÉÍÓÚÑáéíóúñ]{2,}\s+-?\d+(?:[.,]\d+)?(?![\d.,])(?!\s*\S*[/%])/;
+
+/**
+ * En un renglón de comentario, una celda que es una frase con un número no es un resultado:
+ * se vacía antes de leer. Antes «Comentario: potasio repetido 2 veces» daba K 2*. Lo que va
+ * tras «:» o «=» («Ca++ IONIZADO: 0.92», «CLORO= 60.5») o con unidad («0.92 mmol/L») se queda.
+ */
+function quitarFrasesConNumeroEnComentarios_(texto) {
+  return texto.replace(/^.*$/gm, function (linea) {
+    if (!RENGLON_COMENTARIO_RE_.test(linea)) return linea;
+    return linea
+      .split('\t')
+      .map(function (celda) {
+        var tras = celda.replace(/^.*[:=]/, '');
+        return FRASE_CON_NUMERO_RE_.test(tras) ? celda.slice(0, celda.length - tras.length) : celda;
+      })
+      .join('\t');
+  });
+}
+
 function segmentLabReportBlocks_(deps, textoBruto, tNorm) {
   var mGaso = tNorm.match(
     /GASOMETRIA.*?(?=BIOMETRIA|CITOLOGIA|QUIMICA|ELECTROLITOS|PFH|COAGULACION|CITOQUIMICO|URIANALISIS|EXAMEN GENERAL DE ORINA|ANALISIS DE ORINA|$)/i
@@ -217,7 +241,9 @@ export function createProcesarLabs(deps) {
    * }} [options]
    */
   return function procesarLabs(textoBruto, options) {
-    var tNorm = textoBruto.replace(/\s+/g, ' ');
+    // Solo el texto unido (lectores de valor por nombre) va sin frases de comentario; las
+    // notas de cultivo, EGO y orina se leen del pegado tal cual.
+    var tNorm = quitarFrasesConNumeroEnComentarios_(String(textoBruto || '')).replace(/\s+/g, ' ');
     var hdr = parseLabPatientHeader_(deps, textoBruto);
     var blocks = segmentLabReportBlocks_(deps, textoBruto, tNorm);
     var chartPatient = options && options.patient ? options.patient : null;

@@ -5,6 +5,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { procesarLabs } from './labs.js';
 
 const H =
@@ -70,6 +71,55 @@ for (const [row, label, value, flag, unit, ref] of FLAG_AFTER) {
     assert.match(valueOf(H + body + `${row} ${value} ${flag} ${ref}\n`, label) || '', new RegExp('^' + value));
   });
 }
+
+// Free text in a comment row with no small marker word («en», «cama»…): a lab name, then
+// words, then a number that is not a result.
+const BH_ROWS = 'BIOMETRIA HEMATICA\nHEMOGLOBINA 13.5 g/dL\nLEUCOCITOS 7.2\nPLAQUETAS 250\n';
+const COMMENT_ROW = [
+  ['Comentario: potasio repetido 2 veces', BH_ROWS, 'K'],
+  ['COMENTARIO: POTASIO REPETIDO 2 VECES', BH_ROWS, 'K'],
+  ['OBSERVACIONES\t*\tSODIO REPORTADO 3 VECES\t&', BH_ROWS, 'Na'],
+  ['Nota: glucosa capilar tomada 2 veces', NA, 'Glu'],
+  ['Observaciones: creatinina verificada 2 veces', NA, 'Cr'],
+  ['Comentario: hemoglobina repetida 3 veces', NA, 'Hb'],
+];
+for (const [line, rows, label] of COMMENT_ROW) {
+  test(`a comment row is not a result: ${line.replace(/\t/g, ' ')}`, () => {
+    assert.equal(valueOf(H + rows + line + '\n', label), null);
+    assert.equal(valueOf(H + line + '\n' + rows, label), null);
+  });
+}
+
+test('a true row right after or before a comment row still parses', () => {
+  const c = 'Comentario: potasio repetido 2 veces\n';
+  assert.equal(valueOf(H + c + NA + K4, 'K'), '4');
+  assert.equal(valueOf(H + NA + K4 + c, 'K'), '4');
+  assert.equal(valueOf(H + BH_ROWS + c, 'Hb'), '13.5');
+});
+
+test('a value written in a comment row with «:» or a unit still parses (ionized calcium)', () => {
+  const gaso = 'GASOMETRIAS\nGASOMETRIA VENOSA PARCIAL\n' + T + 'PH\t*\t7.39\t\t7.32 - 7.43\n';
+  assert.match(procesarLabs(H + gaso + 'OBSERVACIONES\t*\tCa++ IONIZADO: 0.92 mmol/L\t&\n').resLabs.join(' '), /0\.92/);
+  assert.match(procesarLabs(H + gaso + 'OBSERVACIONES\t*\tCALCIO IONIZADO 0.92 mmol/L\t&\n').resLabs.join(' '), /0\.92/);
+});
+
+// A number phrase in a sample note or a culture note must not erase the note itself.
+const ORINA =
+  'QUIMICA CLINICA\nPOTASIO EN ORINA\n' + T +
+  'POTASIO EN ORINA\t\nB\n25\nmmol/L\t40 - 80\nSODIO EN ORINA\t\nB\n69\nmmol/L\t80 - 180\n' +
+  'CREATININA EN ORINA\t\nA\n84.92\nmg/dL\t0.00 - 0.00\nCLORO\n' + T + 'CLORO\t\nB\n64\nmmol/L\t98.0 - 110.0\n';
+for (const note of ['ORINA DE 24 HORAS', 'ORINA AL AZAR MUESTRA 2']) {
+  test(`a sample note with a number keeps the urine mark: ${note}`, () => {
+    const row = 'COMENTARIO DE LA MUESTRA\t\t*\t';
+    assert.deepEqual(procesarLabs(H + ORINA + row + note + '\n').resLabs, ['EU\tNa 69 K 25 Cl 64 Cr 84.92']);
+  });
+}
+
+test('a culture note with a number on the COMENTARIO: line is kept', () => {
+  const raw = readFileSync(new URL('../../scripts/golden/corpus/labs/cultivo-urocultivo.txt', import.meta.url), 'utf8');
+  const sameLine = raw.replace(/COMENTARIO:\n\*\n[^\n]*/, 'COMENTARIO:\t*\tCEPA PRODUCTORA DE BLEE, AISLAMIENTO DE 2 MORFOTIPOS');
+  assert.match(procesarLabs(sameLine).resLabs.join('\n'), /PSEUDOMONAS AERUGINOSA · BLEE/);
+});
 
 test('a true result right after the «GLUCOSA EN» label still parses', () => {
   const body = 'QUIMICA CLINICA\nGLUCOSA EN SUERO\n' + T + 'GLUCOSA EN SUERO\t*\t95\tmg/dL\t70 - 100\n';
