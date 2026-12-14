@@ -14,7 +14,7 @@ function Meter({ signal, tone }) {
   );
 }
 
-/** Conflict-modal wrapper + recommendation card (ui-recommendation.mjs markup) for a static message. */
+/** Conflict-modal wrapper + recommendation card for a static message. */
 export function ReplaceEvolucionCard({ altsOpen }) {
   const tone = 'var(--color-accent)';
   return (
