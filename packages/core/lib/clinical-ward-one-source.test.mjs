@@ -2,7 +2,7 @@
 import { describe, it, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { addWard, defaultServiceConfig } from './clinical-ward-config.mjs';
-import { salaFromSlug } from './interno/sala-slug.mjs';
+import { salaFromSlug } from '../cloud/sync-worker/src/interno/sala-slug.js';
 import { normalizeInternoSala } from './db/clinical-access-interno.mjs';
 import { normalizeEquiposRotation } from './equipos/equipos-constants.mjs';
 import { CLOUD_SALAS, isCloudSala, normalizeCloudSala, displayCloudSalaLabel } from '../public/js/features/cloud-sync/sala-allowlist.mjs';
