@@ -221,6 +221,16 @@ function invokeConexionViewHook(next, hooks) {
 }
 
 /**
+ * View to show after the panel is redrawn (room connects, room switch).
+ * A redraw empties every view, so the open one is kept only when the caller can mount it again.
+ * @param {string | undefined} current
+ * @param {boolean} canRemount
+ */
+export function viewAfterRedraw(current, canRemount) {
+  return canRemount || current === 'admin' ? current || 'status' : 'status';
+}
+
+/**
  * @param {HTMLElement} section
  * @param {string} view
  * @param {{ onAdmin?: () => void | Promise<void>, onMobile?: () => void | Promise<void>, onInternoQr?: () => void | Promise<void>, onNube?: () => void | Promise<void>, onEquipo?: () => void | Promise<void>, onCuenta?: () => void | Promise<void>, onStatusHome?: () => void }} [hooks]

@@ -3,7 +3,12 @@ import {
   statusChipModifier,
   techSummaryLine,
 } from './panel-conexion-html.mjs';
-import { applyConexionView, conexionHeroModel, connectedBodyModel } from './panel-conexion-views.mjs';
+import {
+  applyConexionView,
+  conexionHeroModel,
+  connectedBodyModel,
+  viewAfterRedraw,
+} from './panel-conexion-views.mjs';
 import { getSyncablePatients } from '../../app-state.mjs';
 import { getSharedNubeOutbox } from './panel-conexion-runtime.mjs';
 import { signedOutBodyModel, wireCloudAuthTabs } from './panel-steps-html.mjs';
@@ -74,7 +79,7 @@ export function refreshNubeStatusHome(section, deps, displaySala) {
  * @param {HTMLElement} section
  * @param {string} normalizedSala — cloud ward for API (Sala 1 / Sala 2 / Sala E / Torre HU)
  * @param {object} deps
- * @param {{ cloudUser: { username?: string, displayName?: string } | null, startRuntime: () => void, ensureAdminOpen?: () => void | Promise<void>, displaySala?: string }} ctx
+ * @param {{ cloudUser: { username?: string, displayName?: string } | null, startRuntime: () => void, ensureAdminOpen?: () => void | Promise<void>, goView?: (view: string) => void, displaySala?: string }} ctx
  */
 export function createConexionRenderers(section, normalizedSala, deps, ctx) {
   const displaySala = String(ctx.displaySala || normalizedSala || '').trim() || normalizedSala;
@@ -95,9 +100,8 @@ export function createConexionRenderers(section, normalizedSala, deps, ctx) {
 
   /** @param {object | null} [room] joined room → status hero + «Tu sala»; null → create / join actions */
   function renderConnectedBody(room = null) {
-    // Stay in Administración when a room switch re-renders from inside it
-    // («Abrir expediente» in Pacientes); every other view returns home.
-    const stayInAdmin = section.dataset.cloudView === 'admin';
+    // The room can connect (or switch) after the user already opened a view such as Equipo.
+    const next = viewAfterRedraw(section.dataset.cloudView, !!ctx.goView);
     const hasCloudSession = !!deps.getCloudSyncToken();
     const chip = resolveCloudConexionChipStatus();
     renderShell(
@@ -113,7 +117,8 @@ export function createConexionRenderers(section, normalizedSala, deps, ctx) {
       chip.detail,
       room ? nubeHeroModel(deps, displaySala, room) : null
     );
-    applyConexionView(section, stayInAdmin ? 'admin' : 'status', { onAdmin: ctx.ensureAdminOpen });
+    if (ctx.goView) ctx.goView(next);
+    else applyConexionView(section, next, { onAdmin: ctx.ensureAdminOpen });
   }
 
   /**

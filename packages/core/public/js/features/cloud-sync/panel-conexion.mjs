@@ -10,6 +10,7 @@ import {
 } from './panel-conexion-runtime.mjs';
 import {
   bootstrapConexionState,
+  buildConexionGoView,
   mountAdminShell,
   wireConexionClicks,
   wireTeamsChangedListener,
@@ -189,6 +190,7 @@ export function mountNubeSection(root, deps) {
     toggleAdminPanel,
   };
 
+  cloudUserRef.goView = buildConexionGoView(section, deps, ui);
   wireCloudAuthTabs(section);
   wireConexionClicks(section, deps, ui);
   wireTeamsChangedListener(section, deps, ui);
