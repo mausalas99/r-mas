@@ -112,6 +112,14 @@ function eventualidadesCacheSuffix(patientId) {
   return (ev && typeof ev === "object" && ev.updatedAt) || "0";
 }
 
+/** Marks arrive through a pull while the grid is open: they are part of what is on screen. */
+function medAdminMarksSuffix(patientId) {
+  var p = getPatients().find(function (x) {
+    return String(x.id) === String(patientId);
+  });
+  return "|K" + JSON.stringify((p && p.medAdmin) || 0);
+}
+
 function innerTabRenderCacheKey(tab) {
   var pid = String(rt.getActiveId() || "");
   var settings = rt.getSettings();
@@ -133,7 +141,7 @@ function innerTabRenderCacheKey(tab) {
     key += "|N" + ((doc && doc.updatedAt) || "0");
   }
   if (tab === "medAdmin") {
-    key += "|A" + buildMedAdminCacheRevision(pid, getMedRecetaByPatient());
+    key += "|A" + buildMedAdminCacheRevision(pid, getMedRecetaByPatient()) + medAdminMarksSuffix(pid);
   }
   if (tab === "eventualidades") {
     key += "|V" + eventualidadesCacheSuffix(pid);

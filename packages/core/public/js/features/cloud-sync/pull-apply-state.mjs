@@ -2,6 +2,7 @@
  * Pure cloud pull state folding (no renderer/LAN imports — safe for unit tests).
  */
 import { mergeNeumoStudies } from './neumo-studies-sync.mjs';
+import { mergeMedAdmin } from './cloud-sync-clock.mjs';
 
 const ENTRY_SKIP_KEYS = new Set([
   'id',
@@ -63,6 +64,8 @@ export function assembleLabHistoryFromSidecars(sidecarMap) {
  * merged into local state.
  */
 const FIELDS_WIRE_ONLY_KEYS = new Set(['registroFp']);
+/** Older desktops also send the Meds marks inside `fields`, in their local shape: only entries/{id}/medAdmin counts. */
+const FIELDS_IGNORED_KEYS = new Set([...FIELDS_WIRE_ONLY_KEYS, 'medAdmin', 'medAdminSync']);
 
 /** @param {Record<string, unknown>} entry */
 function buildPatientFromCloudEntry(entry) {
@@ -76,11 +79,11 @@ function buildPatientFromCloudEntry(entry) {
     // Leaving the key unset here is what shows the same blank/locked placeholder
     // notes already show in that case, instead of leaking the raw ciphertext object.
     for (const [key, value] of Object.entries(fields)) {
-      if (FIELDS_WIRE_ONLY_KEYS.has(key) || isCiphertext(value)) continue;
+      if (FIELDS_IGNORED_KEYS.has(key) || isCiphertext(value)) continue;
       patient[key] = value;
     }
   }
-  // neumoStudies (R+ Neumo) rides through here as plain; sync-apply merges it by id.
+  // neumoStudies (R+ Neumo) and medAdmin ride through here as plain; sync-apply merges them.
   for (const [key, value] of Object.entries(entry)) {
     if (ENTRY_SKIP_KEYS.has(key) || FIELDS_WIRE_ONLY_KEYS.has(key) || isCiphertext(value)) continue;
     patient[key] = value;
@@ -181,6 +184,10 @@ function foldEntryField(fold, pid, field, value) {
   // kept only the last. Carry the earlier rows so pull-apply can union them back.
   if (field === 'monitoreo' && Array.isArray(prev.monitoreo?.historial)) {
     prev.monitoreoSupersededRows = [...(prev.monitoreoSupersededRows || []), ...prev.monitoreo.historial];
+  }
+  // Same for Meds marks. Kept apart, so pull-apply sees what the room's last blob lacks.
+  if (field === 'medAdmin' && !isCiphertext(prev.medAdmin)) {
+    prev.medAdminSuperseded = mergeMedAdmin(prev.medAdminSuperseded, prev.medAdmin);
   }
   // Two neumoStudies ops in one pull: union by id, never keep only the last.
   prev[field] =
@@ -290,7 +297,7 @@ export function foldCloudOp(fold, op) {
   }
 
   const entryField =
-    /^entries\/([^/]+)\/(note|indicaciones|historiaClinica|eventualidades|monitoreo|medReceta|vpo|listadoProblemas|medPharmProfile|neumoStudies|fields)$/.exec(
+    /^entries\/([^/]+)\/(note|indicaciones|historiaClinica|eventualidades|monitoreo|medReceta|vpo|listadoProblemas|medPharmProfile|medAdmin|neumoStudies|fields)$/.exec(
       path
     );
   if (entryField) {

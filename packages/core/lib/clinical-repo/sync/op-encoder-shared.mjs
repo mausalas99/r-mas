@@ -1,7 +1,7 @@
 /** Shared helpers for clinical-repo → cloud LWW op encoders. */
 
 /** Packed into dedicated LWW paths — must not ride along on `fields`. */
-export const FIELD_SKIP = new Set(['historiaClinica', 'id', 'monitoreo', 'eventualidades']);
+export const FIELD_SKIP = new Set(['historiaClinica', 'id', 'monitoreo', 'eventualidades', 'medAdmin', 'medAdminSync']);
 
 /** @param {string} patientId */
 export function isProjectablePatientId(patientId) {

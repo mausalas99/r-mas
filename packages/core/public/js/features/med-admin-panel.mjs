@@ -3,6 +3,8 @@ import { dayKeyFromIso } from './eventualidades-store.mjs';
 import { medAdminScheduleForItem } from '../med-admin-schedule.mjs';
 import { clearMedAdminPanel, drawMedAdminEmpty, drawMedAdminPanel, drawMedAdminPrnModal } from './med-admin-view.jsx';
 import { showUndoToast } from './workbench/undo-toast.mjs';
+import { cloudSyncNowIso, stampMedAdmin } from './cloud-sync/cloud-sync-clock.mjs';
+import { scheduleCloudSyncPush } from './cloud-sync/mutate-bridge.mjs';
 
 let rt = {
   getActiveId() {
@@ -42,6 +44,13 @@ export function ensureMedAdmin(patient) {
     patient.medAdmin.prnLog = {};
   }
   return patient.medAdmin;
+}
+
+/** One mark made here: stamp it, save it, send it. */
+function saveMark(patient, kind, key, value) {
+  stampMedAdmin(patient, ensureMedAdmin(patient).day, cloudSyncNowIso(), kind, key, value);
+  persistClinicalState();
+  scheduleCloudSyncPush();
 }
 
 export function activeMedItems(patientId) {
@@ -147,10 +156,7 @@ function toggleMedAdminCell(cell, mountEl) {
   if (!patient) return;
   var key = cell.getAttribute('data-med-admin-key');
   if (!key) return;
-  var medAdmin = ensureMedAdmin(patient);
-  if (medAdmin.notAdmin[key]) delete medAdmin.notAdmin[key];
-  else medAdmin.notAdmin[key] = true;
-  persistClinicalState();
+  saveMark(patient, 'dose', key, ensureMedAdmin(patient).notAdmin[key] ? 'given' : 'notGiven');
   renderMedAdminPanel(mountEl);
 }
 
@@ -180,21 +186,13 @@ function renderMedAdminPrnModalContent() {
 function registerPrnDose(itemId, time) {
   var patient = activePatient();
   if (!patient || !time) return;
-  var medAdmin = ensureMedAdmin(patient);
-  if (!medAdmin.prnLog[itemId]) medAdmin.prnLog[itemId] = [];
-  if (medAdmin.prnLog[itemId].indexOf(time) === -1) medAdmin.prnLog[itemId].push(time);
-  persistClinicalState();
+  saveMark(patient, 'prn', itemId, time);
 }
 
 function removePrnDose(itemId, time) {
   var patient = activePatient();
   if (!patient) return;
-  var medAdmin = ensureMedAdmin(patient);
-  var list = medAdmin.prnLog[itemId];
-  if (!list) return;
-  var idx = list.indexOf(time);
-  if (idx !== -1) list.splice(idx, 1);
-  persistClinicalState();
+  saveMark(patient, 'prnRemove', itemId, time);
 }
 
 export function openMedAdminPrnModal() {
@@ -229,10 +227,7 @@ export function openMedAdminPrnModal() {
 function setMedAdminHidden(itemId, hide, mountEl) {
   var patient = activePatient();
   if (!patient) return;
-  var medAdmin = ensureMedAdmin(patient);
-  if (hide) medAdmin.hidden[itemId] = true;
-  else delete medAdmin.hidden[itemId];
-  persistClinicalState();
+  saveMark(patient, 'hidden', itemId, hide);
   renderMedAdminPanel(mountEl);
 }
 

@@ -18,6 +18,7 @@ import { drainSyncedLabSidecarsFromOutbox, splitLabBackfillInOutbox } from './ou
 import { noteCloudOpsAttempted } from './cloud-sync-echo-guard.mjs';
 import { jitterMs } from './cloud-sync-timing.mjs';
 import { monitoreoUpdatedAt } from '../../patient-merge.mjs';
+import { medAdminOpClock, medAdminToWire } from './cloud-sync-clock.mjs';
 import {
   cloudSyncErrorCode,
   noteCloudSyncPull,
@@ -602,7 +603,8 @@ function pickNextOutboxRows(pending, tried, solo) {
   return group;
 }
 
-const MONITOREO_OP_PATH = /^entries\/([^/]+)\/monitoreo$/;
+/** Blobs this client must merge with the room's before a push: estado actual and Meds grid marks. */
+const MONITOREO_OP_PATH = /^entries\/([^/]+)\/(monitoreo|medAdmin)$/;
 
 /** @param {{ ops?: unknown[] }} row */
 function rowHasMonitoreoOp(row) {
@@ -610,11 +612,11 @@ function rowHasMonitoreoOp(row) {
 }
 
 /**
- * Point each queued monitoreo op at this device's current blob, which a pull has
- * just merged with the room's (historial union by row id, see mergeMonitoreo).
+ * Point each queued monitoreo / medAdmin op at this device's current blob, which a pull has
+ * just merged with the room's (historial union by row id, see mergeMonitoreo; marks, see mergeMedAdmin).
  * Clock = newest clock in that blob, never below the queued one.
  * @param {{ ops?: unknown[] }[]} rows outbox rows
- * @param {(patientId: string) => unknown} getLocalMonitoreo
+ * @param {(patientId: string, field: string) => unknown} getLocalMonitoreo monitoreo, or the medAdmin sidecar
  * @returns {{ ops?: unknown[] }[] | null} new rows, or null when no op changed
  */
 export function rebuildMonitoreoOps(rows, getLocalMonitoreo) {
@@ -623,12 +625,13 @@ export function rebuildMonitoreoOps(rows, getLocalMonitoreo) {
     if (!rowHasMonitoreoOp(row)) return row;
     const ops = rowOps(row).map((op) => {
       const m = MONITOREO_OP_PATH.exec(String(op?.path || ''));
-      const mon = m ? getLocalMonitoreo(m[1]) : null;
+      const mon = m ? getLocalMonitoreo(m[1], m[2]) : null;
       if (!mon || typeof mon !== 'object') return op;
       const queuedAt = String(op.updatedAt || '');
-      const rowsAt = monitoreoUpdatedAt(mon);
+      const marks = m[2] === 'medAdmin';
+      const rowsAt = marks ? medAdminOpClock(mon) : monitoreoUpdatedAt(mon);
       changed = true;
-      return { ...op, value: structuredClone(mon), updatedAt: rowsAt > queuedAt ? rowsAt : queuedAt };
+      return { ...op, value: structuredClone(marks ? medAdminToWire({ medAdminSync: mon }) : mon), updatedAt: rowsAt > queuedAt ? rowsAt : queuedAt };
     });
     return { ...row, ops };
   });
@@ -662,9 +665,9 @@ async function pullThenRebuildMonitoreoOps(ctx) {
   ctx.holdMonitoreo = isRoomUnprotected(roomId) && !getCachedRoomDek(roomId);
   if (ctx.holdMonitoreo) return;
   const { getPatients } = await import('../../app-state.mjs');
-  const byId = new Map(getPatients().map((p) => [String(p?.id ?? ''), p?.monitoreo]));
+  const byId = new Map(getPatients().map((p) => [String(p?.id ?? ''), p]));
   // list → replaceAll with no await between: an enqueue cannot slip in and be lost.
-  const next = rebuildMonitoreoOps(ctx.outbox.list(), (pid) => byId.get(pid));
+  const next = rebuildMonitoreoOps(ctx.outbox.list(), (pid, field) => byId.get(pid)?.[field === 'medAdmin' ? 'medAdminSync' : 'monitoreo']);
   if (next) ctx.outbox.replaceAll(next);
   ctx.pullAfterFlush = true;
 }
@@ -750,7 +753,7 @@ async function runFlushOutbox(ctx) {
  * edit is gone for good.
  *
  * Only whole-value fields with no merge of their own. `fields` merges per field
- * clock; monitoreo/eventualidades merge and re-push; labs never drop local sets.
+ * clock; monitoreo/eventualidades/medAdmin merge and re-push; labs never drop local sets.
  * An incoming value newer than the pending one still applies: the Worker will
  * reject our push as stale, so the room's value is the one that wins.
  */

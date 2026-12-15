@@ -3,7 +3,7 @@
  *
  * Scope (2026-09-18): clinical *content* is whole-value encrypted — note, indicaciones,
  * historiaClinica, eventualidades, monitoreo, medReceta, vpo, listadoProblemas, medPharmProfile,
- * labSidecars, todos, clinicalOps.
+ * medAdmin, labSidecars, todos, clinicalOps.
  * Patient identity (entries/{id} root + entries/{id}/fields: nombre, cama, servicio) stays
  * plaintext — Interno's board and the admin census view both read those fields server-side
  * today, and rebuilding them to work on ciphertext is a separate, larger follow-up (see
@@ -38,6 +38,8 @@ const ENTRY_CONTENT_FIELDS = [
   'vpo',
   'listadoProblemas',
   'medPharmProfile',
+  // Meds grid marks; clients merge per mark before push — see cloud-sync-clock.mjs.
+  'medAdmin',
   // R+ Neumo only (core never sends it); clients merge by id before push — see neumo-studies-sync.mjs.
   'neumoStudies',
 ];

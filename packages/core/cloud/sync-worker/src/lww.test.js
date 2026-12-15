@@ -121,6 +121,16 @@ describe('applyOps LWW', () => {
     assert.equal(s.entries.find((e) => e.id === 'p1').medReceta, null);
   });
 
+  it('accepts medAdmin as a whole value and still refuses an unknown entry field', () => {
+    const op = (field, value, updatedAt) => ({ path: `entries/p1/${field}`, value, updatedAt, actorId: 'demo' });
+    const sealed = { enc: 1, iv: 'demo', ct: 'demo' };
+    let r = applyOps(emptyState(), [op('medAdmin', { day: '2026-12-14' }, '2026-12-14T10:00:00.000Z')]);
+    r = applyOps(r.state, [op('medAdmin', sealed, '2026-12-15T10:00:00.000Z'), op('medAdminOtro', {}, '2026-12-15T10:00:00.000Z')]);
+    assert.deepEqual(r.state.entries.find((e) => e.id === 'p1').medAdmin, sealed);
+    assert.deepEqual(r.applied.map((o) => o.path), ['entries/p1/medAdmin']);
+    assert.deepEqual(r.rejected.map((x) => x.reason), ['unsupported_path']);
+  });
+
   it('applies monitoreo entry path independent of fields', () => {
     let s = emptyState();
     ({ state: s } = applyOps(s, [

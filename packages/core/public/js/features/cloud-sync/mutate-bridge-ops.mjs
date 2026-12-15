@@ -1,7 +1,7 @@
 /**
  * Cloud sync LWW op builders — maps patient/bundle shapes to worker ops.
  */
-import { CLOCKLESS_FLOOR_CLOCK } from './cloud-sync-clock.mjs';
+import { CLOCKLESS_FLOOR_CLOCK, medAdminOpClock, medAdminToWire } from './cloud-sync-clock.mjs';
 import {
   stampArtifactEditClocks,
   EDIT_CLOCK_FIELDS,
@@ -23,7 +23,7 @@ import { hasNeumoStudies, neumoStudiesUpdatedAt } from './neumo-studies-sync.mjs
 /** @typedef {{ path: string, value: unknown, updatedAt: string, actorId: string }} CloudSyncOp */
 
 /** Packed into dedicated LWW paths — must not ride along on `fields` with a fresh batch clock. */
-export const FIELD_SKIP = new Set(['historiaClinica', 'id', 'monitoreo', 'eventualidades', 'medReceta', 'neumoStudies']);
+export const FIELD_SKIP = new Set(['historiaClinica', 'id', 'monitoreo', 'eventualidades', 'medReceta', 'neumoStudies', 'medAdmin', 'medAdminSync']);
 
 export { CLOCKLESS_FLOOR_CLOCK };
 
@@ -101,7 +101,7 @@ export function pushCensusFieldsOp(ops, patientId, patient, actorId) {
   );
 }
 
-/** Monitoreo + eventualidades only (no HC) — fits debounced Nube bundle without note/lab quota blow-up. */
+/** Monitoreo + eventualidades + Meds marks only (no HC) — fits debounced Nube bundle without note/lab quota blow-up. */
 export function pushCloudLiveClinicalOps(ops, patientId, patient, actorId) {
   // No content clock → use the patient clock, else the fixed floor — never the batch "now":
   // a fresh "now" on every bundle defeats the echo guard, so each save re-sent every
@@ -138,6 +138,18 @@ export function pushCloudLiveClinicalOps(ops, patientId, patient, actorId) {
         value: patient.neumoStudies,
         actorId,
         updatedAt: neumoStudiesUpdatedAt(patient.neumoStudies),
+      })
+    );
+  }
+  // Meds grid marks, full merged blob. No sidecar = nothing marked since the sync shipped.
+  const medAdmin = patient.medAdminSync ? medAdminToWire(patient) : null;
+  if (medAdmin) {
+    ops.push(
+      cloudOp({
+        path: `entries/${patientId}/medAdmin`,
+        value: medAdmin,
+        actorId,
+        updatedAt: medAdminOpClock(patient.medAdminSync),
       })
     );
   }

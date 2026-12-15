@@ -66,9 +66,11 @@ export function patientBelongsToActiveCloudRoom(patient, context) {
 
 /**
  * @param {string} sala
- * @param {import('./mutate-bridge-ops.mjs').CloudSyncOp[]} ops
+ * @param {import('./mutate-bridge-ops.mjs').CloudSyncOp[]} opsIn
  */
-export async function pushOpsToSalaRoom(sala, ops) {
+export async function pushOpsToSalaRoom(sala, opsIn) {
+  // Meds marks go out only after a pull-merge, and this path pushes to a room we did not pull.
+  const ops = (opsIn || []).filter((op) => !/^entries\/[^/]+\/medAdmin$/.test(String(op?.path || '')));
   if (!ops?.length || !isCloudSyncActive() || !getCloudSyncToken()) {
     return { ok: false, reason: 'inactive' };
   }

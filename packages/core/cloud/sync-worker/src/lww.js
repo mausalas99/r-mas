@@ -364,7 +364,7 @@ function applyOpToState(state, op, userId) {
   }
 
   const entryField =
-    /^entries\/([^/]+)\/(note|indicaciones|historiaClinica|eventualidades|monitoreo|cardioDaily|neumoStudies|cardioSummary|medReceta|vpo|listadoProblemas|medPharmProfile|fields)$/.exec(
+    /^entries\/([^/]+)\/(note|indicaciones|historiaClinica|eventualidades|monitoreo|cardioDaily|neumoStudies|cardioSummary|medReceta|vpo|listadoProblemas|medPharmProfile|medAdmin|fields)$/.exec(
       path
     );
   if (entryField) {
