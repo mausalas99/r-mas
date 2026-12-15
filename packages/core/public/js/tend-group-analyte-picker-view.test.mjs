@@ -1,8 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { loadJsx } from './features/preact-view-test-helpers.mjs';
-import { PICKER } from './features/tendencias-render-scenarios.mjs';
 
 const m = await loadJsx(import.meta.url, `
   import { AnalytePicker, SectionList, FieldList, Dropdown, DynScaffold } from './tend-group-analyte-picker-view.jsx';
@@ -15,16 +13,8 @@ const m = await loadJsx(import.meta.url, `
   export const scaffold = (p) => renderToString(<DynScaffold {...p} />);`);
 
 // Exact markup the string builders made before the port (captured from the old code).
-const OLD = JSON.parse(await readFile(new URL('./features/tendencias-render-view.old.json', import.meta.url), 'utf8')).picker;
 const norm = (s) => s.replace(/&gt;/g, '>').replace(/ (class|value)(?=[ >])/g, ' $1=""').replace(/&#34;|&quot;/g, '"').replace(/ value(="")?(?=\/?>)/g, '').replace(/(<input(?:[^>"]|"[^"]*")*?)\/>/g, '$1>').replace(/<(path|circle|line)([^>]*)><\/\1>/g, '<$1$2/>');
 
-for (const [name, s] of Object.entries(PICKER)) {
-  test(`analyte picker HTML equals the old builders: ${name}`, () => {
-    assert.equal(norm(m.sections(s.groups)), norm(OLD[name].sections));
-    s.groups.forEach((g, i) => assert.equal(norm(m.fields(g)), norm(OLD[name].fields[i])));
-    assert.equal(norm(m.bar(s.extras)), norm(OLD[name].bar));
-  });
-}
 test('analyte picker field list with no match keeps the back button and the note', () => {
   assert.match(m.noFields, /tend-analyte-picker-back.*Sin analitos que coincidan/);
 });

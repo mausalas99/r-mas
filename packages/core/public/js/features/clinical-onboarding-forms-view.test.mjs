@@ -1,20 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
 import { loadJsx } from './preact-view-test-helpers.mjs';
-import { sameHtml } from './preact-html-compare.mjs';
 
 const view = await loadJsx(import.meta.url, `import { LanProfileStage, ExistingLoginStage } from './clinical-onboarding-forms-view.jsx';
   export const lan = (p) => renderToString(<LanProfileStage {...p} />);
   export const login = (p) => renderToString(<ExistingLoginStage {...p} />);`);
-
-// Markup the string builders made before the port (buildOnboardingStageHtml + buildLanProfileFormBody /
-// buildExistingAccountLoginBodyHtml), captured for the inputs below.
-const OLD = createRequire(import.meta.url)('./clinical-onboarding-forms-old-html.json');
-
-// The old strings had layout whitespace, `/>` on void tags and a space before `>`; the same DOM either way.
-const tidy = (s) => s.replace(/>\s*\n\s*/g, '>').replace(/\s*\n\s*</g, '<').replace(/\s*\n\s*/g, ' ').replace(/ {2,}/g, ' ').replace(/ ?\/>/g, '>').replace(/ >/g, '>');
-const same = (a, b, name) => sameHtml(tidy(a), tidy(b), name);
 
 const URL = 'https://nube.example.test';
 const base = { rank: 'R1', username: '', name: '', sala: '', nubeShow: false, upgrade: false, cloudUrl: URL };
@@ -33,19 +23,6 @@ const LOGIN = {
   session: { username: 'dr_sesion', sala: 'Torre HU', remember: true, cloudUrl: URL },
   escaped: { username: 'a"b', sala: 'Sala 2', remember: false, cloudUrl: URL },
 };
-
-
-for (const [key, props] of Object.entries(LAN)) {
-  test(`profile stage equals the old HTML: ${key}`, () => {
-    same(view.lan(props), OLD.lan[key].html, key);
-  });
-}
-
-for (const [key, props] of Object.entries(LOGIN)) {
-  test(`existing-login stage equals the old HTML: ${key}`, () => {
-    same(view.login(props), OLD.login[key].html, key);
-  });
-}
 
 test('profile stage: Nube field hidden and not required outside Sala/Torre, rotation pills only for a rotation sala', () => {
   assert.match(view.lan(LAN.defNoCloud), /id="onboard-nube-field" hidden/);

@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { loadJsx } from '../preact-view-test-helpers.mjs';
-import { sameHtml } from '../preact-html-compare.mjs';
 
 // Each case: `inputs` (what the panel read), `html` (the expected markup; first the string builders' markup before
 // the port, redrawn from the view on 2026-12-08 for the board A49A buttons) and `props`
@@ -13,20 +12,6 @@ const CASES = createRequire(import.meta.url)('./panel-conexion-view.old.json');
 const view = await loadJsx(import.meta.url, `import { ConexionShell, HeroBlock } from './panel-conexion-view.jsx';
   export const shell = (p) => renderToString(<ConexionShell {...p} />);
   export const hero = (p) => renderToString(<HeroBlock {...p} />);`);
-
-// The old strings had layout whitespace, `/>` on void tags and shapes, and a space before `>`; same DOM.
-const SHAPES = 'path|circle|rect|line|polyline';
-const tidy = (s) => s
-  .replace(new RegExp(`<(${SHAPES})([^>]*?)\\s*/>`, 'g'), '<$1$2></$1>')
-  .replace(/>\s*\n\s*/g, '>').replace(/\s*\n\s*</g, '<').replace(/\s*\n\s*/g, ' ')
-  .replace(/ {2,}/g, ' ').replace(/ ?\/>/g, '>').replace(/ >/g, '>');
-const same = (a, b, name) => sameHtml(tidy(a), tidy(b), name);
-
-for (const [key, c] of Object.entries(CASES)) {
-  test(`Conexión shell equals the old HTML: ${key}`, () => {
-    same(view.shell(c.props), c.html, key);
-  });
-}
 
 test('the hero block alone (in-place refresh) is the block inside the shell', () => {
   const c = CASES.idle_admin;

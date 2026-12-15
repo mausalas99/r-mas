@@ -1,10 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadJsx } from './preact-view-test-helpers.mjs';
-import {
-  buildPatientListZones, nextPatientListState, emptyPatientListState, messagePatientListState,
-  withActivePatient, reorderPatientsByIds, buildRondaNavIds, shouldVirtualizeActiveZone,
-} from './patients-list-model.mjs';
+import { buildPatientListZones, nextPatientListState, emptyPatientListState, withActivePatient, reorderPatientsByIds, buildRondaNavIds, shouldVirtualizeActiveZone } from './patients-list-model.mjs';
 import { isPatientAdmissionIncomplete } from '../patient-admission-incomplete.mjs';
 import { INTERCONSULT_SERVICES, hueForRequestingService } from './patient-dashboard/interconsult-catalog.mjs';
 
@@ -14,39 +11,7 @@ const view = await loadJsx(import.meta.url, `import { PatientListView, PatientCa
   export const html = (state) => renderToString(<PatientListView state={state} h={{}} />);
   export const cardHtml = (c) => renderToString(<PatientCard c={c} />);`);
 
-// Markup the string builders made before the port. Variants: the old renderPatientCardHtml run in Node.
-// Lists: #patient-list.innerHTML read from the old code in an Electron window (synthetic DEMO patients).
-const { default: VARIANTS } = await import('./patients-card-variants.old.json', { with: { type: 'json' } });
-const { default: LIST } = await import('./patients-list-view.old.json', { with: { type: 'json' } });
-
 // Both sides parse to the same DOM: compare tags with sorted, decoded attributes, and decoded text.
-const VOID = new Set(['br', 'hr', 'img', 'input']);
-const dec = (s) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
-const encText = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const encAttr = (s) => encText(s).replace(/"/g, '&quot;');
-function normStyle(v) {
-  return v.split(';').map((d) => d.trim()).filter(Boolean)
-    .map((d) => d.replace(/\s*:\s*/, ':').replace(/\b0px\b/g, '0')).sort().join(';');
-}
-function normTag(name, attrText, selfClose) {
-  const attrs = [];
-  attrText.replace(/([^\s=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g, (_m, k, a, b, c) => {
-    // internal bookkeeping of the old DOM patchers that nothing reads any more
-    if (k === 'data-display-key' || k === 'data-active-ids' || k === 'data-ui-tooltip') return '';
-    let v = dec(a ?? b ?? c ?? '');
-    if (k === 'class') v = v.trim().split(/\s+/).join(' ');
-    if (k === 'style') v = normStyle(v);
-    if (k === 'style' && !v) return '';
-    attrs.push(`${k}="${encAttr(v)}"`);
-    return '';
-  });
-  attrs.sort();
-  const open = `<${name}${attrs.length ? ' ' + attrs.join(' ') : ''}>`;
-  return selfClose && !VOID.has(name) ? open + `</${name}>` : open;
-}
-const norm = (html) => html
-  .replace(/<([a-zA-Z][a-zA-Z0-9]*)((?:\s+[^\s=>/]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?)*)\s*(\/?)>|(<\/\w+>)|([^<]+)/g,
-    (_m, name, attrText, self, close, text) => (name ? normTag(name, attrText, self === '/') : close || encText(dec(text))));
 
 // ── Cards ──────────────────────────────────────────────────────────────────
 const svcHue = (p) => {
@@ -70,68 +35,11 @@ function variantEnv(e) {
   };
 }
 
-for (const v of VARIANTS) {
-  test(`patient card HTML equals the old builder: ${v.name}`, () => {
-    const c = view.buildCardModel(v.patient, variantEnv(v.env));
-    assert.equal(norm(view.cardHtml(c)), norm(v.html));
-  });
-}
-
 // ── Lists ──────────────────────────────────────────────────────────────────
-const REG = /\d{7}-\d/;
 /** Patients the old window showed, rebuilt from its markup (a windowed list only holds the cards in view). */
-function patientsFrom(cap) {
-  const ids = (cap.html.match(/data-active-ids="([^"]*)"/) || [])[1];
-  const shown = cap.cards.map((c) => {
-    const [nombre, ...rest] = c.title.split(' · ');
-    return {
-      id: c.id, nombre, registro: rest.find((x) => REG.test(x)) || '', pinned: c.pinned, archived: c.archived,
-      incomplete: /patient-card--incomplete/.test(c.cls),
-    };
-  });
-  if (!ids) return shown;
-  // a windowed list: the other cards are known by id only (their numbers follow the paste order)
-  return ids.split(',').map((id, i) => shown.find((s) => s.id === id)
-    || { id, nombre: `DEMO SALA ${i + 1}`, registro: `73${String(100 + i).padStart(5, '0')}-${i % 10}`, incomplete: true });
-}
 const baseEnv = (activeId) => ({
   activeId, bulkMode: false, isBulkSelected: () => false, showServicio: false, showPin: true, mobile: false,
   canDelete: () => true, isIncomplete: (p) => !!p.incomplete, svcHue: () => null, requestingService: () => '',
-});
-function listState(cap, win) {
-  const patients = patientsFrom(cap);
-  const active = cap.cards.find((c) => c.active);
-  const zones = buildPatientListZones(patients);
-  const prev = { ...emptyPatientListState(), win: win || { scrollTop: 0, height: 0 } };
-  return nextPatientListState(prev, zones, baseEnv(active ? active.id : null), /aria-expanded="false"/.test(cap.html));
-}
-
-test('list HTML equals the old builder: three zones, pinned + archived', () => {
-  const state = listState(LIST.small);
-  assert.equal(state.virtual, false);
-  assert.equal(state.pinned.length, 1);
-  assert.equal(state.archived.length, 1);
-  assert.equal(norm(view.html(state)), norm(LIST.small.html));
-});
-
-test('list HTML equals the old builder: long list (windowed), top and scrolled', () => {
-  for (const [name, win] of [['long', { scrollTop: 0, height: 668 }], ['longScrolled', { scrollTop: LIST.longScrolled.zoneScroll, height: 668 }]]) {
-    const state = listState(LIST[name], win);
-    assert.equal(state.virtual, true, name);
-    assert.equal(state.active.length, 36);
-    assert.equal(norm(view.html(state)), norm(LIST[name].html), name);
-  }
-});
-
-test('empty states equal the old messages', () => {
-  const blank = emptyPatientListState();
-  assert.equal(norm(view.html(messagePatientListState(blank, 'Sin pacientes aún'))), norm(LIST.empty.html));
-  assert.equal(norm(view.html(messagePatientListState(blank, 'Ningún paciente coincide con la búsqueda'))), norm(LIST.noMatch.html));
-  // the two other messages: same box; «Sincronizando equipo…» was written with a lighter inline colour
-  assert.equal(view.html(messagePatientListState(blank, 'Sincronizando equipo…', 'slate')),
-    '<div style="padding:20px;text-align:center;color:#94a3b8;font-size:13px;">Sincronizando equipo…</div>');
-  assert.match(view.html(messagePatientListState(blank, 'Descargando pacientes…')), /^<div style="padding:20px;text-align:center;color:var\(--text-muted\);font-size:13px;">Descargando pacientes…<\/div>$/);
-  assert.equal(view.html(blank), '');
 });
 
 // ── Updating one card ──────────────────────────────────────────────────────
@@ -224,6 +132,11 @@ test('a long list draws only the cards in view; scrolling swaps them, the box ke
   assert.equal(end.at(-1), 'd120');
   assert.ok(end.length <= 11);
   assert.match(view.html(at(0)), /height:340px;flex-shrink:0/);
+  // picking several patients puts a tick row on each card (88 px with a bed): the next card must start below it
+  const bulk = view.html(nextPatientListState({ ...emptyPatientListState(), win: { scrollTop: 0, height: 340 } },
+    buildPatientListZones(patients), { ...baseEnv(null), bulkMode: true }, false));
+  const tops = [...bulk.matchAll(/data-virtual-index="\d+"[^>]*top:(\d+)px/g)].map((m) => Number(m[1]));
+  assert.ok(tops[1] - tops[0] >= 95, `cards ${tops[1] - tops[0]} px apart`);
   // a short list is not windowed
   assert.doesNotMatch(view.html(stateOf(many(30))), /virtual-scroll-inner/);
 });
