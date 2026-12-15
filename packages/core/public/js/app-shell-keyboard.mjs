@@ -22,6 +22,7 @@ import { markTabShortcutsAdopted } from './keyboard-shortcuts-nudge.mjs';
 import { copyTeamLabsForToday } from './features/patients-list/copy-team-labs.mjs';
 import { copyTeamCultivos } from './features/patients-list/copy-team-cultivos.mjs';
 import { copyTeamEstadoActualForToday } from './features/patients-list/copy-team-estado-actual.mjs';
+import { patientsVisibleInSidebar, patientMatchesSearch } from './features/patients-scope.mjs';
 import { getActiveInnerTab } from './features/expediente-navigation.mjs';
 import { rt } from './features/app-tabs-runtime.mjs';
 import { eaHasCopyableContent, copiarEstadoActualTexto } from './features/estado-actual-panel.mjs';
@@ -152,12 +153,14 @@ function handleShellPaletteShortcut(e, key) {
 function handleShellCopyTeamLabsShortcut(e, key, showToast) {
   if (key !== 'c' || !e.shiftKey || e.altKey) return false;
   e.preventDefault();
+  // Same list the sidebar shows: census filters + search box.
+  var visible = patientsVisibleInSidebar().filter(patientMatchesSearch);
   if (rt.getActiveAppTab() === 'nota' && getActiveInnerTab() === 'estadoActual') {
-    copyTeamEstadoActualForToday(showToast);
+    copyTeamEstadoActualForToday(showToast, visible);
   } else if (getActiveInnerTab() === 'cult') {
-    copyTeamCultivos(showToast);
+    copyTeamCultivos(showToast, visible);
   } else {
-    copyTeamLabsForToday(showToast);
+    copyTeamLabsForToday(showToast, visible);
   }
   return true;
 }

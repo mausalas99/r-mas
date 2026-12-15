@@ -75,7 +75,7 @@ export function LegendItem({ m }) {
   return (
     <>
       <input type="checkbox" class="tend-group-legend-check" data-field={m.fk} checked={m.checked} />{' '}
-      <input type="color" class="tend-group-legend-color" data-field={m.fk} value={m.color} />{' '}
+      <input type="color" class="tend-group-legend-color" aria-label={`Color de ${m.label}`} data-field={m.fk} value={m.color} />{' '}
       <span class="tend-legend-name">{m.label}</span>
       <Spark points={m.points} color={m.color} />
       <span class="tend-legend-pc">{m.change}</span>

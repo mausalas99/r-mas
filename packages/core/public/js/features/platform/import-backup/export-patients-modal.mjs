@@ -1,4 +1,5 @@
 /** Modal to pick multiple patients for JSON export (Ajustes → Exportar pacientes…). */
+import { removeFaded } from '../../../ui-motion.mjs';
 import { getPatients, persistClinicalState } from '../../../app-state.mjs';
 import { isTourDemoPatientId } from '../../../tour-demo-patient.mjs';
 import { patientsVisibleInSidebar } from '../../patients-scope.mjs';
@@ -58,7 +59,7 @@ function syncExportPatientsActions(backdrop) {
 }
 
 function closeExportPatientsModal(backdrop) {
-  if (backdrop && backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
+  removeFaded(backdrop);
 }
 
 function exportPatientsItems(candidates, activeId) {

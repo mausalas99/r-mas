@@ -1,4 +1,5 @@
 // Lab panel — workbench: limpiar, enviar, bulk paste storage
+import { removeFaded } from '../ui-motion.mjs';
 import { closeLabSomeTablesModal } from './lab-some-tables-modal.mjs';
 import { closeLabPasteModal } from './lab-paste-modal.mjs';
 import {
@@ -63,33 +64,48 @@ function openLabPatientPicker(opts) {
   var titleText = String(options.title || '¿A qué paciente enviar los labs?');
   var overlay = document.createElement('div');
   overlay.id = 'lab-picker-overlay';
-  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;';
+  overlay.className = 'lab-conflict-backdrop';
   var box = document.createElement('div');
-  box.style.cssText = 'background:#1f2937;border-radius:10px;padding:20px;min-width:260px;max-width:360px;width:90%;';
-  var title = document.createElement('div');
+  box.className = 'lab-conflict-modal material-glass wb-modal';
+  box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-modal', 'true');
+  box.setAttribute('aria-label', titleText);
+  function close() {
+    document.removeEventListener('keydown', onKey);
+    removeFaded(overlay);
+  }
+  function onKey(ev) { if (ev.key === 'Escape') close(); }
+  document.addEventListener('keydown', onKey);
+  var head = document.createElement('header');
+  head.className = 'wb-modal-head';
+  var title = document.createElement('h3');
+  title.className = 'wb-modal-title';
   title.textContent = titleText;
-  title.style.cssText = 'color:#f9fafb;font-size:14px;font-weight:600;margin-bottom:14px;';
-  box.appendChild(title);
-  getPatients().forEach(function(p) {
+  var x = document.createElement('button');
+  x.type = 'button';
+  x.className = 'wb-btn wb-btn-ghost wb-btn-icon wb-modal-close';
+  x.setAttribute('aria-label', 'Cerrar');
+  x.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>';
+  x.onclick = close;
+  head.append(title, x);
+  var body = document.createElement('div');
+  body.className = 'wb-modal-body lab-picker-list';
+  getPatients().forEach(function (p) {
     var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'wb-btn wb-btn-secondary';
     btn.textContent = p.nombre + (p.registro ? '  •  ' + p.registro : '');
-    btn.style.cssText = 'display:block;width:100%;text-align:left;background:#374151;color:#f3f4f6;border:none;border-radius:6px;padding:10px 12px;margin-bottom:8px;cursor:pointer;font-size:13px;';
-    btn.onmouseenter = function(){ this.style.background='#4b5563'; };
-    btn.onmouseleave = function(){ this.style.background='#374151'; };
-    btn.onclick = function() {
-      document.body.removeChild(overlay);
+    btn.title = btn.textContent;
+    btn.onclick = function () {
+      close();
       rt.selectPatient(p.id);
       onPick(p.id);
     };
-    box.appendChild(btn);
+    body.appendChild(btn);
   });
-  var cancelBtn = document.createElement('button');
-  cancelBtn.textContent = 'Cancelar';
-  cancelBtn.style.cssText = 'display:block;width:100%;background:transparent;color:#9ca3af;border:1px solid #374151;border-radius:6px;padding:8px;cursor:pointer;font-size:13px;margin-top:4px;';
-  cancelBtn.onclick = function() { document.body.removeChild(overlay); };
-  box.appendChild(cancelBtn);
+  box.append(head, body);
   overlay.appendChild(box);
-  overlay.onclick = function(e){ if(e.target===overlay) document.body.removeChild(overlay); };
+  overlay.onclick = function (e) { if (e.target === overlay) close(); };
   document.body.appendChild(overlay);
 }
 
@@ -311,11 +327,11 @@ async function showLabConflictModal(newLines, existingDate) {
   drawLabConflictModal(backdrop, existingDate);
   document.body.appendChild(backdrop);
   document.getElementById('btn-conflict-move').onclick = function() {
-    document.body.removeChild(backdrop);
+    removeFaded(backdrop);
     insertLabsAsAnteriorThenRecent(newLines);
   };
   document.getElementById('btn-conflict-replace').onclick = function() {
-    document.body.removeChild(backdrop);
+    removeFaded(backdrop);
     var activeLab = labPanelBridge.getActiveLab();
     if (!getNotes()[rt.getActiveId()]) getNotes()[rt.getActiveId()] = {};
     pushLabHistory(
@@ -341,7 +357,7 @@ async function showLabConflictModal(newLines, existingDate) {
     rt.switchInnerTab('notas');
   };
   document.getElementById('btn-conflict-cancel').onclick = function() {
-    document.body.removeChild(backdrop);
+    removeFaded(backdrop);
   };
 }
 

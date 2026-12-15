@@ -395,7 +395,6 @@ html.ui-density-guardia #lan-connection-banner {
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-md);
-  animation: modal-in var(--modal-in-dur) var(--modal-in-ease);
 }
 
 #entrega-modal-backdrop .entrega-nav-btn {
@@ -2040,7 +2039,6 @@ html.dark #entrega-modal-backdrop .modal.entrega-modal {
     max(12px, env(safe-area-inset-bottom, 0px));
   overflow: hidden;
   overscroll-behavior: none;
-  animation: fade-in var(--dur-fast) var(--ease-out);
 }
 
 body.clinical-teams-modal-open {
@@ -2072,7 +2070,6 @@ html.electron-macos-inset-bar #clinical-teams-backdrop.clinical-teams-backdrop.o
   border-radius: var(--radius-container);
   border: 1px solid color-mix(in oklab, var(--border) 90%, transparent);
   box-shadow: var(--shadow-md);
-  animation: modal-in var(--modal-in-dur) var(--modal-in-ease);
 }
 
 .clinical-teams-modal-head {
@@ -5005,6 +5002,14 @@ html.ui-density-guardia #btn-clinical-lan-connect {
   opacity: 0.4;
 }
 
+/* The ring fades in and out instead of snapping. */
+[data-drop-team-id] {
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+
 /* Whole row (or the Mi equipo grid) lights up while a card is over it: a solid
    ring, no dashed outline cutting across the cards. */
 .ic-drop-over {
@@ -5493,7 +5498,7 @@ dialog.clinical-teams-dialog[open] {
 }
 .ic-timer__btn--go {
   background: var(--action);
-  color: #fff;
+  color: var(--color-on-accent);
 }
 .ic-stats {
   display: inline-flex;
@@ -5825,7 +5830,7 @@ dialog.clinical-teams-dialog[open] {
   border: 1px solid var(--action);
   border-radius: 999px;
   background: var(--action);
-  color: #fff;
+  color: var(--color-on-accent);
   font-weight: 600;
   text-decoration: none;
 }

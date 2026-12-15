@@ -45,8 +45,8 @@ export const SHORTCUT_GROUPS = [
       { keys: ['⌘', 'M'], label: 'Manejo' },
       { keys: ['⌘', '⇧', 'S'], label: 'Guardar paciente activo' },
       { keys: ['⌘', 'C'], label: 'Copiar página del paciente', hint: 'Labs o Estado actual, sin texto seleccionado' },
-      { keys: ['⌘', '⇧', 'C'], label: 'Copiar labs del equipo', hint: 'Solo pacientes fijados' },
-      { keys: ['⌘', '⇧', 'C'], label: 'Copiar cultivos del equipo', hint: 'En Cultivos: positivos y negativos, solo fijados' },
+      { keys: ['⌘', '⇧', 'C'], label: 'Copiar labs del equipo', hint: 'Fijados del filtro activo' },
+      { keys: ['⌘', '⇧', 'C'], label: 'Copiar cultivos del equipo', hint: 'En Cultivos: positivos y negativos, fijados del filtro activo' },
     ],
   },
   {

@@ -71,6 +71,8 @@ function showScrim(scrim) {
   scrim.classList.add('ui-overlay-scrim');
   scrim.hidden = false;
   scrim.style.display = '';
+  scrim.style.pointerEvents = '';
+  scrim.classList.remove('is-closing');
   scrim.setAttribute('aria-hidden', 'false');
 }
 
@@ -173,9 +175,12 @@ export function openDialog(opts) {
   function closeLayer(reason) {
     if (closed) return;
     closed = true;
+    // Closed while it opens: go on from the drawn pose. The page takes clicks at once.
+    var now = getComputedStyle(panel);
+    var closeKf = { opacity: [Number(now.opacity), 0] };
+    if (!reduced) closeKf.transform = ['scale(' + new DOMMatrix(now.transform).a + ')', 'scale(0.95)'];
     if (animControls) animControls.stop();
-    var closeKf = { opacity: [1, 0] };
-    if (!reduced) closeKf.transform = ['scale(1)', 'scale(0.95)'];
+    if (scrim) { scrim.style.pointerEvents = 'none'; scrim.classList.add('is-closing'); }
     afterSpring(runSpring(panel, closeKf, DIALOG_CLOSE_SPRING), cleanup);
     void reason;
   }

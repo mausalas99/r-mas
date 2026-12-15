@@ -27,6 +27,7 @@ import {
   startOnboardingBootProgress,
   stopOnboardingBootProgress,
 } from './clinical-onboarding-boot-progress.mjs';
+import { scrollBehavior } from '../ui-motion.mjs';
 
 export const CLINICAL_ONBOARDING_MAIN_ID = 'clinical-onboarding-main';
 export const CLINICAL_ONBOARDING_ACTIVE_CLASS = 'clinical-onboarding-active';
@@ -157,7 +158,7 @@ export function wireOnboardingSessionRecoveryOnce(host) {
 export function focusMainClinicalOnboarding() {
   const host = getClinicalOnboardingMainHost();
   if (!host) return false;
-  host.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  host.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() });
   return true;
 }
 
@@ -348,6 +349,9 @@ async function showMainClinicalOnboardingBody() {
   if (needsOnboardingShell()) {
     await resumeStoredCloudTokenIfPresent();
   }
+  // Until the session is loaded the gate says "no profile". Load it before drawing,
+  // or a set-up user sees the page turn into "Preparando R+" and back at every start.
+  if (needsOnboardingShell() && !getClinicalOnboardingMainHost()) await ensureClinicalPanelSession();
 
   if (!needsOnboardingShell()) {
     hideMainClinicalOnboarding();

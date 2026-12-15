@@ -3,6 +3,7 @@ import { clinicalSessionContext } from '../../clinical-access-runtime.mjs';
 import { canManageTeamRoster } from '../../clinical-privileges.mjs';
 import { getClinicalTeamsPanelHost } from '../clinical-panel-host.mjs';
 import { openConfirm } from '../workbench/confirm.mjs';
+import { toggleHeight } from '../../ui-motion.mjs';
 import { dbApi, toast, currentUserId } from './shared.mjs';
 import { publishClinicalTeamsAfterChange, toastTeamPublishResult } from './teams-guardia-bridge.mjs';
 import { refreshTeamsUiAfterChange } from './teams-roster-shell.mjs';
@@ -10,7 +11,7 @@ import { refreshTeamsUiAfterChange } from './teams-roster-shell.mjs';
 function closeTeamEditPanels(exceptPanel) {
   document.querySelectorAll('.clinical-teams-edit-panel').forEach((panel) => {
     if (exceptPanel && panel === exceptPanel) return;
-    panel.hidden = true;
+    toggleHeight(panel, false);
   });
 }
 
@@ -41,7 +42,7 @@ export function wireTeamManageModalDelegation() {
       const panel = card?.querySelector('.clinical-teams-edit-panel');
       if (panel instanceof HTMLElement) {
         closeTeamEditPanels(panel);
-        panel.hidden = !panel.hidden;
+        toggleHeight(panel);
       }
       return;
     }
@@ -49,7 +50,7 @@ export function wireTeamManageModalDelegation() {
     const cancelBtn = target.closest('.clinical-teams-edit-cancel');
     if (cancelBtn) {
       const panel = cancelBtn.closest('.clinical-teams-edit-panel');
-      if (panel instanceof HTMLElement) panel.hidden = true;
+      if (panel instanceof HTMLElement) toggleHeight(panel, false);
       return;
     }
 

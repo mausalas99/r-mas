@@ -4,7 +4,7 @@ import { getPatients, getNotes, persistClinicalState } from "../app-state.mjs";
 import { isModeSala } from "../mode-features.mjs";
 import { stampDocUpdatedAt } from "../patient-merge.mjs";
 import { scheduleCloudSyncPush } from "./cloud-sync/mutate-bridge.mjs";
-import { closeModalAnimated, flashCopied } from "../ui-motion.mjs";
+import { removeFaded, closeModalAnimated, flashCopied } from "../ui-motion.mjs";
 import { ensureMonitoreo, migratePatientMonitoreo } from "./estado-actual-data.mjs";
 import { formatNmDietClause } from "./estado-actual-diet-text.mjs";
 import { resolveHemodynamicLabel } from "./estado-actual-text-build.mjs";
@@ -150,16 +150,16 @@ export function openSOAPModal() {
       function (view) {
         view.drawSoapReplaceConfirm(backdrop, {
           onCancel: function () {
-            backdrop.remove();
+            removeFaded(backdrop);
           },
           onReplace: function () {
-            backdrop.remove();
+            removeFaded(backdrop);
             document.getElementById("soap-modal-backdrop").classList.add("open");
           },
         });
       },
       function () {
-        backdrop.remove();
+        removeFaded(backdrop);
       }
     );
   } else {

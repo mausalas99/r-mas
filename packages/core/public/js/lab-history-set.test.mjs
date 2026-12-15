@@ -207,4 +207,18 @@ describe('lab-history-set', () => {
     assert.match(text, /01\/06 14:00/);
     assert.doesNotMatch(text, /Hb 12/);
   });
+
+  it('groupLabHistoryByDay quita sets migrados cuyas filas ya están en sets reales', () => {
+    const sets = [
+      { id: '1', fecha: '01/06/2026', hora: '08:00', resLabs: ['BH\tHb 10'] },
+      { id: '2', fecha: '02/06/2026', hora: '09:00', resLabs: ['BH\tHb 12', 'QS\tGlu 90'] },
+      { id: 'migrated-recent', fecha: '01/06/2026', hora: '07:42', resLabs: ['BH\tHb 12', 'BH\tHb 10', 'QS\tGlu 90'] },
+      { id: 'migrated-anterior', fecha: 'Anterior', hora: '', resLabs: ['BH\tHb 9'] },
+    ];
+    const groups = groupLabHistoryByDay(sets);
+    const ids = groups.flatMap((g) => g.sets.map((s) => s.id));
+    assert.deepEqual(ids.sort(), ['1', '2', 'migrated-anterior']);
+    const text = buildEstudiosCopyLinesFromLabSets(sets).join('\n');
+    assert.equal(text.match(/Hb 12/g).length, 1);
+  });
 });

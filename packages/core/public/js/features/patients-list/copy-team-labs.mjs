@@ -7,8 +7,9 @@ import { formatLabsForCensoCompact } from '../../censo-labs-format.mjs';
 import { formatPatientNameForCenso } from '../../censo-build.mjs';
 import { copyTableText } from '../../tend-export.mjs';
 
-export function buildTeamLabsCopyText() {
-  var pinned = getPatients().filter(function (p) {
+/** @param {object[]} [patients] scope to pick fijados from; defaults to every patient. */
+export function buildTeamLabsCopyText(patients) {
+  var pinned = (patients || getPatients()).filter(function (p) {
     return p && p.pinned && !p.archived;
   });
 
@@ -23,8 +24,8 @@ export function buildTeamLabsCopyText() {
 }
 
 /** @param {(msg: string, type?: string) => void} showToast */
-export function copyTeamLabsForToday(showToast) {
-  var built = buildTeamLabsCopyText();
+export function copyTeamLabsForToday(showToast, patients) {
+  var built = buildTeamLabsCopyText(patients);
   if (!built.text) {
     showToast('No hay laboratorios de hoy en los pacientes fijados.', 'info');
     return;

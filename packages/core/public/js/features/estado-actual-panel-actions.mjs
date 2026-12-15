@@ -1,4 +1,5 @@
 /** EA panel actions — registro submit, guardar/copiar, propuestas. */
+import { removeFaded } from '../ui-motion.mjs';
 import { persistClinicalState, getMedRecetaByPatient, getNotes } from '../app-state.mjs';
 import { stampDocUpdatedAt } from '../patient-merge.mjs';
 import { scheduleCloudSyncPush } from './cloud-sync/mutate-bridge.mjs';
@@ -28,10 +29,11 @@ import {
   parseGlucometriasFromForm,
   parseBombaFromForm,
 } from './estado-actual-panel-parse-form.mjs';
+import { flagEaGaps, paintEaGaps } from './estado-actual-gap-marks.mjs';
 import { validateVitalSeriesTurnLimits } from './estado-actual-panel-vitals.mjs';
 import { isOpenShiftRow, openShiftDefaultHm } from './estado-actual-registro-defaults.mjs';
 import { liveHistorial } from './estado-actual-data-model.mjs';
-import { estadoActualTextToClipboardPayload } from './estado-actual-clipboard.mjs';
+import { estadoActualTextToClipboardPayload, eaGapWarning } from './estado-actual-clipboard.mjs';
 import { MAX_VITAL_READINGS_PER_DAY } from './estado-actual-vital-series.mjs';
 import {
   confirmAllMedProposals,
@@ -294,10 +296,19 @@ export async function estadoActualGuardarCopiar() {
   persistEstadoActualTexto(patient, text);
   var copyPayload = estadoActualTextToClipboardPayload(getEstadoActualTextForPatient(patient, { bold: true }));
   var ok = await getEaPanelRuntime().copyToClipboardSafe(copyPayload.text, copyPayload.html);
+  var gaps = markCopiedGaps(patient, copyPayload.text);
   getEaPanelRuntime().showToast(
-    ok ? 'Estado Actual guardado y copiado' : 'Guardado, pero no se pudo copiar',
-    ok ? 'success' : 'error'
+    ok ? 'Estado Actual guardado y copiado' + (gaps ? '. ' + gaps : '') : 'Guardado, pero no se pudo copiar',
+    ok ? (gaps ? 'warn' : 'success') : 'error'
   );
+}
+
+/** Marks the empty boxes on screen; returns the warning for the toast. */
+function markCopiedGaps(patient, text) {
+  var warning = eaGapWarning(text);
+  if (warning) flagEaGaps(patient.id);
+  paintEaGaps(patient);
+  return warning;
 }
 
 function navigateToNotasAfterEaSend() {
@@ -317,13 +328,13 @@ function showEaReplaceEvolucionConfirm(onReplace) {
     backdrop.className = 'lab-conflict-backdrop';
     backdrop.id = 'ea-note-confirm-backdrop';
     var altsOpen = false;
-    var dismiss = function () { backdrop.remove(); };
+    var dismiss = function () { removeFaded(backdrop); };
     // Preact keeps the same buttons across repaints, so wire once by delegation.
     backdrop.addEventListener('click', function (ev) {
       var t = /** @type {Element} */ (ev.target);
       if (t === backdrop) return dismiss();
       if (t.closest('[data-rec-accept]')) {
-        backdrop.remove();
+        removeFaded(backdrop);
         onReplace();
       } else if (t.closest('[data-rec-alts]')) {
         altsOpen = !altsOpen;
@@ -464,7 +475,11 @@ export async function copiarEstadoActualTexto() {
   }
   var payload = estadoActualTextToClipboardPayload(text);
   var ok = await getEaPanelRuntime().copyToClipboardSafe(payload.text, payload.html);
-  getEaPanelRuntime().showToast(ok ? 'Texto copiado al portapapeles' : 'No se pudo copiar', ok ? 'success' : 'error');
+  var gaps = markCopiedGaps(patient, payload.text);
+  getEaPanelRuntime().showToast(
+    ok ? 'Texto copiado al portapapeles' + (gaps ? '. ' + gaps : '') : 'No se pudo copiar',
+    ok ? (gaps ? 'warn' : 'success') : 'error'
+  );
 }
 
 /**

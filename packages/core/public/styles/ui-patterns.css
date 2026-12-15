@@ -560,6 +560,10 @@
   inset: 0;
   border-radius: var(--radius-container, 8px);
 }
+/* The 0x0 button draws no ring itself; base.css excludes it from the global focus rule. */
+.card-open-btn:focus-visible {
+  outline: none;
+}
 .card-open-btn:focus-visible::after {
   outline: 2px solid var(--action);
   outline-offset: -2px;

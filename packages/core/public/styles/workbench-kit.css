@@ -170,7 +170,7 @@
 .wb-btn-danger {
   background: var(--color-danger);
   border: none;
-  color: #fff;
+  color: var(--color-on-accent);
   font: var(--type-wb-button);
   padding: 8px 12px;
 }
@@ -387,7 +387,7 @@
 }
 
 .wb-counter-label--alert {
-  color: var(--color-danger);
+  color: var(--color-danger-deep);
 }
 
 .wb-counter-figure {
@@ -1037,6 +1037,14 @@
 .wb-it-scrim {
   z-index: var(--z-modal-nested);
   padding: 24px;
+  /* Stays in the page when closed: hidden once faded, so Tab cannot reach it. */
+  visibility: hidden;
+  transition: opacity 160ms var(--ease-out), visibility 0s 160ms;
+}
+
+.wb-it-scrim.wb-scrim--open {
+  visibility: visible;
+  transition-delay: 0s;
 }
 
 .wb-it-window {
@@ -1446,7 +1454,17 @@
   padding: 8px 8px;
 }
 
-@container (max-width: 900px) {
+/* Named on the scroller, not on .fit-screen: every box in between must also stop shrinking,
+   or the stacked fields lie on top of each other (48px = card padding). */
+.exp-segment-body--clinico:has(.fit-screen) {
+  container: clinico / inline-size;
+}
+@container clinico (max-width: 948px) {
+  .exp-segment-body--clinico > .exp-segment-panel.active:has(.fit-screen),
+  .rpc-form-stack:has(> .fit-screen),
+  .fit-screen {
+    flex: none;
+  }
   .fit-grid {
     display: flex;
     flex-direction: column;

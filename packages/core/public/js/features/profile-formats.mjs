@@ -26,6 +26,7 @@ import {
 } from "./profile-runtime.mjs";
 import { loadSettings } from "./profile-load.mjs";
 import { closeProfileModal } from "./profile-modal.mjs";
+import { scrollBehavior } from "../ui-motion.mjs";
 
 function ensureInterconsultaModeForFormats() {
   var st = settingsRef();
@@ -64,7 +65,7 @@ function scrollFormatsEditorIntoView() {
       getFormatsEditMode() === "indica"
         ? document.getElementById("indica-form")
         : document.getElementById("note-form");
-    if (root) root.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (root) root.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
   });
 }
 

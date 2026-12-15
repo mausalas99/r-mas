@@ -15,6 +15,8 @@ test('replace-evolución dialog asks before replacing', () => {
 
 test('dialog keeps the ids soap-estado.mjs and the modal dismiss list read', () => {
   assert.match(view.confirm(), /id="soap-confirm-cancel-btn"/);
+  // a button with its own light background keeps the theme's light text in dark: use the app's buttons
+  assert.doesNotMatch(view.confirm(), /<button[^>]*background:/);
   assert.match(view.confirm(), /id="soap-confirm-replace-btn"/);
 });
 
@@ -22,7 +24,7 @@ test('«Copiado ✓»: a copy marks the button that asked for it for 1.2 s, icon
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const button = (text) => {
     const attrs = new Set();
-    const el = { textContent: text, setAttribute: (n) => attrs.add(n), removeAttribute: (n) => attrs.delete(n), has: (n) => attrs.has(n) };
+    const el = { textContent: text, querySelector: () => null, insertAdjacentHTML: () => {}, setAttribute: (n) => attrs.add(n), removeAttribute: (n) => attrs.delete(n), has: (n) => attrs.has(n) };
     el.closest = () => el;
     return el;
   };

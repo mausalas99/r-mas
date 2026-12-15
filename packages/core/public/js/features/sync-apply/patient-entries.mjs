@@ -29,7 +29,7 @@ import {
   filterLabHistorySetsForMobileReference,
   shouldApplyMobileLabHistoryWindow,
 } from '../cloud-mobile/lab-history-window.mjs';
-import { cloudSyncNowIso, CLOCKLESS_FLOOR_CLOCK } from '../cloud-sync/cloud-sync-clock.mjs';
+import { applyMedAdminToPatient, cloudSyncNowIso, CLOCKLESS_FLOOR_CLOCK } from '../cloud-sync/cloud-sync-clock.mjs';
 import { applyNeumoStudiesToPatient } from '../cloud-sync/neumo-studies-sync.mjs';
 import { cloudMedRecetaFingerprint, readMedRecetaFingerprintIndex } from '../cloud-sync/cloud-med-receta-index.mjs';
 
@@ -462,6 +462,12 @@ function applyLanPatientNested(existing, entry, p) {
   var neumo = applyNeumoStudiesToPatient(existing, p.neumoStudies);
   if (neumo.changed) changed = true;
   if (neumo.repush) censusRepushNeeded = true;
+  // Meds grid marks: merge per mark, never clear ours; re-push when we hold marks the room lacks.
+  var marks = applyMedAdminToPatient(existing, p.medAdmin, p.medAdminSuperseded, cloudSyncNowIso(), function (mine, theirs) {
+    return shouldRepushMonitoreo(existing.id + '/medAdmin', mine, theirs);
+  });
+  if (marks.changed) changed = true;
+  if (marks.repush) censusRepushNeeded = true;
   return changed;
 }
 
@@ -666,6 +672,7 @@ function attachOptionalPatientFields(newPat, patient) {
     newPat.eventualidades = patient.eventualidades;
   }
   if (patient.neumoStudies) applyNeumoStudiesToPatient(newPat, patient.neumoStudies);
+  if (applyMedAdminToPatient(newPat, patient.medAdmin, patient.medAdminSuperseded, cloudSyncNowIso()).repush) censusRepushNeeded = true;
 }
 
 /**

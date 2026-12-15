@@ -164,6 +164,8 @@ function mountOneTrendSparkChart(job, history, chartAnim, Chart, mountGen) {
     },
     options: {
       responsive: true,
+      // Up to 60 of these change width while the side pane slides: CSS stretches them, one redraw at the end.
+      resizeDelay: 200,
       maintainAspectRatio: false,
       animation: chartAnim,
       layout: { padding: { left: 4, right: 4, top: 6, bottom: 4 } },

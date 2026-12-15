@@ -238,9 +238,33 @@ function dayGroupLabel(dayKey, sets) {
  * @param {unknown[]} orderedSets
  * @returns {Array<{ dayKey: string, sets: unknown[], label: string }>}
  */
+var MIGRATED_SET_ID = /^migrated-(anterior|recent)$/;
+
+/**
+ * Old migrated sets were refilled from the Estudios note, which is itself built from history,
+ * so their rows are copies of real sets. Drop a migrated set when every row is already in a real set.
+ */
+function dropRedundantMigratedSets(sets) {
+  var realRows = Object.create(null);
+  sets.forEach(function (s) {
+    if (s && s.resLabs && !MIGRATED_SET_ID.test(String(s.id))) {
+      s.resLabs.forEach(function (r) {
+        realRows[String(r == null ? '' : r).trim()] = true;
+      });
+    }
+  });
+  return sets.filter(function (s) {
+    if (!s || !s.resLabs || !MIGRATED_SET_ID.test(String(s.id))) return true;
+    return !s.resLabs.every(function (r) {
+      var t = String(r == null ? '' : r).trim();
+      return !t || realRows[t];
+    });
+  });
+}
+
 export function groupLabHistoryByDay(orderedSets) {
   var byDay = Object.create(null);
-  (orderedSets || []).forEach(function (set) {
+  dropRedundantMigratedSets(orderedSets || []).forEach(function (set) {
     if (!set || !set.resLabs || !set.resLabs.length) return;
     var dk = dayKeyFromLabSet(set);
     if (!byDay[dk]) byDay[dk] = { dayKey: dk, sets: [] };

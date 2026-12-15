@@ -1,7 +1,7 @@
 import { getNotes, getPatients } from '../app-state.mjs';
 import { formatDMYDate, inferFechaLabSetFromId } from '../lab-set-date.mjs';
 import { dedupeTrendSetsForSeries, getSetTrendValueForSeries, buildTendChartLabels, parseFechaLabToMs, normalizeFechaLabHistory } from '../tend-core.mjs';
-import { cancelOverlayClose, closeOverlayAnimated } from '../ui-motion.mjs';
+import { cancelOverlayClose, closeOverlayAnimated, rollText } from '../ui-motion.mjs';
 import { TREND_DETAIL_DOWNSAMPLE, downsampleTrendChartSeries } from '../lab-history-cache.mjs';
 import { loadChartJs } from '../vendor-loader.mjs';
 import { mountRpcDateInput } from '../rpc-date-picker.mjs';
@@ -378,15 +378,13 @@ function scrubTendDetailHero(values, ref, idx) {
     big.dataset.latestAbnormal = big.classList.contains('tend-abnormal') ? '1' : '';
   }
   var v = idx == null ? big.dataset.latest : values[idx] == null ? '—' : String(values[idx]);
-  if (big.textContent === v) return;
-  big.textContent = v;
+  var was = big.textContent;
+  if (was === v) return;
   var n = Number(v);
   big.classList.toggle('tend-abnormal', idx == null
     ? !!big.dataset.latestAbnormal
     : !!ref && Number.isFinite(n) && (n < Number(ref[0]) || n > Number(ref[1])));
-  big.classList.remove('num-roll');
-  void big.offsetWidth;
-  big.classList.add('num-roll');
+  rollText(big, was, v);
 }
 
 function tendDetailChartOptions(title, unit, markerMap, primaryValues, ref) {

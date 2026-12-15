@@ -1,7 +1,7 @@
 /** «Exportar pacientes» dialog. Preact: same DOM, ids and inline styles the string builder wrote. */
 import { render } from 'preact';
 
-const GHOST = 'background:transparent;border:1px solid var(--border);border-radius:6px;padding:8px 14px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;color:var(--text);';
+const GHOST = 'background:transparent;border:1px solid var(--border);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;color:var(--text);';
 
 /** items: [{ id, label, checked }] */
 export function ExportPatientsModal({ items }) {
@@ -27,8 +27,8 @@ export function ExportPatientsModal({ items }) {
       <div style="display:flex;gap:10px;margin-top:14px;justify-content:flex-end;flex-wrap:wrap;">
         <button type="button" id="export-patients-none" style={GHOST}>Quitar todos</button>
         <button type="button" id="export-patients-all" style={GHOST}>Seleccionar todos</button>
-        <button type="button" id="export-patients-cancel" style="background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:8px 16px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;color:var(--text);">Cancelar</button>
-        <button type="button" id="export-patients-ok" disabled aria-disabled="true" style="background:#065F46;color:white;border:none;border-radius:6px;padding:8px 16px;font-size:13px;font-weight:600;font-family:inherit;cursor:not-allowed;opacity:0.55;">Exportar JSON…</button>
+        <button type="button" id="export-patients-cancel" style="background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:8px 16px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;color:var(--text);">Cancelar</button>
+        <button type="button" id="export-patients-ok" disabled aria-disabled="true" style="background:#065F46;color:white;border:none;border-radius:999px;padding:8px 16px;font-size:13px;font-weight:600;font-family:inherit;cursor:not-allowed;opacity:0.55;">Exportar JSON…</button>
       </div>
     </div>
   );

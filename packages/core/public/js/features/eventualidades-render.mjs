@@ -22,6 +22,7 @@ import {
 } from './eventualidades-store.mjs';
 import { removeEventualidadCardEl } from './eventualidades-panel-html.mjs';
 import { drawEventualidadesPanel, drawEventualidadesNoPatient } from './eventualidades-panel-view.jsx';
+import { scrollBehavior } from '../ui-motion.mjs';
 
 let _editingEntryId = null;
 /** @type {Map<string, boolean>} */
@@ -427,7 +428,7 @@ function wireEventualidadesTimeline(mountEl, patient, _store) {
     renderEventualidadesPanel(mountEl);
     const compose = mountEl.querySelector('.ev-compose');
     if (compose && compose.scrollIntoView) {
-      compose.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      compose.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' });
     }
   });
 }

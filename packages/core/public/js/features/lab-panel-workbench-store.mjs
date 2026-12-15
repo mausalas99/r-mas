@@ -323,8 +323,10 @@ function storeBulkLabBlocks(blocks, processable, opts) {
   var skippedDupes = 0;
   /** @type {Record<string, object[]>} */
   var storedByPatient = Object.create(null);
+  var touchedOpenPatient = false;
   processable.forEach(function (block) {
     var patientId = block.patient.id;
+    if (String(patientId || '') === String(rt.getActiveId() || '')) touchedOpenPatient = true;
     var patientReg = String(block.patient.registro || '').trim();
     var okItems = block.reports
       .filter(function (r) {
@@ -357,9 +359,12 @@ function storeBulkLabBlocks(blocks, processable, opts) {
   });
   if (storedSets || mergedSets || skippedDupes) {
     persistClinicalState({ immediate: true });
-    labPanelBridge.setActiveLab(null);
-    renderLabHistoryPanel();
-    rt.refreshTendenciasOrCultivosPanel();
+    // Background patient (Actualizar labs): the open panel must not redraw.
+    if (touchedOpenPatient) {
+      labPanelBridge.setActiveLab(null);
+      renderLabHistoryPanel();
+      rt.refreshTendenciasOrCultivosPanel();
+    }
   }
   return {
     storedSets: storedSets,

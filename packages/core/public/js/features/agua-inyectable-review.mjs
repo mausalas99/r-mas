@@ -1,3 +1,4 @@
+import { removeFaded } from '../ui-motion.mjs';
 import { applyAguaInyectableSuggestion } from '../med-receta-parse.mjs';
 
 function fieldVal(row, f) {
@@ -49,7 +50,7 @@ export async function reviewAguaInyectableAlerts(alerts) {
           });
         });
       }
-      backdrop.remove();
+      removeFaded(backdrop);
       resolve();
     }
     function onKey(ev) {

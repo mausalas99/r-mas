@@ -3,6 +3,7 @@
  * @param {{ title: string, message: string, rows: { id: string, label: string, dia: number }[] }} opts
  * @returns {Promise<Record<string, number> | null>} id → día de hoy, o null si cancela
  */
+import { removeFaded } from '../ui-motion.mjs';
 export async function openAbxDiaModal(opts) {
   var view = await import("./medications-abx-dia-modal-view.jsx");
   return new Promise(function (resolve) {
@@ -13,7 +14,7 @@ export async function openAbxDiaModal(opts) {
     var inputs = Array.from(overlay.querySelectorAll("[data-abx-dia-id]"));
 
     function finish(value) {
-      overlay.remove();
+      removeFaded(overlay);
       resolve(value);
     }
     function save() {

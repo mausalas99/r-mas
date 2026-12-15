@@ -2,6 +2,7 @@
  * HITL approval card body for lab-conflict-backdrop chrome.
  * One question at a time; radio/check options; pager; primary action.
  */
+import { removeFaded } from './ui-motion.mjs';
 import { escHtml } from './dom-escape.mjs';
 
 export function buildApprovalOptionHtml(opt, index, selected, type) {
@@ -152,7 +153,7 @@ export async function showConfirmDialog(opts) {
       if (done) return;
       done = true;
       document.removeEventListener('keydown', onKey);
-      backdrop.remove();
+      removeFaded(backdrop);
       resolve(ok);
     }
     function onKey(ev) {

@@ -16,6 +16,7 @@ import { setLabSearchQuery } from './lab-results-card.mjs';
 import { dropLabLine, buildDayOutputPayload, daySelectValue, findDayForHistoryRef, resolveSelectedDayKey, filterOutDaySets } from '../lab-history-day-view.mjs';
 import { drawLabHistoryDayOptions, drawLabMobileEmptyHint, clearLabHost } from './lab-panel-history-view.jsx';
 import { openConfirm } from './workbench/confirm.mjs';
+import { fadeOutEl, scrollBehavior } from '../ui-motion.mjs';
 
 function buildSameDaySerumContext(patientId, targetSet) {
   if (!patientId || !targetSet) return {};
@@ -472,7 +473,7 @@ function announceLabHistoryReplay_(setId) {
   const outSec = document.getElementById('lab-output-section');
   if (!outSec || outSec.style.display === 'none') return;
   try {
-    outSec.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    outSec.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' });
   } catch {
     outSec.scrollIntoView(true);
   }
@@ -766,6 +767,18 @@ async function deleteLabHistorySet(setId) {
     confirmLabel: 'Eliminar',
   });
   if (result !== 'confirm') return;
+  // A cultivos table row fades out (120 ms) before the list redraws without it.
+  var rowBtn = Array.prototype.find.call(document.querySelectorAll('.cultivos-row-remove-btn'), function (b) {
+    return b.getAttribute('data-cult-set-id') === String(setId);
+  });
+  var rowEl = rowBtn && rowBtn.closest('tr');
+  if (rowEl) {
+    if (rowEl.dataset.removing) return;
+    rowEl.dataset.removing = '1';
+    await fadeOutEl(rowEl);
+  }
+  // The set may be gone already (a sync, a second delete while the row faded).
+  if (!findLabHistorySetByRef(normalizeLabHistoryPatientSets(getLabHistory()[pid]), setId)) return;
   var removed = removeLabHistorySets(pid, [target]);
   rt.addAuditEntry('lab-history-delete', 'ok', 1, String(setId));
   refreshLabHistoryUi_(pid);

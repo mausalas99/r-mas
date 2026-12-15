@@ -29,8 +29,9 @@ export function cultivosTextFromHistory(history) {
   return out.join('\n');
 }
 
-export function buildTeamCultivosCopyText() {
-  var pinned = getPatients().filter(function (p) {
+/** @param {object[]} [patients] scope to pick fijados from; defaults to every patient. */
+export function buildTeamCultivosCopyText(patients) {
+  var pinned = (patients || getPatients()).filter(function (p) {
     return p && p.pinned && !p.archived;
   });
   var blocks = [];
@@ -42,8 +43,8 @@ export function buildTeamCultivosCopyText() {
 }
 
 /** @param {(msg: string, type?: string) => void} showToast */
-export function copyTeamCultivos(showToast) {
-  var built = buildTeamCultivosCopyText();
+export function copyTeamCultivos(showToast, patients) {
+  var built = buildTeamCultivosCopyText(patients);
   if (!built.text) {
     showToast('No hay cultivos en los pacientes fijados.', 'info');
     return;

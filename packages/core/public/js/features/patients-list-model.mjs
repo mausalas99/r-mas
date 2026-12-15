@@ -14,6 +14,8 @@ export const PATIENT_ACTIVE_VIRTUAL_THRESHOLD = 30;
 // positioned virtual items get no automatic gap, so a stride shorter than
 // the real card height makes consecutive cards overlap and cut off text.
 export const PATIENT_ACTIVE_ITEM_STRIDE = 68;
+/** While several patients are being picked, each card has a tick row on top (22 px + 6 px). */
+export const PATIENT_BULK_ITEM_STRIDE = PATIENT_ACTIVE_ITEM_STRIDE + 28;
 export const PATIENT_ACTIVE_OVERSCAN = 3;
 
 /** @param {number} activeCount */

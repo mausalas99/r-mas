@@ -107,8 +107,18 @@ export function watchDashboardFit(mount) {
     });
   }
   if (typeof ResizeObserver !== 'function') return;
+  // Counting rows is slow (one layout per hidden row). While the sidebar slides the width changes
+  // on every frame: count once, when it stops.
+  var width = mount.clientWidth;
+  var timer = 0;
+  function refit() {
+    width = mount.clientWidth;
+    if (mount.isConnected) fitDashboard(mount);
+  }
   var ro = new ResizeObserver(function () {
-    fitDashboard(mount);
+    clearTimeout(timer);
+    if (mount.clientWidth === width) fitDashboard(mount);
+    else timer = setTimeout(refit, 100);
   });
   ro.observe(bottom);
   ro.observe(mount);

@@ -1,3 +1,4 @@
+import { removeFaded } from '../ui-motion.mjs';
 import { getNotes, persistClinicalState } from '../app-state.mjs';
 import { labPanelBridge } from './lab-panel-bridge.mjs';
 import { rt } from './lab-panel-runtime-state.mjs';
@@ -97,14 +98,14 @@ export async function mountLabConsolidateModal(backdrop, opts) {
   }
 
   document.getElementById('lab-consolidate-cancel').onclick = function () {
-    backdrop.remove();
+    removeFaded(backdrop);
   };
   document.getElementById('lab-consolidate-ok').onclick = function () {
     if (!groups.length) return;
     var payload = groups.map(function (g) {
       return g.setIds.slice();
     });
-    backdrop.remove();
+    removeFaded(backdrop);
     onConfirm(payload);
   };
 

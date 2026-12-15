@@ -1,0 +1,44 @@
+/* Polish pass 2026-12-15: controls that had no hover, no press or a click area under 24 px.
+   Zero specificity (:where): any rule a control already has wins. Nothing here sets a size. */
+:where(
+  .topbar-area-btn, .estado-pill, .patient-toolbar-chip, .tend-seg-btn, .tend-section-toggle, .cultivo-refresh-repo-btn,
+  .cult-site-head, .cult-org-toggle, .atb-chip, .exp-group-name, .svc-add, .card-h-count, .ea-historial-summary,
+  .listado-pill, .wb-todo-prior, .wb-todo-encurso-btn, .wb-todo-listo-btn, .wb-todo-del-btn, .ic-mode-btn,
+  .ic-line__assign, .ic-cf-svc, .exp-datos-line--empty, .btn-patient-filters, .btn-patient-bulk-delete,
+  .btn-patient-bulk-cancel, .lab-some-tab, .lab-copydays-close, .tend-pill, .ea-turno-pill, .ea-steps-item,
+  .settings-nav-item, .learn-hub-track-title, .wb-date-popover-nav-btn, .wb-date-popover-chip,
+  .clinical-teams-collapse-summary, .todo-due-edit-presets-btn, #export-patients-none, #export-patients-all,
+  #export-patients-cancel, .skip-to-main
+):hover:not(:disabled, .active, .is-active, [aria-selected='true'], [aria-current], [aria-pressed='true']) {
+  box-shadow: inset 0 0 0 99em var(--state-hover-bg);
+  transition: box-shadow var(--dur-fast) var(--ease-out);
+}
+:where(
+  summary, [role='button'], a.skip-to-main, a.wb-empty-exit, #app-brand, .ic-line__grip, .cmdk-item,
+  .ea-snapshot-row--interactive, .atb-chip, .wb-btn-shortcut
+):active {
+  scale: var(--press-scale);
+  transition: scale var(--dur-press) var(--ease-out);
+}
+/* Click area: the drawn control stays as it is, its hit box grows to 24 px. */
+:where(
+  .atb-chip, .cultivos-copy-full-btn, .cultivos-row-remove-btn, .med-receta-dia, .med-pharm-adh-trigger, .med-pharm-btn-dias,
+  .vitals-full-btn, .card-h-count, .ea-peso-link, .ea-historial-summary, .listado-link, .todo-filter-chip, .wb-todo-encurso-btn,
+  .wb-todo-del-btn, .ic-cf-svc, .exp-datos-sec__action, .lab-repo-batch-seg-btn, .tend-group-tab, .todo-due-toggle,
+  .med-output-tab, .todo-due-edit-presets-btn
+) {
+  position: relative;
+}
+:where(
+  .atb-chip, .cultivos-copy-full-btn, .cultivos-row-remove-btn, .med-receta-dia, .med-pharm-adh-trigger, .med-pharm-btn-dias,
+  .vitals-full-btn, .card-h-count, .ea-peso-link, .listado-link, .todo-filter-chip, .wb-todo-encurso-btn, .wb-todo-del-btn,
+  .ic-cf-svc, .exp-datos-sec__action, .lab-repo-batch-seg-btn, .tend-group-tab, .todo-due-toggle, .med-output-tab,
+  .todo-due-edit-presets-btn
+)::after {
+  content: '';
+  position: absolute;
+  inset: min(0px, 50% - 12px);
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(summary, [role='button'], .cmdk-item):active { scale: none; }
+}

@@ -23,6 +23,7 @@ import {
 import { getDietOptions, markDietAsManuallyConfirmed } from './estado-actual-meds-diet.mjs';
 import { refreshMedCategoryBlock, wireMedCategoryGrid } from './estado-actual-med-ui.mjs';
 import { buildEstadoActualText } from './estado-actual-text.mjs';
+import { paintEaGaps } from './estado-actual-gap-marks.mjs';
 import { getEaPanelRuntime } from './estado-actual-panel-runtime.mjs';
 import { eaPanelBridge } from './estado-actual-panel-bridge.mjs';
 import {
@@ -288,6 +289,7 @@ function wireEstadoClinicoInteractions(mount, patient) {
     var tag = (el.tagName || '').toUpperCase();
     var handler = function () {
       applyEstadoClinicoFieldChange(el, patient);
+      paintEaGaps(patient, mount);
       if (el.getAttribute('data-ea-ec') === 'soporte') {
         syncSoporteParamsVisibility(mount, el.value);
         eaPanelBridge.renderEstadoActualPanel({

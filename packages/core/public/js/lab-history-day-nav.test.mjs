@@ -17,3 +17,12 @@ test('findLabDaysWithStudy: newest-first day indexes, word-start, case-insensiti
   assert.deepEqual(findLabDaysWithStudy(days, ''), []);
   assert.deepEqual(findLabDaysWithStudy(days, '(pct'), []);
 });
+
+test('groupLabHistoryByDay leaves out the undated «Anterior» bucket', () => {
+  const days = groupLabHistoryByDay([
+    { id: '1', fecha: '11/12/2026' },
+    { id: 'migrated-anterior', fecha: 'Anterior' },
+    { id: '2' },
+  ]);
+  assert.deepEqual(days.map((d) => d.dayKey), ['11/12/2026']);
+});

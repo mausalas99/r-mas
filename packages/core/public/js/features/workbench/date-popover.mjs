@@ -7,6 +7,7 @@
  * Opens anchored to a header date element, closes on Esc, click-outside,
  * or day selection.
  */
+import { removeFaded } from '../../ui-motion.mjs';
 
 /** @type {{ el: HTMLElement, onKeydown: (ev: KeyboardEvent) => void, onDocClick: (ev: MouseEvent) => void }|null} */
 let activePopover = null;
@@ -78,7 +79,7 @@ export function closeDatePopover() {
   const { el, onKeydown, onDocClick } = activePopover;
   document.removeEventListener('keydown', onKeydown);
   document.removeEventListener('mousedown', onDocClick);
-  if (el.parentNode) el.parentNode.removeChild(el);
+  removeFaded(el);
   activePopover = null;
 }
 

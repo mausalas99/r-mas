@@ -971,7 +971,6 @@ body.rpc-med-pharm-modal-open {
   font-weight: 600;
   text-transform: lowercase;
   color: var(--text-muted);
-  opacity: 0.85;
   line-height: 1;
   pointer-events: none;
 }

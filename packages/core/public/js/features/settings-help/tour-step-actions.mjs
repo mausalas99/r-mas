@@ -45,6 +45,7 @@ import {
 import { tourState } from './tour-state.mjs';
 import { hideTourIntroModal, syncLearnHubContinueVisibility } from './tour-intro.mjs';
 import { closeLabBulkTourHintModal } from './tour-lab-hint.mjs';
+import { scrollBehavior } from '../../ui-motion.mjs';
 
 const rt = getSettingsHelpRuntime();
 
@@ -414,7 +415,7 @@ export function tourApplySpotlightForStep(id, t, scrollDelayMs) {
     if (id === 'listado_problemas') rt.renderListadoForm();
     var el = resolveTourStepEl(t.selector);
     if (!el) return;
-    try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_scrollErr) { void _scrollErr; }
+    try { el.scrollIntoView({ behavior: scrollBehavior(), block: 'center' }); } catch (_scrollErr) { void _scrollErr; }
     var spotlightCls = t.spotlightClass || (stepRequiresUserAction(id) ? 'tour-spotlight-soap' : null);
     if (spotlightCls) el.classList.add(spotlightCls);
     if (t.focus && typeof el.focus === 'function') {

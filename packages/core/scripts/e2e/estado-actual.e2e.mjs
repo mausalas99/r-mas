@@ -206,6 +206,50 @@ async function checkSalaActionBar(page) {
   check('sala mode action bar: no Guardar, no Copiar indicaciones', !barTexts.some((t) => /^Guardar\b|Copiar indicaciones/.test(t)), barTexts);
 }
 
+/** A new patient has unfilled fields: the copy warns and marks those boxes orange on screen. */
+async function checkCopyGaps(page, app) {
+  const gaps = await copyEa(page, app, /___/);
+  const toasts = await page.locator('.toast').allInnerTexts();
+  const marked = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('#exp-pane-estado-actual .ea-gap')].map(
+        (el) =>
+          el.querySelector('.ea-snapshot-row-label')?.textContent ||
+          el.querySelector('[data-ea-ec]')?.getAttribute('data-ea-ec') ||
+          el.querySelector('.ea-snapshot-label')?.textContent
+      )
+    );
+  const before = await marked();
+  await shot(page, 'copy-gaps');
+  check(
+    'copy with unfilled fields warns and marks the empty boxes, not the pasted text',
+    ['four', 'focal', 'orient', 'alerta', 'FR', 'SatO₂', 'T/A', 'FC', 'Temp', 'dieta', 'Ingresos', 'Egresos'].every((k) => before.includes(k)) &&
+      !/background/.test(gaps.html) &&
+      toasts.some((t) => /Faltan? \d+ datos?/.test(t)),
+    { toasts, before }
+  );
+  await page.locator('[data-ea-ec="four"]').fill('16');
+  await page.locator('[data-ea-ec="four"]').blur();
+  const after = await marked();
+  check('a filled box loses its mark', !after.includes('four') && after.includes('focal'), after);
+  await page.locator('[data-ea-ec="four"]').fill('');
+  await page.locator('[data-ea-ec="four"]').blur();
+
+  await closeToasts(page);
+  await page.locator('.patient-card .btn-pinned-text').first().click({ force: true });
+  await page.locator('#ea-snapshot').click({ position: { x: 4, y: 4 } });
+  await page.keyboard.press(`${process.platform === 'darwin' ? 'Meta' : 'Control'}+Shift+C`);
+  const flash = page.locator('.patient-card .ea-gap-flash');
+  await flash.first().waitFor({ timeout: 5000 }).catch(() => {});
+  const flashText = await flash.allInnerTexts();
+  await shot(page, 'team-gap-flash');
+  check('Cmd/Ctrl+Shift+C flashes the missing values on the patient row', flashText.some((t) => /^Falta: FOUR, .+TA/.test(t)), flashText);
+  await flash.first().waitFor({ state: 'detached', timeout: 10000 }).catch(() => {});
+  check('the patient row flash goes away by itself', (await flash.count()) === 0);
+  await page.locator('.patient-card .btn-pinned-text').first().click({ force: true });
+  await closeToasts(page);
+}
+
 async function addMeds(page) {
   for (const [cat, text] of MEDS) {
     await addMed(page, cat, text);
@@ -1082,6 +1126,7 @@ async function run() {
   const { app, page, pageErrors } = await launch();
   await admitDemoPatient(page);
   await checkSalaActionBar(page);
+  await checkCopyGaps(page, app);
   await openEstadoActual(page);
   await shot(page, 'estado-actual-empty');
   check(

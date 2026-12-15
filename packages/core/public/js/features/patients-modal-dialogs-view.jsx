@@ -6,8 +6,8 @@
  */
 import { render } from 'preact';
 
-const CANCEL_STYLE = 'background:#F3F4F6;border:none;border-radius:6px;padding:8px 16px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;color:#1f2937;';
-const OK_STYLE = 'background:#065F46;color:white;border:none;border-radius:6px;padding:8px 16px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;';
+const CANCEL_STYLE = 'background:#F3F4F6;border:none;border-radius:999px;padding:8px 16px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;color:#1f2937;';
+const OK_STYLE = 'background:#065F46;color:white;border:none;border-radius:999px;padding:8px 16px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;';
 
 export function DuplicateWarning({ existing, fecha, onCancel, onConfirm }) {
   return (

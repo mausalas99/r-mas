@@ -4,6 +4,7 @@
  * form: qué hay que hacer (texto), prioridad, vence. Reuses the existing
  * priority chip and due-date composer instead of reinventing them.
  */
+import { removeFaded } from '../ui-motion.mjs';
 import { createTodoPrioChip } from './todos-priority-ui.mjs';
 import { createTodoDueAddSection } from './todos-due-composer.mjs';
 import { addTodoWithFields } from './todos-mutations.mjs';
@@ -17,7 +18,7 @@ function closeActiveTodoAddModal() {
   const { backdrop, onKeydown, trap, previousFocus } = activeModal;
   document.removeEventListener('keydown', onKeydown);
   trap.unwire();
-  if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
+  removeFaded(backdrop);
   activeModal = null;
   restoreFocus(previousFocus);
 }

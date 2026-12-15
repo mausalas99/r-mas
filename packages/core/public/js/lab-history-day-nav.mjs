@@ -13,6 +13,8 @@ export function groupLabHistoryByDay(hist) {
   var byKey = Object.create(null);
   (hist || []).forEach(function (set, idx) {
     var key = String((set && set.fecha) || 'Anterior');
+    // Undated «Anterior» sets are old migration leftovers: no day to pick, so no bucket.
+    if (key === 'Anterior') return;
     if (!byKey[key]) {
       byKey[key] = { dayKey: key, rows: [] };
       days.push(byKey[key]);

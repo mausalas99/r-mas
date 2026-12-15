@@ -13,6 +13,7 @@ import { computeVisibleRange } from '../virtual-scroll-range.mjs';
 import { createStore } from '../ui-kit/store.mjs';
 import {
   PATIENT_ACTIVE_ITEM_STRIDE,
+  PATIENT_BULK_ITEM_STRIDE,
   PATIENT_ACTIVE_OVERSCAN,
   cardClass,
   emptyPatientListState,
@@ -156,7 +157,7 @@ const Zone = ({ name, cards }) => (
 
 /** The active zone when it is long: a box of fixed height that scrolls, with only the cards in view (plus 3 either side) drawn. */
 function WindowedZone({ cards, win, h }) {
-  const stride = PATIENT_ACTIVE_ITEM_STRIDE;
+  const stride = cards[0]?.bulk ? PATIENT_BULK_ITEM_STRIDE : PATIENT_ACTIVE_ITEM_STRIDE;
   const range = computeVisibleRange({
     scrollTop: win.scrollTop,
     itemCount: cards.length,

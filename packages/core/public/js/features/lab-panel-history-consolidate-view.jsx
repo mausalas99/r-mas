@@ -5,7 +5,7 @@
  */
 import { render } from 'preact';
 
-const BTN = 'background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:8px 16px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;color:var(--text);';
+const BTN = 'background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:8px 16px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;color:var(--text);';
 const LABEL = 'margin:0 0 8px;font-size:12px;font-weight:600;color:var(--text-muted);';
 
 export function groupSetsByDay(candidates) {
@@ -52,7 +52,7 @@ function GroupCard({ group, idx, byId }) {
         <strong>{'Grupo ' + (idx + 1)}</strong><br />
         <span style="color:var(--text-muted);font-size:12px;">{labels}</span>
       </span>
-      <button type="button" class="lab-consolidate-group-remove" data-gi={String(idx)} style="background:transparent;border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:12px;font-weight:600;font-family:inherit;cursor:pointer;color:var(--text);flex-shrink:0;">Quitar</button>
+      <button type="button" class="lab-consolidate-group-remove" data-gi={String(idx)} style="background:transparent;border:1px solid var(--border);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600;font-family:inherit;cursor:pointer;color:var(--text);flex-shrink:0;">Quitar</button>
     </div>
   );
 }
@@ -73,7 +73,7 @@ function Body({ candidates, groups }) {
         ))}
       </div>
       <div style="margin:0 0 4px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-        <button type="button" id="lab-consolidate-add-group" style="background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:7px 12px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;color:var(--text);">Añadir grupo</button>
+        <button type="button" id="lab-consolidate-add-group" style="background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;color:var(--text);">Añadir grupo</button>
         <span id="lab-consolidate-hint" style="font-size:12px;color:var(--text-muted);"></span>
       </div>
       <div style="margin:14px 0 0;">
@@ -98,7 +98,7 @@ export function LabConsolidateModal({ candidates = [], groups = [] }) {
       </div>
       <div style="display:flex;gap:10px;margin-top:14px;justify-content:flex-end;flex-wrap:wrap;">
         <button type="button" id="lab-consolidate-cancel" style={BTN}>Cancelar</button>
-        <button type="button" id="lab-consolidate-ok" disabled style="background:#065F46;color:white;border:none;border-radius:6px;padding:8px 16px;font-size:13px;font-weight:600;font-family:inherit;cursor:not-allowed;opacity:0.55;">Consolidar</button>
+        <button type="button" id="lab-consolidate-ok" disabled style="background:#065F46;color:white;border:none;border-radius:999px;padding:8px 16px;font-size:13px;font-weight:600;font-family:inherit;cursor:not-allowed;opacity:0.55;">Consolidar</button>
       </div>
     </div>
   );

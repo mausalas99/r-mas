@@ -1,4 +1,5 @@
 // Patient list, ronda navigation, pin/archive, add/save modal, delete — barrel + sidebar chrome
+import { animateEl, MOTION_MS } from '../ui-motion.mjs';
 import { getPatients, getNotes, getIndicaciones, persistClinicalState } from '../app-state.mjs';
 import { applyProfileToNoteIfEmpty } from './notes-indicaciones.mjs';
 import { applyNotaFormatScaffoldIfEmpty } from '../profile-templates.mjs';
@@ -242,8 +243,21 @@ function applySidebarAutoHideUi() {
 }
 
 export function toggleSidebarAutoHide() {
+  var root = document.documentElement;
+  var main = document.getElementById('main-area');
+  var wasOn = sidebarAutoHideOn();
+  var left = main ? main.getBoundingClientRect().left : 0;
+  /* 400 ms with the old in-flow rules, so this click still glides: the width glide when hiding (click, so the
+     layout-shift metric ignores it). */
+  root.classList.add('sidebar-switching');
   writeSidebarAutoHide(!readSidebarAutoHide());
   applySidebarAutoHideUi();
+  if (wasOn && main) {
+    /* The overlay becomes a pinned column: the page makes room once, then slides over by transform. */
+    var d = left - main.getBoundingClientRect().left;
+    if (d) animateEl(main, [{ transform: 'translateX(' + d + 'px)' }, { transform: 'none' }], MOTION_MS.slow);
+  }
+  setTimeout(function () { root.classList.remove('sidebar-switching'); }, 400);
 }
 
 /** True when the pointer is on the window or workbench left edge (hidden-sidebar reveal). */

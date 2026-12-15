@@ -6,7 +6,7 @@
  */
 import { render } from 'preact';
 
-const BTN_GHOST = 'background:transparent;border:1px solid var(--border);border-radius:6px;padding:8px 14px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;color:var(--text);';
+const BTN_GHOST = 'background:transparent;border:1px solid var(--border);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;color:var(--text);';
 const HEAD = 'margin:0 0 6px;font-size:12px;color:var(--text-muted);font-weight:600;';
 const UL = 'margin:0 0 14px;padding-left:0;list-style:none;max-height:220px;overflow-y:auto;font-size:13px;';
 
@@ -64,8 +64,8 @@ export function LabDedupeModal({ sections }) {
         <div style="display:flex;gap:10px;flex-wrap:wrap;">
           <button type="button" id="lab-dedupe-none" style={BTN_GHOST}>Quitar todas</button>
           <button type="button" id="lab-dedupe-all" style={BTN_GHOST}>Seleccionar todas</button>
-          <button type="button" id="lab-dedupe-cancel" style="background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:8px 16px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;color:var(--text);">Cancelar</button>
-          <button type="button" id="lab-dedupe-ok" style="background:#065F46;color:white;border:none;border-radius:6px;padding:8px 16px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;">Eliminar seleccionadas</button>
+          <button type="button" id="lab-dedupe-cancel" style="background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:8px 16px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;color:var(--text);">Cancelar</button>
+          <button type="button" id="lab-dedupe-ok" style="background:#065F46;color:white;border:none;border-radius:999px;padding:8px 16px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;">Eliminar seleccionadas</button>
         </div>
       </div>
     </div>

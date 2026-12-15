@@ -1,6 +1,6 @@
 /** Stacked toast notifications — Hybrid H glass, swipe dismiss, pause on hidden. */
 
-import { prefersReducedMotion, getReleaseVelocity } from './ui-motion.mjs';
+import { prefersReducedMotion, getReleaseVelocity, snapTops, glideFrom, MOTION_MS } from './ui-motion.mjs';
 import { projectMomentum, rubberband } from './ui-physics.mjs';
 
 const MAX_TOASTS = 3;
@@ -150,7 +150,10 @@ function finishToastExit(el, instant) {
     el.remove();
     return;
   }
+  // The others slide into the gap (160 ms) instead of jumping.
+  const before = snapTops(Array.prototype.filter.call(el.parentNode.children, (c) => c !== el));
   el.remove();
+  glideFrom(before, MOTION_MS.normal);
 }
 
 function removeToastEl(el, instant) {
@@ -238,6 +241,7 @@ function wireSwipeDismiss(el) {
   function onPointerMove(ev) {
     if (!dragging) return;
     dragX = ev.clientX - startX;
+    el.style.transition = 'none'; // follow the pointer 1:1; the CSS transition would trail behind it
     pointerHistory.push({ t: ev.timeStamp, x: ev.clientX, y: ev.clientY });
     if (dragX > 0) {
       el.style.transform = 'translateX(' + dragX + 'px)';
@@ -249,6 +253,7 @@ function wireSwipeDismiss(el) {
   function onPointerUp(ev) {
     if (!dragging) return;
     dragging = false;
+    el.style.transition = '';
     if (typeof el.releasePointerCapture === 'function') {
       try { el.releasePointerCapture(ev.pointerId); } catch (_e) { void _e; }
     }

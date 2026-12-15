@@ -107,7 +107,7 @@ html.ea-copy-fab-active #exp-pane-estado-actual {
   box-sizing: border-box;
   margin: 0;
   border: 1px solid color-mix(in oklab, var(--border) 90%, transparent);
-  border-radius: var(--radius-sm, calc(var(--radius-md) - 2px));
+  border-radius: var(--radius-pill);
   background: var(--color-elevated);
   color: var(--text);
   font-family: var(--font-ui, inherit);
@@ -749,6 +749,11 @@ html.ea-copy-fab-active #exp-pane-estado-actual {
   background: var(--input-fill);
   color: var(--text);
   transition: border-color 0.12s, box-shadow 0.12s;
+}
+
+/* Dark: the fill is the card's own tone, so an empty box needs its line. */
+html.dark .estado-actual-panel .ea-input {
+  border-color: var(--border);
 }
 
 .ea-input:focus {
@@ -2784,7 +2789,7 @@ html.ea-copy-fab-active #exp-pane-estado-actual {
 
 .ea-paste-preview--error {
   background: color-mix(in oklab, var(--error) 20%, var(--surface));
-  color: var(--error);
+  color: var(--color-danger-deep);
 }
 
 .ea-paste-actions {
@@ -3649,7 +3654,7 @@ html.ea-copy-fab-active #exp-pane-estado-actual {
   height: 28px;
   border-radius: 50%;
   background: var(--color-border-strong);
-  color: var(--text-muted);
+  color: var(--text);
   font-size: 13px;
   font-weight: 700;
   transition: background 207ms var(--ea-spring-fast), transform 207ms var(--ea-spring-fast);
@@ -4135,7 +4140,7 @@ html.ea-copy-fab-active #exp-pane-estado-actual {
 
 .estado-actual-panel .ea-top-grid .ea-sys-card {
   display: grid;
-  grid-template-columns: 150px minmax(0, 1fr);
+  grid-template-columns: min(150px, 36%) minmax(0, 1fr);
   align-items: center;
   column-gap: 12px;
   min-height: 36px;
@@ -4298,3 +4303,25 @@ html.ea-copy-fab-active #exp-pane-estado-actual {
 .ea-pill.is-on { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
 .estado-actual-panel .ea-top-grid .ea-input--focal { flex: 1 1 160px; width: auto; }
 .ea-input[hidden] { display: none; }
+
+/* Box left unfilled in the last copy (estado-actual-gap-marks.mjs). */
+#exp-pane-estado-actual .ea-gap {
+  outline: 2px solid #ff8c00;
+  outline-offset: 2px;
+  border-radius: 6px;
+  background-color: rgba(255, 140, 0, 0.16);
+}
+
+/* ⌘⇧C: missing values under each patient row; fades with the 8 s timer in estado-actual-gap-marks.mjs. */
+.patient-card .ea-gap-flash {
+  margin-top: 4px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background-color: rgba(255, 140, 0, 0.22);
+  font-size: 0.75rem;
+  animation: ea-gap-flash-fade 8s ease-in forwards;
+}
+@keyframes ea-gap-flash-fade {
+  75% { opacity: 1; }
+  to { opacity: 0; }
+}

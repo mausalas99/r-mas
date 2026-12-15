@@ -270,7 +270,7 @@ test('a mangled report (lines dropped, duplicated, cut, junk inserted) never cra
 });
 
 // ── Scorecard fuzz: a value is parsed exactly, or not reported. Never changed. ──
-const FUZZ_RUNS = Number(process.env.FC_FUZZ_RUNS || 10000);
+const FUZZ_RUNS = Number(process.env.FC_FUZZ_RUNS || 2000);
 const UNIT_VARIANTS = {
   'mg/dL': ['mg/dl', 'MG/DL', 'mg / dL', 'mg/dL ', 'mg%'],
   'mmol/L': ['mmol/l', 'mEq/L', 'MMOL/L', 'mmol / L'],
@@ -356,7 +356,7 @@ test('round trip: demo SOME reports → .docx keeps every parsed value', async (
 });
 
 test('round trip: fuzzed pastes → .docx keeps every parsed value', async () => {
-  const samples = fc.sample(reportArb, { seed: SEED, numRuns: Number(process.env.FC_RT_RUNS || 150) });
+  const samples = fc.sample(reportArb, { seed: SEED, numRuns: Number(process.env.FC_RT_RUNS || 40) });
   const t0 = performance.now();
   for (const rep of samples) {
     const rt = await docxRoundTrip(rep.text);

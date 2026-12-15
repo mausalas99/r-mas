@@ -1,4 +1,5 @@
 // Lab panel — historial dedupe y consolidación por día
+import { removeFaded } from '../ui-motion.mjs';
 import {
   sortLabHistoryChronological,
   parseFechaLabToMs,
@@ -57,7 +58,7 @@ function wireLabDedupeModal(backdrop, onConfirm) {
     updateCount();
   };
   document.getElementById('lab-dedupe-cancel').onclick = function () {
-    backdrop.remove();
+    removeFaded(backdrop);
   };
   document.getElementById('lab-dedupe-ok').onclick = function () {
     const mapByPatient = {};
@@ -68,7 +69,7 @@ function wireLabDedupeModal(backdrop, onConfirm) {
       if (!mapByPatient[pid]) mapByPatient[pid] = [];
       mapByPatient[pid].push(sid);
     });
-    backdrop.remove();
+    removeFaded(backdrop);
     const nSel = Object.keys(mapByPatient).reduce(function (a, pid) {
       return a + mapByPatient[pid].length;
     }, 0);

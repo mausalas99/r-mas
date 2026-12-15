@@ -695,3 +695,8 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .equipos-toast,
+  .equipos-queue summary::after { transition: none; }
+}

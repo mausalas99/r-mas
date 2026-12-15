@@ -4,6 +4,7 @@
  * toggle. Copiar still copies the same EMR-paste text the inline card uses
  * (unchanged clipboard contract); this modal only fixes the display.
  */
+import { removeFaded } from '../ui-motion.mjs';
 import { getMedRecetaByPatient } from '../app-state.mjs';
 import { buildMedRecetaCopyText, buildMedRecetaNameOnlyText } from '../med-receta-core.mjs';
 import { copyToClipboardSafe } from './soap-estado.mjs';
@@ -16,7 +17,7 @@ var MODAL_BACKDROP_ID = 'med-egreso-modal-backdrop';
 
 function closeMedEgresoModal() {
   var backdrop = document.getElementById(MODAL_BACKDROP_ID);
-  if (backdrop && backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
+  removeFaded(backdrop);
 }
 
 async function renderMedEgresoModalContent() {

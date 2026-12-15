@@ -942,17 +942,6 @@ html.dark .todo-text-input:focus {
   animation-fill-mode: forwards;
   pointer-events: auto;
 }
-
-@keyframes rpc-tab-content-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
 .tab-content {
   display: none; flex-direction: column; overflow-y: auto;
   padding: calc(26px * var(--density-space)) calc(26px * var(--density-space)) calc(32px * var(--density-space));
@@ -1724,7 +1713,7 @@ html.lab-some-tables-modal-open .lab-copy-fab {
   box-sizing: border-box;
   border-radius: 999px;
   background: color-mix(in oklab, var(--error) 20%, transparent);
-  color: var(--color-danger, var(--error));
+  color: var(--color-danger-deep);
   font-size: 12px;
   font-weight: 700;
   display: inline-flex;
@@ -1895,7 +1884,7 @@ html.lab-some-tables-modal-open .lab-copy-fab {
   height: 22px;
   border-radius: 6px;
   background: color-mix(in oklab, var(--error) 20%, transparent);
-  color: var(--color-danger, var(--error));
+  color: var(--color-danger-deep);
   font-family: var(--font-ui, inherit);
   font-size: 12px;
   font-weight: 600;
@@ -1955,14 +1944,7 @@ html.dark .lab-copy-fab:hover {
   .btn-spinner { animation: none; border-top-color: rgba(255, 255, 255, 0.85); }
 }
 .modal-backdrop { display: none; position: fixed; inset: 0; background: var(--scrim-bg); z-index: var(--z-modal); align-items: center; justify-content: center; }
-.modal-backdrop.open {
-  display: flex;
-  animation: fade-in var(--dur-fast) var(--ease-out);
-}
-.modal-backdrop.open > .modal,
-.modal-backdrop.open > .profile-modal {
-  animation: modal-in var(--modal-in-dur) var(--modal-in-ease);
-}
+.modal-backdrop.open { display: flex; }
 .modal {
   background: var(--surface);
   padding: 28px;
@@ -2222,7 +2204,7 @@ html.dark .lab-copy-fab:hover {
   max-height: min(300px, 42vh);
   overflow: auto;
   border: 1px solid var(--border, var(--divider));
-  border-radius: var(--radius-md, 10px);
+  border-radius: 8px; /* window corner 28 less its padding 20 */
   padding: 0;
   display: flex;
   flex-direction: column;
@@ -3150,7 +3132,7 @@ html.dark #lab-output-box .out-indent {
   border-radius: 999px; padding: 4px 12px; font: inherit; cursor: pointer;
 }
 #lab-output-box .lab-line-remove-confirm .lab-line-remove-ok {
-  background: var(--error); border-color: var(--error); color: #fff;
+  background: var(--error); border-color: var(--error); color: var(--color-on-accent);
 }
 
 

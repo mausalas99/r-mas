@@ -8,6 +8,7 @@ import {
   togglePatientBulkSelectMode,
 } from './patients-bulk-select.mjs';
 import { patientsBridge } from './patients-bridge.mjs';
+import { animateEl, MOTION_MS } from '../ui-motion.mjs';
 
 export function syncPatientBulkBar() {
   var bar = document.getElementById('patient-bulk-bar');
@@ -15,7 +16,12 @@ export function syncPatientBulkBar() {
   var toggleBtn = document.getElementById('btn-patient-bulk-select');
   var on = isPatientBulkSelectMode();
   var n = getPatientBulkSelectedCount();
-  if (bar) bar.hidden = !on;
+  if (bar) {
+    var opening = bar.hidden && on;
+    bar.hidden = !on;
+    // The action bar rises in (160 ms). It leaves at once.
+    if (opening) animateEl(bar, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], MOTION_MS.normal);
+  }
   if (countEl) {
     countEl.textContent =
       n === 1 ? '1 seleccionado' : n + ' seleccionados';

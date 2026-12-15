@@ -8,6 +8,7 @@ import { UPDATE_WORKER_URL } from '../../lib/update-feed.mjs';
 
 import { showSettingsPanel } from './features/settings-help/settings-dropdown.mjs';
 import { fetchMinVersionPayload } from './min-version-fetch.mjs';
+import { scrollBehavior } from './ui-motion.mjs';
 
 const RELEASES_PAGE = 'https://github.com/mausalas99/r-mas/releases';
 
@@ -363,6 +364,6 @@ export function openSettingsDowngradeSection() {
   }
   const section = document.getElementById('settings-downgrade-section');
   if (section) {
-    section.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    section.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' });
   }
 }

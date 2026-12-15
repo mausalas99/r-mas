@@ -1,4 +1,5 @@
 import { getPatients, persistClinicalState } from '../app-state.mjs';
+import { prefersReducedMotion, riseIn, glideFrom, animateEl, MOTION_MS } from '../ui-motion.mjs';
 import { cloudPullProgress } from '../clinical-session-context.mjs';
 import {
   renderGuardiaCensusGrid,
@@ -166,6 +167,7 @@ function withListView(paint) {
 function paintList(opts, makeState, after) {
   withListView(function (view, list) {
     var scrollTop = opts.silent ? list.scrollTop : 0;
+    var before = opts.noGlide ? null : snapshotCards(list);
     view.store.set(function (prev) {
       var next = makeState(prev);
       if (opts.silent) return next;
@@ -178,8 +180,45 @@ function paintList(opts, makeState, after) {
     syncVirtualWindow(list);
     if (scrollTop > 0) list.scrollTop = scrollTop;
     else if (!opts.silent) list.scrollTop = 0;
+    playCardChanges(list, before);
     if (after) after(list);
   });
+}
+
+/** Card id → y inside the list's content (scroll-proof), or null with reduced motion. */
+function snapshotCards(list) {
+  if (prefersReducedMotion()) return null;
+  var base = list.getBoundingClientRect().top - list.scrollTop;
+  var m = new Map();
+  list.querySelectorAll('.patient-card[data-patient-id]').forEach(function (el) {
+    m.set(el.getAttribute('data-patient-id'), el.getBoundingClientRect().top - base);
+  });
+  return m.size ? m : null;
+}
+
+/**
+ * A new card (add patient) fades in and opens its space; cards that only changed place (pin, add, move
+ * team) glide there. A redraw that drops cards or adds many (search, filter, first load, sync of a whole
+ * census) moves nothing, and neither does a redraw of the same cards in the same place.
+ */
+function playCardChanges(list, before) {
+  if (!before) return;
+  var base = list.getBoundingClientRect().top - list.scrollTop;
+  var cards = Array.prototype.slice.call(list.querySelectorAll('.patient-card[data-patient-id]'));
+  var ids = new Set(cards.map(function (el) { return el.getAttribute('data-patient-id'); }));
+  var gone = false;
+  before.forEach(function (_y, id) { if (!ids.has(id)) gone = true; });
+  var fresh = cards.filter(function (el) { return !before.has(el.getAttribute('data-patient-id')); });
+  if (gone || fresh.length > 2) return;
+  fresh.forEach(function (el) { riseIn(el, MOTION_MS.normal); });
+  var moved = new Map();
+  cards.forEach(function (el) {
+    var id = el.getAttribute('data-patient-id');
+    if (!before.has(id)) return;
+    var dy = before.get(id) - (el.getBoundingClientRect().top - base);
+    if (Math.abs(dy) >= 1) moved.set(el, el.getBoundingClientRect().top + dy);
+  });
+  glideFrom(moved, MOTION_MS.slow);
 }
 
 // ── Dragging ───────────────────────────────────────────────────────────────
@@ -226,13 +265,22 @@ function handlePatientSortZoneEnd(evt) {
   var list = document.getElementById('patient-list');
   if (!list) return;
   var order = cardIdsInDomOrder(list);
+  var dropId = evt.item && evt.item.getAttribute('data-patient-id');
+  var ghost = document.querySelector('.patient-drag-hovercard');
+  var releasedTop = ghost ? ghost.getBoundingClientRect().top : null;
   putDraggedCardBack(evt);
   reorderPatientsByIds(getPatients(), order);
   persistClinicalState();
   var filtered = patientsVisibleInSidebar().filter(patientMatchesSearch);
   var zones = buildPatientListZones(filtered, { sortByBed: isMobileWeb() });
   setLastRondaNavIds(navIds(zones, isArchivedSectionCollapsed()));
-  paintCards({ silent: true }, filtered);
+  // Sortable already slid the other cards while dragging, so no glide here; the dropped card travels to its place.
+  paintCards({ silent: true, noGlide: true }, filtered, function () {
+    var el = dropId && list.querySelector('.patient-card[data-patient-id="' + dropId + '"]');
+    if (!el || releasedTop == null) return;
+    var dy = releasedTop - el.getBoundingClientRect().top;
+    if (Math.abs(dy) >= 1) animateEl(el, [{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], MOTION_MS.normal);
+  });
 }
 
 /** Zones that can be dragged: not while searching, in bulk-select, on a phone, or in the windowed zone. */

@@ -8,6 +8,7 @@
  *    this just triggers the `om-rise` undo toast.
  * Modal open transition ~160ms ease-out. Esc key and click-outside close it.
  */
+import { removeFaded } from '../../ui-motion.mjs';
 import { showUndoToast } from './undo-toast.mjs';
 import { wireFocusTrap, restoreFocus, focusFirstFocusable } from '../../modal-dismiss.mjs';
 
@@ -20,7 +21,7 @@ function closeActiveConfirm(result) {
   const { backdrop, onKeydown, resolve, trap, previousFocus } = activeConfirm;
   document.removeEventListener('keydown', onKeydown);
   trap.unwire();
-  if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
+  removeFaded(backdrop);
   activeConfirm = null;
   restoreFocus(previousFocus);
   if (typeof resolve === 'function') resolve(result);

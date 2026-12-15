@@ -153,21 +153,6 @@ html.dark .listado-drag-hovercard.listado-row {
 }
 .lab-history-toggle:hover { background: rgba(255,255,255,0.1); }
 html:not(.dark) .lab-history-toggle:hover { background: rgba(0,0,0,0.06); }
-#lab-history-body {
-  max-height: min(120vh, 2400px);
-  opacity: 1;
-  overflow: hidden;
-  transition:
-    max-height var(--dur-normal) var(--ease-out),
-    opacity var(--dur-fast) var(--ease-out),
-    padding var(--dur-normal) var(--ease-out);
-}
-#lab-history-card.is-collapsed #lab-history-body {
-  max-height: 0;
-  opacity: 0;
-  padding-top: 0 !important;
-  padding-bottom: 0 !important;
-}
 .lab-history-card-title { flex: 1; min-width: 0; font-size: inherit; font-weight: inherit; }
 .lab-history-list { display: flex; flex-direction: column; gap: 8px; max-height: 260px; overflow-y: auto; }
 .lab-history-more-wrap { padding: 4px 0 2px; text-align: center; }
@@ -210,7 +195,6 @@ html:not(.dark) .lab-history-toggle:hover { background: rgba(0,0,0,0.06); }
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  flex-shrink: 0;
   justify-content: flex-end;
   margin-left: auto;
 }

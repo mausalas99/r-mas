@@ -34,3 +34,27 @@ export function estadoActualTextToClipboardPayload(text) {
     html: html,
   };
 }
+
+/**
+ * Aviso de datos sin llenar (`___`) al copiar; '' si no falta nada.
+ * @param {string} text
+ */
+export function eaGapWarning(text) {
+  var count = 0;
+  var lines = [];
+  String(text == null ? '' : text)
+    .split('\n')
+    .forEach(function (line) {
+      var gaps = line.split('___').length - 1;
+      if (!gaps) return;
+      count += gaps;
+      var label = /^(?:\*\*)?([A-Z]+):/.exec(line);
+      if (label && lines.indexOf(label[1]) < 0) lines.push(label[1]);
+    });
+  if (!count) return '';
+  return (
+    (count === 1 ? 'Falta 1 dato' : 'Faltan ' + count + ' datos') +
+    (lines.length ? ' (' + lines.join(', ') + ')' : '') +
+    (count === 1 ? ', marcado en naranja' : ', marcados en naranja')
+  );
+}

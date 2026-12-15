@@ -85,6 +85,7 @@ cambios, nunca aparece un analito que no se pegó, CRLF y espacios finales no
 cambian el resultado, el orden de los bloques no importa, y un reporte
 mutilado nunca rompe el parser. Con semilla fija para que CI sea reproducible;
 para buscar más: `FC_RUNS=5000 FC_SEED=7 npm run test:one -- public/js/labs-procesar.property.test.mjs`.
+Por defecto el fuzz corre 2000 pegados y el viaje a `.docx` 40 (desde 2026-12-11; antes 10000 y 150). Antes de un release, para la búsqueda larga: `FC_FUZZ_RUNS=10000 FC_RT_RUNS=150 npm run test:one -- public/js/labs-procesar.property.test.mjs`.
 Si falla, imprime el reporte mínimo que lo reproduce: pégalo en la app.
 
 Al tocar un parser, agrega aquí una propiedad nueva (una regla general) antes

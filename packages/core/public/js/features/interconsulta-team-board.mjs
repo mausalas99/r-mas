@@ -12,6 +12,7 @@
 import { getInterconsultaTeamRoles } from '../../../lib/clinical-scope/interconsulta-team-roles.mjs';
 import { classifyInterconsultaBoardBucket } from '../../../lib/clinical-scope/interconsulta-board-buckets.mjs';
 import { triageRank } from './patient-dashboard/consult-band.mjs';
+import { prefersReducedMotion, animateEl, MOTION_MS } from '../ui-motion.mjs';
 
 export const BUCKET_LABELS = {
   preop: 'Preop / Nuevas hoy',
@@ -115,6 +116,28 @@ export function guardiaTeamLabel(teams, now = new Date()) {
   return guardia ? teamLabel(guardia) : '';
 }
 
+/** After the board repaints, the dropped card travels from where it was released to its place (160 ms), not a jump. */
+function glideDroppedCard(container, patientId, at) {
+  if (prefersReducedMotion()) return;
+  const find = () => Array.prototype.find.call(
+    container.querySelectorAll('.ic-card[data-patient-id], .ic-line[data-patient-id]'),
+    (el) => el.getAttribute('data-patient-id') === patientId
+  );
+  let tries = 0;
+  const step = () => {
+    const el = find();
+    if (el && tries > 1) {
+      const r = el.getBoundingClientRect();
+      const dx = at.x - (r.left + r.width / 2);
+      const dy = at.y - (r.top + r.height / 2);
+      if (Math.abs(dx) + Math.abs(dy) > 2) animateEl(el, [{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], MOTION_MS.normal);
+      return;
+    }
+    if (++tries < 12) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
 /** Drag an `.ic-line` from any row or the tray, drop it on any element with
  * `data-drop-team-id` ("" = Por asignar) to reassign that patient's team via
  * `opts.assignTeam`. Native HTML5 DnD — no library needed for a same-page move.
@@ -168,7 +191,9 @@ export function wireTeamBoardDragAndDrop(container, opts) {
     const teamId = zone.getAttribute('data-drop-team-id') || '';
     const cur = container._icDndOpts;
     if (!patientId || typeof cur.assignTeam !== 'function') return;
+    const at = { x: ev.clientX, y: ev.clientY };
     const result = await cur.assignTeam(patientId, teamId);
     if (typeof cur.onAssignTeam === 'function') cur.onAssignTeam(result);
+    glideDroppedCard(container, patientId, at);
   });
 }

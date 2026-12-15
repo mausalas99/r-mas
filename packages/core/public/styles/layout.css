@@ -527,7 +527,7 @@ html.censo-preview-open {
 .censo-export-dialog .censo-export-options {
   gap: 0;
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border-radius: 8px; /* window corner less its padding, never under 8 */
   padding: 0 12px;
 }
 .censo-export-options .lab-pref-row {
@@ -625,7 +625,7 @@ html.censo-preview-open {
   min-height: 0;
   width: 100%;
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border-radius: 16px; /* window corner 28 less its padding 12 */
   background: var(--color-surface);
 }
 .censo-preview-modal .modal-actions {
@@ -678,6 +678,10 @@ html:not(.ui-density-normal) .workbench-chrome {
 }
 /* Sidebar auto-oculto: sin gap entre rail y workbench */
 html.sidebar-auto-hide:not(.sidebar-reveal) .app {
+  gap: 0;
+}
+/* The overlay sidebar is not a flex item, so revealing it never changes the page. */
+html.sidebar-auto-hide:not(.sidebar-switching) .app {
   gap: 0;
 }
 .nube-session-pill {
@@ -1049,9 +1053,7 @@ html.tab-bar-indicators-ready html.dark .app-tab.active {
   overflow: hidden;
   opacity: 1;
   transition:
-    max-width var(--dur-slow) var(--ease-out),
     opacity var(--dur-normal) var(--ease-out),
-    padding var(--dur-slow) var(--ease-out),
     color var(--dur-fast) var(--ease-out),
     background var(--dur-fast) var(--ease-out);
 }

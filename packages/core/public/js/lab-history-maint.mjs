@@ -52,19 +52,6 @@ function resLabsFromNoteLines(noteLines) {
   return sanitizeResLabsChunks(extractLabDataLines(lines));
 }
 
-function applyMigratedResLabs(set, noteLines) {
-  if (set.resLabs && set.resLabs.length) return false;
-  if (set.id === 'migrated-anterior') {
-    set.resLabs = resLabsFromNoteLines(noteLines.slice(0, 3));
-    return true;
-  }
-  if (set.id === 'migrated-recent') {
-    set.resLabs = resLabsFromNoteLines(noteLines.slice(3));
-    return true;
-  }
-  return false;
-}
-
 function ensureSetBhExtras(set) {
   if (set.bhExtras || !set.sourceText) return false;
   try {
@@ -174,11 +161,10 @@ function inferSetFechaIfMissing(set) {
   return true;
 }
 
-function processLabHistorySet(set, noteLines) {
+function processLabHistorySet(set) {
   if (!set) return { changed: false, rebuildNota: false };
   var changed = false;
   var rebuildNota = false;
-  if (applyMigratedResLabs(set, noteLines)) changed = true;
   if (ensureSetBhExtras(set)) changed = true;
   var parsed = syncSetParsedFields(set);
   if (parsed.changed) changed = true;
@@ -223,10 +209,9 @@ export function ensureParsedLabHistory(patientId, options) {
   var history = normalizeLabHistoryPatientSets(raw);
   var changed = !Array.isArray(raw) || raw !== history;
   var rebuildNota = false;
-  var noteLines = getNotes()[patientId] && getNotes()[patientId].estudios ? getNotes()[patientId].estudios.split('\n') : [];
 
   history.forEach(function (set) {
-    var result = processLabHistorySet(set, noteLines);
+    var result = processLabHistorySet(set);
     if (result.changed) changed = true;
     if (result.rebuildNota) rebuildNota = true;
   });

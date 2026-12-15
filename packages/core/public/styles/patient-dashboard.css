@@ -87,6 +87,9 @@ body[data-sala-view]:not([data-sala-home]) .patient-dash .dash-back-cards:hover 
   color: var(--color-ink);
   cursor: pointer;
   text-align: left;
+  /* 3 lines at most: a very long name pushed the vitals off the page. One click opens Datos with the full name. */
+  max-height: 3.9em;
+  overflow: hidden;
 }
 
 .patient-dash .dash-name:hover { color: var(--color-accent); }
@@ -795,9 +798,15 @@ html.dark .patient-dash .bento.meds-band .soap-pack .z[data-soap] em {
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: color-mix(in oklab, var(--color-ink) 52%, transparent);
+  background-color: color-mix(in oklab, var(--color-ink) 52%, transparent);
+  transition: background-color var(--dur-fast) var(--ease-out);
   box-sizing: border-box;
 }
+@starting-style {
+  #patient-ic-scrim, #patient-svc-pick-scrim { background-color: transparent; }
+}
+#patient-ic-scrim.is-closing,
+#patient-svc-pick-scrim.is-closing { background-color: transparent; }
 #patient-ic-scrim[hidden],
 #patient-svc-pick-scrim[hidden] {
   display: none !important;
@@ -1242,4 +1251,22 @@ html.dark .patient-dash .cult-chip.atb-k.is-esbl { color: color-mix(in oklab, va
 .patient-dash .dash-bottom:has(> .meds-band:only-child) {
   grid-template-rows: minmax(0, 1fr);
   align-content: stretch;
+}
+
+/* Cultivos beside Pendientes: room for the header and one whole culture tile (chips can wrap to 2 lines). */
+.patient-dash .dash-bottom:has(.cultivos-card) {
+  grid-template-rows: minmax(0, auto) minmax(7.5em, 1fr);
+  min-height: 13.5em;
+}
+.patient-dash .dash-bottom:has(.meds-band) .bento.rest > .cultivos-card { min-height: 7.5em; }
+/* The card clips its overflow (dashboard-fit), so the antibiogram leaves it: fixed + anchored to its tile. */
+.patient-dash .cultivos-card .cult { anchor-scope: --cult; anchor-name: --cult; }
+.patient-dash .cultivos-card .cult-pop {
+  position: fixed;
+  position-anchor: --cult;
+  top: auto;
+  left: auto;
+  bottom: anchor(top);
+  right: anchor(right);
+  margin-bottom: 6px;
 }

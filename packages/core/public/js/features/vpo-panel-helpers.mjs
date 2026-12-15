@@ -7,6 +7,7 @@ import {
 } from '../vpo-data.mjs';
 import { ensurePatientDiagnosticos } from '../patient-diagnosticos.mjs';
 import { markFieldInvalid, clearFieldInvalid } from '../ui-field-invalid.mjs';
+import { expandIn, glideRowsAfterRemove, MOTION_MS } from '../ui-motion.mjs';
 
 /**
  * @param {object} state
@@ -70,7 +71,11 @@ export function handleVpoDxDelegationAction(mount, action, state, deps) {
     var lastInput = mount.querySelector(
       '[data-vpo-dx-idx="' + (state.diagnosticosList.length - 1) + '"]'
     );
-    if (lastInput) lastInput.focus();
+    if (lastInput) {
+      lastInput.focus();
+      var newRow = lastInput.closest('.vpo-dx-row');
+      if (newRow) expandIn(newRow, MOTION_MS.normal);
+    }
   }
 }
 
@@ -83,7 +88,11 @@ export function handleVpoDxDelegationAction(mount, action, state, deps) {
 export function handleVpoDxRemoveRow(mount, removeBtn, state, deps) {
   var idx = parseInt(removeBtn.getAttribute('data-vpo-dx-remove'), 10);
   if (!state.diagnosticosList || state.diagnosticosList.length <= 1) return;
+  // Data, save and redraw happen now; only the rows below slide up afterwards.
+  var rowsOf = function () { return mount.querySelectorAll('.vpo-dx-row'); };
+  var before = Array.prototype.map.call(rowsOf(), function (r) { return r.getBoundingClientRect().top; });
   state.diagnosticosList.splice(idx, 1);
   if (!state.diagnosticosList.length) state.diagnosticosList = [''];
   deps.commitDxList(mount, state);
+  glideRowsAfterRemove(before, idx, rowsOf());
 }

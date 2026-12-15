@@ -28,6 +28,7 @@ import {
 import { rt } from './patients-runtime-state.mjs';
 import { patientsBridge } from './patients-bridge.mjs';
 import { patchPatientListActiveHighlight } from './patients-list.mjs';
+import { animateEl, scrollBehavior } from '../ui-motion.mjs';
 import { scrollActiveRondaCardIntoView } from './patients-round.mjs';
 import { syncPatientBulkBar } from './patients-bulk-bar.mjs';
 import { requestSilentUpdateCheck } from './platform/updater/silent-check.mjs';
@@ -150,7 +151,7 @@ function scrollLabOutputIntoView() {
   if (!labOutput || labOutput.style.display === 'none') return;
   window.setTimeout(function () {
     try {
-      labOutput.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      labOutput.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' });
     } catch {
       labOutput.scrollIntoView(true);
     }
@@ -299,6 +300,12 @@ function selectPatientCore(id) {
     patientsBridge.renderPatientList();
   }
   showPatientViewShell();
+  // The new chart rises from 20 % to full in 180 ms. The old one leaves at once: two patients never show together.
+  var ev = typeof window !== 'undefined' ? window.event : null;
+  var byKey = !!(ev && ev.type === 'keydown'); // arrow-key walk: no dim, a click keeps it
+  if (patientChanged && prevId != null && prevId !== '' && !byKey) {
+    animateEl(document.getElementById('patient-view'), [{ opacity: 0.2 }, { opacity: 1 }], 180);
+  }
   rt.renderEstadoActualButton();
   syncHeaderContext(rt);
   var settings = rt.getSettings();

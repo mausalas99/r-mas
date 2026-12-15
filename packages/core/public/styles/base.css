@@ -280,8 +280,8 @@ html.high-contrast.dark body > header span { color: var(--text); opacity: 1; }
 html.high-contrast.dark #today-date { color: var(--text-muted); opacity: 1; }
 html.high-contrast.dark aside.patient-sidebar { box-shadow: none; border-right: 2px solid var(--border); }
 html.high-contrast.dark .toast { background: var(--surface); color: var(--text); border: 2px solid var(--border); }
-html.high-contrast.dark .toast.success { background: var(--success); color: #ffffff; }
-html.high-contrast.dark .toast.error { background: var(--error); color: #ffffff; }
+html.high-contrast.dark .toast.success { background: var(--success); color: var(--color-on-accent); }
+html.high-contrast.dark .toast.error { background: var(--error); color: var(--color-on-accent); }
 html.high-contrast.dark .lab-chip {
   background: var(--lab-chip-bg);
   color: var(--lab-chip-txt);
@@ -296,7 +296,8 @@ html.high-contrast.dark .rpc-wipe-panel h3 { color: var(--text); }
    Text fields keep their own border focus (see «Text fields» below). */
 :is(button, a[href], summary, select, [role="button"], [role="tab"], [role="menuitem"], [role="option"], [role="switch"],
   [tabindex]:not([tabindex="-1"]),
-  input:is([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="reset"], [type="range"], [type="color"], [type="file"])):focus-visible {
+  input:is([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="reset"], [type="range"], [type="color"], [type="file"])):not(.card-open-btn):focus-visible {
+  /* .card-open-btn is 0x0; its ring is drawn on ::after (ui-patterns.css). */
   outline: 2px solid var(--action) !important;
   outline-offset: 2px;
 }
@@ -365,7 +366,17 @@ html.dark #update-banner { background: var(--color-update-banner-bg); border-bot
   gap: 12px;
   flex-shrink: 0;
 }
-#update-banner.is-active { display: flex !important; }
+#update-banner.is-active {
+  display: flex !important;
+  /* Drops in from the top and pushes the screen down (200 ms) instead of popping. */
+  interpolate-size: allow-keywords;
+  overflow: hidden;
+  animation: update-banner-in var(--dur-slow) var(--ease-out);
+}
+@keyframes update-banner-in {
+  from { height: 0; padding-top: 0; padding-bottom: 0; opacity: 0; }
+  to { height: auto; opacity: 1; }
+}
 #update-progress-track {
   flex: 1;
   height: 4px;

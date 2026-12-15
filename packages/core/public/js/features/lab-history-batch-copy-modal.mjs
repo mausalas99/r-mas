@@ -1,3 +1,4 @@
+import { removeFaded } from '../ui-motion.mjs';
 import { sortLabHistoryChronological } from '../tend-core.mjs';
 import {
   buildEstudiosCopyLinesFromLabSets,
@@ -41,7 +42,10 @@ function loadPatientHistory() {
       rt.ensureParsedLabHistory(pid, { readOnly: true })
     );
   }
-  return { pid: pid, ordered: ordered, groups: groupLabHistoryByDay(ordered) };
+  var groups = groupLabHistoryByDay(ordered).filter(function (g) {
+    return g.dayKey !== 'Anterior';
+  });
+  return { pid: pid, ordered: ordered, groups: groups };
 }
 
 function selectedDayKeysFromBackdrop(backdrop) {
@@ -90,7 +94,7 @@ function syncBatchCopyActions(backdrop, ordered) {
 }
 
 function closeBatchCopyModal(backdrop) {
-  if (backdrop && backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
+  removeFaded(backdrop);
 }
 
 /** @param {HTMLElement} backdrop @param {{ ordered: unknown[] }} loaded */

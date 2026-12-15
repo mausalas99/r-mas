@@ -27,6 +27,7 @@ import { _eaPanelCache, findActivePatient, invalidateEaPanelCache } from './esta
 import { buildHistorialViewProps, buildSnapshotViewProps } from './estado-actual-panel-snapshot-html.mjs';
 import { formatEaSavedLabel } from './estado-actual-panel-format.mjs';
 import { getEaPanelRuntime } from './estado-actual-panel-runtime.mjs';
+import { paintEaGaps } from './estado-actual-gap-marks.mjs';
 
 export function buildEaShellKey(activeId, monitoreo) {
   return String(activeId || '') + '|' + buildEaMonitoreoRevision(monitoreo, activeId, getMedRecetaByPatient());
@@ -153,6 +154,7 @@ export function patchEaPanelDynamicSections(mount, patient, monitoreo, patchOpts
   if (meta) meta.textContent = savedLabel;
 
   if (!patchOpts.skipChartsSummary) patchChartsSummary(view, mount, monitoreo);
+  paintEaGaps(patient, mount);
 }
 
 /**
@@ -179,6 +181,7 @@ export function renderEaFullPanelShell(mount, patient, monitoreo, activeId, save
     restoreEaPanelUiState(mount, eaUiState);
     wireEstadoClinicoInteractions(mount, patient);
     prefetchEaRegistroForm();
+    paintEaGaps(patient, mount);
     if (onPainted) onPainted();
   });
 }

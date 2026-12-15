@@ -1,3 +1,4 @@
+import { removeFaded } from '../ui-motion.mjs';
 import { getPatients, getNotes } from '../app-state.mjs';
 import { buildExpedienteAdvice } from '../patient-validation.mjs';
 import { focusRegistroModalAny } from '../patient-registro-modal-ui.mjs';
@@ -23,7 +24,7 @@ export function findDuplicatePatient(nombre, registro) {
 // The Preact dialogs load on first use: a static import would join the boot graph.
 function withView(fn, backdrop) {
   import('./patients-modal-dialogs-view.jsx').then(fn, function () {
-    backdrop.remove();
+    removeFaded(backdrop);
   });
 }
 
@@ -37,8 +38,8 @@ export function showDuplicateWarning(existing, onConfirm) {
     view.drawDuplicateWarning(backdrop, {
       existing: existing,
       fecha: fecha,
-      onCancel: function () { backdrop.remove(); },
-      onConfirm: function () { backdrop.remove(); onConfirm(); },
+      onCancel: function () { removeFaded(backdrop); },
+      onConfirm: function () { removeFaded(backdrop); onConfirm(); },
     });
   }, backdrop);
 }

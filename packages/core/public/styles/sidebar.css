@@ -13,7 +13,8 @@ aside.patient-sidebar {
     width var(--dur-normal) cubic-bezier(0.25, 1, 0.5, 1),
     opacity 0.18s ease,
     box-shadow 0.18s ease,
-    transform var(--dur-normal) var(--ease-out);
+    transform var(--dur-normal) var(--ease-out),
+    visibility 0s linear;
 }
 .sidebar-hover-strip {
   position: fixed;
@@ -53,14 +54,34 @@ html.sidebar-auto-hide:not(.sidebar-reveal) aside.patient-sidebar {
   pointer-events: none;
   box-shadow: none;
   border-right: none;
+  /* Off screen means out of the tab order too: visibility flips once the fade is done. */
+  visibility: hidden;
+  transition:
+    width var(--dur-normal) cubic-bezier(0.25, 1, 0.5, 1),
+    opacity 0.18s ease,
+    box-shadow 0.18s ease,
+    transform var(--dur-normal) var(--ease-out),
+    visibility 0s linear var(--dur-normal);
+}
+/* Auto-hide: the sidebar lies over the page (out of the flow, so the page never moves or resizes when the mouse
+   reveals it). Pinned keeps its width in the flow. `sidebar-switching` (set for 400 ms by the button) keeps the
+   old in-flow rules so the click itself still glides the page. */
+html.sidebar-auto-hide:not(.sidebar-switching) aside.patient-sidebar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 40;
+}
+/* Hidden or not, the content keeps its width: nothing inside re-wraps while the box glides open or shut. */
+html.sidebar-auto-hide aside.patient-sidebar > * {
+  min-width: var(--sidebar-width);
 }
 html.sidebar-auto-hide.sidebar-reveal aside.patient-sidebar {
   width: var(--sidebar-width);
   opacity: 1;
   pointer-events: auto;
-  box-shadow: var(--shadow);
-}
-html.dark.sidebar-auto-hide.sidebar-reveal aside.patient-sidebar {
+  /* Lies over the page, so it needs an edge in light too (--shadow is none there). */
   box-shadow: var(--shadow-md);
 }
 .sidebar-header {
@@ -321,6 +342,11 @@ html.sidebar-auto-hide .btn-sidebar-auto-hide {
 .patient-bulk-check--on {
   border-color: var(--action);
   background: color-mix(in oklab, var(--action) 14%, var(--surface));
+  animation: bulk-check-pop var(--dur-fast) var(--ease-out);
+}
+@keyframes bulk-check-pop {
+  from { transform: scale(0.7); }
+  to { transform: scale(1); }
 }
 .patient-card--bulk-selected {
   border-color: color-mix(in oklab, var(--action) 45%, var(--border));
@@ -654,6 +680,14 @@ html.dark .btn-pinned-text.patient-toolbar-chip--on {
   border: 1px solid color-mix(in oklab, var(--action) 38%, var(--border)) !important;
   border-radius: var(--radius-container);
   box-shadow: 0 18px 50px rgba(15, 23, 42, 0.2), 0 6px 18px rgba(79, 86, 255, 0.14) !important;
+}
+/* Lifts when taken: the individual `scale` property, so Sortable's inline transform keeps the position. */
+.patient-drag-hovercard.patient-card {
+  animation: drag-lift var(--dur-fast) var(--ease-out) forwards;
+}
+@keyframes drag-lift {
+  from { scale: 1; }
+  to { scale: 1.03; }
 }
 html.dark .patient-drag-hovercard.patient-card {
   background: color-mix(in oklab, var(--surface) 94%, var(--color-ink)) !important;

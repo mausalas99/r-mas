@@ -3,6 +3,7 @@
  */
 
 import { isMobileWeb } from './mobile-web.mjs';
+import { fadeIn, MOTION_MS } from './ui-motion.mjs';
 import { buildLabPanelSkeletonElement } from './ui-skeleton.mjs';
 import { buildLazyWindowHandlers, patchWindowHandlers } from './lazy-feature-routes-core.mjs';
 import {
@@ -372,8 +373,11 @@ export function hideLabPanelLoadingSkeleton() {
   if (typeof document === 'undefined') return;
   var root = document.getElementById('appcontent-lab');
   if (root) {
+    var wasLoading = root.classList.contains('is-lab-chunk-loading');
     root.classList.remove('is-lab-chunk-loading');
     root.removeAttribute('aria-busy');
+    // The real panel fades in (160 ms) where the skeleton was, instead of popping.
+    if (wasLoading) fadeIn(root.querySelector('.lab-work-scroll'), MOTION_MS.normal);
   }
   var el = document.getElementById('lab-panel-loading');
   if (el) el.remove();

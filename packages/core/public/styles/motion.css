@@ -6,7 +6,7 @@
   to { opacity: 1; }
 }
 
-/* Canvas spec: premium-ui-preview.canvas.tsx (rp-modal-in / rp-toast-in) */
+/* Canvas spec: premium-ui-preview.canvas.tsx (rp-modal-in) */
 @keyframes modal-in {
   from {
     opacity: 0;
@@ -16,22 +16,6 @@
     opacity: 1;
     transform: translateY(0) scale(1);
   }
-}
-
-@keyframes modal-out {
-  from {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: translateY(6px) scale(0.98);
-  }
-}
-
-@keyframes fade-out {
-  from { opacity: 1; }
-  to { opacity: 0; }
 }
 
 @keyframes btn-spin {
@@ -45,28 +29,6 @@
 @keyframes om-sweep {
   0% { background-position: -60px 0; }
   100% { background-position: calc(100% + 60px) 0; }
-}
-
-@keyframes toast-in {
-  from {
-    opacity: 0;
-    transform: translateY(-10px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes toast-out {
-  from {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: translateY(-6px) scale(0.98);
-  }
 }
 
 /* Teal workbench spec §11c "om-rise" — save/undo toast entrance (+10px→0,
@@ -99,7 +61,7 @@
 }
 
 .field-shake {
-  animation: field-shake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+  animation: field-shake 0.28s cubic-bezier(0.36, 0.07, 0.19, 0.97);
 }
 
 input.field-shake,
@@ -134,26 +96,6 @@ textarea.field-shake {
     to { opacity: 1; }
   }
 
-  @keyframes modal-out {
-    from { opacity: 1; }
-    to { opacity: 0; }
-  }
-
-  @keyframes fade-out {
-    from { opacity: 1; }
-    to { opacity: 0; }
-  }
-
-  @keyframes toast-in {
-    from { opacity: 0; }
-    to { opacity: 1; }
-  }
-
-  @keyframes toast-out {
-    from { opacity: 1; }
-    to { opacity: 0; }
-  }
-
   @keyframes om-rise {
     from { opacity: 0; }
     to { opacity: 1; }
@@ -181,9 +123,7 @@ textarea.field-shake {
     transform: none !important;
   }
 
-  .panel-reveal,
   .settings-acc-body,
-  #lab-history-body,
   .tend-section-body,
   aside.patient-sidebar,
   html.sidebar-auto-hide:not(.sidebar-reveal) .sidebar-hover-strip::after {
@@ -191,26 +131,11 @@ textarea.field-shake {
   }
 }
 
-/* ── Panel reveal (height + opacity) ─────────────────── */
-
-.panel-reveal {
-  max-height: 0;
-  opacity: 0;
-  overflow: hidden;
-  transition:
-    opacity var(--dur-normal) var(--ease-out);
-}
-
-.panel-reveal.is-open {
-  max-height: min(120vh, 2400px);
-  opacity: 1;
-}
-
 /* ── Todo priority chip (cycle on click) ───────────────── */
 
 @keyframes todo-prio-pulse {
   0% { transform: scale(1); }
-  45% { transform: scale(1.1); }
+  45% { transform: scale(1.04); }
   100% { transform: scale(1); }
 }
 
@@ -272,7 +197,7 @@ textarea.field-shake {
 }
 
 .todo-prio-chip.todo-prio-chip--pulse {
-  animation: todo-prio-pulse 0.34s var(--ease-out);
+  animation: todo-prio-pulse var(--dur-slow) var(--ease-out);
 }
 
 .todo-prio-chip.prio-alta {
@@ -365,50 +290,78 @@ html.motion-expresivo .app-tab-panel-enter {
   animation-duration: var(--dur-slow);
 }
 
-/* Cosmetic modal exit — state clears in JS before this runs. */
-.modal-backdrop.closing,
-.soap-modal-backdrop.closing,
-.learn-hub-backdrop.closing {
+/* Windows open and close with transitions, not keyframes: a window asked to turn round halfway goes on from
+   where it is. Same start, end, spring and times as before. !important beats the id rules that pin
+   opacity and transform on the settings and connection windows. */
+.modal-backdrop.open,
+.soap-modal-backdrop.open,
+.tend-gaso-ext-backdrop,
+.tend-group-backdrop,
+.cmdk-backdrop {
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+
+.modal-backdrop.open > :is(.modal, .profile-modal, .settings-dropdown-modal, .connection-dropdown-modal),
+.soap-modal-backdrop.open > .soap-modal,
+.tend-gaso-ext-backdrop > [role='dialog'] {
+  transition: opacity var(--modal-in-dur) var(--modal-in-ease), transform var(--modal-in-dur) var(--modal-in-ease);
+}
+
+@starting-style {
+  .modal-backdrop.open,
+  .soap-modal-backdrop.open,
+  .tend-gaso-ext-backdrop,
+  .tend-group-backdrop,
+  .cmdk-backdrop {
+    opacity: 0;
+  }
+
+  .modal-backdrop.open > :is(.modal, .profile-modal, .settings-dropdown-modal, .connection-dropdown-modal),
+  .soap-modal-backdrop.open > .soap-modal,
+  .tend-gaso-ext-backdrop > [role='dialog'] {
+    opacity: 0 !important;
+    transform: translateY(8px) scale(0.97) !important;
+  }
+}
+
+/* Windows with no close move of their own: 120 ms fade, then gone. Opened again meanwhile, they turn round.
+   `display` waits for the fade (allow-discrete). Windows that leave the page use removeFaded() in ui-motion.mjs. */
+.modal-backdrop:is(:not(.open), [hidden]),
+:is(.ea-charts-backdrop, .ea-vital-history-backdrop, .ea-paste-nested-backdrop):not(.open),
+:is(.templates-modal-backdrop, #rpc-wipe-modal)[style*='display: none'],
+:is(.cmdk-backdrop, .cmdk, .topbar-help-menu, .clinical-census-filters-mount--popover)[hidden] {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease-out), display var(--dur-fast) allow-discrete;
+}
+:is(.lab-output-more, .wb-menu)::details-content {
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-out), content-visibility var(--dur-fast) allow-discrete;
+}
+:is(.lab-output-more, .wb-menu)[open]::details-content { opacity: 1; }
+:is(.lab-output-more, .wb-menu):not([open])::details-content { pointer-events: none; }
+/* Cosmetic exit: state clears in JS before this runs (closeModalAnimated, closeOverlayAnimated in ui-motion.mjs).
+   :not(.open): a window opened again while it closes turns round at once. */
+:is(.modal-backdrop, .soap-modal-backdrop).closing:not(.open) {
   display: flex !important;
   align-items: center;
   justify-content: center;
-  animation: fade-out 140ms var(--ease-out) forwards; /* window close: as it was */
-  pointer-events: none;
 }
 
-.modal-backdrop.closing > .modal,
-.modal-backdrop.closing > .profile-modal,
-.soap-modal-backdrop.closing .soap-modal,
-.learn-hub-backdrop.closing .learn-hub-sheet,
-#clinical-teams-backdrop.closing .clinical-teams-modal,
-#equipos-lista-backdrop.closing .equipos-lista-modal,
-#connection-dropdown-backdrop.closing .connection-dropdown-modal,
-#settings-dropdown-backdrop.closing .settings-dropdown-modal {
-  animation: modal-out var(--modal-out-dur) var(--modal-out-ease) forwards;
-}
-
-/* ── Overlays con display/hidden directo (Tendencias, ⌘K) ──────────
-   Entrada: reiniciar display none → flex/visible reproduce la animación en
-   cada apertura (sin JS). Salida: closeOverlayAnimated() en ui-motion.mjs. */
-.tend-gaso-ext-backdrop,
-.cmdk-backdrop {
-  animation: fade-in var(--dur-fast) var(--ease-out);
-}
-
-.tend-gaso-ext-backdrop > [role='dialog'] {
-  animation: modal-in var(--modal-in-dur) var(--modal-in-ease);
-}
-/* (.cmdk ya define su propio modal-in en cmdk.css) */
-
-/* !important: vence la especificidad de los selectores de entrada con id. */
+:is(.modal-backdrop, .soap-modal-backdrop).closing:not(.open),
 .overlay-anim-out {
-  animation: fade-out 140ms var(--ease-out) forwards !important;
+  opacity: 0 !important;
+  transition: opacity 140ms var(--ease-out) !important; /* window close: as it was */
   pointer-events: none;
 }
 
+.modal-backdrop.closing:not(.open) > :is(.modal, .profile-modal, .settings-dropdown-modal, .connection-dropdown-modal),
+.soap-modal-backdrop.closing:not(.open) > .soap-modal,
 .overlay-anim-out > [role='dialog'],
 [role='dialog'].overlay-anim-out {
-  animation: modal-out var(--modal-out-dur) var(--modal-out-ease) forwards !important;
+  opacity: 0 !important;
+  transform: translateY(6px) scale(0.98) !important;
+  transition: opacity var(--modal-out-dur) var(--modal-out-ease), transform var(--modal-out-dur) var(--modal-out-ease) !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -534,20 +487,24 @@ html.motion-sobrio .todo-prio-chip.todo-prio-chip--pulse {
   }
 }
 
-/* Numeric roll — live balance number slides in when its value changes (iOS numericText). */
-@keyframes num-roll-in {
-  from { transform: translateY(4px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
-}
-
-.num-roll {
-  animation: num-roll-in 180ms ease-out;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .num-roll {
-    animation: none;
-  }
+/* Numeric roll (iOS numericText): rollText() in ui-motion.mjs puts each digit in a span while it changes.
+   The old digit is the ::before, with empty alt text so it is not in the accessible name. WAAPI does the
+   motion and honors reduced motion, so no CSS keyframes here. */
+.roll-ch { display: inline-block; position: relative; }
+.roll-in { display: inline-block; }
+/* A changing slot clips its own box, so the old digit (::before) and the new one are never drawn together. */
+.roll-ch--slot { clip-path: inset(0); }
+/* A place only the old value had: no width (the unit and the chip close in at once), a baseline (zero-width pseudo, empty alt)
+   so the ghost lines up. The slot clips 9ch past its edge so every offset ghost shows. A leading place hangs to the left of the number. */
+.roll-ch--gone { width: 0; clip-path: inset(0 -9ch); }
+.roll-ch--gone.roll-ch--lead[data-old]::before { left: auto; right: 0; }
+.roll-ch--gone[data-old]::before { translate: calc(var(--roll-x, 0) * 1ch) 0; }
+.roll-ch--gone::after { content: "\200b" / ""; }
+@property --roll-y { syntax: '<percentage>'; inherits: true; initial-value: 0%; }
+@property --roll-o { syntax: '<number>'; inherits: true; initial-value: 1; }
+.roll-ch[data-old]::before {
+  content: attr(data-old) / ""; position: absolute; left: 0; top: 0;
+  transform: translateY(var(--roll-y)); opacity: var(--roll-o);
 }
 
 /* ── Motion polish, owner pick 2026-12-08 (docs/core/28-polish-and-motion-audit-2026-12-08.md) ── */
@@ -594,11 +551,10 @@ button[data-copied] {
   position: relative;
   -webkit-text-fill-color: transparent;
 }
-button[data-copied] > * {
+button[data-copied] > *:not(.copied-flash) {
   visibility: hidden;
 }
-button[data-copied]::after {
-  content: 'Copiado ✓';
+.copied-flash {
   position: absolute;
   inset: 0;
   display: flex;
@@ -608,6 +564,17 @@ button[data-copied]::after {
   visibility: visible;
   -webkit-text-fill-color: currentColor;
   animation: fade-in var(--dur-fast) var(--ease-out);
+}
+/* Only the mark scales; the words never bounce. */
+.copied-flash i {
+  display: inline-block;
+  margin-left: 0.25em;
+  font-style: normal;
+  animation: copied-mark 140ms var(--ease-out);
+}
+@keyframes copied-mark {
+  from { transform: scale(0.4); }
+  to { transform: scale(1); }
 }
 
 /* Last rule: with reduced motion nothing moves, also rules with numbers written by hand. */

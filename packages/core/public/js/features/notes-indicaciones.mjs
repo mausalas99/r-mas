@@ -1,7 +1,7 @@
 import { writeRpcSettings } from '../clinical-settings.mjs';
 // Expediente · nota evolución, indicaciones, Word
 import { getPatients, getNotes, getIndicaciones, persistClinicalState } from "../app-state.mjs";
-import { setAsyncButtonLoading } from "../ui-motion.mjs";
+import { removeFaded, setAsyncButtonLoading } from "../ui-motion.mjs";
 import {
   applyNotaFormatScaffoldIfEmpty,
   applyIndicacionesFormatScaffoldIfEmpty,
@@ -27,6 +27,7 @@ import { openConfirm } from "./workbench/confirm.mjs";
 import { stampDocUpdatedAt, mergeAnteriores, liveAnteriores, editAnterior, deleteAnterior, anteriorKey } from "../patient-merge.mjs";
 import { scheduleCloudSyncPush } from "./cloud-sync/mutate-bridge.mjs";
 import { drawNoteForm, drawIndicaForm, drawNoteDefaultsEditor, drawIndicaDefaultsEditor, drawPastDocsModal, drawPastNav, drawPastView } from "./notes-indicaciones-view.jsx";
+import { expandIn, glideRowsAfterRemove, MOTION_MS } from "../ui-motion.mjs";
 import { parseIcSugerencias, applyIcSugerenciasToIndica, indicaDocHasContent } from "../ic-sugerencias-parse.mjs";
 
 /** A saved edit: new edit clock (last write wins), then a debounced Nube push. */
@@ -108,6 +109,16 @@ function renderNoteForm() {
   rt.syncOfflineButtonStates();
 }
 
+// ── Row motion: a new row opens its space, a removed row fades and closes (the rows below move up) ──
+function listRows(listId) { return document.querySelectorAll('#' + listId + ' > :not(.btn-add-row)'); }
+function growLastRow(listId) { var rows = listRows(listId); if (rows.length) expandIn(rows[rows.length - 1], MOTION_MS.normal); }
+/** Run the delete (data, save, redraw) now; the rows below then slide up. Nothing waits on the animation. */
+function removeRowNow(listId, i, doRemove) {
+  var before = Array.prototype.map.call(listRows(listId), function (r) { return r.getBoundingClientRect().top; });
+  doRemove();
+  glideRowsAfterRemove(before, i, listRows(listId));
+}
+
 // ── Campos Dx/Tx ──────────────────────────────────────────────────────
 function updateNote(field, value) { if (!getNotes()[aid()]) getNotes()[aid()]={}; getNotes()[aid()][field]=value; touchDoc(getNotes()[aid()]); persistClinicalState(); }
 /** A note made without the list (new patient, IC) has no array yet: typed lines were lost. */
@@ -118,8 +129,8 @@ function noteList(field) {
   return note[field];
 }
 function updateDx(i, val) { var l = noteList('diagnosticos'); if (!l) return; l[i]=val.toUpperCase(); touchDoc(getNotes()[aid()]); persistClinicalState(); }
-function addDx() { var l = noteList('diagnosticos'); if (!l) return; l.push(''); touchDoc(getNotes()[aid()]); persistClinicalState(); renderNoteForm(); }
-function removeDx(i) { var l = noteList('diagnosticos'); if (!l||l.length<=1) return; l.splice(i,1); touchDoc(getNotes()[aid()]); persistClinicalState(); renderNoteForm(); }
+function addDx() { var l = noteList('diagnosticos'); if (!l) return; l.push(''); touchDoc(getNotes()[aid()]); persistClinicalState(); renderNoteForm(); growLastRow('dx-list'); }
+function removeDx(i) { var l = noteList('diagnosticos'); if (!l||l.length<=1) return; removeRowNow('dx-list', i, function () { l.splice(i,1); touchDoc(getNotes()[aid()]); persistClinicalState(); renderNoteForm(); }); }
 
 /** Pull patient censo diagnoses into the open note (asks before overwrite). */
 async function syncNoteDxFromCenso() {
@@ -152,8 +163,8 @@ async function syncNoteDxFromCenso() {
 }
 
 function updateTx(i, val) { var l = noteList('tratamiento'); if (!l) return; l[i]=val; touchDoc(getNotes()[aid()]); persistClinicalState(); }
-function addTx() { var l = noteList('tratamiento'); if (!l) return; l.push(''); touchDoc(getNotes()[aid()]); persistClinicalState(); renderNoteForm(); }
-function removeTx(i) { var l = noteList('tratamiento'); if (!l||l.length<=1) return; l.splice(i,1); touchDoc(getNotes()[aid()]); persistClinicalState(); renderNoteForm(); }
+function addTx() { var l = noteList('tratamiento'); if (!l) return; l.push(''); touchDoc(getNotes()[aid()]); persistClinicalState(); renderNoteForm(); growLastRow('tx-list'); }
+function removeTx(i) { var l = noteList('tratamiento'); if (!l||l.length<=1) return; removeRowNow('tx-list', i, function () { l.splice(i,1); touchDoc(getNotes()[aid()]); persistClinicalState(); renderNoteForm(); }); }
 
 // ── Word nota ───────────────────────────────────────────────────────────
 function generateWord() {
@@ -244,14 +255,17 @@ function addOtro() {
   touchDoc(getIndicaciones()[aid()]);
   persistClinicalState();
   renderIndicaForm();
+  growLastRow('otros-list');
 }
 
 function removeOtro(i) {
   if (!getIndicaciones()[aid()]) return;
-  getIndicaciones()[aid()].otros.splice(i, 1);
-  touchDoc(getIndicaciones()[aid()]);
-  persistClinicalState();
-  renderIndicaForm();
+  removeRowNow('otros-list', i, function () {
+    getIndicaciones()[aid()].otros.splice(i, 1);
+    touchDoc(getIndicaciones()[aid()]);
+    persistClinicalState();
+    renderIndicaForm();
+  });
 }
 
 // ── Plantillas guardadas ──────────────────────────────────────────────
@@ -521,7 +535,7 @@ function openPastDocs(kind) {
     changed();
     paint(cur);
   }
-  function close() { document.removeEventListener('keydown', onKey); bd.remove(); }
+  function close() { document.removeEventListener('keydown', onKey); removeFaded(bd); }
   function onKey(e) { if (e.key === 'Escape' && !document.querySelector('[data-wb-confirm-backdrop]')) close(); }
   document.addEventListener('keydown', onKey);
   bd.addEventListener('click', function (e) {

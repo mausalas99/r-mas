@@ -18,6 +18,7 @@ const text = (h) => h.replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&
 for (const [name, s] of Object.entries(view.LEGEND)) {
   test(`legend row ${name} shows its label`, () => {
     assert.ok(text(view.legend(s)).includes(s.label), s.label);
+    assert.ok(view.legend(s).includes(`aria-label="Color de ${s.label}"`), 'the color box has no name');
   });
 }
 for (const [name, chips] of Object.entries(view.HIDDEN_BAR)) {

@@ -1,5 +1,6 @@
 /** Registro manual: pasos (Signos, Glucosa, Balance, Revisar), avance automático y números que ruedan. */
 import { VITAL_LABELS } from './estado-actual-panel-constants.mjs';
+import { animateEl, MOTION_MS } from '../ui-motion.mjs';
 import { boxAdvanceOnInput, isTypedInput, isValueComplete } from '../patient-box-advance.mjs';
 
 var STEP_NAMES = ['Signos', 'Glucosa', 'Balance', 'Revisar'];
@@ -262,6 +263,13 @@ export function setEaRegistroStep(form, step, opts) {
     pane.hidden = !on;
   });
   paint(shell, form);
+  // The step comes in from the right going forward, from the left going back (200 ms). Focus is not delayed.
+  if (to !== from) {
+    animateEl(shell.querySelector('.ea-steps-panes [data-ea-step="' + to + '"]'), [
+      { opacity: 0, transform: 'translateX(' + (to > from ? 16 : -16) + 'px)' },
+      { opacity: 1, transform: 'none' },
+    ], MOTION_MS.slow);
+  }
   if (!opts || opts.focus !== false) {
     var pane = shell.querySelector('.ea-steps-panes [data-ea-step="' + to + '"]');
     // Glucose pane: first visible value box (glucometría or bomba), not the Bomba switch that comes first in the markup.

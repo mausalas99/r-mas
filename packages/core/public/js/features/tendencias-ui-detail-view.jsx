@@ -6,6 +6,7 @@
  * `innerHTML` swap (the readings click handler toggles a class and the button text on that DOM).
  */
 import { render } from 'preact';
+import { rollText } from '../ui-motion.mjs';
 
 function Badge({ st }) {
   return <span class={'tend-status tend-status--' + st.kind}>{st.text}</span>;
@@ -97,7 +98,11 @@ function draw(host, vnode) {
 
 export function drawTendDetailHeader(hosts, m) {
   draw(hosts.badge, m.badge ? <Badge st={m.badge} /> : null);
+  // Same hero slot, new analyte or range: the number rolls from the old text (the true text is set first).
+  var oldBig = hosts.hero.querySelector('.tend-detail-big');
+  var was = oldBig && hosts.hero.getClientRects().length ? oldBig.textContent : '';
   draw(hosts.hero, <Hero h={m.hero} />);
+  if (was) rollText(hosts.hero.querySelector('.tend-detail-big'), was, String(m.hero.big));
   draw(hosts.ref, <Range text={m.range} />);
   draw(hosts.readings, <Readings rows={m.readings} />);
 }

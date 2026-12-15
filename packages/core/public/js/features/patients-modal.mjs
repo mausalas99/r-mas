@@ -3,6 +3,7 @@ import { validatePatientForSave } from '../patient-validation.mjs';
 import {
   closeModalAnimated,
   prepareModalBackdropOpen,
+  scrollBehavior,
 } from '../ui-motion.mjs';
 import {
   isModeSala,
@@ -63,6 +64,13 @@ function _prefillCuartoCamaForSala(registro) {
   var camaEl = document.getElementById('m-cama');
   if (cuartoEl && !String(cuartoEl.value || '').trim() && loc.cuarto) cuartoEl.value = loc.cuarto;
   if (camaEl && !String(camaEl.value || '').trim() && loc.cama) camaEl.value = loc.cama;
+}
+
+/** Focus a field once the window has drawn. A window closed before that must not take the focus back. */
+function focusWhileOpen(focus) {
+  setTimeout(function () {
+    if (document.getElementById('modal')?.classList.contains('open')) focus();
+  }, 120);
 }
 
 function _focusPatientAdmissionField(isFromLab) {
@@ -297,9 +305,9 @@ export function openCompleteAdmissionModal(patientId, onSaved) {
   wirePatientRegistrationSalaControls();
   setElementDisplay(document.getElementById('m-sala-group'), false);
   prepareModalBackdropOpen(document.getElementById('modal'));
-  setTimeout(function () {
+  focusWhileOpen(function () {
     _focusPatientAdmissionField(true);
-  }, 120);
+  });
 }
 
 export function openAddModal() {
@@ -319,9 +327,9 @@ export function openAddModal() {
   wirePatientRegistrationSalaControls();
   setModalRegistroTunnelMode(true);
   prepareModalBackdropOpen(document.getElementById('modal'));
-  setTimeout(function () {
+  focusWhileOpen(function () {
     focusRegistroModalFirst();
-  }, 120);
+  });
 }
 
 export function openAddModalFullManual() {
@@ -348,9 +356,9 @@ export function openAddModalFullManual() {
   syncPatientRegistrationSalaSelect();
   wirePatientRegistrationSalaControls();
   prepareModalBackdropOpen(document.getElementById('modal'));
-  setTimeout(function () {
+  focusWhileOpen(function () {
     _focusPatientAdmissionField(false);
-  }, 120);
+  });
 }
 
 var pendingAddPatientSavedCallback = null;
@@ -408,9 +416,9 @@ function fillLabPatientModalFields(p) {
   syncPatientRegistrationSalaSelect();
   wirePatientRegistrationSalaControls();
   prepareModalBackdropOpen(document.getElementById('modal'));
-  setTimeout(function () {
+  focusWhileOpen(function () {
     _focusPatientAdmissionField(true);
-  }, 120);
+  });
 }
 
 function openAddModalFromLabPatientData(p, opts) {
@@ -654,7 +662,7 @@ export function focusPatientSearchInput() {
   if (!el) return;
   try {
     el.focus();
-    el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    el.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' });
   } catch {
     try {
       el.focus();

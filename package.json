@@ -65,6 +65,7 @@
     "e2e:module-update": "npm run -s check:node && node scripts/e2e/module-update.e2e.mjs",
     "e2e:lab-paste-rules": "npm run -s check:node && node scripts/e2e/lab-paste-rules.e2e.mjs",
     "e2e:lab-paste-rules-fluids": "npm run -s check:node && node scripts/e2e/lab-paste-rules-fluids.e2e.mjs",
+    "e2e:layout-shift": "npm run -s check:node && node scripts/e2e/layout-shift.e2e.mjs",
     "e2e:lab-trends": "npm run -s check:node && node scripts/e2e/lab-trends.e2e.mjs",
     "e2e:lab-patient-switch": "npm run -s check:node && node scripts/e2e/lab-patient-switch.e2e.mjs",
     "e2e:speed": "npm run -s check:node && node scripts/e2e/speed.e2e.mjs",

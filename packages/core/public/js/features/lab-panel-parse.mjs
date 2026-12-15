@@ -24,7 +24,7 @@ import {
   syncLabOutputHistoryAfterRender,
   prepareLabOutputBox,
 } from './lab-panel-output-helpers.mjs';
-import { settlePasteSurface } from '../ui-motion.mjs';
+import { settlePasteSurface, staggerIn } from '../ui-motion.mjs';
 import { runWithPasteLoader } from './lab-paste-loader.mjs';
 import { syncLabResultsCardChrome, highlightLabSearch } from './lab-results-card.mjs';
 
@@ -133,7 +133,12 @@ export function renderOutput(result, opts) {
   if (!(opts && opts.fromHistory)) rt.onboardingAdvanceAfterParse();
   var fechaBanner = resolveLabOutputFechaBanner(patient);
   updateLabPatientBanner(patient, fechaBanner, rt.findPatientByRegistro);
+  // The same day drawn again (a sync, «Actualizar labs») is not an arrival: its rows must not hide and rise again.
+  var dayKey = (patient && patient.expediente || '') + '|' + fechaBanner;
+  var old = document.getElementById('lab-output-box');
+  var sameDay = old.children.length > 0 && old.dataset.day === dayKey;
   var box = prepareLabOutputBox(fechaBanner, rt);
+  box.dataset.day = dayKey;
   var src = String(result.sourceText || '').trim();
   var extras = [];
   if (groups && groups.length) {
@@ -162,7 +167,10 @@ export function renderOutput(result, opts) {
   var wasHidden = !outSec || outSec.style.display === 'none';
   if (outSec) outSec.style.display = 'block';
   var settleEl = labOutputSettleEl(wasHidden, opts, outSec, box);
-  if (settleEl) settlePasteSurface(settleEl);
+  // Rows arrive one after another (45 ms steps, 385 ms at most). Too few rows: the old surface settle.
+  if (sameDay && !wasHidden) settleEl = null;
+  if (settleEl && box.children.length > 1) staggerIn(box.children);
+  else if (settleEl) settlePasteSurface(settleEl);
   var labRoot = document.getElementById('appcontent-lab');
   if (labRoot) labRoot.classList.remove('is-lab-chunk-loading');
   syncLabResultsCardChrome();

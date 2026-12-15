@@ -33,6 +33,9 @@
   /* A long list (e.g. 45 meds) must scroll inside, or its buttons land off screen. */
   max-height: calc(100dvh - 32px); overflow-y: auto; box-sizing: border-box;
 }
+.lab-conflict-modal.wb-modal { padding: 0; gap: 0; overflow: hidden; }
+.lab-picker-list { display: flex; flex-direction: column; gap: 8px; }
+.lab-picker-list .wb-btn { display: block; width: 100%; flex: none; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lab-conflict-modal.med-egreso-modal { border: 0; box-shadow: var(--shadow-3); }
 .lab-conflict-modal h3 { font-size: 14px; font-weight: 700; color: var(--text); }
 .lab-conflict-modal p  { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
@@ -98,13 +101,7 @@
   display: none; position: fixed; inset: 0; background: var(--scrim-bg);
   z-index: var(--z-modal); align-items: center; justify-content: center;
 }
-.soap-modal-backdrop.open {
-  display: flex;
-  animation: fade-in var(--dur-fast) var(--ease-out);
-}
-.soap-modal-backdrop.open .soap-modal {
-  animation: modal-in var(--modal-in-dur) var(--modal-in-ease);
-}
+.soap-modal-backdrop.open { display: flex; }
 /* Estado Actual mode (Sala v3.0) — oculta Subjetivo y cambia botones del footer */
 body[data-estado-actual-mode="true"] #soap-modal-backdrop .soap-section-s { display: none; }
 body[data-estado-actual-mode="true"] #soap-modal-backdrop .btn-soap-insert { display: none; }
@@ -322,14 +319,13 @@ html.dark .btn-intro-skip:hover {
   z-index: var(--z-toast); width: min(392px, calc(100vw - 24px));
   display: none;
   pointer-events: none;
-  transition: left var(--dur-normal) ease, right var(--dur-normal) ease, transform var(--dur-normal) ease;
+  transition: transform var(--dur-normal) var(--ease-out);
   opacity: 1;
 }
 /* Pasos con CTA arriba a la derecha (Enviar a nota, Generar…): el dock
    en la esquina inferior derecha tapaba los botones; lo movemos a la izquierda. */
 #tour-dock.tour-dock-pos-left {
-  left: 16px;
-  right: auto;
+  transform: translateX(calc(100% + 36px - 100vw));
 }
 #tour-dock.tour-dock-visible {
   display: block;
@@ -337,8 +333,7 @@ html.dark .btn-intro-skip:hover {
   animation: tour-dock-enter var(--dur-normal) ease-out;
 }
 @keyframes tour-dock-enter {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; translate: 0 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
   #tour-dock.tour-dock-visible { animation: none; }
@@ -349,7 +344,6 @@ html.dark .btn-intro-skip:hover {
   padding: 12px 12px 12px;
 }
 #tour-dock.tour-dock--guardia .tour-dock-inner {
-  border-left: 4px solid var(--action);
   background: color-mix(in oklab, var(--color-accent-soft) 22%, var(--surface));
 }
 .tour-dock-head {
@@ -659,7 +653,7 @@ html.dark .help-center-modal { background: var(--surface); color: var(--text); }
 }
 .help-tour-btn {
   background: var(--lab-chip-bg); color: var(--lab-chip-txt);
-  border: 1px solid transparent; border-radius: var(--radius-field);
+  border: 1px solid transparent; border-radius: var(--radius-pill);
   padding: 4px 12px; font-size: 12px; font-weight: 600; font-family: inherit;
   cursor: pointer; transition: background 0.12s, border-color 0.12s;
   display: inline-flex;
@@ -696,10 +690,13 @@ html.dark .help-center-modal { background: var(--surface); color: var(--text); }
   z-index: var(--z-modal-nested);
   background: var(--scrim-bg);
   display: none;
+  opacity: 0;
   pointer-events: none;
+  transition: opacity var(--dur-normal) var(--ease-out), display var(--dur-normal) allow-discrete;
 }
 .learn-hub-backdrop.open {
   display: block;
+  opacity: 1;
   pointer-events: auto;
 }
 /* Full-height side sheet: beat the .wb-modal.wb-modal 90vh cap. */
@@ -713,13 +710,17 @@ html.dark .help-center-modal { background: var(--surface); color: var(--text); }
   height: var(--app-height);
   max-height: var(--app-height);
   transform: translateX(100%);
-  transition: transform var(--dur-normal) ease-out;
+  transition: transform var(--dur-normal) var(--ease-out);
   display: flex;
   flex-direction: column;
   overflow: hidden;
   box-sizing: border-box;
 }
-.learn-hub-backdrop.open .learn-hub-sheet { transform: translateX(0); }
+.learn-hub-backdrop.open .learn-hub-sheet { transform: none; transition-duration: var(--dur-slow); }
+@starting-style {
+  .learn-hub-backdrop.open { opacity: 0; }
+  .learn-hub-backdrop.open .learn-hub-sheet { transform: translateX(100%); }
+}
 @media (prefers-reduced-motion: reduce) {
   .learn-hub-sheet {
     transition: opacity 120ms ease-out, transform 0ms;
@@ -1315,7 +1316,6 @@ html.dark #rpc-wipe-modal { background: var(--scrim-bg); }
   background: var(--scrim-bg);
   align-items: center;
   justify-content: center;
-  animation: fade-in var(--dur-fast) var(--ease-out);
 }
 #tend-group-modal {
   background: var(--surface);

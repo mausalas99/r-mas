@@ -16,16 +16,13 @@ const m = await loadJsx(import.meta.url, `
     return renderToString(<CultivosTable model={model} />);
   };`);
 
+// One test per scenario: its state decides which of the three views it must show.
 for (const name of Object.keys(m.SCENARIOS)) {
   const s = m.prepare(name);
-  test(`cultivos table ${name}: no patient shows the prompt`, { skip: !!s.pid ? 'has patient' : false }, () => {
-    assert.match(m.html(name), /Selecciona un paciente\./);
-  });
-  test(`cultivos table ${name}: patient with no cultures shows the empty message`, { skip: !(s.pid && !s.rows.length) }, () => {
-    assert.match(m.html(name), /No hay cultivos en el historial/);
-  });
-  test(`cultivos table ${name}: every antibiogram cell is filled`, { skip: !(s.pid && s.rows.length) }, () => {
+  test(`cultivos table ${name}`, () => {
     const html = m.html(name);
+    if (!s.pid) return assert.match(html, /Selecciona un paciente\./);
+    if (!s.rows.length) return assert.match(html, /No hay cultivos en el historial/);
     assert.match(html, /<table/);
     assert.doesNotMatch(html, /cultivos-cell-atb"><\/td>/);
   });
