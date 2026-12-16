@@ -18,7 +18,8 @@ import {
   mergeMembershipRejoinsRows,
   mergeTeamsArchivedRows,
 } from './clinical-ops-sync-merge-utils.mjs';
-import { mergeClinicalUsers, ensureStubUsersReferenced } from './clinical-ops-sync-merge-users.mjs';
+import { mergeClinicalUsers, ensureStubUsersReferenced, isLanStubUsername } from './clinical-ops-sync-merge-users.mjs';
+import { isDirectoryPendingUsername, normalizeUsername } from './clinical-username.mjs';
 import { mergeTeams, applyLanArchivedTeamsToDb } from './clinical-ops-sync-merge-teams.mjs';
 import {
   filterIncomingTeamMembership,
@@ -70,26 +71,44 @@ function applyRotationNuevaIfNeeded(db, incoming, local, stats) {
   return localTeamGuardia;
 }
 
-function mergeClinicalUsersPhase(db, incoming, local, stats, selfUserId) {
+/**
+ * Another computer's copy of this device's user can be stale or wrong: here its own name and sala win,
+ * and its own @usuario too, unless that is still a temporary one (lc_*, peer_*).
+ */
+function keepSelfIdentity(db, rows, selfUserId) {
+  if (!selfUserId) return rows || [];
+  const selfHandle = normalizeUsername(
+    db.prepare('SELECT username FROM users WHERE user_id = ?').get(selfUserId)?.username
+  );
+  const keepHandle = !isDirectoryPendingUsername(selfHandle);
+  return (rows || []).map((row) => {
+    const sameId = String(row?.user_id) === selfUserId;
+    if (!sameId && !(selfHandle && normalizeUsername(row?.username) === selfHandle)) return row;
+    return {
+      ...row,
+      username: sameId && keepHandle ? selfHandle : row.username,
+      clinical_name: undefined,
+      sala: undefined,
+    };
+  });
+}
+
+function mergeClinicalUsersPhase(db, incoming, local, stats) {
   const tombstoneStats = applyDeletedUsersFromSnapshot(db, incoming, local);
   stats.usersPurgedByTombstone = tombstoneStats.purged;
   stats.usersResurrectedFromTombstone = tombstoneStats.resurrected;
 
   const deletedSet = new Set(getDeletedUserIds(db));
-  // A room's copy of this user can be stale (an old sala's room): this device's own sala wins.
-  const selfHandle = selfUserId
-    ? String(db.prepare('SELECT username FROM users WHERE user_id = ?').get(selfUserId)?.username || '').toLowerCase()
-    : '';
-  const isSelf = (row) =>
-    String(row?.user_id) === selfUserId || (selfHandle && String(row?.username || '').toLowerCase() === selfHandle);
-  const incomingUsers = (incoming.clinical_users || []).map((row) =>
-    selfUserId && isSelf(row) ? { ...row, sala: undefined } : row
-  );
-  const mergedUsers = mergeClinicalUsersData(local.clinical_users || [], incomingUsers);
-  const userMergeStats = mergeClinicalUsers(
-    db,
-    mergedUsers.filter((row) => !deletedSet.has(String(row?.user_id || '')))
-  );
+  const incomingUsers = incoming.clinical_users;
+  // Only rows that came in: replaying this computer's own old rows would undo a correction to the
+  // same @usuario under another id. A stub here takes the real @usuario of the incoming row.
+  const incomingHandles = new Map(incomingUsers.map((row) => [String(row?.user_id || ''), row?.username]));
+  const mergedUsers = mergeClinicalUsersData(local.clinical_users || [], incomingUsers)
+    .filter((row) => incomingHandles.has(String(row.user_id)) && !deletedSet.has(String(row.user_id)))
+    .map((row) =>
+      isLanStubUsername(row.username) ? { ...row, username: incomingHandles.get(String(row.user_id)) } : row
+    );
+  const userMergeStats = mergeClinicalUsers(db, mergedUsers);
   stats.usersInserted = userMergeStats.inserted;
   stats.usersUpdated = userMergeStats.updated;
   stats.usersUpgradedFromStub = userMergeStats.upgradedFromStub;
@@ -195,14 +214,16 @@ function mergeAssignmentsAndGuardiasPhase(
  * - active_guardias: last-write per patient by assigned_at
  *
  * @param {import('better-sqlite3').Database} db
- * @param {object} incoming
+ * @param {object} snapshot the incoming one
  * @param {object} [localSnapshot]
- * @param {string} [selfUserId] this device's user: incoming rows never change its sala
+ * @param {string} [selfUserId] this device's user: incoming rows never change its @usuario, name or sala
  */
-export function mergeClinicalOpsSnapshot(db, incoming, localSnapshot = null, selfUserId = '') {
-  if (!incoming || typeof incoming !== 'object') return { merged: false };
+export function mergeClinicalOpsSnapshot(db, snapshot, localSnapshot = null, selfUserId = '') {
+  if (!snapshot || typeof snapshot !== 'object') return { merged: false };
+  // Once, before every phase: teams are matched to people through these rows too.
+  const incoming = { ...snapshot, clinical_users: keepSelfIdentity(db, snapshot.clinical_users, selfUserId) };
 
-  const stats = createMergeStats(incoming);
+  const stats = createMergeStats(snapshot);
   const local =
     localSnapshot && typeof localSnapshot === 'object'
       ? localSnapshot
@@ -215,7 +236,7 @@ export function mergeClinicalOpsSnapshot(db, incoming, localSnapshot = null, sel
   const localTeams = stats.rotationNuevaApplied
     ? db.prepare(`SELECT * FROM teams ORDER BY name`).all()
     : local.teams || [];
-  const deletedSet = mergeClinicalUsersPhase(db, incoming, local, stats, selfUserId);
+  const deletedSet = mergeClinicalUsersPhase(db, incoming, local, stats);
   const { mergedRemovals } = mergeMembershipTombstonesPhase(db, local, incoming, deletedSet);
   const archivedTeamIds = mergeTeamsPhase(db, local, incoming, localTeams, stats);
   const removalKeys = new Set(

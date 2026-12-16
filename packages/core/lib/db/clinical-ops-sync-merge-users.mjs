@@ -1,7 +1,7 @@
 import { appendClinicalUserActivityLog, touchClinicalUserActivity, getDeletedUserIds } from './clinical-access-db.mjs';
 import { isValidUsernameFormat, normalizeUsername } from './clinical-username.mjs';
 
-function isLanStubUsername(raw) {
+export function isLanStubUsername(raw) {
   const handle = normalizeUsername(raw || '');
   return /^peer_[a-z0-9_]+$/.test(handle);
 }
@@ -51,16 +51,17 @@ function syncedRank(incomingRank, localRank) {
   return localRank || 'R1';
 }
 
+// COALESCE: an incoming row without a name or ward never empties a stored one.
 function applyClinicalUserRowUpdate(db, userId, row, handle) {
   const local = db.prepare('SELECT rank FROM users WHERE user_id = ?').get(userId);
   db.prepare(
-    `UPDATE users SET username = ?, rank = ?, clinical_name = ?, sala = ?
+    `UPDATE users SET username = ?, rank = ?, clinical_name = COALESCE(?, clinical_name), sala = COALESCE(?, sala)
      WHERE user_id = ?`
   ).run(
     handle,
     syncedRank(row.rank, local?.rank),
-    row.clinical_name ?? null,
-    row.sala ?? null,
+    row.clinical_name || null,
+    row.sala || null,
     userId
   );
   if (row.last_activity_at) {
@@ -78,12 +79,12 @@ function mergeClinicalUserByHandle(db, row, handle, stats) {
   const local = db.prepare('SELECT rank FROM users WHERE user_id = ?').get(targetId);
 
   db.prepare(
-    `UPDATE users SET rank = ?, clinical_name = ?, sala = ?
+    `UPDATE users SET rank = ?, clinical_name = COALESCE(?, clinical_name), sala = COALESCE(?, sala)
      WHERE user_id = ?`
   ).run(
     syncedRank(row.rank, local?.rank),
-    row.clinical_name ?? null,
-    row.sala ?? null,
+    row.clinical_name || null,
+    row.sala || null,
     targetId
   );
   if (row.last_activity_at) {
