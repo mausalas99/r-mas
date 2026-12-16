@@ -34,6 +34,8 @@ export {
   bootstrapClinicalAccess,
   lookupClinicalUserByUsername,
   resumeClinicalIdentityByUsername,
+  nameDeviceUser,
+  openUnnamedDeviceUser,
 } from './clinical-access-runtime/bootstrap.mjs';
 
 export { migrateLocalPatientsClinicalSala, getClinicalUser } from './clinical-access-runtime/session-user.mjs';

@@ -5,6 +5,7 @@ import { notify } from '../toast-notify.mjs';
 import {
   clinicalSessionContext,
   lookupClinicalUserByUsername,
+  nameDeviceUser,
   refreshClinicalUserProfile,
   resumeClinicalIdentityByUsername,
 } from '../clinical-access-runtime.mjs';
@@ -91,67 +92,41 @@ function validateUsernameSubstep(index) {
   return '';
 }
 
-async function tryResumeExistingUsername(username, settings, errEl, errMsg) {
-  // Electron renderer cannot use window.confirm; Guardar perfil / Recuperar already express intent.
-  const resumeRes = await resumeClinicalIdentityByUsername(username, settings, getClientId());
-  if (!resumeRes.ok) {
-    showOnboardError(errEl, resumeRes.error || errMsg);
-    return { ok: false };
+/**
+ * Open the user with the typed @usuario, after Nube accepted it. Throws a Spanish message when it cannot.
+ * @returns {Promise<boolean>} true when the @usuario is new in this database
+ */
+async function takeUsername(username) {
+  const { user } = clinicalSessionContext;
+  const currentHandle = normalizeUsername(user.username || '');
+  if (!shouldClaimClinicalUsername(currentHandle, username, getClientId())) return false;
+
+  const existing = await lookupClinicalUserByUsername(username);
+  if (!existing || existing.user_id === user.user_id) {
+    await nameDeviceUser(username);
+    return true;
   }
-  return { ok: true, settings: readRpcSettings(), sessionUserId: String(clinicalSessionContext.user?.user_id || '') };
+  const resumed = await resumeClinicalIdentityByUsername(username, readRpcSettings(), getClientId());
+  if (!resumed.ok) throw new Error(resumed.error || 'Ese usuario ya está en uso.');
+  return false;
 }
 
-async function claimUsernameIfNeeded(api, sessionUserId, username, sala, settings, errEl) {
-  const currentHandle = normalizeUsername(clinicalSessionContext.user?.username || '');
-  const needsClaim = shouldClaimClinicalUsername(currentHandle, username, getClientId());
-  if (!needsClaim) return { ok: true, needsClaim: false, sessionUserId, settings };
-
-  if (typeof api.dbClinicalUsernameClaim !== 'function') {
-    return { ok: true, needsClaim: false, sessionUserId, settings };
-  }
-
-  const claimRes = await api.dbClinicalUsernameClaim({ userId: sessionUserId, username });
-  if (claimRes?.ok) {
-    if (clinicalSessionContext.user) clinicalSessionContext.user.username = username;
-    return { ok: true, needsClaim: true, sessionUserId, settings };
-  }
-
-  const errMsg = String(claimRes?.error || '');
-  if (/ya está en uso/i.test(errMsg)) {
-    const resumed = await tryResumeExistingUsername(username, settings, errEl, errMsg);
-    if (!resumed.ok) return { ok: false, needsClaim: false, sessionUserId, settings };
-    return {
-      ok: true,
-      needsClaim: false,
-      sessionUserId: resumed.sessionUserId,
-      settings: resumed.settings,
-    };
-  }
-
-  showOnboardError(errEl, errMsg || 'No se pudo registrar el usuario.');
-  return { ok: false, needsClaim: false, sessionUserId, settings };
-}
-
-async function upsertClinicalProfile(api, sessionUserId, fields, errEl) {
-  if (typeof api.dbClinicalProfileUpsert !== 'function') return true;
+async function upsertProfile(api, userId, fields) {
+  if (typeof api.dbClinicalProfileUpsert !== 'function') return;
   const profileRes = await api.dbClinicalProfileUpsert({
-    userId: sessionUserId,
+    userId,
     clinicalName: fields.name,
     rank: fields.rank,
     sala: fields.sala || null,
     // Omitted on purpose: a brand-new user gets the schema default (not
     // admin); an existing session keeps its real admin flag either way.
   });
-  if (!profileRes?.ok) {
-    showOnboardError(errEl, profileRes?.error || 'No se guardó el perfil.');
-    return false;
-  }
+  if (!profileRes?.ok) throw new Error(profileRes?.error || 'No se guardó el perfil.');
   if (clinicalSessionContext.user) {
     clinicalSessionContext.user.rank = fields.rank;
     clinicalSessionContext.user.clinical_name = fields.name;
     clinicalSessionContext.user.sala = fields.sala || null;
   }
-  return true;
 }
 
 async function connectShiftPinIfProvided(_shiftPin, _sala) {
@@ -178,48 +153,36 @@ export async function handleUsernameStepSubmit(ev) {
   const errEl = document.getElementById('onboard-error');
   if (!validateUsernameForm(fields, errEl)) return;
 
-  let settings = readRpcSettings();
-  let sessionUserId = String(clinicalSessionContext.user?.user_id || '');
   const api = dbApi();
-  if (!sessionUserId || !api) {
+  if (!clinicalSessionContext.user?.user_id || !api) {
     toast('Sesión clínica no disponible.', 'error');
     return;
   }
 
   try {
-    const claimResult = await claimUsernameIfNeeded(
-      api,
-      sessionUserId,
-      fields.username,
-      fields.sala,
-      settings,
-      errEl
-    );
-    if (!claimResult.ok) return;
-    sessionUserId = claimResult.sessionUserId;
-    settings = claimResult.settings;
-
-    const saved = await upsertClinicalProfile(api, sessionUserId, fields, errEl);
-    if (!saved) return;
-
-    persistClinicalUserBinding({
-      userId: sessionUserId,
-      username: fields.username,
-      displayName: fields.name,
-      rank: fields.rank,
-      sala: fields.sala || '',
-      registered: true,
-      lanProfileGateComplete: true,
-    });
-
-    if (errEl) errEl.hidden = true;
-
+    let isNewUsername = false;
     const cloudOk = await finishOnboardingCloud({
       username: fields.username,
       name: fields.name,
       sala: fields.sala,
       toast,
       showError: (msg) => showOnboardError(errEl, msg),
+      // Runs only after Nube accepted the @usuario (or at once when the sala has no Nube).
+      async saveLocal() {
+        isNewUsername = await takeUsername(fields.username);
+        const userId = String(clinicalSessionContext.user?.user_id || '');
+        await upsertProfile(api, userId, fields);
+        persistClinicalUserBinding({
+          userId,
+          username: fields.username,
+          displayName: fields.name,
+          rank: fields.rank,
+          sala: fields.sala || '',
+          registered: true,
+          lanProfileGateComplete: true,
+        });
+        if (errEl) errEl.hidden = true;
+      },
     });
     if (!cloudOk) return;
 
@@ -230,7 +193,7 @@ export async function handleUsernameStepSubmit(ev) {
     await refreshMainClinicalOnboardingIfNeeded();
     // A-63: no toast here. The next step on screen already shows the profile is saved.
 
-    void finishRegistrationLanSideEffects(fields, claimResult.needsClaim);
+    void finishRegistrationLanSideEffects(fields, isNewUsername);
   } catch (err) {
     showOnboardError(errEl, err instanceof Error ? err.message : 'Error al guardar el perfil.');
   }

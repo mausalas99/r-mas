@@ -1,6 +1,6 @@
 import { normalizeCloudSala } from './sala-allowlist.mjs';
 import { shouldForcePanelRebuildOnAuthChange } from './panel-session-gate.mjs';
-import { bridgeCloudIdentityToLocal } from './identity-bridge.mjs';
+import { bridgeCloudIdentityToLocal, otherLocalUsername } from './identity-bridge.mjs';
 import { hydrateClinicalTeamsAfterCloudPull } from './clinical-ops-hydrate.mjs';
 import { isValidUsernameFormat, normalizeUsername } from '../../clinical-username.mjs';
 import { userHasJoinedTeam } from './panel-conexion-html.mjs';
@@ -147,6 +147,11 @@ export async function afterAuthSuccess(deps, user) {
   // Existing rooms never got a DEK (only room *creation* triggers one) — the owner's
   // next login silently backfills it and re-encrypts already-stored plaintext content.
   void ensureRoomEncryptionBackfill(deps, room);
+  const other = otherLocalUsername(user?.username);
+  if (other) {
+    deps.toast?.(`Entraste a Nube como @${user.username}, pero esta computadora sigue como @${other}.`, 'error');
+    deps.renderAfterAuth?.(); // the account row shows the same warning
+  }
   await hydrateClinicalTeamsAfterCloudPull();
   // Mi rotación must not block "conectado" — open in background if needed.
   if (!userHasJoinedTeam()) {

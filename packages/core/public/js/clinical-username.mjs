@@ -40,6 +40,21 @@ export function isRegisteredClinicalUser(row) {
   return !!String(row?.clinical_name || '').trim();
 }
 
+/** A person's own @usuario: not empty, not a machine, stub or local-only placeholder. */
+export function isPersonalUsername(raw, clientId) {
+  return !isDirectoryPendingUsername(raw) && !shouldClaimClinicalUsername(raw, raw, clientId);
+}
+
+/**
+ * The local @usuario when it is a person other than the Nube one, else ''.
+ * @param {string} localHandle @param {string} cloudHandle @param {string} clientId
+ */
+export function otherPersonUsername(localHandle, cloudHandle, clientId) {
+  const local = normalizeUsername(localHandle);
+  const cloud = normalizeUsername(cloudHandle);
+  return cloud && local !== cloud && isPersonalUsername(local, clientId) ? local : '';
+}
+
 /**
  * Whether @usuario must be claimed on the current session row before profile save.
  * @param {string} currentHandle

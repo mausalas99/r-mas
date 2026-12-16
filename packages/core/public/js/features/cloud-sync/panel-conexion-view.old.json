@@ -224,7 +224,8 @@
     "identity": {
      "handle": "dr_prueba",
      "display": "Dra. Ana Ríos",
-     "initials": "AR"
+     "initials": "AR",
+     "otherLocal": "dr_sesion"
     },
     "room": {
      "name": "Sala 1",
@@ -309,7 +310,8 @@
     "identity": {
      "handle": "dr_prueba",
      "display": "Ana",
-     "initials": "A"
+     "initials": "A",
+     "otherLocal": "dr_r1"
     },
     "room": {
      "name": "Sala 1",
@@ -476,7 +478,8 @@
     "identity": {
      "handle": "dr_prueba",
      "display": "R1 García",
-     "initials": "RG"
+     "initials": "RG",
+     "otherLocal": "dr_r1"
     },
     "room": {
      "name": "Sala 1",
@@ -562,7 +565,8 @@
     "identity": {
      "handle": "dr_prueba",
      "display": "Dr. X",
-     "initials": "X"
+     "initials": "X",
+     "otherLocal": "dr_sesion"
     },
     "room": {
      "name": "Sala 1",
@@ -647,7 +651,8 @@
     "identity": {
      "handle": "dr_prueba",
      "display": "Dr. X",
-     "initials": "X"
+     "initials": "X",
+     "otherLocal": "dr_sesion"
     },
     "room": {
      "name": "Sala 1",
@@ -733,7 +738,8 @@
     "identity": {
      "handle": "dr_prueba",
      "display": "Dr. X",
-     "initials": "X"
+     "initials": "X",
+     "otherLocal": "dr_sesion"
     },
     "room": {
      "name": "Sala 1",
@@ -819,7 +825,8 @@
     "identity": {
      "handle": "dr_prueba",
      "display": "Dr. X",
-     "initials": "X"
+     "initials": "X",
+     "otherLocal": "dr_sesion"
     },
     "room": {
      "name": "Sala 1",
@@ -949,7 +956,8 @@
     "identity": {
      "handle": "dr_prueba",
      "display": "Dr. Sesión",
-     "initials": "S"
+     "initials": "S",
+     "otherLocal": "dr_sesion"
     },
     "room": null,
     "salaForActions": "Sala E",
@@ -993,7 +1001,8 @@
     "identity": {
      "handle": "dr_prueba",
      "display": "Dr. X",
-     "initials": "X"
+     "initials": "X",
+     "otherLocal": "dr_r1"
     },
     "room": null,
     "salaForActions": "Sala <E>",

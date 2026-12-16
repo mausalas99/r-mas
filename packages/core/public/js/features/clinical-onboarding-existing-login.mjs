@@ -4,6 +4,7 @@
 import {
   clinicalSessionContext,
   lookupClinicalUserByUsername,
+  openUnnamedDeviceUser,
   refreshClinicalUserProfile,
   resumeClinicalIdentityByUsername,
 } from '../clinical-access-runtime.mjs';
@@ -23,7 +24,7 @@ import { getClientId, hasPersistedClinicalProfile } from './clinical-onboarding-
 import { drawExistingLoginStage } from './clinical-onboarding-forms-view.jsx';
 import { wireOnboardingModeBackButtons } from './clinical-onboarding-sync-mode.mjs';
 import { ROTACION_PENDING, ROTACION_PENDING_MSG, wireSalaPicker } from './sala-picker.mjs';
-import { bridgeCloudIdentityToLocal } from './cloud-sync/identity-bridge.mjs';
+import { bridgeCloudIdentityToLocal, otherLocalUsername } from './cloud-sync/identity-bridge.mjs';
 import { createCloudSyncApi } from './cloud-sync/api-client.mjs';
 import {
   completeCloudOnboardingSync,
@@ -66,22 +67,26 @@ function readExistingLoginFields() {
   };
 }
 
-async function tryResumeLocalIdentity(username, settings) {
-  try {
-    const existing = await lookupClinicalUserByUsername(username);
-    if (!existing?.user_id) return settings;
-    const resumed = await resumeClinicalIdentityByUsername(username, settings, getClientId());
-    if (resumed.ok) return readRpcSettings();
-  } catch {
-    /* bridge will attach */
+/**
+ * Open the local user of the signed-in @usuario, or an unnamed one when somebody else's is open.
+ * @returns {Promise<string>} '' or the Spanish reason it could not
+ */
+async function openLocalIdentity(username) {
+  const existing = await lookupClinicalUserByUsername(username);
+  if (existing?.user_id) {
+    const resumed = await resumeClinicalIdentityByUsername(username, readRpcSettings(), getClientId());
+    return resumed.ok ? '' : resumed.error || 'No se pudo recuperar la cuenta.';
   }
-  return settings;
+  if (otherLocalUsername(username) && !(await openUnnamedDeviceUser())) {
+    return 'No se pudo preparar tu usuario en esta computadora.';
+  }
+  return ''; // the bridge names the open user
 }
 
 /**
  * @param {{
  *   username: string,
- *   displayName: string,
+ *   displayName?: string, // missing name or rank: the opened local user's own
  *   sala: string,
  *   rank?: string,
  *   toast?: (msg: string, kind?: string) => void,
@@ -90,20 +95,24 @@ async function tryResumeLocalIdentity(username, settings) {
  * }} ctx
  */
 export async function finishExistingAccountProfile(ctx) {
-  await tryResumeLocalIdentity(ctx.username, readRpcSettings());
+  const openError = await openLocalIdentity(ctx.username);
+  if (openError) return { ok: false, error: openError };
+  const displayName =
+    String(ctx.displayName || clinicalSessionContext.user?.clinical_name || '').trim() || ctx.username;
+  const rank = String(ctx.rank || clinicalSessionContext.user?.rank || 'R1');
 
   await bridgeCloudIdentityToLocal({
     username: ctx.username,
-    displayName: ctx.displayName,
-    rank: ctx.rank || clinicalSessionContext.user?.rank || 'R1',
+    displayName,
+    rank,
     sala: ctx.sala,
   });
 
   persistClinicalUserBinding({
     userId: clinicalSessionContext.user?.user_id,
     username: ctx.username,
-    displayName: ctx.displayName,
-    rank: ctx.rank || clinicalSessionContext.user?.rank || 'R1',
+    displayName,
+    rank,
     sala: ctx.sala,
     registered: true,
     lanProfileGateComplete: true,
@@ -112,7 +121,7 @@ export async function finishExistingAccountProfile(ctx) {
 
   const syncOut = await completeCloudOnboardingSync({
     username: ctx.username,
-    displayName: ctx.displayName,
+    displayName,
     sala: ctx.sala,
     toast: ctx.toast,
     setStatus: ctx.setStatus,
@@ -161,16 +170,11 @@ async function runExistingAccountLogin(fields, { errEl, toast, setStatus }) {
     return false;
   }
 
-  const displayName =
-    String(loginOut.displayName || clinicalSessionContext.user?.clinical_name || '').trim() ||
-    fields.username;
-  const rank = String(loginOut.rank || clinicalSessionContext.user?.rank || 'R1');
-
   const finishOut = await finishExistingAccountProfile({
     username: fields.username,
-    displayName,
+    displayName: loginOut.displayName,
     sala: fields.sala,
-    rank,
+    rank: loginOut.rank,
     toast,
     setStatus,
   });

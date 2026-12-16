@@ -37,6 +37,13 @@ test('signed in: sub-views, hosts and actions the panel mounts into are all ther
   assert.doesNotMatch(noAdmin, /data-cloud-admin-host|data-cloud-interno-qr-host/);
 });
 
+test('the account row names the Nube user, and warns only when this computer is someone else', () => {
+  const html = view.shell(CASES.idle_admin.props);
+  assert.match(html, />@dr_prueba</);
+  assert.match(html, /role="alert">Nube está como @dr_prueba, pero esta computadora está como @dr_sesion\. Revisa «Usuario» en Mi perfil\.</);
+  assert.doesNotMatch(view.shell(CASES.syncing_noadmin.props), /pero esta computadora está como/);
+});
+
 // ── Models: replay each case's inputs with the clock, network flag and last push the capture used. ──
 test('models turn the inputs into the props (every status, signed out, no room)', async () => {
   const NOW = Date.parse('2026-11-12T18:00:00.000Z');

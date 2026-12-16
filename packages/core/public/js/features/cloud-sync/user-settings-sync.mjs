@@ -20,19 +20,27 @@ import { planRemoteUserSettingsApply, planUserSettingsPush } from './user-settin
 const SETTINGS_KEY = 'rpc-settings';
 const STAMP_KEY = 'rpc-user-settings-stamp';
 
-/** @type {{ token: string, id: string } | null} */
+/** @type {{ token: string, user: { id?: string, username?: string, displayName?: string } } | null} */
 let cachedUser = null;
 
-/** Nube user id for the current token ('' when unknown). Cached per token. */
-async function resolveNubeUserId() {
+/**
+ * Who the current token belongs to, asked to Nube once per token (null when unknown).
+ * @param {{ fresh?: boolean }} [opts] fresh: ask again (the @usuario of an account can change)
+ */
+export async function nubeSessionUser({ fresh = false } = {}) {
   const token = getCloudSyncToken();
-  if (!token) return '';
-  if (cachedUser && cachedUser.token === token) return cachedUser.id;
+  if (!token) return null;
+  if (!fresh && cachedUser && cachedUser.token === token) return cachedUser.user;
   const api = createCloudSyncApi({ getBaseUrl: getCloudSyncUrl, getToken: getCloudSyncToken });
   const me = await api.me();
-  const id = String(me?.user?.id || '').trim();
-  if (id) cachedUser = { token, id };
-  return id;
+  if (!me?.user?.id) return null;
+  cachedUser = { token, user: me.user };
+  return me.user;
+}
+
+/** Nube user id for the current token ('' when unknown). */
+async function resolveNubeUserId() {
+  return String((await nubeSessionUser())?.id || '').trim();
 }
 
 function readSettings() {

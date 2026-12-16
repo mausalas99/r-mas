@@ -41,6 +41,7 @@ function createApi() {
  *   remember?: boolean,
  *   toast?: (msg: string, kind?: string) => void,
  *   setStatus?: (msg: string) => void,
+ *   saveLocal?: () => Promise<void>, // first run: make the local user, only after Nube accepted
  * }} opts
  * @returns {Promise<{ ok: boolean, error?: string }>}
  */
@@ -60,7 +61,7 @@ export async function registerCloudDuringOnboarding(opts) {
   const client = createApi();
   setStatus(opts.mode === 'login' ? 'Iniciando sesión nube…' : 'Creando cuenta nube…');
   try {
-    await authAndBridge(client, opts.mode, chosenUser, password, !!opts.remember);
+    await authAndBridge(client, opts.mode, chosenUser, password, !!opts.remember, opts.saveLocal);
     return completeCloudOnboardingSync({
       username: chosenUser.username,
       displayName: chosenUser.displayName,
@@ -141,7 +142,7 @@ export async function completeCloudOnboardingSync(opts) {
   }
 }
 
-async function authAndBridge(client, mode, chosenUser, password, remember = false) {
+async function authAndBridge(client, mode, chosenUser, password, remember = false, saveLocal = null) {
   const body = {
     username: chosenUser.username,
     password,
@@ -153,6 +154,10 @@ async function authAndBridge(client, mode, chosenUser, password, remember = fals
   const data = mode === 'login' ? await client.login(body) : await client.register(body);
   setCloudSyncToken(data.token, { remember });
   if (data.recoveryCode) await showRecoveryCodeModal({ code: data.recoveryCode });
+  if (saveLocal) {
+    await saveLocal();
+    return;
+  }
   await bridgeCloudIdentityToLocal({
     username: chosenUser.username,
     displayName: chosenUser.displayName,

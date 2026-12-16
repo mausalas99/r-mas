@@ -1,5 +1,5 @@
-import { readRpcSettings } from '../../clinical-settings.mjs';
-import { normalizeUsername } from '../../clinical-username.mjs';
+import { readRpcSettings, resolveClinicalClientId } from '../../clinical-settings.mjs';
+import { normalizeUsername, otherPersonUsername } from '../../clinical-username.mjs';
 import { clinicalSessionContext } from '../../clinical-session-context.mjs';
 import { roomConnectedModel, statusHeroState } from './panel-conexion-html.mjs';
 import { canAccessCloudAdmin } from './panel-admin.mjs';
@@ -10,7 +10,7 @@ import { buildPipeline, buildLiveTileFields, formatRoomLabel } from './cloud-syn
 
 /**
  * @param {{ username?: string, displayName?: string } | null} cloudUser
- * @returns {{ handle: string, display: string }}
+ * @returns {{ handle: string, display: string, otherLocal?: string }} otherLocal: the computer's user, when Nube is another person
  */
 function resolveIdentity(cloudUser) {
   const settings = readRpcSettings();
@@ -22,7 +22,12 @@ function resolveIdentity(cloudUser) {
     clinicalSessionContext.user?.clinical_name ||
     settings.clinicalDisplayName ||
     '';
-  return { handle, display };
+  const otherLocal = otherPersonUsername(
+    clinicalSessionContext.user?.username || settings.clinicalUsername,
+    cloudUser?.username,
+    resolveClinicalClientId(settings)
+  );
+  return { handle, display, otherLocal: otherLocal || undefined };
 }
 
 /**
@@ -86,10 +91,10 @@ function initialsFor(display, handle) {
  *   url: string, hasCloudSession?: boolean, techSummary?: string }} opts
  */
 export function connectedBodyModel({ cloudUser, room, displaySala, url, hasCloudSession = false, techSummary = '' }) {
-  const { handle, display } = resolveIdentity(cloudUser);
+  const { handle, display, otherLocal } = resolveIdentity(cloudUser);
   return {
     kind: 'connected',
-    identity: { handle, display, initials: initialsFor(display, handle) },
+    identity: { handle, display, initials: initialsFor(display, handle), otherLocal },
     room: room ? roomConnectedModel(room) : null,
     salaForActions: displaySala,
     showAdmin: canAccessCloudAdmin(clinicalSessionContext.user, { hasCloudSession }),

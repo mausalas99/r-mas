@@ -55,7 +55,8 @@ async function bootstrapClinicalUser_({ clientId, username, safeRank, settings, 
     clientId,
     rank: safeRank,
     preferredUserId: String(settings.clinicalUserId || ''),
-    preferredUsername: username,
+    // This computer's own saved @usuario, never the typed one: that one needs proof (claim below).
+    preferredUsername: settings.clinicalUsername,
   });
   var userId = String(boot?.user?.userId || '');
   if (!userId || boot?.ok === false) {

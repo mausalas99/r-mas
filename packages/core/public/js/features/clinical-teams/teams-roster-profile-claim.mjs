@@ -1,9 +1,16 @@
 /** Mi rotación — username claim / resume before profile save. */
-import { readRpcSettings } from '../../clinical-settings.mjs';
+import { persistClinicalUserBinding, readRpcSettings } from '../../clinical-settings.mjs';
 import { clinicalSessionContext, resumeClinicalIdentityByUsername } from '../../clinical-access-runtime.mjs';
 import {
+  fetchNubeSessionUser,
+  lookupClinicalUserByUsername,
+  nameDeviceUser,
+} from '../../clinical-access-runtime/bootstrap.mjs';
+import {
   isLegacyMachineUsername,
+  isPersonalUsername,
   normalizeUsername,
+  otherPersonUsername,
   shouldClaimClinicalUsername,
 } from '../../clinical-username.mjs';
 import { openConfirm } from '../workbench/confirm.mjs';
@@ -78,11 +85,61 @@ async function submitUsernameClaim(userId, username, confirmFn) {
   return false;
 }
 
+/** First time here: no local user has this @usuario, so its name comes from Nube and its ward from the open user. */
+async function createNubeUserHere(username, nubeUser) {
+  const sala = clinicalSessionContext.user?.sala || null;
+  await nameDeviceUser(username);
+  const userId = currentUserId();
+  const profile = { clinicalName: String(nubeUser.displayName || '').trim() || username, rank: 'R1', sala };
+  const res = await dbApi().dbClinicalProfileUpsert({ userId, ...profile });
+  if (!res?.ok) throw new Error(res?.error || 'No se guardó el perfil.');
+  persistClinicalUserBinding({
+    userId,
+    username,
+    displayName: profile.clinicalName,
+    rank: profile.rank,
+    sala,
+    isProgramAdmin: false,
+    registered: true,
+    lanProfileGateComplete: true,
+  });
+}
+
+/** Nube is another person than the open user: open that person's user, never rename the open one. */
+async function openNubeUser(username, nubeUser, currentUsername, confirmFn) {
+  const nubeHandle = normalizeUsername(nubeUser.username);
+  if (username !== nubeHandle) {
+    toast(`Nube está como @${nubeHandle}. Escribe @${nubeHandle} en «Usuario» para abrir tu usuario. @${currentUsername} no cambió.`, 'error');
+    return false;
+  }
+  const answer = await confirmFn({
+    weight: 'consequence',
+    title: `¿Abrir @${username} en esta computadora?`,
+    consequenceText: `@${currentUsername} se queda como está.`,
+    confirmLabel: 'Abrir',
+    cancelLabel: 'Cancelar',
+  });
+  if (answer !== 'confirm') return false;
+  try {
+    if (await lookupClinicalUserByUsername(username)) {
+      const resumed = await resumeClinicalIdentityByUsername(username, readRpcSettings(), clientIdFromSettings());
+      if (!resumed.ok) throw new Error(resumed.error);
+    } else {
+      await createNubeUserHere(username, nubeUser);
+    }
+    return 'opened';
+  } catch (err) {
+    toast(err?.message || 'No se pudo abrir tu usuario.', 'error');
+    return false;
+  }
+}
+
 /**
  * @param {string} username
  * @param {string} sala
  * @param {{ confirm?: typeof openConfirm }} [deps]
- * @returns {Promise<boolean|null>} true = changed ok, false = blocked, null = no change needed
+ * @returns {Promise<boolean|null|'opened'>} true = changed ok, false = blocked, null = no change needed,
+ *   'opened' = another user is open now: the form still shows the old one, do not save it
  */
 export async function claimClinicalUsernameIfNeeded(username, sala, deps = {}) {
   const confirmFn = typeof deps.confirm === 'function' ? deps.confirm : openConfirm;
@@ -96,6 +153,19 @@ export async function claimClinicalUsernameIfNeeded(username, sala, deps = {}) {
   );
   if (!usernameWillChange) return null;
   if (!userId || !api) return false;
+
+  if (isPersonalUsername(currentUsername, clientIdFromSettings())) {
+    let nubeUser;
+    try {
+      nubeUser = await fetchNubeSessionUser();
+    } catch {
+      toast('No se pudo comprobar tu sesión de Nube. Revisa tu conexión e inténtalo de nuevo.', 'error');
+      return false;
+    }
+    if (otherPersonUsername(currentUsername, nubeUser?.username, clientIdFromSettings())) {
+      return openNubeUser(username, nubeUser, currentUsername, confirmFn);
+    }
+  }
 
   if (!(await confirmUsernameChange(currentUsername, username, confirmFn))) return false;
 

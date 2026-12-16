@@ -2,9 +2,10 @@ import {
   clinicalSessionContext,
   resolveClinicalSessionUserId,
 } from '../../clinical-session-context.mjs';
-import { persistClinicalUserBinding } from '../../clinical-settings.mjs';
+import { persistClinicalUserBinding, readRpcSettings, resolveClinicalClientId } from '../../clinical-settings.mjs';
 import {
   normalizeUsername,
+  otherPersonUsername,
   shouldClaimClinicalUsername,
 } from '../../clinical-username.mjs';
 
@@ -86,25 +87,42 @@ export function normalizeCloudIdentityUsername(raw) {
 }
 
 /**
+ * A Nube login never renames or rewrites the local user of another person.
+ * Desktop only: the mobile page has no local users, its session is the Nube user.
+ * @param {string} cloudHandle
+ * @returns {string} the open local @usuario when it belongs to someone else, else ''
+ */
+export function otherLocalUsername(cloudHandle) {
+  if (typeof dbApi()?.dbClinicalUsernameClaim !== 'function') return '';
+  const settings = readRpcSettings();
+  return otherPersonUsername(
+    clinicalSessionContext.user?.username || settings.clinicalUsername,
+    cloudHandle,
+    resolveClinicalClientId(settings)
+  );
+}
+
+/**
  * After cloud register/login, sync @usuario + perfil clínico to local session.
  * @param {{ username: string, displayName?: string, rank?: string, sala?: string|null }} params
  */
 export async function bridgeCloudIdentityToLocal({ username, displayName, rank, sala }) {
   const localHandle = normalizeCloudIdentityUsername(username);
+  if (otherLocalUsername(localHandle)) return null;
   const clinicalName = String(displayName || '').trim();
   const clinicalRank = String(rank || clinicalSessionContext.user?.rank || 'R1');
   const clinicalSala = sala ?? clinicalSessionContext.user?.sala ?? null;
   const sessionUserId = resolveClinicalSessionUserId();
 
+  // Before the session takes the new name: the claim is skipped when both already match.
+  if (sessionUserId) await tryClaimUsername(sessionUserId, localHandle);
+
   if (clinicalSessionContext.user) {
     clinicalSessionContext.user.username = localHandle;
-    if (clinicalName) clinicalSessionContext.user.clinical_name = clinicalName;
-    clinicalSessionContext.user.rank = clinicalRank;
-    if (clinicalSala != null) clinicalSessionContext.user.sala = clinicalSala;
+    applyProfileToSession({ displayName: clinicalName, rank: clinicalRank, sala: clinicalSala });
   }
 
   if (sessionUserId) {
-    await tryClaimUsername(sessionUserId, localHandle);
     await tryUpsertClinicalProfile(sessionUserId, {
       displayName: clinicalName,
       rank: clinicalRank,

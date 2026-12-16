@@ -20,6 +20,8 @@ import { mountInternoQrPanelInHost } from './panel-interno-qr.mjs';
 import { refreshCloudSyncDiagnostics } from './panel-cloud-diagnostics.mjs';
 import { hydrateRoomDeksFromPersistence } from './room-dek.mjs';
 import { getStoredRoomDeks } from './settings.mjs';
+import { nubeSessionUser } from './user-settings-sync.mjs';
+import { otherLocalUsername } from './identity-bridge.mjs';
 import { getSharedNubeRuntime } from './panel-conexion-runtime.mjs';
 import { copyToClipboardSafe } from '../soap-estado.mjs';
 
@@ -190,6 +192,7 @@ async function refreshDisconnectedNextStep(section, getToken) {
 export function wireTeamsChangedListener(section, deps, ui) {
   document.addEventListener('rpc-clinical-teams-changed', function onTeamsChanged() {
     if (!section.isConnected) return;
+    void showRealNubeUser(section, deps, ui); // the local user may have changed
     const roomId = deps.getCloudSyncRoomId();
     if (roomId && deps.getCloudSyncToken()) {
       // Equipo roster refresh is owned by wireClinicalTeamsControls → refreshTeamsUiAfterChange.
@@ -245,8 +248,29 @@ function reconcileCanonicalCloudRoom(section, deps, ui, cachedRoomId) {
   });
 }
 
+/**
+ * After a restart (or a change of local user) the panel only knows the local user: ask Nube who is
+ * signed in, and redraw when the account row or its warning is no longer right.
+ */
+async function showRealNubeUser(section, deps, ui) {
+  if (!deps.getCloudSyncToken()) return;
+  let user = await nubeSessionUser().catch(() => null);
+  // A difference can be an @usuario changed a moment ago: ask again before warning.
+  if (otherLocalUsername(user?.username)) user = await nubeSessionUser({ fresh: true }).catch(() => null);
+  if (!user?.username || !section.isConnected || !deps.getCloudSyncToken()) return;
+  ui.setCloudUser({ username: user.username, displayName: user.displayName || '' });
+  const key = `${user.username}|${otherLocalUsername(user.username)}`;
+  const drawn = section._nubeUserKey || `${user.username}|`;
+  section._nubeUserKey = key;
+  if (key === drawn) return;
+  const room = localRoomFromSession(deps, ui.normalizedSala);
+  if (room) ui.renderConnected(room);
+  else ui.renderDisconnected();
+}
+
 /** @param {HTMLElement} section @param {object} deps @param {object} ui */
 export function bootstrapConexionState(section, deps, ui) {
+  void showRealNubeUser(section, deps, ui);
   const roomId = deps.getCloudSyncRoomId();
   if (roomId && deps.getCloudSyncToken()) {
     // Restore any room DEKs held from a prior run — skips re-asking for the Nube

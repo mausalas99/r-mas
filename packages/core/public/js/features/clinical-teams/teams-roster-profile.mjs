@@ -4,7 +4,8 @@ import { hasProgramAdminPrivileges } from '../../clinical-privileges.mjs';
 import { isCloudSyncActive } from '../cloud-sync/nube-sync-policy.mjs';
 import { isCloudSala, normalizeCloudSala } from '../cloud-sync/sala-allowlist.mjs';
 import { clinicalWardLabel } from '../../../../lib/clinical-scope/shared.mjs';
-import { isValidUsernameFormat, normalizeUsername } from '../../clinical-username.mjs';
+import { persistClinicalUserBinding, readRpcSettings } from '../../clinical-settings.mjs';
+import { isPersonalUsername, isValidUsernameFormat, normalizeUsername } from '../../clinical-username.mjs';
 import { syncRotationConfigButton } from '../clinical-rotation.mjs';
 import {
   CLINICAL_CENSUS_FILTER_SALA_LS,
@@ -102,18 +103,30 @@ async function openTeamsAfterSalaPick() {
   await (await import('./teams-roster-shell.mjs')).openClinicalTeamsPanel();
 }
 
-/** Mirror a changed @usuario to the Nube account; local save already succeeded. */
-async function renameNubeUsername(changed, username) {
-  if (!changed) return;
+/**
+ * Mirror a changed @usuario to the Nube account; local save already succeeded.
+ * When Nube refuses it, the old one comes back here: two names for one person look like two people.
+ * @returns {Promise<boolean>} false = Nube did not take it
+ */
+export async function renameNubeUsername(username, previous) {
   const [{ createCloudSyncApi }, { getCloudSyncUrl, getCloudSyncToken }] = await Promise.all([
     import('../cloud-sync/api-client.mjs'),
     import('../cloud-sync/settings.mjs'),
   ]);
-  if (!getCloudSyncToken()) return;
+  if (!getCloudSyncToken()) return true;
   try {
     await createCloudSyncApi({ getBaseUrl: getCloudSyncUrl, getToken: getCloudSyncToken }).changeUsername(username);
+    return true;
   } catch (err) {
-    toast(`Usuario cambiado aquí, pero no en Nube: ${err?.message || 'error'}`, 'error');
+    const refused = err?.status >= 400 && err.status < 500 && err.status !== 401;
+    const back = refused && isPersonalUsername(previous, readRpcSettings().clientId)
+      && (await dbApi().dbClinicalUsernameClaim({ userId: currentUserId(), username: previous }))?.ok;
+    if (back) {
+      clinicalSessionContext.user.username = previous;
+      persistClinicalUserBinding({ username: previous });
+    }
+    toast(`${back ? 'Nube no aceptó el usuario, sigue el anterior' : 'Usuario cambiado aquí, pero no en Nube'}: ${err?.message || 'error'}`, 'error');
+    return false;
   }
 }
 
@@ -179,6 +192,20 @@ async function remountPerfilClinical() {
   }
 }
 
+/** «Mi perfil» opened another user: redraw everything from that user, save nothing from the old form. */
+async function showOpenedUser() {
+  await refreshClinicalUserProfile();
+  await remountPerfilClinical();
+  syncRotationConfigButton();
+  toast(`Listo. Esta computadora ya está como @${clinicalSessionContext.user.username}.`, 'success');
+  document.dispatchEvent(
+    new CustomEvent('rpc-clinical-teams-changed', { detail: { force: true, sala: sessionSala() } })
+  );
+  void import('../patients.mjs')
+    .then((m) => m.renderPatientList())
+    .catch(() => {});
+}
+
 async function saveProfileForm(form) {
   const fields = readProfileFormFields(form);
   const wasProgramAdmin = hasProgramAdminPrivileges(clinicalSessionContext.user);
@@ -192,9 +219,13 @@ async function saveProfileForm(form) {
   }
 
   const prevSala = sessionSala();
+  const prevUsername = normalizeUsername(clinicalSessionContext.user?.username);
   const claimResult = await claimClinicalUsernameIfNeeded(fields.username, fields.sala);
   if (claimResult === false) return;
-  const usernameWillChange = claimResult === true;
+  if (claimResult === 'opened') {
+    await showOpenedUser();
+    return;
+  }
 
   const nube = await nubeSalaSync(fields.sala);
   await nube?.pull(nube.sala, { since: 0 }).catch(() => null);
@@ -211,7 +242,7 @@ async function saveProfileForm(form) {
   // so a pull ahead of this push put the old rank back.
   await nube?.push(nube.sala).catch(() => null);
 
-  await renameNubeUsername(usernameWillChange, fields.username);
+  const usernameWillChange = claimResult === true && (await renameNubeUsername(fields.username, prevUsername));
   await refreshClinicalUserProfile();
   // Confirming the same sala on the 1st still joins the new month's room.
   const confirming = !!document.querySelector('[data-perfil-sala-hint]');

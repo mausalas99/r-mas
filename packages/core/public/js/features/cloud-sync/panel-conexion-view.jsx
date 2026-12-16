@@ -271,14 +271,14 @@ function ViewBlock({ id, title, hidden = true, children }) {
   );
 }
 
-/** @typedef {{ display: string, handle: string, initials: string }} Identity */
+/** @typedef {{ display: string, handle: string, initials: string, otherLocal?: string }} Identity */
 
 /**
  * @param {{ identity: Identity, room: { name: string, meta: string, code: string } | null, salaForActions: string,
  *   showAdmin: boolean, showInternoQr: boolean, url: string, techSummary: string }} p
  */
 export function ConnectedBody({ identity, room, salaForActions, showAdmin, showInternoQr, url, techSummary }) {
-  const { display, handle, initials } = identity;
+  const { display, handle, initials, otherLocal } = identity;
   return (
     <div class="cloud-sync-views" data-cloud-views="">
       <ViewBlock id="status" title="Conexión" hidden={false}>
@@ -289,6 +289,11 @@ export function ConnectedBody({ identity, room, salaForActions, showAdmin, showI
               <span class="cloud-sync-options-entry-text">
                 {display ? <span class="cloud-sync-account-name">{display}</span> : null}
                 <span class="cloud-sync-status-handle">@{handle || '—'}</span>
+                {otherLocal ? (
+                  <span class="cloud-sync-hint" role="alert">
+                    Nube está como @{handle}, pero esta computadora está como @{otherLocal}. Revisa «Usuario» en Mi perfil.
+                  </span>
+                ) : null}
               </span>
               <button type="button" class="cloud-sync-btn cloud-sync-btn--danger" data-cloud-action="logout">Cerrar sesión</button>
             </div>
