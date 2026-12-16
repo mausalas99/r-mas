@@ -29,10 +29,19 @@ function patchTendRowsFromIndex(seriesIndex, seriesAvail) {
   });
 }
 
-// Chart.js keeps its `resizeDelay` timer after destroy(); it then resizes a chart whose canvas is null and throws.
 function destroySparkChart(chart) {
-  chart.resize = function () {};
   chart.destroy();
+}
+
+// `resizeDelay` leaves a timer that calls chart.update() later. If the row was drawn again meanwhile, the canvas is
+// gone from the page (or the chart is destroyed) and Chart.js throws in getMaximumSize. A chart off the page skips it.
+function guardDetachedChart(chart) {
+  var update = chart.update;
+  chart.update = function () {
+    if (!this.canvas || !this.canvas.isConnected) return undefined;
+    return update.apply(this, arguments);
+  };
+  return chart;
 }
 
 function destroySparkChartEntry(ck) {
@@ -150,7 +159,7 @@ function mountOneTrendSparkChart(job, history, chartAnim, Chart, mountGen) {
   var lineColor = sparkLineColorForJob(job, history);
   // Sparks stay glanceable: normality band + event markers only on the detail chart.
   var yb = sparkYBounds(job.values2, job.ref);
-  tendStore.sparkCharts[ck] = new Chart(canvas2, {
+  tendStore.sparkCharts[ck] = guardDetachedChart(new Chart(canvas2, {
     type: 'line',
     plugins: [tendSparkBandPlugin],
     data: {
@@ -181,7 +190,7 @@ function mountOneTrendSparkChart(job, history, chartAnim, Chart, mountGen) {
         y: { display: false, grid: { display: false }, min: yb.min, max: yb.max },
       },
     },
-  });
+  }));
 }
 
 function mountOneTrendSparkChartAsync(job, history, chartAnim) {

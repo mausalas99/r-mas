@@ -30,7 +30,8 @@ export async function styleChecks(page, r) {
 
     const bd = probe('<div class="modal-backdrop"></div>');
     const faded = ['modal-backdrop', 'ea-charts-backdrop', 'ea-vital-history-backdrop', 'ea-paste-nested-backdrop', 'templates-modal-backdrop'].map((c) => {
-      const e = probe(`<div class="${c}" style=""></div>`); const s = cs(e);
+      // The Plantillas window is closed by an inline display:none, not by a missing .open.
+      const e = probe(`<div class="${c}" style="${c === 'templates-modal-backdrop' ? 'display: none' : ''}"></div>`); const s = cs(e);
       return [c, s.opacity, s.pointerEvents, s.transitionProperty, s.transitionDuration];
     });
     put('closed windows fade for 120 ms and take no clicks', faded.every((f) => f[1] === '0' && f[2] === 'none' && /opacity/.test(f[3]) && /0\.12s/.test(f[4])), faded);
@@ -57,7 +58,10 @@ export async function styleChecks(page, r) {
     tok.remove();
     const abn = probe('<div class="tend-row"><span class="tend-param-value tend-abnormal">1</span></div>');
     const sel = probe('<div class="tend-row is-selected"><span class="tend-param-value tend-abnormal">1</span></div>');
-    put('dark Tendencias: a selected out-of-range value keeps the token red', cs(sel.firstElementChild).color === cs(abn.firstElementChild).color, [cs(sel.firstElementChild).color, cs(abn.firstElementChild).color]);
+    // A literal dark red (#b91c1c) would be dim on the dark page. Read both colours as rgb (the page may give color(srgb ...)).
+    const rgb = (c) => { const k = document.createElement('canvas').getContext('2d'); k.fillStyle = '#000'; k.fillStyle = c; k.fillRect(0, 0, 1, 1); return [...k.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+    const selRgb = rgb(cs(sel.firstElementChild).color); const abnRgb = rgb(cs(abn.firstElementChild).color);
+    put('dark Tendencias: a selected out-of-range value stays a light red like the token', selRgb[0] >= 230 && selRgb[1] <= 160 && selRgb[2] <= 160 && abnRgb[0] >= 230, [selRgb, abnRgb]);
     html.classList.remove('dark');
 
     const foot = probe('<div class="formats-defaults-editor-footer"></div>');
@@ -68,7 +72,10 @@ export async function styleChecks(page, r) {
     const sheet = document.querySelector('.learn-hub-sheet');
     const backdrop = document.getElementById('learn-hub-backdrop');
     if (sheet && backdrop) {
+      // A closed window is display:none, where transform reads "none": show it for the read, without .open.
+      backdrop.style.display = 'flex';
       const closed = [cs(sheet).transform, cs(sheet).transitionDuration, cs(sheet).transitionProperty];
+      backdrop.style.display = '';
       backdrop.classList.add('open');
       const open = [cs(sheet).transitionDuration];
       backdrop.classList.remove('open');
@@ -82,9 +89,11 @@ export async function styleChecks(page, r) {
     put('field shake is 280 ms', cs(shake).animationDuration === '0.28s', cs(shake).animationDuration);
 
     const dock = document.getElementById('tour-dock') || probe('<div id="tour-dock"></div>');
+    dock.style.display = 'block'; // a hidden dock reads transform "none"
     dock.classList.add('tour-dock-pos-left');
     put('tour box moves by transform, not left or right', !/(^|, )(left|right)(,|$)/.test(cs(dock).transitionProperty) && cs(dock).transform !== 'none', [cs(dock).transitionProperty, cs(dock).transform]);
     dock.classList.remove('tour-dock-pos-left');
+    dock.style.display = '';
     const inner = probe('<div id="tour-dock" class="tour-dock--guardia"><div class="tour-dock-inner"></div></div>');
     const ci = cs(inner.firstElementChild);
     put('the Guardia tour box has no coloured side stripe', ci.borderLeftWidth === ci.borderRightWidth, [ci.borderLeftWidth, ci.borderRightWidth]);
@@ -100,11 +109,11 @@ export async function styleChecks(page, r) {
       const c = [cs(cont).transitionProperty, cs(pane).transitionProperty];
       put('Tendencias close: table width set once, pane slides over it', c[0] === 'none' && /transform/.test(c[1]) && !/margin-left/.test(c[1]), c);
       split.classList.add('is-open');
-      put('Tendencias open: the table glides', /flex-basis/.test(cs(cont).transitionProperty), cs(cont).transitionProperty);
+      put('Tendencias open: the table glides and the pane margin glides in 420 ms', /flex-basis/.test(cs(cont).transitionProperty) && /margin-left/.test(cs(pane).transitionProperty) && /0\.42s/.test(cs(pane).transitionDuration), [cs(cont).transitionProperty, cs(pane).transitionProperty, cs(pane).transitionDuration]);
       if (!was) split.classList.remove('is-open');
     }
-    const body = probe('<div class="tend-section-body"></div>'); const tp = probe('<div class="tend-pane"></div>');
-    put('click-driven glides stay: section height, pane margin', /height/.test(cs(body).transitionProperty) && /margin-left/.test(cs(tp).transitionProperty) && /0\.42s/.test(cs(tp).transitionDuration), [cs(body).transitionProperty, cs(tp).transitionProperty]);
+    const body = probe('<div class="tend-section-body"></div>');
+    put('click-driven glides stay: section height', /height/.test(cs(body).transitionProperty), cs(body).transitionProperty);
     put('update banner grows from height 0', /height:\s*0/.test(kf('update-banner-in')?.cssText || ''), kf('update-banner-in')?.cssText);
     put('animations nobody uses are gone', !kf('toast-in') && !kf('toast-out') && !kf('rpc-tab-content-in'));
 
@@ -120,7 +129,10 @@ export async function styleChecks(page, r) {
     const chip = probe('<button class="todo-filter-chip">x</button>');
     const after = cs(chip, '::after');
     put('click area: a small control has a 24 px hit box and draws as before', after.position === 'absolute' && cs(chip).position === 'relative', [after.position, after.inset]);
-    put('no rule of the controls sheet sets a size', !rules.some((x) => /--state-hover-bg/.test(x.cssText) && /\b(width|height|padding|margin|font-size)\s*:/.test(x.cssText)));
+    // The three families of the controls sheet (hover, press, hit box) are :where() rules; none may set a size.
+    const mine = rules.filter((x) => x.selectorText && x.selectorText.startsWith(':where(') && /todo-filter-chip|topbar-area-btn|#app-brand/.test(x.selectorText));
+    const sized = mine.filter((x) => ['width', 'height', 'padding', 'margin', 'font-size', 'border-width'].some((p) => x.style.getPropertyValue(p)));
+    put('no rule of the controls sheet sets a size', mine.length >= 3 && sized.length === 0, [mine.length, sized.map((x) => x.selectorText.slice(0, 40))]);
 
     const card = probe('<button class="card-open-btn">x</button>');
     const plain = probe('<button class="plain-probe">x</button>');

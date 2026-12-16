@@ -12,18 +12,20 @@ test('a row chart waits until the slide of the side pane is over before it draws
   assert.ok(config.options.resizeDelay >= 100, `resizeDelay: ${config.options.resizeDelay}`);
 });
 
-test('a row chart that was replaced ignores the redraw its own delay timer still fires', () => {
-  globalThis.document = { getElementById: () => ({}) };
+test('a row chart off the page ignores the update its own delay timer still fires', () => {
+  globalThis.document = { getElementById: () => ({ isConnected: true }) };
   const made = [];
   class Chart {
     static getChart() { return null; }
     constructor(canvas) { this.canvas = canvas; made.push(this); }
-    resize() { return this.canvas.ownerDocument; } // like Chart.js: throws once destroy() cleared the canvas
+    update() { return this.canvas.ownerDocument; } // like Chart.js: throws once the canvas is null
     destroy() { this.canvas = null; }
   }
   draw(Chart);
+  assert.doesNotThrow(() => made[0].update(), 'on the page: runs');
+  made[0].canvas.isConnected = false;
+  assert.doesNotThrow(() => made[0].update(), 'canvas left the page');
   draw(Chart);
-  assert.equal(made.length, 2);
-  assert.equal(made[0].canvas, null, 'the first chart was destroyed');
-  assert.doesNotThrow(() => made[0].resize());
+  assert.equal(made[0].canvas, null, 'replaced and destroyed');
+  assert.doesNotThrow(() => made[0].update(), 'destroyed');
 });
