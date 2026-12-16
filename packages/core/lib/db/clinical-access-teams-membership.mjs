@@ -235,6 +235,9 @@ export function removeTeamMember(db, teamId, userId, opts = {}) {
  * Changing a user's sala/rotation (self-service "Mi rotación" or admin
  * profile edit) must move them off any active team in the OLD sala too —
  * otherwise they keep showing up on that team's roster after the move.
+ * Only once they are in a live team of the NEW sala: residents set next month's sala early,
+ * and must keep this month's team until then (day 1 leaves old teams, see
+ * switchUserToNextRotation).
  * Runs on every profile save: the same sala, or no sala before, removes nothing. A user
  * may be in teams of several salas, and each removal syncs as a leave to every device.
  * @param {import('better-sqlite3').Database} db
@@ -248,13 +251,13 @@ export function reconcileTeamMembershipForSalaChange(db, userId, prevSala, newSa
   const prev = String(prevSala || '').trim();
   const next = String(newSala || '').trim();
   if (!uid || !prev || !next || prev === next) return 0;
-  const rows = db
-    .prepare(
-      `SELECT tm.team_id FROM team_membership tm
-       JOIN teams t ON t.team_id = tm.team_id
-       WHERE tm.user_id = ? AND t.rotation_active = 1 AND t.sala = ?`
-    )
-    .all(uid, prev);
+  const liveTeamsIn = db.prepare(
+    `SELECT tm.team_id FROM team_membership tm
+     JOIN teams t ON t.team_id = tm.team_id
+     WHERE tm.user_id = ? AND t.rotation_active = 1 AND t.archived_at IS NULL AND t.sala = ?`
+  );
+  if (!liveTeamsIn.get(uid, next)) return 0;
+  const rows = liveTeamsIn.all(uid, prev);
   for (const row of rows) {
     removeTeamMember(db, String(row.team_id || ''), uid);
   }

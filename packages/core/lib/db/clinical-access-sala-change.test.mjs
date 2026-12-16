@@ -9,12 +9,15 @@ import {
   createTeam,
   ensureClinicalUser,
   getMembershipRemovals,
+  listTeamsForRenderer,
   removeTeamMember,
   setClinicalUserProfileFromAdmin,
   upsertClinicalProfile,
 } from './clinical-access-db.mjs';
 import { exportClinicalOpsSnapshot } from './clinical-ops-sync-export.mjs';
 import { mergeClinicalOpsSnapshot } from './clinical-ops-sync-merge.mjs';
+import { runRotationMonthTick } from './clinical-access-rotation-month.mjs';
+import { nextRotationMonth } from './rotation-month.mjs';
 
 function openDb() {
   const db = new Database(':memory:');
@@ -124,4 +127,33 @@ describe('leave first, join later, then merge', () => {
     pull(admin, exportClinicalOpsSnapshot(own));
     assert.deepEqual([onTeam(own), onTeam(admin)], [0, 0]);
   });
+});
+
+describe('planning next month while this month is live', () => {
+  for (const nextSala of ['Sala 1', 'Sala 2']) {
+    it(`joining a next-month team of ${nextSala} and setting that ward early keeps this month's team until day 1`, () => {
+      const { db, userId, ids } = userInTeams('Sala 1', ['Sala 1']);
+      const peer = openDb();
+      const next = createTeam(db, { name: 'Equipo siguiente', service: 'Sala', onCallDayIndex: 1, sala: nextSala, rotationMonth: 'next' }).team_id;
+      addTeamMember(db, next, userId);
+      upsertClinicalProfile(db, { userId, clinicalName: 'Demo Uno', rank: 'R2', sala: nextSala });
+      setClinicalUserProfileFromAdmin(db, { username: 'demo_uno', rank: 'R2', sala: nextSala });
+      const sync = () => {
+        mergeClinicalOpsSnapshot(peer, exportClinicalOpsSnapshot(db));
+        mergeClinicalOpsSnapshot(db, exportClinicalOpsSnapshot(peer), null, userId);
+      };
+      for (let round = 0; round < 3; round += 1) sync();
+      const both = [ids[0], next].sort();
+      assert.deepEqual([teamsOf(db, userId), teamsOf(peer, userId)], [both, both]);
+      const live = listTeamsForRenderer(db, userId).filter((t) => t.rotation_active === 1);
+      assert.deepEqual(live.map((t) => t.team_id), ids);
+
+      // Day 1: leaves only the old team, and no leave hits the new one after the syncs.
+      const day1 = new Date(`${nextRotationMonth()}-02T18:00:00Z`);
+      runRotationMonthTick(db, userId, day1);
+      for (let round = 0; round < 3; round += 1) sync();
+      assert.deepEqual([teamsOf(db, userId), teamsOf(peer, userId)], [[next], [next]]);
+      assert.deepEqual(getMembershipRemovals(db).map((r) => r.team_id), ids);
+    });
+  }
 });
