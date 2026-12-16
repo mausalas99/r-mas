@@ -111,7 +111,7 @@ async function closeToasts(page) {
 async function admitDemoPatient(page) {
   await onboardLocalOnly(page);
   await goArea(page, 'lab');
-  if (!(await page.locator('#lab-input').isVisible())) {
+  if (!(await page.locator('#lab-paste-modal-backdrop.open #lab-input').isVisible())) {
     await page.locator('#lab-bar-more > summary').click(); await page.locator('#btn-lab-paste').click();
   }
   await page

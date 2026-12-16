@@ -4,8 +4,8 @@
   ["admin-code","ajustes-panel","ic-sugerencias-paste","nube-leave","nube-team-doc-key-gate","patients","stress-exports","stress-layout","vpo"],
   ["equipos-panel","estado-actual-stress","first-run","interconsulta-timer","lab-paste-rules-fluids","lab-repo-update","resumen-glance","stress-layout-dark","torre-reparto"],
   ["censo-columnas","datos-panel","estado-actual","guardia-handoff","nota-evolucion","nube-notes","prompt-dialogs","refactoring-ui-tour","top-bar"],
-  ["admin-panel","learn-hub-tour","listado","nube-join-code","nube-notes-ic","nube-owner-key","nube-panel","stress-data"],
-  ["agenda","lab-paste-rules","lab-patient-switch","labs-to-docx","nube-rotate-code","nube-session-expired"],
+  ["admin-panel","learn-hub-tour","listado","nube-join-code","nube-notes-ic","nube-owner-key","nube-panel","stress-data","layout-shift"],
+  ["agenda","lab-paste-rules","lab-patient-switch","labs-to-docx","nube-rotate-code","nube-session-expired","motion-interrupt","nube-meds-marks"],
   ["datos-meds-strike","feature-hints","interconsulta-triage","nube-sala-switch","nube-sync-merge","pendientes","r2-two-teams","sala-view","speed"],
   ["manejo-receta"]
 ]

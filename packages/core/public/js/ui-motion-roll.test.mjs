@@ -246,26 +246,14 @@ test('rollText: six changes of mixed length, 120 ms apart, end as plain text wit
   });
 });
 
-test('the lost places take no width, so the unit and the chip are not left behind', async () => {
-  const fs = await import('node:fs');
-  const css = fs.readFileSync(new URL('../styles/motion.css', import.meta.url), 'utf8');
-  assert.match(css, /\.roll-ch--gone \{ width: 0; clip-path: inset\(0 -9ch\); \}/);
-});
-
-test('rollText: each lost place keeps its own old x, so no two ghosts sit on each other', async () => {
+test('rollText: no animation sets a layout property, the neighbours move by transform only', async () => {
   await withReduced(false, async () => {
-    const off = (el) => el.children.filter((c) => /roll-ch--gone/.test(c.className)).map((c) => c.style.props['--roll-x']);
-    const a = node();
-    a.textContent = '95';
-    rollText(a, '12.8', '95');
-    assert.deepEqual(off(a), [0, 1], 'the point and the decimal: 0 and 1 place');
-    const b = node();
-    b.textContent = '12';
-    rollText(b, '12.8', '12');
-    assert.deepEqual(off(b), [0, 1], 'trailing lost places: 0 and 1 place to the right');
-    const c = node();
-    c.textContent = '9.8';
-    rollText(c, '12.8', '9.8');
-    assert.deepEqual(off(c), [0], 'one lost place keeps offset 0');
+    const { el, unit } = withUnit((e) => (e.textContent.length > 3 ? 100 : 60));
+    el.textContent = '12.8';
+    rollText(el, '12.8', '95');
+    const frames = [...unit.calls, ...el.children.flatMap((c) => [...c.calls, ...c.children.flatMap((g) => g.calls)])].flatMap((c) => c.frames);
+    assert.ok(frames.length > 0);
+    frames.forEach((f) => assert.deepEqual(Object.keys(f).filter((k) => /width|height|margin|padding|left|right/.test(k)), []));
+    assert.ok(unit.calls[0].frames.every((f) => Object.keys(f).every((k) => k === 'transform' || k === 'offset')));
   });
 });

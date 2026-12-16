@@ -334,9 +334,11 @@ html.motion-expresivo .app-tab-panel-enter {
   pointer-events: none;
   transition: opacity var(--dur-fast) var(--ease-out), display var(--dur-fast) allow-discrete;
 }
+/* Fade in only. `content-visibility` is not transitioned: it would keep the panel hidden (empty text) until the first
+   animation frame, and a page that does not tick (a window off screen) would never show it. */
 :is(.lab-output-more, .wb-menu)::details-content {
   opacity: 0;
-  transition: opacity var(--dur-fast) var(--ease-out), content-visibility var(--dur-fast) allow-discrete;
+  transition: opacity var(--dur-fast) var(--ease-out);
 }
 :is(.lab-output-more, .wb-menu)[open]::details-content { opacity: 1; }
 :is(.lab-output-more, .wb-menu):not([open])::details-content { pointer-events: none; }

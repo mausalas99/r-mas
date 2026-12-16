@@ -12,6 +12,7 @@ import path from 'node:path';
 import { build } from 'esbuild';
 import { createRun, onboardLocalOnly, closeToasts, quietHints, repoRoot, goArea, openPatient, pasteAndSave } from './harness.mjs';
 import { gas } from './some-fixtures.mjs';
+import { styleChecks } from './motion-styles.mjs';
 
 const WINDOWS = ['profile-modal', 'modal', 'soap-modal-backdrop', 'settings-dropdown-backdrop', 'connection-dropdown-backdrop', 'learn-hub-backdrop'];
 const JUMP = 0.25; // largest change of opacity between two frames when a 120 to 500 ms move turns round
@@ -217,6 +218,8 @@ await r.finish('Interrupted motion', async () => {
     }
     await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 });
   }
+
+  await styleChecks(page, r);
 
   // A set-up user starts the app again: the page must not turn into "Preparando R+" and back.
   await page.addInitScript(() => {

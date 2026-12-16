@@ -380,6 +380,7 @@ export async function visiblePatientCount(page) {
 }
 
 /** Open the "Pegar labs" box if needed, paste, press Procesar. */
+// "Open" means the window has .open: a closing one stays visible for its 120 ms fade, then clicks on it time out.
 export async function pasteAndProcess(page, text) {
   await closeToasts(page);
   // #btn-lab-paste lives on the Laboratorio tab, not the Paciente tab (left
@@ -388,7 +389,7 @@ export async function pasteAndProcess(page, text) {
   if ((await labTab.count()) && !(await page.locator('#btn-lab-repo-batch').isVisible().catch(() => false))) {
     await goArea(page, 'lab');
   }
-  if (!(await page.locator('#lab-input').isVisible())) {
+  if (!(await page.locator('#lab-paste-modal-backdrop.open #lab-input').isVisible())) {
     await closeToasts(page);
     await page.locator('#lab-bar-more > summary').click();
     await page.locator('#btn-lab-paste').click();

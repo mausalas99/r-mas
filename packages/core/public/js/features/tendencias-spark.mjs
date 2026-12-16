@@ -29,11 +29,17 @@ function patchTendRowsFromIndex(seriesIndex, seriesAvail) {
   });
 }
 
+// Chart.js keeps its `resizeDelay` timer after destroy(); it then resizes a chart whose canvas is null and throws.
+function destroySparkChart(chart) {
+  chart.resize = function () {};
+  chart.destroy();
+}
+
 function destroySparkChartEntry(ck) {
   var chart = tendStore.sparkCharts[ck];
   if (chart && typeof chart.destroy === 'function') {
     try {
-      chart.destroy();
+      destroySparkChart(chart);
     } catch {
       /* already torn down */
     }
@@ -47,7 +53,7 @@ function releaseSparkCanvas(ck, canvas, Chart) {
   var orphan = Chart.getChart(canvas);
   if (orphan && typeof orphan.destroy === 'function') {
     try {
-      orphan.destroy();
+      destroySparkChart(orphan);
     } catch {
       /* already torn down */
     }

@@ -174,7 +174,7 @@ await r.finish('SOME paste rules', async () => {
   await page.waitForTimeout(300);
   check('the × (Cerrar) button closes the paste modal (no open class, aria-hidden=true, #lab-input hidden)',
     (await pb0.getAttribute('aria-hidden')) === 'true' && !(await pb0.evaluate((e) => e.classList.contains('open'))) &&
-      !(await page.locator('#lab-input').isVisible()));
+      !(await page.locator('#lab-paste-modal-backdrop.open #lab-input').isVisible()));
 
   const clip = (t) => app.evaluate(({ clipboard }, s) => (s ? clipboard.writeText(s) : clipboard.clear()), t);
   async function globalPaste(t) {

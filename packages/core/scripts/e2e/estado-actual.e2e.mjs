@@ -137,7 +137,7 @@ async function admitDemoPatient(page) {
   await hub.waitFor({ state: 'visible', timeout: 4000 }).catch(() => {});
   if (await hub.count()) await page.keyboard.press('Escape');
   await goArea(page, 'lab');
-  if (!(await page.locator('#lab-input').isVisible())) {
+  if (!(await page.locator('#lab-paste-modal-backdrop.open #lab-input').isVisible())) {
     await page.locator('#lab-bar-more > summary').click(); await page.locator('#btn-lab-paste').click();
   }
   await page

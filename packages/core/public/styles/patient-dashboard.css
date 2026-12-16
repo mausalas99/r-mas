@@ -87,8 +87,11 @@ body[data-sala-view]:not([data-sala-home]) .patient-dash .dash-back-cards:hover 
   color: var(--color-ink);
   cursor: pointer;
   text-align: left;
-  /* 3 lines at most: a very long name pushed the vitals off the page. One click opens Datos with the full name. */
-  max-height: 3.9em;
+  /* 3 lines at most: a very long name pushed the vitals off the page. One click opens Datos with the full name.
+     A clamp ends the third line with an ellipsis, so the cut is shown (a plain max-height cut a line in half). */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
   overflow: hidden;
 }
 

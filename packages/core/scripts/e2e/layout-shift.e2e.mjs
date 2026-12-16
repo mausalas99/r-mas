@@ -234,7 +234,8 @@ await r.finish('Layout shift per action', async () => {
       for (const p of [...pts, ...pts.slice().reverse()]) { await page.mouse.move(p.x, p.y); await page.waitForTimeout(120); }
       await page.mouse.move(5, 5);
     });
-    await measure(T('arrow keys in list'), async () => { await card('BH|Leu').focus(); for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown'); });
+    // Tab, not the arrow keys: ArrowDown in the app moves to the next patient and the detail panel below would be gone.
+    await measure(T('tab through the list'), async () => { await card('BH|Leu').focus(); for (let i = 0; i < 3; i++) await page.keyboard.press('Tab'); });
     await measure(T('section close then open'), async () => {
       const t = page.locator('.tend-section-toggle').first();
       await t.click(); await page.waitForTimeout(500); await t.click();
@@ -270,7 +271,10 @@ await r.finish('Layout shift per action', async () => {
   console.log('action'.padEnd(52) + 'n'.padStart(4) + 'noInput'.padStart(9) + 'sum'.padStart(9) + '  sources');
   for (const x of rows) console.log(x.label.padEnd(52) + String(x.n).padStart(4) + String(x.noInput).padStart(9) + String(x.sum).padStart(9) + '  ' + x.srcs);
   for (const tag of ['wide', 'narrow']) {
-    console.log(`session ${tag}: sum of shifts without input ${total(tag)}, worst 5 s window ${sessionMax(all.filter((e) => e.tag === tag))}`);
+    const worst = sessionMax(all.filter((e) => e.tag === tag));
+    console.log(`session ${tag}: sum of shifts without input ${total(tag)}, worst 5 s window ${worst}`);
+    // 0.25 is the "poor" line of the web metric: a real drawn jump (a list or a number box moving) goes over it.
+    r.check(`${tag}: no 5 s window of shifts without input over 0.25`, worst <= 0.25, worst);
   }
   if (process.env.SHOTS) await shots();
   r.check('measured every action', rows.length >= 20, rows.length);
