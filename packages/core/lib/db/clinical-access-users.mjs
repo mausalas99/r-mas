@@ -369,11 +369,11 @@ export function upsertClinicalProfile(
   if (existing) {
     // No form offers rank 'Admin' any more (admin power = the checkbox + PIN), so a holder's
     // form sends R1..R4: keep 'Admin' unless this save turns admin off.
-    const stored = db.prepare('SELECT rank FROM users WHERE user_id = ?').get(userId);
+    const stored = db.prepare('SELECT rank, sala FROM users WHERE user_id = ?').get(userId);
     if (stored?.rank === 'Admin' && fields.adminFlag !== 0) fields.rank = 'Admin';
     assertAdminPromotionAllowed(db, userId, fields.adminFlag, adminAccessCode, fields.rank, adminCodeVerified);
     updateExistingClinicalProfile(db, userId, fields);
-    reconcileTeamMembershipForSalaChange(db, userId, sala);
+    reconcileTeamMembershipForSalaChange(db, userId, stored?.sala, sala);
     if (username != null && String(username).trim()) {
       claimUsername(db, { userId, username });
     }
@@ -519,11 +519,12 @@ export function setClinicalUserProfileFromAdmin(db, opts) {
   }
 
   const uid = String(existing.user_id);
+  const prevSala = db.prepare('SELECT sala FROM users WHERE user_id = ?').get(uid)?.sala;
   db.prepare(
     `UPDATE users SET rank = ?, clinical_name = COALESCE(?, clinical_name), sala = COALESCE(?, sala)
      WHERE user_id = ?`
   ).run(rankWithoutPin(existing.rank, safeRank), displayName || null, sala, uid);
-  reconcileTeamMembershipForSalaChange(db, uid, sala);
+  reconcileTeamMembershipForSalaChange(db, uid, prevSala, sala);
   // Admin profile edits must not fake "última actividad".
   return getClinicalProfile(db, uid);
 }

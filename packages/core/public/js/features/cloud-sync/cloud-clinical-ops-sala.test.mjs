@@ -149,7 +149,7 @@ describe('pushLocalClinicalOpsToSala: stale_clinicalOps', () => {
   globalThis.requestAnimationFrame ??= (cb) => setTimeout(cb, 0);
   const STALE = { revision: 9, applied: [], rejected: [{ op: { path: 'clinicalOps' }, reason: 'stale_clinicalOps' }], needPull: true, noop: true };
   /** @param {{ pullOk?: boolean, rejects: number }} o */
-  function serve({ pullOk = true, rejects }) {
+  function serve({ pullOk = true, rejects, reason = 'stale_clinicalOps' }) {
     const log = [];
     let left = rejects;
     globalThis.fetch = async (url, init = {}) => {
@@ -166,7 +166,7 @@ describe('pushLocalClinicalOpsToSala: stale_clinicalOps', () => {
       }
       if (!u.includes('/mutations')) return json({ ok: true });
       log.push(`push base=${JSON.parse(String(init.body)).baseRevision}`);
-      if (left-- > 0) return json(STALE);
+      if (left-- > 0) return json({ ...STALE, rejected: [{ ...STALE.rejected[0], reason }] });
       return json({ revision: 10, applied: [{ path: 'clinicalOps' }], rejected: [], needPull: false });
     };
     return log;
@@ -176,6 +176,15 @@ describe('pushLocalClinicalOpsToSala: stale_clinicalOps', () => {
     localSnapshot = { teams: [] };
     const log = serve({ rejects: 1 });
     const res = await syncClinicalOpsForSala('Sala E');
+    assert.equal(res.ok, true);
+    assert.deepEqual(log, ['pull', 'push base=9', 'pull', 'push base=9']);
+  });
+
+  // A peer's newer stamp got there first: the edit was dropped with ok:true (2026-12-16).
+  it('a push that lost the clock race pulls, merges and goes out once more', async () => {
+    localSnapshot = { teams: [] };
+    const log = serve({ rejects: 1, reason: 'stale' });
+    const res = await syncClinicalOpsForSala('Sala 2');
     assert.equal(res.ok, true);
     assert.deepEqual(log, ['pull', 'push base=9', 'pull', 'push base=9']);
   });

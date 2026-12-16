@@ -161,8 +161,8 @@ export function TeamAssign({ readOnly, currentLabel, placeholder, hint, select }
         <label>Equipo</label>
         {currentLabel
           ? <input type="text" class="field-readonly" readonly value={currentLabel} aria-label="Equipo asignado" />
-          : <p class="profile-hint profile-hint--field">Sin equipo asignado.</p>}
-        <p class="profile-hint profile-hint--field">Únete a un equipo en <strong>Mi rotación</strong> para cambiar la asignación.</p>
+          : <p class="profile-hint profile-hint--field">Sin equipo. Únete a uno en <strong>Mi rotación</strong>.</p>}
+        {currentLabel && <p class="profile-hint profile-hint--field">Únete a un equipo en <strong>Mi rotación</strong> para cambiar la asignación.</p>}
       </div>
     );
   }

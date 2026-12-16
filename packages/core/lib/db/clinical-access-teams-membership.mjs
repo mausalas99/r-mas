@@ -235,22 +235,26 @@ export function removeTeamMember(db, teamId, userId, opts = {}) {
  * Changing a user's sala/rotation (self-service "Mi rotación" or admin
  * profile edit) must move them off any active team in the OLD sala too —
  * otherwise they keep showing up on that team's roster after the move.
+ * Runs on every profile save: the same sala, or no sala before, removes nothing. A user
+ * may be in teams of several salas, and each removal syncs as a leave to every device.
  * @param {import('better-sqlite3').Database} db
  * @param {string} userId
- * @param {string} newSala
+ * @param {string|null|undefined} prevSala the stored sala, read before the save
+ * @param {string|null|undefined} newSala
  * @returns {number} removed count
  */
-export function reconcileTeamMembershipForSalaChange(db, userId, newSala) {
+export function reconcileTeamMembershipForSalaChange(db, userId, prevSala, newSala) {
   const uid = String(userId || '');
-  const sala = String(newSala || '').trim();
-  if (!uid || !sala) return 0;
+  const prev = String(prevSala || '').trim();
+  const next = String(newSala || '').trim();
+  if (!uid || !prev || !next || prev === next) return 0;
   const rows = db
     .prepare(
       `SELECT tm.team_id FROM team_membership tm
        JOIN teams t ON t.team_id = tm.team_id
-       WHERE tm.user_id = ? AND t.rotation_active = 1 AND t.sala IS NOT NULL AND t.sala != ?`
+       WHERE tm.user_id = ? AND t.rotation_active = 1 AND t.sala = ?`
     )
-    .all(uid, sala);
+    .all(uid, prev);
   for (const row of rows) {
     removeTeamMember(db, String(row.team_id || ''), uid);
   }

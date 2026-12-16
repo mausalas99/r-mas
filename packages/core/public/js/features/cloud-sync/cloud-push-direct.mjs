@@ -220,6 +220,18 @@ export function recordRejectedCloudOps(result) {
 }
 
 /**
+ * Team lists refused for an old copy (stale_clinicalOps), or because a peer's newer
+ * stamp got there first (stale). Either way the caller must pull, merge and push
+ * again, or the edit waits for a later sync.
+ * @param {Array<{ op?: any, reason?: string }> | undefined} rejected
+ */
+function countRefusedTeamLists(rejected) {
+  return (rejected || []).filter(
+    (r) => r?.reason === 'stale_clinicalOps' || (r?.reason === 'stale' && r?.op?.path === 'clinicalOps')
+  ).length;
+}
+
+/**
  * Push ops straight to the Worker (no localStorage outbox).
  *
  * @param {ReturnType<import('./api-client.mjs').createCloudSyncApi>} api
@@ -264,7 +276,7 @@ export async function pushCloudOpsDirect(api, roomId, ops, getRevision, setRevis
       }
       const { stale: chunkStale } = recordRejectedCloudOps(pushResult);
       staleRejected += chunkStale;
-      for (const r of pushResult.rejected || []) if (r?.reason === 'stale_clinicalOps') staleClinicalOps += 1;
+      staleClinicalOps += countRefusedTeamLists(pushResult.rejected);
       appliedOps += sanitized.ops.length - chunkStale;
       noteCloudLabSidecarOpsSent(chunk, sanitized.ops);
       noteCloudMedRecetaOpsSent(sanitized.ops);
