@@ -382,8 +382,9 @@ function censusCells(row, nowMs) {
  * @param {Array<{ sala: string, roomId?: string, code?: string, entries?: object[], clinicalOps?: { teams?: object[], patient_team_assignment?: object[] }|null, entityVersions?: Record<string, { updatedAt: string, actorId: string }>|null, error?: string }>} census
  * @param {Array<{ user_id?: string, clinical_name?: string, username?: string }>} [users] Clinical roster, for labeling "Últ. actividad" by actor id.
  * @param {number} [nowMs]
+ * @param {Set<string>|null} [localRegistros] registros held in this computer's own list; null = unknown
  */
-export function networkCensusModel(census, users, nowMs = Date.now()) {
+export function networkCensusModel(census, users, nowMs = Date.now(), localRegistros = null) {
   const { rows, errors, teamOptions } = buildNetworkCensusRows(census, new Date(nowMs), users);
   const byReason = new Map();
   for (const a of errors) {
@@ -403,11 +404,17 @@ export function networkCensusModel(census, users, nowMs = Date.now()) {
         }
       : null,
     errorText: [...byReason].map(([reason, salas]) => reason + ': ' + salas.join(', ') + '.').join(' '),
-    rows: rows.map((row) => ({ ...row, ...censusCells(row, nowMs) })),
+    rows: rows.map((row) => ({ ...row, ...censusCells(row, nowMs), where: whereLabel(row.registro, localRegistros) })),
   };
 }
 
 
+
+/** Every census row is on the server; «local» says whether this computer also holds it. @param {string} registro @param {Set<string>|null} localRegistros */
+export function whereLabel(registro, localRegistros) {
+  if (!localRegistros) return '';
+  return localRegistros.has(String(registro || '').trim()) ? 'Local y servidor' : 'Solo servidor';
+}
 
 /**
  * Checkboxes belonging to rows the filters currently show (`tr.hidden === false`) —

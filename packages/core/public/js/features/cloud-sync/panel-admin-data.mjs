@@ -66,10 +66,8 @@ export function renderAdminResumenExtras(root) {
 }
 import { fetchNetworkCensus } from './network-census.mjs';
 import { autoVerifyStaleNetworkLabs } from './panel-admin-labs-verify.mjs';
-import {
-  clinicalSessionContext,
-  getClinicalScopeContextForEvaluate,
-} from '../../clinical-access-runtime.mjs';
+import { serverRosterFromCensus } from './panel-admin-equipos-server.mjs';
+import { getSyncablePatients } from '../../app-state.mjs';
 
 /** A-53: a doctor who is not admin yet sees the next step, not a red error, before doing anything. */
 function showAdminLoadError(el, err, fallback) {
@@ -153,9 +151,12 @@ export async function loadAdminNetworkCensus(root, deps) {
   drawAdminHint(el, 'Recorriendo áreas…');
   try {
     const census = await fetchNetworkCensus(deps.getApi());
-    const scope = clinicalSessionContext.scopeContext || getClinicalScopeContextForEvaluate();
-    drawAdminRed(el, networkCensusModel(census, scope.users || []));
-    const rows = networkCensusRows(census, scope.users || []);
+    // Names of who wrote come from the wards' own user lists, not this computer's database.
+    const users = serverRosterFromCensus(census).users;
+    // Only a mark per row: which patients this computer also holds. Never a source of rows.
+    const local = new Set(getSyncablePatients().map((p) => String(p.registro || '').trim()).filter(Boolean));
+    drawAdminRed(el, networkCensusModel(census, users, Date.now(), local));
+    const rows = networkCensusRows(census, users);
     adminData(root).patients = rows;
     setAdminCount(root, 'red', rows.filter((r) => !r.archived).length);
     renderAdminResumenExtras(root);

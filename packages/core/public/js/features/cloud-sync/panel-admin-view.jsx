@@ -196,6 +196,7 @@ function RedRow({ r, noTeam }) {
       <td>{r.cuarto}</td>
       <td>{r.servicio}</td>
       <td><span class={'cloud-sync-admin-dot is-' + r.estado.tone}></span>{r.estado.text}</td>
+      <td>{r.where}</td>
       <td>
         {r.activity ? (
           <>{r.activity.text}<br /><span class="cloud-sync-hint">{r.activity.who}</span></>
@@ -275,7 +276,7 @@ export function AdminRed({ model }) {
               <tr>
                 <th><input type="checkbox" data-network-select-all="" aria-label="Seleccionar todos los visibles" /></th>
                 <th>Sala</th><th>Nombre</th><th>Cama</th><th>Cuarto</th><th>Servicio</th>
-                <th>Estado</th><th>Últ. actividad del equipo</th><th>Últ. labs</th><th>Acciones</th>
+                <th>Estado</th><th>Dónde está</th><th>Últ. actividad del equipo</th><th>Últ. labs</th><th>Acciones</th>
               </tr>
             </thead>
             <tbody>{model.rows.map((r) => <RedRow r={r} noTeam={model.noTeamValue} />)}</tbody>
