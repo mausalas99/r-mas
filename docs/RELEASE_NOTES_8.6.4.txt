@@ -1,0 +1,30 @@
+R+ 8.6.4 (estable — equipos: guardar el perfil ya no te saca de tu equipo)
+======================================
+
+Fecha: 2026-12-16
+
+## Resumen
+
+Corrige un fallo en Equipos: guardar «Mi perfil» te sacaba de tus equipos. Esta versión es obligatoria: R+ pedirá actualizar para continuar.
+
+## Nuevo / mejorado
+
+- **Equipos, sin salir de tu equipo:** guardar «Mi perfil» (o que un admin guardara tu fila) te sacaba de tus equipos de otra sala, sin aviso, y el cambio se enviaba a todas las computadoras. También pasaba al poner antes de tiempo la sala del mes siguiente. Por eso «Equipo» en Datos del paciente salía como «Sin equipo asignado». Ahora conservas tu equipo del mes hasta que ya estés en un equipo de la sala nueva. Si ya te quedaste sin equipo: en «Mi perfil» deja la sala de este mes, entra a «Mi rotación» y pulsa «Unirme» una vez. Cambia tu sala el día 1 del mes, no antes.
+- **Equipos, cambios tardíos:** si la sala rechaza un cambio de equipo por llegar tarde, R+ lo vuelve a enviar solo, en el momento.
+- **Datos del paciente:** el texto sin equipo ahora dice qué hacer: «Sin equipo. Únete a uno en Mi rotación.»
+- **Conexión:** el botón «Copiar informe técnico» ahora está siempre visible en «Herramientas de reparación», también cuando la Nube está bien.
+- **Administración › Equipos:** «Última» ahora también cuenta una computadora con R+ abierto y en línea, y muestra «Editando ahora» si la persona guardó algo clínico en los últimos 15 minutos.
+- **Administración › Equipos, datos del servidor:** la lista de usuarios y equipos ahora se lee del servidor, no de la computadora del admin. Si una sala no se puede abrir, sale un aviso bajo la lista.
+- **Administración › Pacientes:** nueva columna «Dónde está»: «Local y servidor» o «Solo servidor». El nombre de quien escribió ahora sale de la lista de la sala.
+- **Movimiento:** las ventanas y listas se abren y cierran con un movimiento más fluido.
+- **Laboratorios:** al pulsar «Actualizar» los labs ya no se redibujan dos veces.
+
+## Instalación
+
+El bloque **Descargar** al inicio de las notas en GitHub tiene los tres instaladores con nombres legibles.
+
+- Mac Apple Silicon (M1–M4): `R+-8.6.4-Mac-Apple-Silicon.dmg`
+- Mac Intel: `R+-8.6.4-Mac-Intel.dmg`
+- Windows: `Instalar-R+-8.6.4-Windows.exe`
+
+Tras el build local: `npm run build:mac` / `npm run build:win` (incluye write-release-yml.js).

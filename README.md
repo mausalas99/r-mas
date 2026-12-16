@@ -51,9 +51,19 @@ Instalación silenciosa (`/S`) y códigos de salida del instalador NSIS: [`docs/
 
 ---
 
-**Versión estable actual:** [8.6.3](https://github.com/mausalas99/r-mas/releases/tag/v8.6.3) — en *Releases* verás siempre el instalador más reciente con el número de versión en el nombre del archivo.
+**Versión estable actual:** [8.6.4](https://github.com/mausalas99/r-mas/releases/tag/v8.6.4) — en *Releases* verás siempre el instalador más reciente con el número de versión en el nombre del archivo.
 
 ---
+
+## R+ 8.6.4 (estable — release 8.6.4)
+
+- **Equipos:** guardar «Mi perfil» ya no te saca de tus equipos. Si quedaste sin equipo, pulsa «Unirme» en «Mi rotación».
+- **Equipos:** si la sala rechaza un cambio por llegar tarde, R+ lo reenvía solo.
+- **Conexión:** «Copiar informe técnico» siempre visible en «Herramientas de reparación».
+- **Administración › Equipos:** «Última» cuenta computadoras en línea y muestra «Editando ahora».
+- **Esta versión es obligatoria:** R+ pedirá actualizar para continuar.
+
+Notas: `docs/RELEASE_NOTES_8.6.4.txt`.
 
 ## R+ 8.6.3 (estable — release 8.6.3)
 
