@@ -31,8 +31,17 @@ export const CLOCKLESS_FLOOR_CLOCK = '2000-01-01T00:00:00.000Z';
  * @param {unknown} value
  */
 export function toCanonicalOpClock(value) {
+  // Epoch ms (number or digits): same cut-off as labSetTimestamp, so small numbers are not guessed.
+  if (typeof value === 'number') return Number.isFinite(value) && value > 1e11 && value < 8.64e15 ? new Date(value).toISOString() : value;
   if (typeof value !== 'string' || !value.trim()) return value;
   const s = value.trim();
+  if (/^\d{12,16}$/.test(s)) return toCanonicalOpClock(Number(s)) === Number(s) ? value : toCanonicalOpClock(Number(s));
+  // Day-first date, as parseDateDMY reads a lab `fecha`: local midnight.
+  const dmy = s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+  if (dmy) {
+    const d = new Date(+dmy[3], +dmy[2] - 1, +dmy[1]);
+    return d.getMonth() === +dmy[2] - 1 && d.getDate() === +dmy[1] ? d.toISOString() : value;
+  }
   const ms = Date.parse(/^\d{4}-\d{2}-\d{2} \d/.test(s) && !/[zZ]|[+-]\d{2}:?\d{2}$/.test(s) ? `${s.replace(' ', 'T')}Z` : s);
   return Number.isFinite(ms) ? new Date(ms).toISOString() : value;
 }

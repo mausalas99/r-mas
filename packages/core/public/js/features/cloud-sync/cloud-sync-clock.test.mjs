@@ -27,7 +27,7 @@ describe('toCanonicalOpClock', () => {
   });
 
   it('leaves unparseable or non-string values unchanged', () => {
-    for (const v of ['t1', 'mañana', '', undefined, null, 5]) assert.equal(toCanonicalOpClock(v), v);
+    for (const v of ["t1", "mañana", "", undefined, null, 5]) assert.equal(toCanonicalOpClock(v), v);
   });
 });
 
