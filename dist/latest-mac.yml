@@ -1,49 +1,37 @@
-version: 8.6.3
+version: 8.6.4
 files:
-  - url: R+-8.6.3-autoupdate-mac-arm64.zip
-    sha512: T8a1ttlfxJBLW9fiEqc8PhWuikqbmaAxUIGSrsaiMqvvveSQ5/gjbQ0RXcidFTO6Rj6dqPNWTHrUgLz8Fi2rPQ==
-    size: 156634443
-  - url: R+-8.6.3-arm64.dmg
-    sha512: lvr97hXdn9WFHEMvqeyb9tSkRnGRWbkYFYoa/S+NRpwDfb6g9b68SjD6t5PWGWE8J94h4CT/Bjcb0dA51PrQFA==
-    size: 157351955
-  - url: R+-8.6.3-autoupdate-mac-x64.zip
-    sha512: O4gGfaiWcK9KKLXN/q+xjw1CBT2ArMGxY9HAdJJvs+RrGVw0flRD8S7cJmiOp4EdoFpnbxu3CATNuk3x0RaRQg==
-    size: 163305937
-  - url: R+-8.6.3-x64.dmg
-    sha512: 6zJhcZm5hRUM1T4PvBrH+bR6lmOpnGkb1iAuesSSZ0Erm5lGF6ep4uBJ/MiztL7HlcXiZCOxJUNHOghoV0y/oA==
-    size: 163974058
-path: R+-8.6.3-autoupdate-mac-arm64.zip
-sha512: T8a1ttlfxJBLW9fiEqc8PhWuikqbmaAxUIGSrsaiMqvvveSQ5/gjbQ0RXcidFTO6Rj6dqPNWTHrUgLz8Fi2rPQ==
-releaseDate: '2026-12-11T19:52:16.000Z'
+  - url: R+-8.6.4-autoupdate-mac-arm64.zip
+    sha512: Gw0lvEyVVqDqOTZX3A2kyjzA4LUkPMDjl/ghNpL9BhgV61XGQzH53bSlFlw2f9NmwxbNfAlT2c0SPFIKIvb4mQ==
+    size: 156629449
+  - url: R+-8.6.4-arm64.dmg
+    sha512: +H1NH/Xp7LAUVdkBTubMi+IIia+ejrn6tlUEVoVqa0wlMjr4gcvq9EUsJk/M3ZP7Van/PUv1hn5kP6Wx06cACw==
+    size: 157322984
+  - url: R+-8.6.4-autoupdate-mac-x64.zip
+    sha512: 1UZZlemnaSLGV90cidn0E6U+4WspXmv97+OTfuJ+QPVKY+DiCtVpoqkyzfLroYoBblCMreyQ5lzGJ2gxM3ExzA==
+    size: 163300924
+  - url: R+-8.6.4-x64.dmg
+    sha512: 0aUICNW/i2i4ez0Rk9aOHyuPLe1SBD1TE+XFfvjKxRCDCTBOQc03ptWgC53R9UVyowYHFrK4qAikIltLiJdPfw==
+    size: 163946790
+path: R+-8.6.4-autoupdate-mac-arm64.zip
+sha512: Gw0lvEyVVqDqOTZX3A2kyjzA4LUkPMDjl/ghNpL9BhgV61XGQzH53bSlFlw2f9NmwxbNfAlT2c0SPFIKIvb4mQ==
+releaseDate: '2026-12-16T16:57:00.000Z'
 releaseNotes: |
-  El PIN del servicio ahora vive en Nube y es el mismo en todas las computadoras. La lista de equipos y el cambio de mes quedan más seguros.
+  Corrige un fallo en Equipos: guardar «Mi perfil» te sacaba de tus equipos. Esta versión es obligatoria: R+ pedirá actualizar para continuar.
   
-  PIN del servicio: un solo PIN, guardado en Nube, para todas las computadoras. Se cambia en la app y pide el PIN actual. Ajustes › Servicio lo pide cada vez que entras. Las versiones anteriores ya no pueden enviar los ajustes de Servicio a Nube. Sin conexión o sin sesión, las acciones de administración se rechazan.
+  Equipos, sin salir de tu equipo: guardar «Mi perfil» (o que un admin guardara tu fila) te sacaba de tus equipos de otra sala, sin aviso, y el cambio se enviaba a todas las computadoras. También pasaba al poner antes de tiempo la sala del mes siguiente. Por eso «Equipo» en Datos del paciente salía como «Sin equipo asignado». Ahora conservas tu equipo del mes hasta que ya estés en un equipo de la sala nueva. Si ya te quedaste sin equipo: en «Mi perfil» deja la sala de este mes, entra a «Mi rotación» y pulsa «Unirme» una vez. Cambia tu sala el día 1 del mes, no antes.
   
-  Administración: el rango «Admin» ya no se asigna sin el PIN, ni por sincronización ni al guardar un perfil.
+  Equipos, cambios tardíos: si la sala rechaza un cambio de equipo por llegar tarde, R+ lo vuelve a enviar solo, en el momento.
   
-  Ajustes › Servicio: agrega, renombra o retira salas y rotaciones sin tocar código. Al retirar una sala eliges a dónde van sus pacientes, médicos y equipos. Exporta e importa los ajustes en un archivo.
+  Datos del paciente: el texto sin equipo ahora dice qué hacer: «Sin equipo. Únete a uno en Mi rotación.»
   
-  Estado de R+: pantalla que revisa que todo esté en orden.
+  Conexión: el botón «Copiar informe técnico» ahora está siempre visible en «Herramientas de reparación», también cuando la Nube está bien.
   
-  Equipos en sala con llave: la lista de equipos ya no se pisa con una copia sin cifrar. Si R+ rechaza un cambio, dice «La sala ahora está protegida. Reinicia R+ para enviar tus cambios.»
+  Administración › Equipos: «Última» ahora también cuenta una computadora con R+ abierto y en línea, y muestra «Editando ahora» si la persona guardó algo clínico en los últimos 15 minutos.
   
-  Llave de la sala: solo quien creó la sala puede crear su llave. Antes cualquier miembro podía, y otros dispositivos mandaban datos sin cifrar.
+  Administración › Equipos, datos del servidor: la lista de usuarios y equipos ahora se lee del servidor, no de la computadora del admin. Si una sala no se puede abrir, sale un aviso bajo la lista.
   
-  Rotación por mes: al crear un equipo eliges «¿Para qué rotación?» (este mes o el próximo). El día 1 cada quien pasa solo a su equipo nuevo. El equipo anterior se archiva cuando ya no queda nadie, y sus pacientes pasan al equipo siguiente o quedan libres. No se pierden.
+  Administración › Pacientes: nueva columna «Dónde está»: «Local y servidor» o «Solo servidor». El nombre de quien escribió ahora sale de la lista de la sala.
   
-  Cambio de mes en Nube: a las 00:00 del día 1 se crea la sala del mes, y todos entran a la misma. Antes de pasar, R+ sincroniza la sala anterior. Quien sigue en la sala del mes pasado recibe el aviso de pasar a la nueva.
+  Movimiento: las ventanas y listas se abren y cierran con un movimiento más fluido.
   
-  Equipos: ya no se pierde un miembro por una baja vieja.
-  
-  Laboratorios: una fecha sin año toma el año de la fecha del reporte. Las flechas de tendencia salen en los chips «Alterados».
-  
-  Respaldos: copia diaria cifrada dentro de R+ y restauración más segura.
-  
-  Panel de administración: borrar varios a la vez pide confirmación.
-  
-  Pantallas: las ventanas de Administración, Equipo y Mi perfil recuperan su ancho. Resumen cabe en una pantalla sin desplazarte. La barra lateral muestra el primer nombre y el primer apellido.
-  
-  VPO: panel y calculadora rediseñados, con límites en los valores que escribes.
-  
-  Sesión de Nube vencida: si el panel de entrada no abre, R+ lo intenta otra vez.
+  Laboratorios: al pulsar «Actualizar» los labs ya no se redibujan dos veces.
