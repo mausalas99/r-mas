@@ -244,9 +244,12 @@ export function createCloudSyncApi({
     adminPurgeRoom: (roomId) => req(`/admin/rooms/${roomId}/purge`, { method: 'POST', body: {} }),
     adminMutations: (roomId, limit = 50) =>
       req(`/admin/rooms/${roomId}/mutations?limit=${encodeURIComponent(String(limit))}`),
-    adminUsers: (q) => {
-      const qs = q ? `?q=${encodeURIComponent(q)}` : '';
-      return req(`/admin/users${qs}`);
+    adminUsers: (q, opts) => {
+      const params = new URLSearchParams();
+      if (q) params.set('q', q);
+      if (opts?.limit) params.set('limit', String(opts.limit));
+      const qs = params.toString();
+      return req(`/admin/users${qs ? `?${qs}` : ''}`);
     },
     adminRevokeSessions: (userId) =>
       req(`/admin/users/${userId}/revoke-sessions`, { method: 'POST', body: {} }),

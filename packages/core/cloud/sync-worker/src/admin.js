@@ -446,8 +446,18 @@ async function handleVersionStats(db) {
   return Response.json({ versions });
 }
 
-/** @param {import('@cloudflare/workers-types').D1Database} db @param {string} q */
-async function handleSearchUsers(db, q) {
+const USERS_LIMIT_DEFAULT = 50;
+const USERS_LIMIT_MAX = 1000;
+
+/** `?limit=` of GET /admin/users: whole number 1..1000, anything else = 50. @param {unknown} raw */
+export function clampUsersLimit(raw) {
+  const n = Math.floor(Number(raw));
+  return n >= 1 ? Math.min(n, USERS_LIMIT_MAX) : USERS_LIMIT_DEFAULT;
+}
+
+/** @param {import('@cloudflare/workers-types').D1Database} db @param {string} q @param {unknown} [limitRaw] */
+async function handleSearchUsers(db, q, limitRaw) {
+  const limit = clampUsersLimit(limitRaw);
   const term = String(q ?? '').trim();
   let results;
 
@@ -459,9 +469,9 @@ async function handleSearchUsers(db, q) {
          FROM users
          WHERE username LIKE ? COLLATE NOCASE OR display_name LIKE ? COLLATE NOCASE
          ORDER BY username
-         LIMIT 50`
+         LIMIT ?`
       )
-      .bind(pattern, pattern)
+      .bind(pattern, pattern, limit)
       .all();
     results = out.results;
   } else {
@@ -470,8 +480,9 @@ async function handleSearchUsers(db, q) {
         `SELECT id, username, display_name, role, disabled, created_at, app_version, app_version_at
          FROM users
          ORDER BY created_at DESC
-         LIMIT 50`
+         LIMIT ?`
       )
+      .bind(limit)
       .all();
     results = out.results;
   }
@@ -726,7 +737,7 @@ export async function handleAdmin(request, env, subpath) {
 
   if (subpath === '/users' && method === 'GET') {
     await requireAdminUser(db, request, env);
-    return handleSearchUsers(db, url.searchParams.get('q'));
+    return handleSearchUsers(db, url.searchParams.get('q'), url.searchParams.get('limit'));
   }
 
   if (subpath === '/sala-requests' && method === 'GET') {

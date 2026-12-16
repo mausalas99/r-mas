@@ -1,5 +1,8 @@
 import { clinicalSessionContext } from '../../clinical-access-runtime.mjs';
 import { normalizeUsername } from '../../clinical-username.mjs';
+import { mergeLastActivityIso } from '../../../../lib/clinical-user-activity.mjs';
+import { foldCensusActivity } from './panel-admin-equipos-activity.mjs';
+import { fetchNetworkCensus } from './network-census.mjs';
 import { resolveUserPlacement } from '../clinical-teams/teams-roster-directory-render.mjs';
 import { CLINICAL_SALAS } from '../clinical-teams/shared.mjs';
 import {
@@ -119,6 +122,7 @@ function paintEquiposChipCounts(root) {
 function equiposActivityFields(clinical) {
   return {
     last_activity_at: clinical?.last_activity_at ? String(clinical.last_activity_at) : '',
+    last_edit_at: clinical?.last_edit_at ? String(clinical.last_edit_at) : '',
     created_at: clinical?.created_at ? String(clinical.created_at) : '',
     activity_history: Array.isArray(clinical?.activity_history) ? clinical.activity_history : [],
   };
@@ -155,6 +159,8 @@ export function buildEquiposRowFromCloud(cloud, clinical) {
     user_id: clinical?.user_id ? String(clinical.user_id) : '',
     username: handle,
     ...equiposClinicalFields(clinical, cloud.display_name),
+    // The Worker stamps app_version_at on every request: seen online, any sala.
+    last_activity_at: mergeLastActivityIso(clinical?.last_activity_at, cloud.app_version_at) || '',
     cloudId: String(cloud.id || ''),
     hasLocalProfile: Boolean(clinical?.user_id),
     clinicalOnly: false,
@@ -316,16 +322,18 @@ async function fetchEquiposAdminPayload(api, getApi) {
     typeof api.dbClinicalUsersList === 'function'
       ? api.dbClinicalUsersList({ callerUserId })
       : Promise.resolve({ ok: true, users: [] });
-  const [cloudRes, teamsRes, clinicalRes, overviewRes, roomsRes] = await Promise.all([
-    getApi().adminUsers(''),
+  const [cloudRes, teamsRes, clinicalRes, overviewRes, roomsRes, census] = await Promise.all([
+    getApi().adminUsers('', { limit: 1000 }), // an older Worker ignores limit: 50 accounts
     api.dbClinicalTeamsList(),
     clinicalPromise,
     getApi().adminOverview().catch(() => null),
     getApi().adminRooms().catch(() => ({ rooms: [] })),
+    fetchNetworkCensus(getApi()).catch(() => []),
   ]);
+  const clinicalList = clinicalRes?.ok && Array.isArray(clinicalRes.users) ? clinicalRes.users : [];
   return {
     teams: teamsRes?.ok && Array.isArray(teamsRes.teams) ? teamsRes.teams : [],
-    clinicalUsers: clinicalRes?.ok && Array.isArray(clinicalRes.users) ? clinicalRes.users : [],
+    clinicalUsers: foldCensusActivity(clinicalList, census),
     cloudUsers: cloudRes?.users || [],
     overview: overviewRes,
     rooms: roomsRes?.rooms || [],

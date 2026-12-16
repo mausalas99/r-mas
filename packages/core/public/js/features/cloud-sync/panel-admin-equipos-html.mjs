@@ -10,6 +10,7 @@ import {
   formatClinicalUserActivityHistory,
   formatClinicalUserLastActivity,
 } from '../../../../lib/clinical-user-activity.mjs';
+import { isEditingNow } from './panel-admin-equipos-activity.mjs';
 import { equiposRowHistoryButton } from './panel-admin-equipos-history-modal.mjs';
 import { assignTeamOptions, cycleOptions, rankOptions, userSalaOptions } from './panel-admin-equipos-html-fields.mjs';
 
@@ -31,7 +32,7 @@ function activityParts(row, nowMs) {
   const iso = String(row.last_activity_at || '');
   const tier = clinicalUserActivityTier(iso, nowMs);
   const has = tier === 'unknown' ? 'none' : 'has';
-  const badgeText = formatClinicalUserActivityBadge(iso, nowMs);
+  const badgeText = isEditingNow(row.last_edit_at, nowMs) ? 'Editando ahora' : formatClinicalUserActivityBadge(iso, nowMs);
   const historyText = formatClinicalUserActivityHistory(row.activity_history);
   const title = [formatClinicalUserLastActivity(iso, nowMs), historyText].filter(Boolean).join(' | ');
   return { tier, has, badgeText, historyText, title };

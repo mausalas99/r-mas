@@ -173,7 +173,7 @@ const CLINICAL_ENTRY_KINDS = {
 };
 
 /** @param {string} key @param {string} patientId @returns {string} '' when the path is not clinical work */
-function clinicalActivityKind(key, patientId) {
+export function clinicalActivityKind(key, patientId) {
   if (key.startsWith('labSidecars/' + patientId + '/')) return 'Labs';
   const prefix = 'entries/' + patientId + '/';
   return key.startsWith(prefix) ? CLINICAL_ENTRY_KINDS[key.slice(prefix.length)] || '' : '';

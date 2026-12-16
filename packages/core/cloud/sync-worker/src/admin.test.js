@@ -334,3 +334,15 @@ describe('handleRoomMutations', () => {
     assert.deepEqual(db.calls[0].args, ['r1', 7, 50]);
   });
 });
+
+describe('clampUsersLimit', () => {
+  it('50 by default, 1..1000 otherwise', async () => {
+    const { clampUsersLimit } = await import('./admin.js');
+    assert.equal(clampUsersLimit(null), 50);
+    assert.equal(clampUsersLimit('abc'), 50);
+    assert.equal(clampUsersLimit('0'), 50);
+    assert.equal(clampUsersLimit('-5'), 50);
+    assert.equal(clampUsersLimit('200'), 200);
+    assert.equal(clampUsersLimit('99999'), 1000);
+  });
+});
