@@ -418,13 +418,13 @@ await r.finish('Manejo + Perfil histórico', async () => {
     await closeToasts(page);
     await page.locator('#med-pharm-output-more summary').click();
     await page.locator('#med-pharm-delete-month-btn').click();
-    await page.locator('.wb-confirm-modal:not([inert])').waitFor({ state: 'visible' });
+    await page.locator('[data-wb-confirm-backdrop] .wb-confirm-modal').waitFor({ state: 'visible' });
   };
   await deleteMonth();
-  await page.locator('.wb-confirm-modal:not([inert]) [data-wb-confirm-cancel]').click();
+  await page.locator('[data-wb-confirm-backdrop] .wb-confirm-modal [data-wb-confirm-cancel]').click();
   check('Cancel keeps the month', (await perfilRow('VANCOMICINA').count()) === 1);
   await deleteMonth();
-  await page.locator('.wb-confirm-modal:not([inert]) [data-wb-confirm-ok]').click();
+  await page.locator('[data-wb-confirm-backdrop] .wb-confirm-modal [data-wb-confirm-ok]').click();
   check('Eliminar removes the month', (await toast(/Mes eliminado del perfil/)) && (await page.locator('#med-pharm-list .med-pharm-row').count()) === 0);
   await r.shot(page, 'month-deleted');
 
