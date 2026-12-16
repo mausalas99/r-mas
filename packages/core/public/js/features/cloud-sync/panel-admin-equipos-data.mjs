@@ -1,7 +1,7 @@
-import { clinicalSessionContext } from '../../clinical-access-runtime.mjs';
 import { normalizeUsername } from '../../clinical-username.mjs';
 import { mergeLastActivityIso } from '../../../../lib/clinical-user-activity.mjs';
 import { foldCensusActivity } from './panel-admin-equipos-activity.mjs';
+import { serverRosterFromCensus } from './panel-admin-equipos-server.mjs';
 import { fetchNetworkCensus } from './network-census.mjs';
 import { resolveUserPlacement } from '../clinical-teams/teams-roster-directory-render.mjs';
 import { CLINICAL_SALAS } from '../clinical-teams/shared.mjs';
@@ -264,12 +264,6 @@ export function sortEquiposRowsForAdmin(rows, teams) {
 /** @type {{ overview: object | null, rooms: object[] }} */
 let equiposAdminMeta = { overview: null, rooms: [] };
 
-/** @returns {import('../../preload.js').ElectronAPI | null} */
-function dbApi() {
-  if (typeof window === 'undefined') return null;
-  return window.rplusDb || window.electronAPI || null;
-}
-
 /** @param {HTMLElement} root @param {object[]} teams */
 function paintEquiposSalaSelect(root, teams) {
   const sel = root.querySelector('[data-admin-equipos-sala]');
@@ -313,31 +307,42 @@ export function applyEquiposFiltersFromToolbar(root) {
 }
 
 /**
- * @param {import('../../preload.js').ElectronAPI} api
+ * Everything the tab shows comes from the server: Nube accounts, and the teams,
+ * members and users each ward's room holds (decrypted census). No local database.
  * @param {() => ReturnType<import('./api-client.mjs').createCloudSyncApi>} getApi
  */
-async function fetchEquiposAdminPayload(api, getApi) {
-  const callerUserId = String(clinicalSessionContext.user?.user_id || '');
-  const clinicalPromise =
-    typeof api.dbClinicalUsersList === 'function'
-      ? api.dbClinicalUsersList({ callerUserId })
-      : Promise.resolve({ ok: true, users: [] });
-  const [cloudRes, teamsRes, clinicalRes, overviewRes, roomsRes, census] = await Promise.all([
+async function fetchEquiposAdminPayload(getApi) {
+  const [cloudRes, overviewRes, roomsRes, census] = await Promise.all([
     getApi().adminUsers('', { limit: 1000 }), // an older Worker ignores limit: 50 accounts
-    api.dbClinicalTeamsList(),
-    clinicalPromise,
     getApi().adminOverview().catch(() => null),
     getApi().adminRooms().catch(() => ({ rooms: [] })),
-    fetchNetworkCensus(getApi()).catch(() => []),
+    fetchNetworkCensus(getApi()),
   ]);
-  const clinicalList = clinicalRes?.ok && Array.isArray(clinicalRes.users) ? clinicalRes.users : [];
+  const roster = serverRosterFromCensus(census);
+  if (census.length && roster.wardErrors.length === census.length) {
+    throw new Error('No se pudo abrir ninguna sala: ' + roster.wardErrors.map((w) => w.sala).join(', ') + '.');
+  }
   return {
-    teams: teamsRes?.ok && Array.isArray(teamsRes.teams) ? teamsRes.teams : [],
-    clinicalUsers: foldCensusActivity(clinicalList, census),
+    teams: roster.teams,
+    clinicalUsers: foldCensusActivity(roster.users, census),
+    wardErrors: roster.wardErrors,
     cloudUsers: cloudRes?.users || [],
     overview: overviewRes,
     rooms: roomsRes?.rooms || [],
   };
+}
+
+/** One line per ward the server data could not be read for; nothing is filled from this computer. @param {HTMLElement} root @param {Array<{ sala: string, message: string }>} wardErrors */
+function paintWardErrors(root, wardErrors) {
+  const list = root.querySelector('[data-admin-equipos-list]');
+  if (!list?.parentElement) return;
+  list.parentElement.querySelectorAll('[data-admin-equipos-ward-errors]').forEach((el) => el.remove());
+  if (!wardErrors.length) return;
+  const note = document.createElement('p');
+  note.className = 'cloud-sync-hint';
+  note.setAttribute('data-admin-equipos-ward-errors', '');
+  note.textContent = 'Sin datos del servidor para: ' + wardErrors.map((w) => `${w.sala} (${w.message})`).join('; ') + '. Sus equipos no se muestran.';
+  list.before(note);
 }
 
 /**
@@ -370,15 +375,10 @@ export async function loadAdminEquipos(root, getApi) {
   if (!list) return;
   drawAdminHint(list, 'Cargando…');
 
-  const api = dbApi();
-  if (!api || typeof api.dbClinicalTeamsList !== 'function') {
-    drawAdminError(list, 'Asignar equipos requiere R+ de escritorio con base clínica desbloqueada.');
-    return;
-  }
-
   try {
-    const payload = await fetchEquiposAdminPayload(api, getApi);
+    const payload = await fetchEquiposAdminPayload(getApi);
     const rows = renderEquiposAdminList(root, payload);
+    paintWardErrors(root, payload.wardErrors);
     root.dispatchEvent(
       new CustomEvent('cloud-admin-equipos-loaded', {
         bubbles: true,
@@ -386,6 +386,6 @@ export async function loadAdminEquipos(root, getApi) {
       })
     );
   } catch (err) {
-    drawAdminError(list, err?.data?.message || err?.message || 'No se pudieron cargar usuarios y equipos.');
+    drawAdminError(list, 'No se pudieron cargar los datos del servidor. ' + (err?.data?.message || err?.message || ''));
   }
 }
