@@ -231,7 +231,8 @@ await r.finish('Worst-case input through every export: Word x3, census PDF, VPO 
   await page.locator('#censo-export-preview').click();
   // No pancenso rows → error toast at «Vista previa», no preview. Error toasts close after 10 s
   // since e59169b1, so read the toast before any wait, never after a 10 s click timeout.
-  const panGen = page.locator('#censo-preview-generate');
+  // A window that just closed fades out for 120 ms and still counts as visible: only an open one counts.
+  const panGen = page.locator('#censo-preview-backdrop.open #censo-preview-generate');
   const panNoRows = page.locator('.toast', { hasText: /sin pacientes para el pancenso/i });
   await Promise.race([panGen.waitFor({ state: 'visible', timeout: 10000 }), panNoRows.waitFor({ state: 'visible', timeout: 10000 })]).catch(() => {});
   let panToast = await toastText(page);
@@ -243,8 +244,8 @@ await r.finish('Worst-case input through every export: Word x3, census PDF, VPO 
   const panPdf = fs.readdirSync(r.downloadsDir).filter((f) => f.endsWith('.pdf')).map((f) => path.join(r.downloadsDir, f)).find((f) => fs.statSync(f).mtimeMs > t0);
   await shot(page, 'pancenso');
   check('pancenso: writes a PDF or says clearly why not', !!panPdf || /sin pacientes para el pancenso/i.test(panToast), panToast);
-  if (await page.locator('#censo-preview-close').isVisible()) { await closeToasts(page); await page.locator('#censo-preview-close').click(); }
-  if (await page.locator('#censo-export-cancel').isVisible()) await page.locator('#censo-export-cancel').click();
+  if (await page.locator('#censo-preview-backdrop.open #censo-preview-close').isVisible()) { await closeToasts(page); await page.locator('#censo-preview-close').click(); }
+  if (await page.locator('#censo-export-modal.open #censo-export-cancel').isVisible()) await page.locator('#censo-export-cancel').click();
   await closeToasts(page);
 
   // ── Listado de problemas: 40 activos + 5 inactivos ──────────────────────

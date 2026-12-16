@@ -29,7 +29,7 @@ await r.finish('Interrupted motion', async () => {
   });
   await page.evaluate((code) => { (0, eval)(code + ';window.__overlay = __overlay;'); }, overlay.outputFiles[0].text);
   await page.evaluate(() => {
-    const pose = (el) => { const c = getComputedStyle(el); return { o: Number(c.opacity), s: new DOMMatrix(c.transform).a, shown: el.getBoundingClientRect().width > 0 }; };
+    const pose = (el) => { const c = getComputedStyle(el); return { o: Number(c.opacity), s: new DOMMatrix(c.transform).a, shown: el.getBoundingClientRect().width > 0, t: performance.now() }; };
     /** steps: [[ms, fn]]; returns the frames after the last step, and the pose just before it. */
     window.__turn = async (el, steps, total) => {
       const t0 = performance.now(); const after = []; let before = null; let i = 0;
@@ -42,9 +42,12 @@ await r.finish('Interrupted motion', async () => {
       return { before, after };
     };
   });
+  // Change of opacity per 16.7 ms frame. A slow runner draws one frame 100 ms or more after the last, and a
+  // healthy move then shows a big step between the two samples (CPU 16x slower: 0.25 raw, 0.09 per frame).
+  // A real jump is a big step in one frame, so the step is divided by the frames the gap holds.
   const jump = ({ before, after }, frames = 4) => {
     let worst = 0; let prev = before;
-    for (const p of after.slice(0, frames)) { worst = Math.max(worst, Math.abs(p.o - prev.o)); prev = p; }
+    for (const p of after.slice(0, frames)) { worst = Math.max(worst, Math.abs(p.o - prev.o) / Math.max(1, (p.t - prev.t) / 16.7)); prev = p; }
     return Number(worst.toFixed(3));
   };
 
