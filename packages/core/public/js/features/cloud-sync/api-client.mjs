@@ -202,6 +202,7 @@ export function createCloudSyncApi({
       if (data && typeof data === 'object') data.pullMs = Date.now() - t0;
       // The backfill sweep must judge what is stored, not what this device can read.
       if (opts?.raw) return data;
+      if (data && typeof data === 'object') data.roomId = roomId; // pull-apply tags what it sets aside
       const dek = getRoomDek(roomId);
       notePulledPlaintext(roomId, dek, data);
       // `locked` rides back on the result so the runtime can hold the local

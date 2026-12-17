@@ -18,6 +18,7 @@ import {
   markCloudDocOversize,
   FP_FIELDS,
 } from './cloud-med-receta-index.mjs';
+import { resolveSealedOp } from './sealed-fields.mjs';
 import { hasNeumoStudies, neumoStudiesUpdatedAt } from './neumo-studies-sync.mjs';
 
 /** @typedef {{ path: string, value: unknown, updatedAt: string, actorId: string }} CloudSyncOp */
@@ -92,12 +93,14 @@ export function pushCensusFieldsOp(ops, patientId, patient, actorId) {
   // (that let unrelated lab/note pushes overwrite cuarto/cama on the server).
   if (!fieldsAt || !Object.keys(fields).length) return;
   ops.push(
-    cloudOp({
-      path: `entries/${patientId}/fields`,
-      value: fields,
-      actorId,
-      updatedAt: fieldsAt,
-    })
+    resolveSealedOp(
+      cloudOp({
+        path: `entries/${patientId}/fields`,
+        value: fields,
+        actorId,
+        updatedAt: fieldsAt,
+      })
+    )
   );
 }
 

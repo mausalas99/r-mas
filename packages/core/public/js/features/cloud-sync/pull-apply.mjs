@@ -4,7 +4,7 @@
 import { storage } from '../../storage.js';
 import { persistClinicalState, scheduleIdleClinicalPersist } from '../../app-state.mjs';
 import { getSyncablePatients } from '../../app-state.mjs';
-import { applyLanPatientEntries, applyLanLabSetsToExistingPatients } from '../sync-apply/patient-entries.mjs';
+import { applyLanPatientEntries, applyLanLabSetsToExistingPatients, reconcileLockedFieldsOfLocalPatients } from '../sync-apply/patient-entries.mjs';
 import { removePatientLocally, pruneOrphanTodos } from '../sync-apply/patient-delete.mjs';
 import { shouldEnforceTeamPatientMirror } from '../../clinical-privileges.mjs';
 import { isClinicalScopeReadyForPatientApply } from '../../clinical-access-runtime/scope-ops.mjs';
@@ -428,7 +428,7 @@ export async function applyCloudState(state, opts) {
   } catch {
     /* optional */
   }
-  const entries = excludeTombstonedEntries(cloudStateToLanEntries(snapshot), snapshot.tombstones);
+  const entries = tagRoom(excludeTombstonedEntries(cloudStateToLanEntries(snapshot), snapshot.tombstones), opts?.roomId);
   const idMap = buildLiveSyncPatientIdMap(entries, getSyncablePatients(), {});
   await applyClinicalOpsSnapshot(snapshot.clinicalOps, idMap);
   const patientSync = await applyPatientEntriesStaged(entries);
@@ -463,9 +463,15 @@ export async function applyCloudState(state, opts) {
   return { ...patientSync, removed };
 }
 
+/** The room a pull came from: the active one can change while the pull is on its way. */
+function tagRoom(entries, roomId) {
+  if (roomId) entries.forEach((entry) => { entry.roomId = roomId; });
+  return entries;
+}
+
 /** @param {ReturnType<typeof createOpFold>} fold @param {{ rawLabOps: number, filteredLabOps: number }} labCounts @param {{ gap?: boolean }} [opts] */
 async function applyFoldedCloudPull(fold, labCounts, opts = {}) {
-  const entries = excludeTombstonedEntries(opFoldToLanEntries(fold), fold.tombstones);
+  const entries = tagRoom(excludeTombstonedEntries(opFoldToLanEntries(fold), fold.tombstones), opts.roomId);
   const idMap = buildLiveSyncPatientIdMap(entries, getSyncablePatients(), {});
   await applyClinicalOpsSnapshot(fold.clinicalOps, idMap, opts);
   const patientSync = entries.length
@@ -581,6 +587,26 @@ export function roomCopySalasFromPull(row) {
   return out;
 }
 
+/**
+ * Whole-room pull (once per session): an incremental pull never shows a chart number lost
+ * before this version. Only the locked fields of patients held here are looked at.
+ * @param {{ state?: Record<string, any>, ops?: unknown[] }} row
+ */
+export function reconcileLockedFieldsFromPull(row) {
+  let entries;
+  let tombstones;
+  if (row?.state && Array.isArray(row.state.entries)) {
+    entries = cloudStateToLanEntries(row.state);
+    tombstones = row.state.tombstones;
+  } else {
+    const fold = createOpFold();
+    for (const op of Array.isArray(row?.ops) ? row.ops : []) foldCloudOp(fold, op);
+    entries = opFoldToLanEntries(fold);
+    tombstones = fold.tombstones;
+  }
+  reconcileLockedFieldsOfLocalPatients(tagRoom(excludeTombstonedEntries(entries, tombstones), row?.roomId));
+}
+
 /** Copies a move left behind in this room: mark them moved (cloud-census-sala-push). */
 function healStaleRoomCopies(row) {
   const copies = roomCopySalasFromPull(row);
@@ -599,9 +625,9 @@ export async function applyCloudPullResult(result) {
   const row = result;
   let applied = { added: 0, updated: 0, removed: false };
   if (row.needSnapshot && row.state) {
-    applied = await applyCloudState(row.state);
+    applied = await applyCloudState(row.state, { roomId: row.roomId });
   } else if (Array.isArray(row.ops) && row.ops.length) {
-    applied = await applyCloudOps(row.ops, { gap: row.gap === true });
+    applied = await applyCloudOps(row.ops, { gap: row.gap === true, roomId: row.roomId });
   }
   // A good copy: a clinicalOps repush held for a gap copy goes out now (one full pull, then push).
   if (row.gap !== true) {

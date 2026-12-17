@@ -11,6 +11,7 @@ import { getSyncablePatients, persistClinicalState } from '../../app-state.mjs';
 import { isCloudSala, normalizeCloudSala } from './sala-allowlist.mjs';
 import { isCloudSyncActive } from './nube-sync-policy.mjs';
 import {
+  getCloudSyncRoomId,
   getCloudSyncRoomSnapshot,
   getCloudSyncToken,
   getCloudSyncUrl,
@@ -27,6 +28,7 @@ import {
   mapPatientEntryToCloudBundleOps,
   pushCensusFieldsOp,
 } from './mutate-bridge-ops.mjs';
+import { sealedFieldsFloored } from './sealed-fields.mjs';
 import { cloudSyncNowIso } from './cloud-sync-clock.mjs';
 import { buildDirtyLabSidecarOpsForPatient } from './cloud-lab-sidecar-index.mjs';
 
@@ -89,7 +91,7 @@ export async function pushOpsToSalaRoom(sala, opsIn) {
     const pushed = await pushCloudOpsDirect(
       api,
       String(room.id),
-      ops,
+      String(room.id) === getCloudSyncRoomId() ? ops : ops.map(sealedFieldsFloored),
       () => getSalaRoomCache(normalized).revision,
       (revision) => advanceSalaRoomRevision(normalized, revision)
     );
@@ -324,7 +326,8 @@ export async function healActiveRoomStaleCopies(opts = {}) {
   try {
     const api = createCloudSyncApi({ getBaseUrl: getCloudSyncUrl, getToken: getCloudSyncToken });
     const pull = await api.pull(roomId, 0);
-    const { roomCopySalasFromPull } = await import('./pull-apply.mjs');
+    const { roomCopySalasFromPull, reconcileLockedFieldsFromPull } = await import('./pull-apply.mjs');
+    if (getCloudSyncRoomId() === roomId) reconcileLockedFieldsFromPull(pull);
     const copies = roomCopySalasFromPull(pull);
     console.info(`[R+] heal room=${getActiveCloudSala()} full pull: ${copies.size} entries with readable fields`);
     return await markStaleRoomCopiesMoved(copies);

@@ -95,6 +95,14 @@ function buildPatientFromCloudEntry(entry) {
   return patient;
 }
 
+/** What the merge must know about the room copy itself, next to the opened values. */
+function carryRoomMeta(out, entry) {
+  // Raw census blob: sealed-fields.mjs keeps what this device cannot open and spots lost values.
+  if (entry.fields) out.roomFields = entry.fields;
+  // The room's op clock per doc: pull-apply compares it with the local edit clock (`editedAt`).
+  if (entry.roomClocks) out.roomClocks = entry.roomClocks;
+}
+
 /**
  * @param {Record<string, unknown>} entry
  * @param {Record<string, unknown>} labSidecarsForPatient
@@ -120,8 +128,7 @@ export function cloudEntryToLanEntry(entry, labSidecarsForPatient) {
   for (const key of ['medReceta', 'vpo', 'listadoProblemas', 'medPharmProfile']) {
     if (Object.prototype.hasOwnProperty.call(entry, key) && !isCiphertext(entry[key])) out[key] = entry[key];
   }
-  // The room's op clock per doc: pull-apply compares it with the local edit clock (`editedAt`).
-  if (entry.roomClocks) out.roomClocks = entry.roomClocks;
+  carryRoomMeta(out, entry);
   return out;
 }
 

@@ -313,7 +313,7 @@ async function applyRoomWsOpsMessage(deps, ctx, ops, revision) {
     notePulledPlaintext(roomId, dek, { ops });
     const decrypted = await decryptOpsFromPull(dek, ops);
     // gap: past local + 1, so the copy may lack a missed change (repush waits, cloud-clinical-ops-sala).
-    const wsResult = { ops: decrypted, revision, gap: !contiguous };
+    const wsResult = { ops: decrypted, revision, gap: !contiguous, roomId };
     dropPullValuesOlderThanPending(wsResult, deps.outbox?.list?.());
     if (deps.applyPullResult) await deps.applyPullResult(wsResult);
     // Ops this device could not open were dropped by pull-apply, so the local

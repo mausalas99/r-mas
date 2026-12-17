@@ -11,6 +11,7 @@ import {
   flushCloudSyncOutbox,
   isCloudMutateBridgeConfigured,
 } from './features/cloud-sync/mutate-bridge.mjs';
+import { resolveSealedOp } from './features/cloud-sync/sealed-fields.mjs';
 
 /**
  * Collect unsynced change_log → enqueue outbox → mark synced_at (queued ones only) → flush.
@@ -39,7 +40,7 @@ export async function drainClinicalSyncProjector(opts = {}) {
   const skipIds = Array.isArray(preview.skipIds) ? preview.skipIds : [];
 
   // Mark only what the outbox holds: a change dropped here stays unsynced for the next drain.
-  const queued = mutations.filter((item) => enqueueCloudMutation(item.clientMutationId, item.ops));
+  const queued = mutations.filter((item) => enqueueCloudMutation(item.clientMutationId, item.ops.map(resolveSealedOp)));
 
   const changeIds = [
     ...queued.map((m) => m.clientMutationId),

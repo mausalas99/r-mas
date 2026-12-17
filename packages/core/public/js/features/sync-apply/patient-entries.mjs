@@ -30,6 +30,7 @@ import {
   shouldApplyMobileLabHistoryWindow,
 } from '../cloud-mobile/lab-history-window.mjs';
 import { applyMedAdminToPatient, cloudSyncNowIso, CLOCKLESS_FLOOR_CLOCK } from '../cloud-sync/cloud-sync-clock.mjs';
+import { reconcileLockedFields } from '../cloud-sync/sealed-fields.mjs';
 import { applyNeumoStudiesToPatient } from '../cloud-sync/neumo-studies-sync.mjs';
 import { cloudMedRecetaFingerprint, readMedRecetaFingerprintIndex } from '../cloud-sync/cloud-med-receta-index.mjs';
 
@@ -621,10 +622,41 @@ function applyLanArtifactField(existing, entry, field) {
   return true;
 }
 
+function repushWithFreshClock(patient) {
+  patient.lanUpdatedAt = cloudSyncNowIso();
+  censusRepushNeeded = true;
+}
+
+/**
+ * Census blob of one entry: the values this computer could not open first, then the normal merge,
+ * and only then the fresh clock of a repair, so a repair never sends an older bed over the room's.
+ * @param {boolean} [lockedOnly] skip the normal merge unless the room lost a value
+ */
+function applyLanPatientCensus(existing, entry, lockedOnly) {
+  var locked = reconcileLockedFields(existing, entry.roomFields, entry.roomId);
+  if (locked.resend) censusRepushNeeded = true;
+  if (lockedOnly && !locked.lost) return locked.changed;
+  var changed = applyLanPatientScalars(existing, entry.patient);
+  if (locked.lost) repushWithFreshClock(existing);
+  return changed || locked.changed || locked.lost;
+}
+
+/** Whole-room read (cloud-sync/sealed-fields.mjs): chart number and diagnoses of patients already held here. */
+export function reconcileLockedFieldsOfLocalPatients(entries) {
+  var changed = false;
+  (entries || []).forEach(function (entry) {
+    var existing = entry && entry.patient && findExistingPatient(entry);
+    if (!existing) return;
+    if (applyLanPatientCensus(existing, entry, true)) changed = true;
+  });
+  if (changed) persistClinicalState({ domains: ['patients'] });
+  flushCensusRepush();
+}
+
 function applyLanPatientEntryToExisting(existing, entry, opts) {
   if (!existing || !entry || !entry.patient) return false;
   var p = entry.patient;
-  var changed = applyLanPatientScalars(existing, p);
+  var changed = applyLanPatientCensus(existing, entry);
   if (applyLanPatientNested(existing, entry, p)) changed = true;
   if (!opts.skipTodos && saveEntryTodosOnLocalPatient(existing.id, entry)) changed = true;
   return changed;
@@ -710,6 +742,7 @@ function createNewPatientShell(entry) {
   mergeFieldClocks(newPat, p);
   mergePatientRegistrationMeta(newPat, p);
   attachOptionalPatientFields(newPat, p);
+  reconcileLockedFields(newPat, entry.roomFields, entry.roomId);
   getPatients().unshift(newPat);
   seedNewPatientArtifacts(remoteId, entry);
   return remoteId;

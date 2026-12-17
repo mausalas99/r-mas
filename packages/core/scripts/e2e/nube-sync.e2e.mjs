@@ -130,6 +130,15 @@ const storedFiux = (page) => page.evaluate(async (exp) => {
   return p ? p.fiuxFecha ?? '' : 'patient not found';
 }, P1.exp);
 
+/** Shape of one patient in the room (no values): why a list row can lack its chart number. */
+const roomPatientShape = async (roomId, name) => {
+  const st = await roomState(roomId);
+  const e = (st.entries || []).find((x) => [x?.fields?.nombre, x?.nombre].includes(name));
+  if (!e) return { inRoom: false, names: (st.entries || []).map((x) => x?.fields?.nombre || x?.nombre || '(no name)'), deleted: Object.keys(st.tombstones || {}).length };
+  const v = st.entityVersions?.[`entries/${e.id}/fields`];
+  return { inRoom: true, registro: typeof e.fields?.registro, registroFp: !!e.fields?.registroFp, rootRegistro: typeof e.registro, fieldsAt: v?.updatedAt || '', by: String(v?.actorId || '').slice(0, 4) };
+};
+
 await r.finish('Nube sync: two devices, both ways, offline, restart, delete', async () => {
   check('local Worker answers /ping', await startWorker(), BASE);
 
@@ -1107,6 +1116,12 @@ await r.finish('Nube sync: two devices, both ways, offline, restart, delete', as
   check('A: Red activity filter narrows visible rows without a re-fetch (applyNetworkCensusFilters)', true);
   // `has` takes a locator relative to the row — one rooted at redPanel never matches.
   const p3Row = redPanel.locator('tr', { has: A2.page.locator(`input[data-registro="${P3.exp}"]`) });
+  const p3Listed = await until(() => p3Row.isVisible(), 15000);
+  check('A: Red lists P3 with its registro and «Abrir expediente»', p3Listed, p3Listed ? undefined : {
+    room: await roomPatientShape(roomA.id, P3.name),
+    list: safe(flat(await redPanel.innerText().catch(() => '')).slice(0, 200)),
+    rows: await redPanel.locator('tbody tr').evaluateAll((trs) => trs.map((tr) => `${tr.cells[1]?.textContent}|${tr.cells[2]?.textContent}|registro ${tr.querySelector('input')?.getAttribute('data-registro') ? 'yes' : 'no'}`)).catch(() => []),
+  });
   await p3Row.locator('[data-admin-action="switch-network-room"]').click();
   const switchToast = A2.page.locator('.toast', { hasText: /Cambiado a la sala/i });
   check('A: Red "Abrir expediente" switches room + pulls just that patient (scope-cloud-state-to-patient)', await until(() => switchToast.isVisible(), 10000));
