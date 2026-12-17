@@ -1,7 +1,7 @@
 import { extractLabPatientFromBulkBlock } from '../lab-bulk-paste.mjs';
 import { closePatientDatosModal } from '../patient-datos-modal.mjs';
 import { closeLabPasteModal } from './lab-paste-modal.mjs';
-import { shouldOfferBulkPreviewAddPatient, isRepeatOfEarlierMissingPatient } from './lab-bulk-preview-rules.mjs';
+import { shouldOfferBulkPreviewAddPatient, isRepeatOfEarlierMissingPatient, mixCountPart, mixNoticeText } from './lab-bulk-preview-rules.mjs';
 
 export { shouldOfferBulkPreviewAddPatient, isRepeatOfEarlierMissingPatient };
 
@@ -33,7 +33,11 @@ function paintList(body, blocks) {
   );
 }
 
-function renderPreviewSummary(blocks) {
+function pushCountPart(parts, n, word, skipZero) {
+  if (n || !skipZero) parts.push(n + ' ' + word + (n === 1 ? '' : 's'));
+}
+
+export function renderPreviewSummary(blocks) {
   var okReports = blocks.reduce(function (acc, b) {
     return acc + (b.okReportCount || 0);
   }, 0);
@@ -57,13 +61,16 @@ function renderPreviewSummary(blocks) {
   }, 0);
 
   var parts = [];
+  var refusedPart = mixCountPart(blocks);
+  if (refusedPart) parts.push(refusedPart);
   if (processable) {
     parts.push(
       processable + ' paciente' + (processable === 1 ? '' : 's') + ' listo' + (processable === 1 ? '' : 's')
     );
   }
-  parts.push(okReports + ' reporte' + (okReports === 1 ? '' : 's'));
-  parts.push(sets + ' conjunto' + (sets === 1 ? '' : 's'));
+  // Next to «N pacientes sin guardar (M reportes)», a «0 reportes» part is the same riddle: leave zeros out.
+  pushCountPart(parts, okReports, 'reporte', !!refusedPart);
+  pushCountPart(parts, sets, 'conjunto', !!refusedPart);
   if (badReports) {
     parts.push(badReports + ' omitido' + (badReports === 1 ? '' : 's'));
   }
@@ -92,11 +99,30 @@ export function resolveBulkPreviewConfirmState(blocks) {
 }
 
 
+/** Refused-by-mix notice above the list. role="alert" in overlays.html makes screen readers read it. */
+function paintMixNotice(blocks) {
+  var box = document.getElementById('lab-bulk-preview-notice');
+  if (!box) return;
+  var text = mixNoticeText(blocks);
+  box.hidden = !text;
+  box.textContent = '';
+  if (!text) return;
+  var title = document.createElement('p');
+  title.className = 'lab-bulk-preview-notice-title';
+  title.textContent = text.title;
+  var next = document.createElement('p');
+  next.className = 'lab-bulk-preview-notice-next';
+  next.textContent = text.next;
+  box.appendChild(title);
+  box.appendChild(next);
+}
+
 function paintModalContent(blocks) {
   var summary = document.getElementById('lab-bulk-preview-summary');
   var body = document.getElementById('lab-bulk-preview-body');
   var btn = document.getElementById('lab-bulk-preview-confirm');
   if (summary) summary.textContent = renderPreviewSummary(blocks);
+  paintMixNotice(blocks);
   if (body) paintList(body, blocks);
 
   var confirmState = resolveBulkPreviewConfirmState(blocks);
@@ -112,7 +138,7 @@ function paintModalContent(blocks) {
       ? 'Guardar en historial y mostrar resultado'
       : confirmState.displayable
         ? 'Formatear sin guardar en historial; agrega el paciente desde el banner'
-        : 'Corrige los errores antes de procesar';
+        : 'No hay nada que guardar: revisa el aviso de arriba';
   }
 }
 

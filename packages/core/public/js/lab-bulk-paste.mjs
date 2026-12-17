@@ -854,7 +854,7 @@ export function bulkPreviewStatusLabel(status) {
     case 'ok':
       return 'Listo';
     case 'mixed-expediente':
-      return 'Posible mezcla de 2 pacientes — no guardado';
+      return 'Sin guardar: posible mezcla de pacientes';
     case 'no-patient':
       return 'Paciente no encontrado';
     case 'parse-errors':

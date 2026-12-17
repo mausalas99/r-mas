@@ -6,7 +6,7 @@
  */
 import { render } from 'preact';
 import { bulkPreviewStatusLabel, unknownLabRowsWarning } from '../lab-bulk-paste.mjs';
-import { shouldOfferBulkPreviewAddPatient, isRepeatOfEarlierMissingPatient } from './lab-bulk-preview-rules.mjs';
+import { shouldOfferBulkPreviewAddPatient, isRepeatOfEarlierMissingPatient, reportsByExpediente, isSharedMixExpediente } from './lab-bulk-preview-rules.mjs';
 
 const plural = (n, word) => word + (n === 1 ? '' : 's');
 const badReports = (block) => (block.reports || []).filter((r) => !r.ok);
@@ -36,6 +36,25 @@ function expedienteLabel(block, status) {
   const list = Array.isArray(block.expedientes) ? block.expedientes : [];
   if (status === 'mixed-expediente' && list.length >= 2) return 'Exp. ' + list.join(' y Exp. ');
   return block.primaryExpediente ? 'Exp. ' + block.primaryExpediente : 'Sin expediente';
+}
+
+/** Refused-by-mix card: one chip per chart number with how many reports hold it. */
+function MixChips({ block, blocks }) {
+  const per = reportsByExpediente(block);
+  if (!per.length) return null;
+  return (
+    <ul class="lab-bulk-preview-chips">
+      {per.map((o) => {
+        const shared = isSharedMixExpediente(blocks, o.exp);
+        return (
+          <li class={'lab-bulk-preview-chip' + (shared ? ' lab-bulk-preview-chip--shared' : '')}>
+            {'Exp. ' + o.exp + ' · ' + o.count + ' ' + plural(o.count, 'reporte')}
+            {shared ? <span class="lab-bulk-preview-chip-tag">compartido</span> : null}
+          </li>
+        );
+      })}
+    </ul>
+  );
 }
 
 function ReportIssues({ block }) {
@@ -111,7 +130,11 @@ function Row({ block, idx, blocks }) {
       <div class="lab-bulk-preview-row-main">
         <div class="lab-bulk-preview-row-text">
           <div class="lab-bulk-preview-row-name">{block.patientName || '—'}</div>
-          <div class="lab-bulk-preview-row-meta">{expedienteLabel(block, status) + (meta ? ' · ' + meta : '')}</div>
+          {status === 'mixed-expediente' && reportsByExpediente(block).length ? (
+            <MixChips block={block} blocks={blocks} />
+          ) : (
+            <div class="lab-bulk-preview-row-meta">{expedienteLabel(block, status) + (meta ? ' · ' + meta : '')}</div>
+          )}
         </div>
         <div class="lab-bulk-preview-row-aside"><RowActions block={block} idx={idx} blocks={blocks} /></div>
       </div>

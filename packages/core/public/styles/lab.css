@@ -3223,10 +3223,7 @@ html.dark #lab-output-box .out-indent {
   line-height: 1.4;
 }
 .lab-bulk-preview-scroll {
-  overflow: auto;
-  flex: 1 1 auto;
-  min-height: 0;
-  max-height: min(52vh, 360px);
+  /* The modal body (.wb-modal-body) is the only scroll: summary, notice and list move together. */
   margin: 0;
   padding: 12px 16px;
 }
@@ -3291,6 +3288,53 @@ html.dark #lab-output-box .out-indent {
 .lab-bulk-preview-status--warn { color: var(--todo-prio-media); }
 .lab-bulk-preview-status--err { color: var(--error); }
 .lab-bulk-preview-status--muted { color: var(--text-muted); }
+.lab-bulk-preview-notice {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--divider));
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--warn) 9%, transparent);
+  color: var(--text);
+  font-size: calc(13px * var(--density-font, 1));
+  line-height: 1.45;
+}
+.lab-bulk-preview-notice[hidden] { display: none; }
+.lab-bulk-preview-notice p { margin: 0; }
+.lab-bulk-preview-notice-title { font-weight: 650; }
+.lab-bulk-preview-notice-next { margin-top: 6px; color: var(--text-muted); }
+.lab-bulk-preview-chips {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lab-bulk-preview-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: var(--border-hairline, 1px solid var(--divider));
+  border-radius: 999px;
+  font-size: calc(12px * var(--density-font, 1));
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.lab-bulk-preview-chip--shared {
+  border-color: color-mix(in srgb, var(--warn) 55%, var(--divider));
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+}
+.lab-bulk-preview-chip-tag { font-weight: 650; color: var(--warn); }
+/* «Procesar todo» with nothing to save: flat and grey, not a dimmed primary. */
+.lab-bulk-preview-actions .wb-btn-primary:disabled {
+  opacity: 1;
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px dashed var(--divider);
+  box-shadow: none;
+}
 .lab-bulk-preview-add-btn {
   white-space: nowrap;
   padding: 4px 8px;
