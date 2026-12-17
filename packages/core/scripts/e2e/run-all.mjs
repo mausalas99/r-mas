@@ -120,7 +120,7 @@ async function runOne(name, slot) {
     live.end();
     if (timedOut) out += `\nFAIL  killed after ${TOUR_TIMEOUT_MS / 1000} s (E2E_TOUR_TIMEOUT_S)\n`;
     const tally = out.match(/(\d+)\/(\d+) checks passed/);
-    const failed = out.split('\n').filter((l) => l.startsWith('FAIL')).map((l) => l.slice(6, 240));
+    const failed = out.split('\n').filter((l) => l.startsWith('FAIL')).map((l) => l.slice(6, 1500)); // a crash line holds the page state and the click's call log
     const ok = code === 0 && !timedOut;
     const r = { name, ok, passed: tally ? +tally[1] : 0, total: tally ? +tally[2] : 0, seconds: Math.round((Date.now() - started) / 1000), failed };
     results.push(r);

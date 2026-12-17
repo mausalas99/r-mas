@@ -54,7 +54,9 @@ export function createRun(name, { hints: runHints = false } = {}) {
   // Speed numbers a scenario records (name → ms); printed and saved in report.json.
   const timings = {};
   let shotN = 0;
-  let lastPage = null;
+  const pages = [];
+  /** The newest window still open: a tour with many devices closes the last one it launched long before it ends. */
+  const openPage = () => pages.findLast((p) => !p.isClosed()) || pages.at(-1) || null;
   let lastCheckAt = Date.now();
 
   // Each line ends with the seconds since the previous check (the first: since the run started), so a log shows the slow step.
@@ -169,7 +171,7 @@ export function createRun(name, { hints: runHints = false } = {}) {
       return !!globalThis.document.body.dataset.salaView;
     }, hints ? null : FEATURE_HINTS.map((h) => h.id));
     if (salaCards) await page.reload();
-    lastPage = page;
+    pages.push(page);
     const pageErrors = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
     return { app, page, pageErrors };
@@ -180,10 +182,11 @@ export function createRun(name, { hints: runHints = false } = {}) {
     try {
       await run();
     } catch (err) {
-      if (lastPage) await shot(lastPage, 'crash').catch(() => {});
+      const page = openPage();
+      if (page) await shot(page, 'crash').catch(() => {});
       const text = String((err && err.stack) || err);
       // The page state goes FIRST: only the first 7 lines print, and Playwright's own call log can fill 6.
-      check('scenario ran to the end', false, `${await pageLine(lastPage, text)}\n${text}`.split('\n').slice(0, 7).join('\n'));
+      check('scenario ran to the end', false, `${await pageLine(page, text)}\n${text}`.split('\n').slice(0, 7).join('\n'));
     }
     const a11yCheck = a11y.verdict();
     if (a11yCheck) check(a11yCheck.name, a11yCheck.ok, a11yCheck.detail);
