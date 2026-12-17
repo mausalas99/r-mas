@@ -3,7 +3,7 @@ from pdfkit import *  # noqa: F401,F403
 
 
 def seccion_mes(add, toc):
-    add(h1('mes', '16b. El cambio de mes (día 1): qué pasa y qué hacer', toc))
+    add(h1('mes', '17b. El cambio de mes (día 1): qué pasa y qué hacer', toc))
     add([P('Cada sala tiene <b>una sala Nube por mes</b>. El día 1 a las <b>00:00 (hora de la Ciudad de México)</b> empieza una sala nueva, '
            'con <b>código nuevo</b> y <b>llave de cifrado nueva</b>. La sala nueva arranca vacía y se llena con lo que cada computadora '
            'del equipo le vuelve a mandar al conectarse. Por eso los primeros minutos u horas del día 1 son los más delicados.')])
