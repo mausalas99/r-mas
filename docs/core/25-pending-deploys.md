@@ -4,6 +4,8 @@ Last update: 2026-12-20. The admin session keeps this list. Each session that ma
 
 Only the owner runs these commands.
 
+**2026-12-20 11:49: the owner deployed the sync Worker and the Equipos Worker after the 8.6.5 publish** (the publish script printed the two deploy commands). Items 1q, 1r, 1s and 2b are LIVE now. Database steps DONE by the owner right after (2026-12-20 11:50, output seen by the admin: file 019 applied; Equipos files 001 to 004 ran with no error): `(cd packages/core/cloud/sync-worker && npm run db:migrate:remote)` for file 019, and `(cd packages/core/cloud/equipos-worker && npm run db:migrate:remote)` for file 004. Without 019 each login, sign-up, join by code and recovery fails with 500. The block dated 2026-12-20 below was written before this deploy.
+
 **2026-12-20: app release 8.6.5 is prepared (not published).** It holds the desktop stored-time repair (`2929a146`) that item 1q waits for. State of the rows, checked against git on this date:
 
 - The text "not committed" in rows 1a to 1h, 1r, 1s, 2 and 3 is old. All of that code is on `main`. Row 1r = `5fbea090`, row 1s = `4be27e62`.
