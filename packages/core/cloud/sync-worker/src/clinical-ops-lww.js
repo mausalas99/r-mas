@@ -81,9 +81,9 @@ function mergeMembershipRows(localRows, incomingRows) {
   return [...map.values()];
 }
 
-/** Newest of the row's stamps — same rule as teamRowVersion in lib/db/clinical-ops-merge-primitives.cjs. */
+/** Newest edit stamp, never created_at (it differs per device) — same rule as teamRowVersion in lib/db/clinical-ops-merge-primitives.cjs. */
 function teamVersion(row) {
-  return [row?.archived_at, row?.updated_at, row?.created_at].map((v) => String(v || '').trim()).sort().pop() || '';
+  return [row?.archived_at, row?.updated_at].map((v) => String(v || '').trim()).sort().pop() || '';
 }
 
 /** Teams: an incoming row older than the stored one (a device that missed an edit) loses. */

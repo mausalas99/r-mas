@@ -60,7 +60,7 @@ export function createTeam(db, teamInput, now = new Date()) {
   const teamId = crypto.randomUUID();
   const { rotationActive, rotationMonth } = resolveNewTeamRotation(n, now);
   // created_at guards the row against a late «nueva rotación» stamp; updated_at = created_at
-  // changes nothing for the merge (teamRowVersion already takes the newest of the two).
+  // is the stamp the merge compares (teamRowVersion reads updated_at, never created_at).
   const createdAt = now.toISOString();
   db.prepare(
     `INSERT INTO teams (team_id, name, service, sub_area_fraction, on_call_day_index, sala, team_leader_name, created_by, leader_user_id, rotation_active, rotation_month, created_at, updated_at)

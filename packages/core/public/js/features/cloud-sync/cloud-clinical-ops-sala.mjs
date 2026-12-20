@@ -394,8 +394,35 @@ export async function repushClinicalOpsIfRoomLacksLocal(sala, roomClinicalOps, o
   const local = await collectClinicalOpsForSala(normalized);
   if (!local || !clinicalOpsHasRowsRoomLacks(local, roomClinicalOps)) return false;
   lastClinicalOpsRepushAt.set(normalized, now);
-  const res = await pushLocalClinicalOpsToSala(normalized).catch(() => null);
+  const res = await pushLocalClinicalOpsToSala(normalized).catch((err) => {
+    retryClinicalOpsLater(normalized, err);
+    return null;
+  });
   return !!res?.ok;
+}
+
+const CLINICAL_OPS_RETRY_FIRST_MS = 15_000;
+const CLINICAL_OPS_RETRY_MAX_MS = 5 * 60_000;
+/** Ward → failed tries in a row, and whether the next one is already set. */
+const clinicalOpsRetries = new Map();
+
+/**
+ * A team edit whose send failed was never sent again. Pull + push the ward again after
+ * 15 s, then 30 s… up to 5 min, until the Worker answers. A refusal (4xx) is an answer:
+ * the same request would be refused again.
+ * @param {string} sala @param {any} err
+ */
+function retryClinicalOpsLater(sala, err) {
+  const status = Number(err?.status) || 0;
+  if (status >= 400 && status < 500) return;
+  const { tries = 0, waiting = false } = clinicalOpsRetries.get(sala) || {};
+  if (waiting) return;
+  clinicalOpsRetries.set(sala, { tries: tries + 1, waiting: true });
+  const timer = setTimeout(() => {
+    clinicalOpsRetries.set(sala, { tries: tries + 1, waiting: false });
+    void syncClinicalOpsForSala(sala).catch(() => null);
+  }, Math.min(CLINICAL_OPS_RETRY_FIRST_MS * 2 ** tries, CLINICAL_OPS_RETRY_MAX_MS));
+  /** @type {{ unref?: () => void }} */ (timer).unref?.();
 }
 
 /**
@@ -509,17 +536,18 @@ export async function syncClinicalOpsForSala(sala) {
   if (!isCloudSyncActive() || !getCloudSyncToken()) return { ok: false, reason: 'bridge_inactive' };
   const normalized = normalizeCloudSala(sala);
   if (!isCloudSala(normalized)) return { ok: false, reason: 'invalid_sala' };
-  const pulled = await pullClinicalOpsForSala(normalized, { since: 0 }).catch(() => null);
+  const pulled = await pullClinicalOpsForSala(normalized, { since: 0 }).catch((err) => {
+    retryClinicalOpsLater(normalized, err);
+    return null;
+  });
   // The push replaces the whole team list: never push over a failed pull.
-  if (pulled?.ok !== true) {
-    // Null: the request failed. The next good pull sends the edit (flushHeldClinicalOpsRepush).
-    if (!pulled) heldClinicalOpsRepush.add(normalized);
-    return { ok: false, reason: pulled?.reason || 'pull_failed' };
-  }
+  if (pulled?.ok !== true) return { ok: false, reason: pulled?.reason || 'pull_failed' };
   try {
-    return await pushLocalClinicalOpsToSala(normalized);
+    const res = await pushLocalClinicalOpsToSala(normalized);
+    if (res?.ok) clinicalOpsRetries.delete(normalized);
+    return res;
   } catch (err) {
-    heldClinicalOpsRepush.add(normalized);
+    retryClinicalOpsLater(normalized, err);
     throw err;
   }
 }

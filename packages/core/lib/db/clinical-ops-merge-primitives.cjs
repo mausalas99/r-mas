@@ -20,9 +20,11 @@ function pickLastWriteRow(localRow, incomingRow, tsField) {
   return b >= a ? incomingRow : localRow;
 }
 
+// created_at is left out: each device stamps its own when it first stores an old team
+// (insertTeamRow), so an untouched copy would beat a real edit made before that.
 function teamRowVersion(row) {
   if (!row) return '';
-  const stamps = [row.archived_at, row.updated_at, row.created_at]
+  const stamps = [row.archived_at, row.updated_at]
     .map((value) => String(value || '').trim())
     .filter(Boolean);
   return stamps.sort().pop() || '';

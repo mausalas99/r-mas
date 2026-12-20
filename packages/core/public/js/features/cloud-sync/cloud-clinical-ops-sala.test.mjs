@@ -142,13 +142,38 @@ describe('repushClinicalOpsIfRoomLacksLocal: WebSocket copy while pulls fail', (
     assert.equal(opsPosts().length, 1);
   });
 
-  it('a team edit whose sync fails is sent by the next good pull', async () => {
+  it('a team edit whose sync fails is sent again by itself, and only until it lands', async () => {
     localSnapshot = { teams: [{ ...ECO, sala: 'Sala E' }] };
-    serve({ pullOk: false });
-    assert.equal((await syncClinicalOpsForSala('Sala E')).reason, 'pull_failed');
-    serve({ pullOk: true });
-    await flushHeldClinicalOpsRepush();
-    assert.equal(opsPosts().length, 1);
+    mock.timers.enable({ apis: ['setTimeout'] });
+    const settle = async () => {
+      for (let i = 0; i < 50; i += 1) await new Promise((done) => setImmediate(done));
+    };
+    try {
+      serve({ pullOk: false });
+      assert.equal((await syncClinicalOpsForSala('Sala E')).reason, 'pull_failed');
+      mock.timers.tick(15_000); // still down: the next try waits 30 s
+      await settle();
+      serve({ pullOk: true });
+      mock.timers.tick(29_000);
+      await settle();
+      assert.equal(opsPosts().length, 0);
+      mock.timers.tick(1_000);
+      await settle();
+      // Let that try end: it waits a frame, and a frame is a (mocked) timer here.
+      for (let i = 0; i < 5; i += 1) {
+        mock.timers.tick(20);
+        await settle();
+      }
+      const sent = opsPosts().length;
+      assert.ok(sent > 0);
+      // Nothing left to repush (this fake room never keeps the push): only a retry could send now.
+      localSnapshot = { teams: [] };
+      mock.timers.tick(600_000);
+      await settle();
+      assert.equal(opsPosts().length, sent);
+    } finally {
+      mock.timers.reset();
+    }
   });
 });
 

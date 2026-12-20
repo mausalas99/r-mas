@@ -53,5 +53,8 @@ describe('mergeClinicalOpsLww teams', () => {
     const active = { team_id: 't1', rotation_active: 1, updated_at: '2026-12-16T00:00:00.000Z' };
     assert.deepEqual(mergeClinicalOpsLww({ teams: [active] }, { teams: [staged] }).teams, [active]);
     assert.deepEqual(mergeClinicalOpsLww({ teams: [staged] }, { teams: [active] }).teams, [active]);
+    // created_at is each device's first sight of the team: it never beats a real edit.
+    const seenLate = { ...staged, created_at: '2026-12-20T00:00:00.000Z' };
+    assert.deepEqual(mergeClinicalOpsLww({ teams: [seenLate] }, { teams: [active] }).teams, [active]);
   });
 });

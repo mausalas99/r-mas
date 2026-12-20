@@ -515,6 +515,12 @@ describe('pull-apply clinicalOps ops-mode fold', () => {
     const fold = createOpFold();
     for (const row of [active, staged]) foldCloudOp(fold, { path: 'clinicalOps', value: { teams: [row] } });
     assert.deepEqual(fold.clinicalOps.teams, [active]);
+    // created_at is each device's first sight of the team: it never beats a real edit.
+    const late = createOpFold();
+    for (const row of [active, { ...staged, created_at: '2026-12-20T00:00:00.000Z' }]) {
+      foldCloudOp(late, { path: 'clinicalOps', value: { teams: [row] } });
+    }
+    assert.deepEqual(late.clinicalOps.teams, [active]);
   });
 
   it('a later empty clinicalOps push does not hide earlier teams', () => {
