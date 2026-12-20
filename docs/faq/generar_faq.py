@@ -11,6 +11,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pdfkit import *  # noqa: F401,F403
 from mes import seccion_mes  # noqa: E402
+from ios_app import seccion_ios, errores_ios  # noqa: E402
 from uso import (seccion_lista, seccion_expediente, seccion_ic, seccion_lab, seccion_manejo,  # noqa: E402
                  seccion_agenda, seccion_ajustes, seccion_ayuda, seccion_tips)
 
@@ -42,6 +43,7 @@ def portada():
         'Si es día 1 del mes (o los primeros días), lee ' + link('mes', 'El cambio de mes (día 1)') + '.',
         'Para aprender a usar toda la app: empieza en ' + link('pantalla', 'Conoce la pantalla') + ' y sigue por capítulos (lista de pacientes, expediente, '
         'Interconsulta, laboratorio, manejo, agenda, ajustes). Lo más útil en poco espacio: ' + link('tips', 'Tips y trucos') + '.',
+        'Si usas la app del iPhone o iPad, ve a ' + link('ios', 'R+ iOS (app)') + '.',
         'Todo el texto <font color="#0f766e"><u>subrayado en verde</u></font> es un enlace: tócalo para saltar a esa sección. '
         'Al pie de cada página está «↑ Volver al índice».',
     ], 'info', 'Cómo usar esta guía'))
@@ -73,11 +75,12 @@ def antes():
         ['6', '¿Es día 1–2 del mes?', 'Lee ' + link('mes', 'El cambio de mes') + ': la sala cambia cada mes.'],
         ['7', '¿Tu versión está al día?', 'Ajustes → Aplicación → «Buscar actualizaciones…». Ver ' + link('actualizar', 'Actualizaciones') + '.'],
         ['8', '¿Sigue igual?', 'Cierra R+ por completo y ábrelo de nuevo (Mac: ⌘Q; Windows: cerrar ventana).'],
+        ['9', '¿El problema es en la app del iPhone o iPad?', 'Ve a ' + link('ios-sync', 'R+ iOS: sincronización') + ' y ' + link('f-ios', 'errores de R+ iOS') + '.'],
     ], [8 * mm, 58 * mm, CONTENT_W - 66 * mm]))
     add(box('Escribe tu duda o pega el error en el asistente ' + '<a href="' + ASISTENTE_URL + '" color="#0f766e"><u>R+ · Soporte</u></a>' + ': te dice qué sección de esta guía lo arregla '
             'y, si no está aquí, me manda el reporte con todo lo necesario.', 'info', 'Asistente en línea'))
     add(box([
-        'El problema sigue después de los 8 pasos.',
+        'El problema sigue después de estos pasos.',
         'Diagnóstico Nube dice lo mismo por más de 5 minutos con internet funcionando.',
         'Ves datos de un paciente que no corresponden (datos cruzados entre pacientes).',
         'La app no abre o se cierra sola al iniciar dos veces seguidas.',
@@ -241,7 +244,7 @@ def diario():
 
 # ── 6. Nube ───────────────────────────────────────────────────────────────
 def nube():
-    add(h1('nube', '15. Modo Nube: cómo funciona la sincronización', toc))
+    add(h1('nube', '16. Modo Nube: cómo funciona la sincronización', toc))
     add(bullets([
         'Cada <b>sala</b> tiene <b>una sala Nube por mes</b> (ej. «Sala 1 · Diciembre 2026»). Todos los de la sala entran a la misma.',
         'Cada cambio se guarda <b>primero en tu computadora</b> y luego se envía. Sin internet sigues trabajando; se manda al volver la red.',
@@ -281,7 +284,8 @@ def nube():
         ['Forzar sync', 'Hace un ciclo completo de bajada y subida. Úsalo si «Reintentar» no cambió nada.'],
         ['Reenviar censo a salas de equipo', 'Vuelve a mandar tu censo. Úsalo solo si te lo pido.'],
     ], [58 * mm, CONTENT_W - 58 * mm]))
-    add(h2('movil', 'iPad y R+ Móvil', toc))
+    add(h2('movil', 'R+ Móvil (web)', toc))
+    add(P('Es la versión que se abre en Safari, sin instalar. Para capturar en el pase usa ' + link('ios', 'R+ iOS (app)') + '.'))
     add(steps([
         ('En la computadora: Nube → Opciones → <b>iPad / R+ Móvil</b>. Toca <b>Copiar enlace móvil (Nube)</b> (1) o <b>Copiar QR</b> (2). El enlace es permanente y va ligado a tu @usuario.', '97-movil-01-enlace'),
         ('Ábrelo en Safari del iPad → Compartir → <b>Añadir a pantalla de inicio</b>. Verás el censo de tu equipo y labs (solo lectura de labs, sin Word).', '97-movil-02-ipad'),
@@ -291,7 +295,7 @@ def nube():
 
 # ── 7. Nube: errores ──────────────────────────────────────────────────────
 def fallas_nube():
-    add(h1('fallas-nube', '16. Nube: errores y cómo arreglarlos', toc))
+    add(h1('fallas-nube', '17. Nube: errores y cómo arreglarlos', toc))
     add([P('Regla de oro: <b>tus cambios nunca se pierden por un error de Nube</b>. Se quedan guardados en tu computadora '
            'y se envían cuando la conexión vuelve. No borres datos ni reinstales para «arreglar» la sincronización.')])
 
@@ -382,7 +386,7 @@ def fallas_nube():
 
 # ── 8. Otros errores ──────────────────────────────────────────────────────
 def otros_errores():
-    add(h1('otros', '17. Otros errores comunes', toc))
+    add(h1('otros', '18. Otros errores comunes', toc))
     add(h2('f-labs', 'Laboratorios', toc))
     add(img('80-err-labs-01-no-parece', '«No parece un reporte de SOME»: copiaste de más o de menos.', max_h=80 * mm))
     add([Anchor('f-portal')])
@@ -417,7 +421,8 @@ def otros_errores():
         ['Sin pacientes para el censo', 'No hay pacientes activos en el filtro; revisa archivados o pancenso.'],
     ], [62 * mm, CONTENT_W - 62 * mm]))
     add(img('72-ajustes-03-documentos', 'Ajustes → Documentos: carpeta de salida, formato de salida rápida y opciones del censo PDF.', max_h=80 * mm))
-    add(h2('f-app', 'La app no abre, se ve rara o va lenta', toc))
+    errores_ios(add, toc)
+    add(h2('f-app', 'La app de escritorio no abre, se ve rara o va lenta', toc))
     add(bullets([
         '<b>«Actualización requerida»</b>: actualiza (ver ' + link('actualizar', 'Actualizaciones') + ').',
         '<b>Se cierra al abrir dos veces seguidas</b>: R+ vuelve sola a la versión anterior que funcionaba. Si no, Ajustes → Aplicación → Restaurar versión estable, y avísame.',
@@ -429,7 +434,7 @@ def otros_errores():
 
 # ── 9. Respaldos ──────────────────────────────────────────────────────────
 def respaldos():
-    add(h1('respaldos', '18. Respaldos y tus datos', toc))
+    add(h1('respaldos', '19. Respaldos y tus datos', toc))
     add(bullets([
         'Tus datos viven en tu computadora. Nube es la copia compartida de la sala del mes, <b>no</b> un respaldo eterno.',
         'Activa el <b>Auto-respaldo</b> (Diario) en <b>Ajustes → Respaldos</b>. Toca «Respaldar ahora» antes de actualizar o cambiar de computadora.',
@@ -444,7 +449,7 @@ def respaldos():
 
 # ── 10. FAQ ───────────────────────────────────────────────────────────────
 def faq():
-    add(h1('faq', '19. Preguntas frecuentes', toc))
+    add(h1('faq', '20. Preguntas frecuentes', toc))
     qa = [
         ('¿Pierdo algo si se va el internet?', 'No. Todo se guarda en tu computadora y se envía al volver la red. Ver ' + link('en-espera', 'Cambios en espera') + '.'),
         ('¿Por qué mi compañero no ve lo que acabo de escribir?', 'Revisa que tu ícono de Nube esté verde y que estén en la misma sala/mes. Ver ' + link('no-veo', 'No veo los pacientes de mi compañero') + '.'),
@@ -453,7 +458,7 @@ def faq():
         ('¿Puedo usar R+ en dos computadoras?', 'Sí, con la misma cuenta Nube. Evita editar al mismo paciente en ambas a la vez: gana el último guardado.'),
         ('¿Puedo borrar a cualquier paciente?', 'Solo los de tu equipo (R4/Admin pueden todos). Un borrado se sincroniza a todos; usa «Archivar» si solo quieres ocultarlo.'),
         ('Perdí mi código de recuperación', 'Si aún tienes sesión: Nube → Opciones → Cuenta → «Código de recuperación» genera uno nuevo. Si no tienes sesión ni código, escríbeme.'),
-        ('¿El iPad puede generar Word?', 'No. R+ Móvil es para consultar censo y labs; los documentos se generan en la computadora.'),
+        ('¿El iPad puede generar Word?', 'La app R+ iOS exporta el listado de problemas en .docx, y la nota e indicaciones en PDF. R+ Móvil (web) no genera Word. Ver ' + link('ios-notas', 'Notas y documentos') + '.'),
         ('Me salí de la sala por error', f'Pide el código a un compañero y úsalo en «Unirse con código». Ver {link("codigo", "Me salí de la sala")}.'),
         ('¿Es seguro?', 'El contenido clínico va cifrado en Nube. Activa bloqueo con PIN (Ajustes → Seguridad) y no uses «Recuérdame» en computadoras compartidas.'),
         ('¿Cómo cambio de sala al rotar?', 'Mi perfil → Sala de guardia → toca tu nueva sala. Luego Mi rotación → únete al equipo de esa sala.'),
@@ -465,7 +470,7 @@ def faq():
 
 # ── 11. Reportar ──────────────────────────────────────────────────────────
 def reportar():
-    add(h1('reportar', '20. Cómo reportarme un problema', toc))
+    add(h1('reportar', '21. Cómo reportarme un problema', toc))
     add([P('La forma más rápida: abre el asistente ' + '<a href="' + ASISTENTE_URL + '" color="#0f766e"><u>R+ · Soporte</u></a>' + ', describe el problema y toca «Avisar al desarrollador». '
            'El reporte me llega ordenado, con el informe de Diagnóstico.')])
     add([P('Si no puedes usar el asistente y después de ' + link('antes', 'la revisión de 2 minutos') + ' sigue fallando, mándame en <b>un solo mensaje</b>:')])
@@ -495,16 +500,17 @@ def agenda(): seccion_agenda(add, toc)
 def ajustes(): seccion_ajustes(add, toc)
 def ayuda(): seccion_ayuda(add, toc)
 def tips(): seccion_tips(add, toc)
+def ios(): seccion_ios(add, toc)
 
 
 # Order of the chapters in the PDF (and in the assistant's kb.json).
 SECCIONES = [antes, instalar, primer_uso, pantalla, lista, diario, expediente, interconsulta, lab_fondo, manejo_fondo, agenda,
-             ajustes, ayuda, tips, nube, fallas_nube, mes, otros_errores, respaldos, faq, reportar]
+             ajustes, ayuda, tips, ios, nube, fallas_nube, mes, otros_errores, respaldos, faq, reportar]
 
 # Chapter groups for the support page's guide list (kb.json «categorias»; key = first-level section key).
 CATEGORIAS = [
     ('Aprender a usar R+', ['instalar', 'primer-uso', 'pantalla', 'lista', 'diario', 'expediente', 'ic', 'lab-fondo', 'manejo-fondo',
-                            'agenda', 'ajustes', 'ayuda', 'tips']),
+                            'agenda', 'ajustes', 'ayuda', 'tips', 'ios']),
     ('Nube y sincronización', ['nube', 'fallas-nube', 'mes']),
     ('Si algo falla', ['antes', 'otros', 'respaldos', 'faq', 'reportar']),
 ]
