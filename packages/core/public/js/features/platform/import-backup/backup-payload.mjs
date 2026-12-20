@@ -1,11 +1,23 @@
 /** In-memory backup snapshot and full payload persistence. */
-import { writeRpcSettings } from '../../../clinical-settings.mjs';
+import { readRpcSettings, writeRpcSettings } from '../../../clinical-settings.mjs';
 import { storage } from '../../../storage.js';
 import { getPatients, getNotes, getIndicaciones, getLabHistory, getMedRecetaByPatient, getMedPharmProfileByPatient, getListadoProblemas, getVpoByPatient, replaceAppStateFromBackupData, persistClinicalState } from '../../../app-state.mjs';
 import { GUIDED_TOUR_LS_KEY } from '../../settings-help/tour-state.mjs';
 import { getPlatformRuntime } from '../runtime.mjs';
 
 const rt = getPlatformRuntime();
+
+/**
+ * Who this computer is (user, @usuario, name, rank, sala, device id) is not backup data: a backup
+ * restored on a colleague's computer made it run, and join teams, as the person who exported it.
+ * @param {Record<string, unknown>|null|undefined} settings
+ * @param {boolean} identity true = only those keys, false = all the others
+ */
+function splitIdentitySettings(settings, identity) {
+  return Object.fromEntries(
+    Object.entries(settings || {}).filter(([key]) => (key === 'clientId' || /^clinical[A-Z]/.test(key)) === identity)
+  );
+}
 
 /** Snapshot for backup export — uses in-memory app state (what is on screen), not stale localStorage. */
 function buildBackupDataFromMemory() {
@@ -54,7 +66,7 @@ function buildBackupDataFromMemory() {
     listadoProblemas: listPersist,
     vpoByPatient: vpoPersist,
     scheduledProcedures: storage.getScheduledProcedures(),
-    settings: settings,
+    settings: splitIdentitySettings(settings, false),
     medCatalog: storage.getMedCatalog(),
   };
 }
@@ -82,7 +94,11 @@ async function persistFullBackupPayload(payload) {
       )
     );
   } catch (e) { console.warn('[backup-payload] failed to write rpc-scheduled-procedures', e); }
-  writeRpcSettings(payload.data.settings || {});
+  // Old files still carry the identity, so the restore keeps this computer's own too.
+  writeRpcSettings({
+    ...splitIdentitySettings(payload.data.settings, false),
+    ...splitIdentitySettings(readRpcSettings(), true),
+  });
   if (payload.data.medCatalog && typeof payload.data.medCatalog === 'object') {
     storage.saveMedCatalog(payload.data.medCatalog);
   }
