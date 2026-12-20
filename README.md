@@ -51,9 +51,19 @@ Instalación silenciosa (`/S`) y códigos de salida del instalador NSIS: [`docs/
 
 ---
 
-**Versión estable actual:** [8.6.4](https://github.com/mausalas99/r-mas/releases/tag/v8.6.4) — en *Releases* verás siempre el instalador más reciente con el número de versión en el nombre del archivo.
+**Versión estable actual:** [8.6.5](https://github.com/mausalas99/r-mas/releases/tag/v8.6.5) — en *Releases* verás siempre el instalador más reciente con el número de versión en el nombre del archivo.
 
 ---
+
+## R+ 8.6.5 (estable — release 8.6.5)
+
+- **Usuarios:** una computadora ya no puede quedar con el usuario de otra persona al sincronizar.
+- **Expediente y diagnósticos:** una computadora sin la clave de la sala ya no los borra. Si faltan, R+ los repone solo.
+- **Confirmar laboratorios:** si R+ no guarda un pegado, dice qué expediente aparece en dos pacientes y qué hacer.
+- **Pacientes:** la lista se ordena sola por cama. «Ordenar por cama» vuelve a ese orden después de arrastrar.
+- **Torre HU:** las tarjetas y Datos muestran «Piso», «Cuarto» y «Cama» por separado.
+
+Notas: `docs/RELEASE_NOTES_8.6.5.txt`.
 
 ## R+ 8.6.4 (estable — release 8.6.4)
 
