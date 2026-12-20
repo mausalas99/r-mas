@@ -1,35 +1,27 @@
-version: 8.6.5
+version: 8.6.6
 files:
-  - url: R+-8.6.5-autoupdate-mac-arm64.zip
-    sha512: afjM8pM9mSeN8s8UrXFTLEN+7s4MMeedD29m+eDgdLuTN3kmSSIu0ubXtODL8OQxrImQMpoDrcwHv4ttoWbQAw==
-    size: 156675292
-  - url: R+-8.6.5-arm64.dmg
-    sha512: hqjvjPVeG6k47sXO0qYdCj5XPMhQipdSCnntBqPRLd1+mgYskAW5Yxpz4rErRnJmFO/7kI0KJt0Iy0qr54GSxg==
-    size: 157382857
-  - url: R+-8.6.5-autoupdate-mac-x64.zip
-    sha512: p/sDcKuQp/pI2U7Y5bTivPl2kdrzT5YqoZ+vFqbUz7u8WR5xVn+fdjjc3axcmzmQVuaIn7AJtLAvoBQIjwAYbA==
-    size: 163346774
-  - url: R+-8.6.5-x64.dmg
-    sha512: IWNBLWuyRkeKTW31+cPkyAjL8K96lBvdINjR5mQ67enpglE0/N54up3MeZWri+eHnmqCiBBuVb+lLV8TDfb9gg==
-    size: 164013121
-path: R+-8.6.5-autoupdate-mac-arm64.zip
-sha512: afjM8pM9mSeN8s8UrXFTLEN+7s4MMeedD29m+eDgdLuTN3kmSSIu0ubXtODL8OQxrImQMpoDrcwHv4ttoWbQAw==
-releaseDate: '2026-12-20T17:21:20.000Z'
+  - url: R+-8.6.6-autoupdate-mac-arm64.zip
+    sha512: sjGd0VNGFdDYSkj8CE5xRW5onm2tD/D50oiNpbos92EvlK6FlCVCW7BgLSgFaetusZ6jVbc039dZA/9P3UXUhg==
+    size: 156683403
+  - url: R+-8.6.6-arm64.dmg
+    sha512: n6Co7O3CLdamymivpU4XxH/JGn+QXtHrPC9PzgQKeWzC/bsk7iA+cSLl9oaEd1jC40OYZT/JsSJL8Axkh5PwDw==
+    size: 157402111
+  - url: R+-8.6.6-autoupdate-mac-x64.zip
+    sha512: oRUhQVmZYYPkeXRuKQ7s7NgzJOTUpHhv4pSZT+7+sEC1CBxxPLypI4P7T/O056itd/HPrtO+Yp5T3wuikf8uTw==
+    size: 163354874
+  - url: R+-8.6.6-x64.dmg
+    sha512: c6DTvr7S0BBossbhBLaU3WqkzTjI6Btu2E9mWQCHRpYyWTsQfMXXtUWkTsgtEY4fvcSVUvSmZqdRclMIMTVcpA==
+    size: 163991130
+path: R+-8.6.6-autoupdate-mac-arm64.zip
+sha512: sjGd0VNGFdDYSkj8CE5xRW5onm2tD/D50oiNpbos92EvlK6FlCVCW7BgLSgFaetusZ6jVbc039dZA/9P3UXUhg==
+releaseDate: '2026-12-20T21:39:34.000Z'
 releaseNotes: |
-  Corrige tres fallos: una computadora podía quedar con el usuario de otra persona, una computadora sin la clave de la sala podía borrar el expediente y los diagnósticos de un paciente, y «Confirmar laboratorios» no decía por qué no guardaba un pegado. La lista de pacientes ahora se ordena sola por cama.
+  Corrige un fallo de sincronización: un equipo podía verse como «Próxima rotación» en una computadora y como activo en otra. También corrige el conteo al actualizar los laboratorios del equipo y saca una clave de los respaldos.
   
-  Usuarios, cada computadora con su usuario: al recibir la lista de usuarios de la sala, una computadora podía quedar con el nombre y la sala de otra persona. Ahora conserva su propio usuario.
+  Equipos, el mismo estado para todos: si fallaba el envío al editar un equipo, R+ no lo volvía a enviar y las demás computadoras se quedaban con la versión vieja. Ahora lo envía solo en cuanto vuelve la conexión.
   
-  Mi perfil, abrir un usuario que ya existe: si escribes el @usuario de otra persona, R+ solo lo abre cuando esa persona ya entró a Nube en esa computadora con su contraseña.
+  Equipos, gana el cambio más reciente: una computadora con datos viejos ya no puede deshacer un cambio más nuevo del equipo.
   
-  Expediente y diagnósticos a salvo: una computadora sin la clave de la sala podía borrar el número de expediente y los diagnósticos de un paciente en las demás computadoras. Ahora guarda esos datos sin tocarlos. Si ya faltan, R+ los repone solo.
+  Actualizar labs del equipo: el aviso final dice cuántos pacientes quedaron por revisar y cuántos no tenían nada nuevo. Si falla un paciente, los demás continúan.
   
-  Confirmar laboratorios: cuando R+ no guarda un pegado por posible mezcla de pacientes, la ventana ahora dice qué expediente aparece en dos pacientes, cuántos reportes quedaron sin guardar y qué hacer.
-  
-  Pacientes en orden de cama: la lista de pacientes se ordena sola por cama. Si arrastras una tarjeta, tu orden se queda hasta que pulses «Ordenar por cama».
-  
-  Torre HU, piso, cuarto y cama: para usuarios de Torre HU, las tarjetas y Datos muestran «Piso», «Cuarto» y «Cama» por separado. El orden cuenta cada número: 4-2-1 va antes de 4-3.
-  
-  Archivados: las tarjetas de pacientes archivados en Sala tienen «Eliminar». Pide confirmación y se puede deshacer.
-  
-  Sincronización: R+ corrige las horas guardadas en formatos antiguos antes de enviarlas a la sala.
+  Respaldos: el respaldo completo ya no incluye la clave de administración de Equipos.
