@@ -48,3 +48,20 @@ test('an exported backup does not carry the user of this computer', () => {
   store.set('rpc-settings', JSON.stringify({ ...person('ana'), hospital: 'H' }));
   assert.deepEqual(buildBackupDataFromMemory().settings, { hospital: 'H' });
 });
+
+test('an exported backup does not carry the Equipos admin key', () => {
+  store.set('rpc-settings', JSON.stringify({ equiposAdminKey: 'clave-sintetica', hospital: 'H' }));
+  assert.deepEqual(buildBackupDataFromMemory().settings, { hospital: 'H' });
+});
+
+test("a restore keeps this computer's Equipos admin key, not the file's", async () => {
+  store.set('rpc-settings', JSON.stringify({ ...person('bea'), equiposAdminKey: 'clave-propia' }));
+  await restoreSettings({ ...person('ana'), equiposAdminKey: 'clave-del-archivo', hospital: 'H' });
+  assert.equal(readSettings().equiposAdminKey, 'clave-propia');
+});
+
+test('a restore on a computer with no Equipos admin key leaves none', async () => {
+  store.set('rpc-settings', JSON.stringify({ hospital: 'H' }));
+  await restoreSettings({ equiposAdminKey: 'clave-del-archivo', hospital: 'H' });
+  assert.equal('equiposAdminKey' in readSettings(), false);
+});

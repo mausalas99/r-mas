@@ -10,12 +10,14 @@ const rt = getPlatformRuntime();
 /**
  * Who this computer is (user, @usuario, name, rank, sala, device id) is not backup data: a backup
  * restored on a colleague's computer made it run, and join teams, as the person who exported it.
+ * The Equipos admin key is a secret, not backup data: it never leaves the computer in a backup,
+ * and a restore keeps this computer's own.
  * @param {Record<string, unknown>|null|undefined} settings
  * @param {boolean} identity true = only those keys, false = all the others
  */
 function splitIdentitySettings(settings, identity) {
   return Object.fromEntries(
-    Object.entries(settings || {}).filter(([key]) => (key === 'clientId' || /^clinical[A-Z]/.test(key)) === identity)
+    Object.entries(settings || {}).filter(([key]) => (key === 'clientId' || key === 'equiposAdminKey' || /^clinical[A-Z]/.test(key)) === identity)
   );
 }
 
