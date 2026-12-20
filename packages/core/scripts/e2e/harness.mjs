@@ -776,9 +776,14 @@ export function makeBHelpers({ page, app }) {
   };
 }
 
-/** Wednesday 10:00 of the current week (kept inside this month): a day with every IC team present. */
-export function midweek(now = new Date()) {
+/**
+ * Wednesday 10:00 of the current week (kept inside this month): a day with every IC team present.
+ * `future`: never before `now`, and the month may change. A team or patient made in the run is effective from
+ * `now`, so a clock pinned before that hides it (patients-clinical-filter.mjs, `effective_at <= nowMs`).
+ */
+export function midweek(now = new Date(), { future = false } = {}) {
   const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (3 - now.getDay()), 10);
+  if (future) { if (d < now) d.setDate(d.getDate() + 7); return d; }
   if (d.getMonth() !== now.getMonth()) d.setDate(d.getDate() + (d < now ? 7 : -7));
   return d;
 }

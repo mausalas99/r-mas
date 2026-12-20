@@ -142,8 +142,9 @@ await r.finish('Nube notes IC: estado actual + nota + indicaciones A→B (sala I
   check('B: P1 arrives', await until(() => patientVisible(B.page, P1), 45000));
   await openPatient(B.page, P1);
   // A weekend board lists only the guardia team; this tour's team is not on guardia.
-  await pinClock(A, midweek());
-  await pinClock(B, midweek());
+  // Not before now: the team and P1 made above are effective from now.
+  await pinClock(A, midweek(new Date(), { future: true }));
+  await pinClock(B, midweek(new Date(), { future: true }));
   await setMode(A.page, 'interconsulta');
   await setMode(B.page, 'interconsulta');
   await pickPatient(A.page, P1);
