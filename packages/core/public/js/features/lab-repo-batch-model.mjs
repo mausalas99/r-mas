@@ -24,7 +24,7 @@
  */
 
 /**
- * @typedef {'pending'|'running'|'ok'|'empty'|'error'|'aborted'} LabRepoBatchJobStatus
+ * @typedef {'pending'|'running'|'ok'|'unchanged'|'review'|'empty'|'error'|'aborted'} LabRepoBatchJobStatus
  */
 
 /**
@@ -174,9 +174,35 @@ export function jobStatusFromFetchKind(kind) {
 }
 
 /**
+ * Row status AFTER the save, from what really happened (see applyBatchStudyGroupNow).
+ * Refused or doubtful patients are «review», never «ok».
+ * @param {{ failed?: boolean, reviewText?: string, imported?: number, unchanged?: number, repeated?: number }} now
+ * @returns {LabRepoBatchJobStatus}
+ */
+export function jobStatusFromApply(now) {
+  var n = now || {};
+  if (n.failed) return 'error';
+  if (n.reviewText) return 'review';
+  if (n.imported) return 'ok';
+  if (n.unchanged || n.repeated) return 'unchanged';
+  return 'ok';
+}
+
+/** «N sin cambios» (all already stored) and the repeated-census-row notice. */
+function nothingSavedParts_(s) {
+  var parts = [];
+  if (s.unchanged) parts.push(s.unchanged + ' sin cambios');
+  if (s.repeated === 1) parts.push('Registro repetido en el censo: sin guardar');
+  else if (s.repeated) parts.push(s.repeated + ' registros repetidos en el censo: sin guardar');
+  return parts;
+}
+
+/**
  * @param {{
  *   attempted: number,
  *   importedPatients: number,
+ *   unchanged?: number,
+ *   repeated?: number,
  *   empty: number,
  *   skippedNoRegistro: number,
  *   failed: number,
@@ -196,6 +222,7 @@ export function formatLabRepoBatchSummaryToast(summary) {
         (s.importedPatients === 1 ? '' : 's')
     );
   }
+  parts = parts.concat(nothingSavedParts_(s));
   if (s.empty) {
     parts.push(s.empty + ' sin estudios en el rango');
   }

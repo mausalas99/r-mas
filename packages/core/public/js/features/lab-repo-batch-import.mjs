@@ -8,7 +8,7 @@ import {
   labRepoToDateInputValue,
   syncLabRepoDateField,
 } from './lab-repo-import.mjs';
-import { applyBatchStudyGroupNow, openBatchReviewPreview } from './lab-repo-batch-bulk-apply.mjs';
+import { applyStudyGroupToTotals, openBatchReviewPreview } from './lab-repo-batch-bulk-apply.mjs';
 import {
   buildLabRepoBatchRows,
   selectedLabRepoBatchRows,
@@ -362,24 +362,20 @@ function validateBatchImportStart() {
   return { selected: selected, range: range };
 }
 
+/** @returns the queue row status, set after the save from what really happened */
 function applyFetchKindToTotals(kind, studies, errors, totals, row) {
   if (kind === 'connection') {
     totals.failed += 1;
     rt.showToast('No se pudo conectar al repositorio de laboratorio (revisa red hospital)', 'error');
     batchAbort = true;
-    return;
-  }
-  if (kind === 'empty') {
+  } else if (kind === 'empty') {
     totals.empty += 1;
-    return;
-  }
-  if (kind === 'error') {
+  } else if (kind === 'error') {
     totals.failed += 1;
-    return;
+  } else {
+    return applyStudyGroupToTotals(row, studies, errors, totals, rt);
   }
-  var now = applyBatchStudyGroupNow({ row: row, studies: studies || [], errors: errors || [] }, rt);
-  totals.importedPatients += now.imported;
-  if (now.reviewText) totals.reviewTexts.push(now.reviewText);
+  return jobStatusFromFetchKind(kind);
 }
 
 async function fetchOneBatchPatient(row, range) {
@@ -402,7 +398,7 @@ async function fetchOneBatchPatient(row, range) {
 }
 
 async function runBatchFetches(selected, range) {
-  var totals = { reviewTexts: [], importedPatients: 0, empty: 0, failed: 0 };
+  var totals = { reviewTexts: [], importedPatients: 0, unchanged: 0, repeated: 0, empty: 0, failed: 0 };
   for (var i = 0; i < selected.length; i++) {
     if (batchAbort) break;
     var row = selected[i];
@@ -427,8 +423,7 @@ async function runBatchFetches(selected, range) {
       batchAbort = true;
       break;
     }
-    updateJobStatus(row.id, jobStatusFromFetchKind(one.kind));
-    applyFetchKindToTotals(one.kind, one.studies, one.errors, totals, row);
+    updateJobStatus(row.id, applyFetchKindToTotals(one.kind, one.studies, one.errors, totals, row));
   }
   if (batchAbort) {
     batchJobs = abortPendingLabRepoBatchJobs(batchJobs);
@@ -444,10 +439,12 @@ function finishBatchRun(selected, totals, applied) {
   var summary = formatLabRepoBatchSummaryToast({
     attempted: selected.length,
     importedPatients: applied.importedPatients,
+    unchanged: totals.unchanged,
+    repeated: totals.repeated,
     empty: totals.empty,
     skippedNoRegistro: skippedNoRegistro,
     failed: totals.failed,
-    needsReview: applied.needsReview ? 1 : 0,
+    needsReview: totals.reviewTexts.length,
     aborted: batchAbort,
   });
   rt.showToast(summary, totals.failed || batchAbort ? 'warn' : 'ok');

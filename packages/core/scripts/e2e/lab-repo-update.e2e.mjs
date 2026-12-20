@@ -273,6 +273,35 @@ await r.finish('Actualizar labs', async () => {
   check('foreign patient not added', (await page.locator('.p-name', { hasText: FOREIGN.name }).count()) === 0);
   await repoCalls();
 
+  // Team run with one refused patient: the toast says the TRUE numbers (1 updated · 1 to review),
+  // the clean patient is saved, the refused one is not. Then the same labs again: «sin cambios».
+  await openPatient(page, A);
+  await openUpdate();
+  await modal.waitFor({ state: 'visible' });
+  await page.locator('#lab-repo-batch-select-all').click();
+  await setRange('2026-02-05', '2026-02-05');
+  await reply({ studies: [{ text: fullLabs(A, 'Feb 5 2026 8:00AM') }], errors: [] });
+  await reply({ studies: [{ text: fullLabs(B, 'Feb 5 2026 8:05AM') }, { text: fullLabs(FOREIGN, 'Feb 5 2026 8:10AM') }], errors: [] });
+  await closeToasts(page);
+  await page.locator('#lab-repo-batch-confirm').click();
+  const reviewT = page.locator('#lab-bulk-preview-confirm');
+  await reviewT.waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
+  check('team run: toast says «1 paciente actualizado · 1 para revisar»', await toast(/1 paciente actualizado · 1 para revisar/), await toastTexts());
+  await page.keyboard.press('Escape');
+  await reviewT.waitFor({ state: 'hidden' }).catch(() => {});
+  check('team run: clean patient saved, refused patient not', (await days(A)).includes('05/02/2026') && !(await days(B)).includes('05/02/2026'), { a: await days(A), b: await days(B) });
+  await repoCalls();
+  await openUpdate();
+  await modal.waitFor({ state: 'visible' });
+  await page.locator('#lab-repo-batch-select-all').click();
+  await setRange('2026-02-05', '2026-02-05');
+  await reply({ studies: [{ text: fullLabs(A, 'Feb 5 2026 8:00AM') }], errors: [] });
+  await reply({ studies: [], errors: [] });
+  await closeToasts(page);
+  await page.locator('#lab-repo-batch-confirm').click();
+  check('same labs again: «1 sin cambios · 1 sin estudios en el rango»', await toast(/1 sin cambios · 1 sin estudios en el rango/, 15000), await toastTexts());
+  await repoCalls();
+
   // okReportCount 0: a study with no "Expediente:" header at all is not
   // recognized as a SOME report, so the block has zero usable reports —
   // goes to review with the "Error al parsear" badge, nothing saved.

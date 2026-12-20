@@ -8,6 +8,18 @@ import {
 import { openLabBulkPreviewModal } from './lab-bulk-preview-modal.mjs';
 import { finalizeBulkLabPaste } from './lab-panel-workbench.mjs';
 import { filterProcessableBulkBlocks, storeProcessableBulkBlocks } from './lab-panel-workbench-finalize.mjs';
+import { getLabHistory } from '../app-state.mjs';
+import { jobStatusFromApply } from './lab-repo-batch-model.mjs';
+
+/** What a patient's stored labs look like, ignoring set ids: «what is in the history», to tell new from repeated. */
+function labHistorySignature(patientId) {
+  return (getLabHistory()[patientId] || [])
+    .map(function (s) {
+      return s ? [s.fecha, s.hora, (s.resLabs || []).join('\n')].join('|') : '';
+    })
+    .sort()
+    .join('\n');
+}
 
 export function countBlocksOkAndPatients(blocks) {
   var totalOk = 0;
@@ -77,6 +89,9 @@ export function classifyPatientStudyGroup(g, rt) {
     text: text,
     silent: !!gate.silent,
     patientCount: counts.patientCount || 1,
+    patientIds: blocks
+      .filter(function (b) { return b && b.canProcess && b.patient && b.patient.id; })
+      .map(function (b) { return String(b.patient.id); }),
   };
 }
 
@@ -91,16 +106,47 @@ function storePatientTextInBackground(text, rt) {
  * shows each patient's labs as soon as that patient is done.
  * The open patient goes through the full paste flow (output + note refresh);
  * the others are saved in the background.
- * @returns {{ imported: number, reviewText: string }}
+ * What happened to this patient row, for the run summary:
+ *   imported  1 when at least one new or merged set was saved
+ *   unchanged 1 when everything was already stored
+ *   repeated  1 when the chart number belongs to another census row (same registro twice): not counted as saved here
+ *   reviewText the text that waits in the review window (refused or doubtful), else ''
+ * @returns {{ imported: number, unchanged: number, repeated: number, reviewText: string }}
  */
 export function applyBatchStudyGroupNow(g, rt) {
   var outcome = classifyPatientStudyGroup(g, rt);
-  if (!outcome) return { imported: 0, reviewText: '' };
-  if (!outcome.silent) return { imported: 0, reviewText: outcome.text };
+  var none = { imported: 0, unchanged: 0, repeated: 0, reviewText: '' };
+  if (!outcome) return none;
+  if (!outcome.silent) return Object.assign(none, { reviewText: outcome.text });
+  var rowId = g.row && g.row.id ? String(g.row.id) : '';
+  var repeated = !!rowId && outcome.patientIds.length > 0 && outcome.patientIds.indexOf(rowId) < 0;
+  var before = outcome.patientIds.map(labHistorySignature).join('\n--\n');
   var activeId = typeof rt.getActiveId === 'function' ? String(rt.getActiveId() || '') : '';
-  if (g.row && String(g.row.id) === activeId) finalizeJoinedBulkTexts([outcome.text], rt);
+  if (rowId && rowId === activeId) finalizeJoinedBulkTexts([outcome.text], rt);
   else storePatientTextInBackground(outcome.text, rt);
-  return { imported: outcome.patientCount, reviewText: '' };
+  if (repeated) return Object.assign(none, { repeated: 1 });
+  var changed = outcome.patientIds.map(labHistorySignature).join('\n--\n') !== before;
+  return Object.assign(none, changed ? { imported: outcome.patientCount } : { unchanged: outcome.patientCount });
+}
+
+/**
+ * Save one patient's studies into the run totals. A throw is this patient's problem only: it is counted
+ * in `failed` and the run goes on. @returns the queue row status, from what really happened.
+ */
+export function applyStudyGroupToTotals(row, studies, errors, totals, rt) {
+  var now;
+  try {
+    now = applyBatchStudyGroupNow({ row: row, studies: studies || [], errors: errors || [] }, rt);
+  } catch (e) {
+    console.error('lab-repo-batch: save failed for one patient', e);
+    totals.failed += 1;
+    return 'error';
+  }
+  totals.importedPatients += now.imported;
+  totals.unchanged += now.unchanged;
+  totals.repeated += now.repeated;
+  if (now.reviewText) totals.reviewTexts.push(now.reviewText);
+  return jobStatusFromApply(now);
 }
 
 export function openBatchReviewPreview(reviewTexts, rt) {
