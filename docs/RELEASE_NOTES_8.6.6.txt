@@ -1,0 +1,25 @@
+R+ 8.6.6 (estable — equipos al día en todas las computadoras)
+======================================
+
+Fecha: 2026-12-20
+
+## Resumen
+
+Corrige un fallo de sincronización: un equipo podía verse como «Próxima rotación» en una computadora y como activo en otra. También corrige el conteo al actualizar los laboratorios del equipo y saca una clave de los respaldos.
+
+## Nuevo / mejorado
+
+- **Equipos, el mismo estado para todos:** si fallaba el envío al editar un equipo, R+ no lo volvía a enviar y las demás computadoras se quedaban con la versión vieja. Ahora lo envía solo en cuanto vuelve la conexión.
+- **Equipos, gana el cambio más reciente:** una computadora con datos viejos ya no puede deshacer un cambio más nuevo del equipo.
+- **Actualizar labs del equipo:** el aviso final dice cuántos pacientes quedaron por revisar y cuántos no tenían nada nuevo. Si falla un paciente, los demás continúan.
+- **Respaldos:** el respaldo completo ya no incluye la clave de administración de Equipos.
+
+## Instalación
+
+El bloque **Descargar** al inicio de las notas en GitHub tiene los tres instaladores con nombres legibles.
+
+- Mac Apple Silicon (M1–M4): `R+-8.6.6-Mac-Apple-Silicon.dmg`
+- Mac Intel: `R+-8.6.6-Mac-Intel.dmg`
+- Windows: `Instalar-R+-8.6.6-Windows.exe`
+
+Tras el build local: `npm run build:mac` / `npm run build:win` (incluye write-release-yml.js).

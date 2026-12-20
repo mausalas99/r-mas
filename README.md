@@ -51,9 +51,17 @@ Instalación silenciosa (`/S`) y códigos de salida del instalador NSIS: [`docs/
 
 ---
 
-**Versión estable actual:** [8.6.5](https://github.com/mausalas99/r-mas/releases/tag/v8.6.5) — en *Releases* verás siempre el instalador más reciente con el número de versión en el nombre del archivo.
+**Versión estable actual:** [8.6.6](https://github.com/mausalas99/r-mas/releases/tag/v8.6.6) — en *Releases* verás siempre el instalador más reciente con el número de versión en el nombre del archivo.
 
 ---
+
+## R+ 8.6.6 (estable — release 8.6.6)
+
+- **Equipos:** si fallaba el envío al editar un equipo, las demás computadoras se quedaban con la versión vieja. Ahora R+ lo envía solo.
+- **Actualizar labs del equipo:** el aviso final dice cuántos pacientes quedaron por revisar.
+- **Respaldos:** ya no incluyen la clave de administración de Equipos.
+
+Notas: `docs/RELEASE_NOTES_8.6.6.txt`.
 
 ## R+ 8.6.5 (estable — release 8.6.5)
 
