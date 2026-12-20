@@ -157,6 +157,10 @@ export function createRun(name, { hints: runHints = false } = {}) {
     // Sala opens in the card view by default; these scenarios drive the sidebar.
     await page.waitForLoadState('domcontentloaded');
     // E2E_FAKE_CLIPBOARD=1 (set by run-all.mjs): this instance gets its own in-memory clipboard.
+    // E2E_CPU_THROTTLE=6 runs the page 6 times slower, to copy a slow CI machine. Off by default.
+    if (Number(process.env.E2E_CPU_THROTTLE) > 1) {
+      await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.E2E_CPU_THROTTLE) });
+    }
     if (process.env.E2E_FAKE_CLIPBOARD === '1') await installFakeClipboard(app, page);
     await applyE2eWindow(app);
     const salaCards = await page.evaluate((hintIds) => {

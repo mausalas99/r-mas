@@ -851,7 +851,8 @@ async function copyVariants(page, app) {
 async function pasteMonitoreo(page) {
   const form = await openRegistro(page);
   const paste = async (text) => {
-    if (!(await page.locator('#ea-paste-input').isVisible())) await page.locator('.ea-registro-paste-btn').click();
+    // The window that just closed fades for 120 ms and still counts as visible: only an open one counts.
+  if (!(await page.locator('#ea-paste-backdrop.open #ea-paste-input').isVisible())) await page.locator('.ea-registro-paste-btn').click();
     await page.locator('#ea-paste-input').fill(text);
     return (await page.locator('#ea-paste-preview').innerText()).trim();
   };
@@ -875,7 +876,8 @@ async function pasteMonitoreo(page) {
 }
 
 async function pasteInto(page, text) {
-  if (!(await page.locator('#ea-paste-input').isVisible())) await page.locator('.ea-registro-paste-btn').click();
+  // The window that just closed fades for 120 ms and still counts as visible: only an open one counts.
+  if (!(await page.locator('#ea-paste-backdrop.open #ea-paste-input').isVisible())) await page.locator('.ea-registro-paste-btn').click();
   await page.locator('#ea-paste-input').fill(text);
   return (await page.locator('#ea-paste-preview').innerText()).trim();
 }

@@ -35,7 +35,7 @@ await r.finish('Interrupted motion', async () => {
       const t0 = performance.now(); const after = []; let before = null; let i = 0;
       while (performance.now() - t0 < total) {
         const t = performance.now() - t0;
-        while (i < steps.length && t >= steps[i][0]) { if (i === steps.length - 1) before = pose(el); steps[i][1](); i++; }
+        while (i < steps.length && (typeof steps[i][0] === 'function' ? steps[i][0](pose(el), t) : t >= steps[i][0])) { if (i === steps.length - 1) before = pose(el); steps[i][1](); i++; }
         if (i === steps.length) after.push(pose(el));
         await new Promise((f) => requestAnimationFrame(f));
       }
@@ -60,14 +60,25 @@ await r.finish('Interrupted motion', async () => {
       const open = () => bd.classList.add('open');
       const close = () => closeModalAnimated(bd);
       const rest = (ms) => new Promise((f) => setTimeout(f, ms));
-      const closeMidOpen = await window.__turn(panel, [[0, open], [120, close]], 450);
+      // Halfway means halfway: from 120 ms on, the close fires once the panel is 0.3 open, not at a clock time.
+      // A slow runner draws its frame at 160 ms or later, where the panel is 0.8 open, and a plain close from
+      // there steps 0.32 per frame by design (the firm close curve). Such a run did not test «halfway»: do it again.
+      // A window whose panel does not fade (it slides) is always valid.
+      let closeMidOpen; let startO = null; let validTurn = false;
+      for (let attempt = 0; attempt < 4 && !validTurn; attempt++) {
+        startO = null;
+        closeMidOpen = await window.__turn(panel, [[0, open], [(p, t) => { if (startO === null) startO = p.o; return t >= 120 && p.o >= 0.3; }, close]], 700);
+        validTurn = closeMidOpen.before.o <= 0.65 || startO >= 0.95;
+        if (!validTurn) { close(); await rest(500); }
+      }
+      closeMidOpen.valid = validTurn;
       open(); await rest(650);
       const reopenMidClose = await window.__turn(panel, [[0, close], [70, open]], 750);
       close(); await rest(320);
       return { closeMidOpen, reopenMidClose, shownAfterClose: getComputedStyle(bd).display !== 'none' };
     }, id);
     if (!res) { r.check(`${id}: is on the page`, false); continue; }
-    r.check(`${id}: closing halfway through opening does not jump`, jump(res.closeMidOpen) < JUMP, jump(res.closeMidOpen));
+    r.check(`${id}: closing halfway through opening does not jump`, res.closeMidOpen.valid && jump(res.closeMidOpen) < JUMP, { jump: jump(res.closeMidOpen), openAtTurn: res.closeMidOpen.before.o });
     r.check(`${id}: opening again halfway through closing does not jump`, jump(res.reopenMidClose, 20) < JUMP
       && Math.min(...res.reopenMidClose.after.map((p) => p.o)) > res.reopenMidClose.before.o - 0.3, {
       before: res.reopenMidClose.before.o, lowest: Math.min(...res.reopenMidClose.after.map((p) => p.o)) });

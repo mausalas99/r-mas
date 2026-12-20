@@ -219,8 +219,15 @@ async function sizeWindow(app, page) {
 /** Sala has the patient sidebar; Interconsulta has "Enviar a nota". */
 async function setMode(page, mode) {
   await closeToasts(page);
-  await page.locator('#header-mode-seg').hover();
+  // The other modes show only while the pointer is over the segment (`:hover`). If the segment is drawn again
+  // under a pointer that does not move, Chromium keeps the old hover state until the next mouse move. A user
+  // moves the mouse again, so the tour does too: away and back, up to 5 times, then the usual 30 s wait.
   const btn = page.locator(`#header-mode-seg button[data-mode="${mode}"]`);
+  for (let i = 0; i < 5; i++) {
+    await page.locator('#header-mode-seg').hover();
+    if (await btn.waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false)) break;
+    await page.mouse.move(5, 5);
+  }
   await btn.waitFor({ state: 'visible' });
   await page.waitForTimeout(400);
   await btn.click();
