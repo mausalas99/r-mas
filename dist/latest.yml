@@ -1,28 +1,26 @@
-version: 8.6.4
+version: 8.6.5
 files:
-  - url: R+-8.6.4-x64.exe
-    sha512: oG7wgDiPjXvK8q4HJK/fwZcO3hg/MN9WKMIbQEegi53R9IqFC8S44a50aAnTdbQRgJvRFMHYKR9gxrk3g5UnWw==
-    size: 139539324
-path: R+-8.6.4-x64.exe
-sha512: oG7wgDiPjXvK8q4HJK/fwZcO3hg/MN9WKMIbQEegi53R9IqFC8S44a50aAnTdbQRgJvRFMHYKR9gxrk3g5UnWw==
-releaseDate: '2026-12-16T16:57:00.000Z'
+  - url: R+-8.6.5-x64.exe
+    sha512: P8K6UC/ehHsHSiKqeUW0GMGqmAiVNwRCl7luuTuKfJotz3bhfpyb7uuqeu7KAFKTGhFsVSF/EKTiA3kwQJzjkg==
+    size: 139576919
+path: R+-8.6.5-x64.exe
+sha512: P8K6UC/ehHsHSiKqeUW0GMGqmAiVNwRCl7luuTuKfJotz3bhfpyb7uuqeu7KAFKTGhFsVSF/EKTiA3kwQJzjkg==
+releaseDate: '2026-12-20T17:21:20.000Z'
 releaseNotes: |
-  Corrige un fallo en Equipos: guardar «Mi perfil» te sacaba de tus equipos. Esta versión es obligatoria: R+ pedirá actualizar para continuar.
+  Corrige tres fallos: una computadora podía quedar con el usuario de otra persona, una computadora sin la clave de la sala podía borrar el expediente y los diagnósticos de un paciente, y «Confirmar laboratorios» no decía por qué no guardaba un pegado. La lista de pacientes ahora se ordena sola por cama.
   
-  Equipos, sin salir de tu equipo: guardar «Mi perfil» (o que un admin guardara tu fila) te sacaba de tus equipos de otra sala, sin aviso, y el cambio se enviaba a todas las computadoras. También pasaba al poner antes de tiempo la sala del mes siguiente. Por eso «Equipo» en Datos del paciente salía como «Sin equipo asignado». Ahora conservas tu equipo del mes hasta que ya estés en un equipo de la sala nueva. Si ya te quedaste sin equipo: en «Mi perfil» deja la sala de este mes, entra a «Mi rotación» y pulsa «Unirme» una vez. Cambia tu sala el día 1 del mes, no antes.
+  Usuarios, cada computadora con su usuario: al recibir la lista de usuarios de la sala, una computadora podía quedar con el nombre y la sala de otra persona. Ahora conserva su propio usuario.
   
-  Equipos, cambios tardíos: si la sala rechaza un cambio de equipo por llegar tarde, R+ lo vuelve a enviar solo, en el momento.
+  Mi perfil, abrir un usuario que ya existe: si escribes el @usuario de otra persona, R+ solo lo abre cuando esa persona ya entró a Nube en esa computadora con su contraseña.
   
-  Datos del paciente: el texto sin equipo ahora dice qué hacer: «Sin equipo. Únete a uno en Mi rotación.»
+  Expediente y diagnósticos a salvo: una computadora sin la clave de la sala podía borrar el número de expediente y los diagnósticos de un paciente en las demás computadoras. Ahora guarda esos datos sin tocarlos. Si ya faltan, R+ los repone solo.
   
-  Conexión: el botón «Copiar informe técnico» ahora está siempre visible en «Herramientas de reparación», también cuando la Nube está bien.
+  Confirmar laboratorios: cuando R+ no guarda un pegado por posible mezcla de pacientes, la ventana ahora dice qué expediente aparece en dos pacientes, cuántos reportes quedaron sin guardar y qué hacer.
   
-  Administración › Equipos: «Última» ahora también cuenta una computadora con R+ abierto y en línea, y muestra «Editando ahora» si la persona guardó algo clínico en los últimos 15 minutos.
+  Pacientes en orden de cama: la lista de pacientes se ordena sola por cama. Si arrastras una tarjeta, tu orden se queda hasta que pulses «Ordenar por cama».
   
-  Administración › Equipos, datos del servidor: la lista de usuarios y equipos ahora se lee del servidor, no de la computadora del admin. Si una sala no se puede abrir, sale un aviso bajo la lista.
+  Torre HU, piso, cuarto y cama: para usuarios de Torre HU, las tarjetas y Datos muestran «Piso», «Cuarto» y «Cama» por separado. El orden cuenta cada número: 4-2-1 va antes de 4-3.
   
-  Administración › Pacientes: nueva columna «Dónde está»: «Local y servidor» o «Solo servidor». El nombre de quien escribió ahora sale de la lista de la sala.
+  Archivados: las tarjetas de pacientes archivados en Sala tienen «Eliminar». Pide confirmación y se puede deshacer.
   
-  Movimiento: las ventanas y listas se abren y cierran con un movimiento más fluido.
-  
-  Laboratorios: al pulsar «Actualizar» los labs ya no se redibujan dos veces.
+  Sincronización: R+ corrige las horas guardadas en formatos antiguos antes de enviarlas a la sala.
