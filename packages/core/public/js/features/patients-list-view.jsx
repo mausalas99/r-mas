@@ -129,20 +129,26 @@ function TorreZones({ groups, cards }) {
   });
 }
 
-function PinnedLabel({ count }) {
+/** Only after a drag: the way back to bed order. Sits on the first section label. */
+const BedOrderButton = () => (
+  <button type="button" class="patient-list-bed-order" data-onclick="sortPatientsByBed">Ordenar por cama</button>
+);
+
+function PinnedLabel({ count, manualOrder }) {
   return (
     <div class="patient-list-section-label patient-list-section-label--pinned" role="group" aria-label="Pacientes fijados">
       <span class="patient-list-section-label__lead">
         <svg class="patient-list-pin-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"></path><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a3 3 0 1 0-6 0v3.76z"></path></svg>
         Fijados
       </span>
+      {manualOrder ? <BedOrderButton /> : null}
       <span class="patient-list-section-count">{count}</span>
     </div>
   );
 }
 
-const ActiveLabel = ({ count }) => (
-  <div class="patient-list-section-label" role="group" aria-label="Lista de pacientes">Pacientes <span class="patient-list-section-count">{count}</span></div>
+const ActiveLabel = ({ count, manualOrder }) => (
+  <div class="patient-list-section-label" role="group" aria-label="Lista de pacientes">Pacientes {manualOrder ? <BedOrderButton /> : null}<span class="patient-list-section-count">{count}</span></div>
 );
 
 const ArchivedToggle = ({ collapsed, count }) => (
@@ -187,7 +193,7 @@ function ActiveSection({ state, h }) {
   if (!state.active.length) return null;
   return (
     <>
-      <ActiveLabel key="active-label" count={state.active.length} />
+      <ActiveLabel key="active-label" count={state.active.length} manualOrder={state.manualOrder && !state.pinned.length} />
       {state.virtual
         ? <WindowedZone key="active" cards={state.active} win={state.win} h={h} />
         : <Zone key="active" name="active" cards={state.active} />}
@@ -205,7 +211,7 @@ export function PatientListView({ state, h }) {
   if (state.kind !== 'cards') return null;
   return (
     <>
-      {state.pinned.length ? <PinnedLabel key="pinned-label" count={state.pinned.length} /> : null}
+      {state.pinned.length ? <PinnedLabel key="pinned-label" count={state.pinned.length} manualOrder={state.manualOrder} /> : null}
       {state.pinned.length ? <Zone key="pinned" name="pinned" cards={state.pinned} /> : null}
       <ActiveSection key="active-section" state={state} h={h} />
       {state.archived.length ? <ArchivedToggle key="archived-toggle" collapsed={state.archivedCollapsed} count={state.archived.length} /> : null}

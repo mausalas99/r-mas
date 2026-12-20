@@ -11,6 +11,9 @@ import { sortPatientsForCensus, formatCamaCellForCenso } from '../censo-build.mj
 import { ensurePatientDiagnosticos } from '../patient-diagnosticos.mjs';
 import { escSidebarHtml as esc } from '../patient-sidebar-card.mjs';
 import { drawSalaHome, drawSalaRail, drawGridIcon } from './sala-view-variants-view.jsx';
+import { bedParts } from '../patient-torre-bed.mjs';
+import { canDeletePatientChart } from '../patient-delete-auth.mjs';
+import { clinicalSessionContext, getClinicalScopeContextForEvaluate } from '../clinical-access-runtime.mjs';
 import { isPatientAdmissionIncomplete } from '../patient-admission-incomplete.mjs';
 import { serviceById, hueForService } from './patient-dashboard/interconsult-catalog.mjs';
 import { hasCriticalLabValue } from '../labs-critical-values.mjs';
@@ -80,9 +83,7 @@ function el(id, tag, parent, before) {
 }
 
 export function bedLine(p) {
-  var cuarto = String(p.cuarto || '').trim();
-  var cama = String(p.cama || '').trim();
-  return [cuarto && 'Cto. ' + cuarto, cama && 'Cama ' + cama].filter(Boolean).join(' · ') || 'Sin cama';
+  return bedParts(p).join(' · ') || 'Sin cama';
 }
 
 /** Etiquetas de alerta de la tarjeta (No RCP, ingreso incompleto, soporte, lab crítico). */
@@ -109,6 +110,7 @@ export function cardModel(p) {
     id: String(p.id),
     active: isActive(p),
     archived: !!p.archived,
+    canDelete: !!p.archived && canDeletePatientChart(clinicalSessionContext.user, p.id, getClinicalScopeContextForEvaluate()),
     bed: bedLine(p),
     tags: cardTags(p),
     name: p.nombre || 'Sin nombre',

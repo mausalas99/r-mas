@@ -12,11 +12,13 @@
  *   - undo does not bring the patient back
  *   - the move is lost on restart of the window
  *   - a pasted new patient does not join the user's own team
+ *   - Datos does not split the bed into Piso, Cuarto and Cama, or an edit to one box changes another or is lost
+ *   - a card or «Completar ingreso» still says only Cto. and Cama
  *   - an uncaught page error
  *
  *   node scripts/e2e/torre-reparto.e2e.mjs
  */
-import { createRun, onboardLocalOnly, closeToasts, dismissLearnHub, until, pasteAndSave, goArea } from './harness.mjs';
+import { createRun, onboardLocalOnly, closeToasts, dismissLearnHub, until, pasteAndSave, goArea, openPatient } from './harness.mjs';
 import { fullLabs } from './some-fixtures.mjs';
 
 const r = createRun('torre-reparto');
@@ -126,5 +128,48 @@ await r.finish('Torre HU: grouped sidebar, one-tap handout and undo', async () =
   const mine = await until(async () => (await groupOf(page, 'DEMO SEIS'))?.title.startsWith('Postguardia'), 20000);
   await r.shot(page, 'pasted');
   check('a pasted new patient joins my team', !!mine, await sidebar(page));
+  // Datos: floor, room and bed in their own boxes, stored as cuarto «4» and cama «2-1».
+  const SEIS = { exp: '9000009-1', room: '5' };
+  await openPatient(page, SEIS); // fills cuarto 5, cama 01
+  const datos = page.locator('#exp-datos-modal-backdrop.open');
+  const openDatos = async () => {
+    await page.locator('.dash-name:visible').first().click();
+    await datos.waitFor({ timeout: 8000 });
+    await datos.locator('[data-datos-tab="cama"]').click();
+  };
+  const boxes = async () => Promise.all(['Piso', 'Cuarto', 'Cama'].map((l) => datos.getByLabel(l, { exact: true }).inputValue()));
+  await openDatos();
+  check('Datos shows Piso, Cuarto and Cama for a Torre user', (await boxes()).join('|') === '5|01|', await boxes());
+  await datos.getByLabel('Piso', { exact: true }).fill('4');
+  await datos.getByLabel('Cuarto', { exact: true }).fill('2');
+  await datos.getByLabel('Cama', { exact: true }).fill('1');
+  await r.shot(page, 'datos-torre');
+  const meta = await card(page, 'DEMO SEIS').locator('.p-meta').innerText();
+  check('the sidebar card says Piso, Cto. and Cama', /Piso 4\s*Cto\. 2\s*Cama 1/.test(meta.replace(/·/g, '')), meta);
+  check('the summary shows 4-2-1', (await datos.locator('[data-datos-sum="bed"]').innerText()) === '4-2-1');
+  await page.locator('.exp-datos-modal-close').click();
+  await page.waitForTimeout(2000);
+  await reload();
+  await goArea(page, 'nota');
+  await openPatient(page, SEIS);
+  await openDatos();
+  check('the three values survive a reload', (await boxes()).join('|') === '4|2|1', await boxes());
+  await page.locator('.exp-datos-modal-close').click();
+
+  // «Completar ingreso» has the same three boxes.
+  await page.locator('.p-name[title*="9000000-1"]').first().click();
+  const ingreso = page.locator('#modal');
+  await ingreso.getByLabel('Piso *').fill('5');
+  await ingreso.getByLabel('Cuarto *').fill('4');
+  await ingreso.getByLabel('Cama', { exact: true }).fill('2');
+  await page.locator('#m-servicio').fill('MEDICINA INTERNA');
+  await r.shot(page, 'ingreso-torre');
+  await page.locator('#modal-save-btn').click();
+  await page.locator('#m-cuarto').waitFor({ state: 'hidden' });
+  await page.locator('#btn-sala-view-cards').click();
+  const homeCard = page.locator('#sala-view-home .sv-card', { hasText: names[0] });
+  await homeCard.waitFor({ timeout: 8000 });
+  await r.shot(page, 'cards-torre');
+  check('the big card says Piso 5 · Cto. 4 · Cama 2', (await homeCard.locator('.sv-bed').innerText()) === 'Piso 5 · Cto. 4 · Cama 2', await homeCard.locator('.sv-bed').innerText());
   check('no page errors', pageErrors.length === 0, pageErrors);
 });

@@ -9,6 +9,7 @@ import { censoDatosProps } from '../../patient-data-censo-ui.mjs';
 import { CLINICAL_SALA_VALUES } from '../../../../lib/clinical-salas.mjs';
 import { lazyView } from '../../deferred-work.mjs';
 import { rt, aid } from './expediente-runtime.mjs';
+import { isTorreUser } from '../../patient-torre-bed.mjs';
 import { boxAdvanceOnInput, isBoxReady, isTypedInput } from '../../patient-box-advance.mjs';
 
 const datosView = lazyView(() => import('./expediente-datos-view.jsx'));
@@ -27,6 +28,7 @@ export function datosProps(patient) {
   var active = DATOS_TABS.some(function (t) { return t.id === datosTab; }) ? datosTab : DATOS_TABS[0].id;
   return {
     patient: patient,
+    torre: isTorreUser(),
     tabs: DATOS_TABS,
     active: active,
     salas: CLINICAL_SALA_VALUES,

@@ -9,6 +9,10 @@
  *   Search
  *     - typing a name / registro / cuarto hides the wrong patients
  *     - clearing the box does not bring the whole census back
+ *   Bed order
+ *     - the census is not in bed order by itself when patients arrive in another order
+ *     - a dragged card snaps back, or the dragged order is lost on reload
+ *     - «Ordenar por cama» is missing after a drag, shown without one, or does not bring bed order back
  *   ↑ / ↓ walk
  *     - ↓ / ↑ do not move to the next / previous visible patient, or do not wrap
  *     - arrows typed inside the search box still change the open patient
@@ -101,7 +105,8 @@ await r.finish('Patient census: search, walk, pin/archive, delete one/many, undo
   let { app, page, pageErrors } = await r.launch();
   await onboardLocalOnly(page);
   await goArea(page, 'lab');
-  for (const [i, p] of P.entries()) await pasteAndSave(page, fullLabs(p, `Sep 21 2026 ${8 + i}:00AM`));
+  // Pasted out of bed order on purpose.
+  for (const [i, p] of [GAMMA, EPSILON, ALFA, DELTA, BETA].entries()) await pasteAndSave(page, fullLabs(p, `Sep 21 2026 ${8 + i}:00AM`));
   for (const p of P) await openPatient(page, p);
   const start = await visibleRegs(page);
   check('five DEMO patients in the census', P.every((p) => start.includes(p.exp)) && start.length === 5, start);
@@ -114,6 +119,33 @@ await r.finish('Patient census: search, walk, pin/archive, delete one/many, undo
   check('nothing matches → empty list', (await search(page, 'ZZZ-NO-EXISTE')).length === 0);
   check('clearing search brings the whole census back', (await search(page, '')).length === 5);
   await r.shot(page, 'census');
+
+  // ── Bed order ────────────────────────────────────────────────────────────
+  const byBed = P.map((p) => p.exp).join();
+  const regs = async () => (await visibleRegs(page)).join();
+  const bedBtn = page.getByRole('button', { name: 'Ordenar por cama' });
+  check('the census is in bed order by itself', (await regs()) === byBed, await visibleRegs(page));
+  check('no «Ordenar por cama» while in bed order', (await bedBtn.count()) === 0);
+  const from = await card(page, ALFA).boundingBox();
+  const to = await card(page, GAMMA).boundingBox();
+  const x = from.x + from.width / 3;
+  await page.mouse.move(x, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x, to.y + to.height - 4, { steps: 15 });
+  await page.waitForTimeout(300);
+  await page.mouse.up();
+  await page.waitForTimeout(700);
+  const dragged = await regs();
+  check('a dragged card stays where it was dropped', dragged !== byBed && !dragged.startsWith(ALFA.exp), dragged);
+  check('«Ordenar por cama» shows after a drag', await bedBtn.isVisible());
+  await r.shot(page, 'manual-order');
+  await page.reload();
+  await waitForBoot(page);
+  await dismissLearnHub(page);
+  check('the dragged order survives a reload', !!(await until(async () => (await regs()) === dragged, 10000)), await regs());
+  await bedBtn.click();
+  check('«Ordenar por cama» brings bed order back and hides', !!(await until(async () => (await regs()) === byBed && !(await bedBtn.count()), 5000)), await regs());
+  await r.shot(page, 'bed-order');
 
   // ── ↑ / ↓ walk ───────────────────────────────────────────────────────────
   const order = await visibleRegs(page);

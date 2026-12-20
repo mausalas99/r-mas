@@ -5,6 +5,7 @@
  * the callbacks. Each draw unmounts first, so the DOM is rebuilt from scratch like the old swap.
  */
 import { render } from 'preact';
+import { bedParts } from '../patient-torre-bed.mjs';
 
 const CANCEL_STYLE = 'background:#F3F4F6;border:none;border-radius:999px;padding:8px 16px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;color:#1f2937;';
 const OK_STYLE = 'background:#065F46;color:white;border:none;border-radius:999px;padding:8px 16px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;';
@@ -16,7 +17,7 @@ export function DuplicateWarning({ existing, fecha, onCancel, onConfirm }) {
       <p>
         <strong>{existing.nombre}</strong>
         <br />
-        {'Cto. ' + (existing.cuarto || '—') + ' Cama ' + (existing.cama || '—')}
+        {bedParts(existing).join(' ') || 'Sin cama'}
         {existing.registro ? <><br />{'Registro: ' + existing.registro}</> : null}
         {fecha ? <><br />{'Ingreso: ' + fecha}</> : null}
       </p>

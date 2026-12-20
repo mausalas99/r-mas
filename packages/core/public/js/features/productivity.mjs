@@ -1,3 +1,4 @@
+import { bedParts } from '../patient-torre-bed.mjs';
 import { writeRpcSettings } from '../clinical-settings.mjs';
 import { esc, escAttr } from '../dom-escape.mjs';
 // Undo, focus mode, unified search, plantillas extra, atajos (Bloque F)
@@ -336,7 +337,7 @@ export function updateUnifiedSearchResults() {
       var p = searchPatients[i];
       if (p.isDemo && !isPitchPatientIsolationActive()) continue;
       var metaStr =
-        'Cto. ' + (p.cuarto || '-') + ' · Cama ' + (p.cama || '-') + (p.registro ? ' · ' + p.registro : '');
+        bedParts(p).concat(p.registro || []).join(' · ');
       if (collectPatientSearchHits(p, q, metaStr, out, MAX)) break;
     }
   }

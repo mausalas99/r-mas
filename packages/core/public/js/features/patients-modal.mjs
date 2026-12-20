@@ -20,6 +20,7 @@ import {
   syncPatientRegistrationSalaSelect,
   wirePatientRegistrationSalaControls,
 } from '../patient-sala-ui.mjs';
+import { isTorreUser, splitTorreCama } from '../patient-torre-bed.mjs';
 import { rt } from './patients-runtime-state.mjs';
 import { isGuardiaMode } from './chrome.mjs';
 import { openConfirm } from './workbench/confirm.mjs';
@@ -115,6 +116,20 @@ function _syncPatientModalModeFields() {
   if (areaGroup) areaGroup.style.display = sala ? 'none' : '';
   if (servicioLabel) servicioLabel.textContent = sala ? 'Área / Servicio *' : 'Servicio *';
   if (servicioInput) servicioInput.placeholder = 'ej. CIRUGÍA GENERAL';
+}
+
+/** Torre HU: Piso, Cuarto and Cama boxes (m-cuarto holds the floor, m-cama the room). Call once the fields are filled. */
+function syncTorreBedFields() {
+  // HF and Neumo copy this file but keep their own modal page, without the Torre boxes.
+  if (!document.getElementById('m-torre-cama')) return;
+  var torre = isTorreUser();
+  var cama = document.getElementById('m-cama');
+  var parts = splitTorreCama(cama.value);
+  setElementDisplay(document.getElementById('m-torre-cama-group'), torre);
+  document.getElementById('m-cuarto-label').textContent = torre ? 'Piso *' : 'Cuarto *';
+  document.getElementById('m-cama-label').textContent = torre ? 'Cuarto *' : 'Cama *';
+  document.getElementById('m-torre-cama').value = torre ? parts.bed : '';
+  if (torre) cama.value = parts.room;
 }
 
 function setElementDisplay(el, visible) {
@@ -304,6 +319,7 @@ export function openCompleteAdmissionModal(patientId, onSaved) {
   syncPatientRegistrationSalaSelect();
   wirePatientRegistrationSalaControls();
   setElementDisplay(document.getElementById('m-sala-group'), false);
+  syncTorreBedFields();
   prepareModalBackdropOpen(document.getElementById('modal'));
   focusWhileOpen(function () {
     _focusPatientAdmissionField(true);
@@ -326,6 +342,7 @@ export function openAddModal() {
   syncPatientRegistrationSalaSelect();
   wirePatientRegistrationSalaControls();
   setModalRegistroTunnelMode(true);
+  syncTorreBedFields();
   prepareModalBackdropOpen(document.getElementById('modal'));
   focusWhileOpen(function () {
     focusRegistroModalFirst();
@@ -355,6 +372,7 @@ export function openAddModalFullManual() {
   syncRegistrationTeam();
   syncPatientRegistrationSalaSelect();
   wirePatientRegistrationSalaControls();
+  syncTorreBedFields();
   prepareModalBackdropOpen(document.getElementById('modal'));
   focusWhileOpen(function () {
     _focusPatientAdmissionField(false);
@@ -415,6 +433,7 @@ function fillLabPatientModalFields(p) {
   syncRegistrationTeam();
   syncPatientRegistrationSalaSelect();
   wirePatientRegistrationSalaControls();
+  syncTorreBedFields();
   prepareModalBackdropOpen(document.getElementById('modal'));
   focusWhileOpen(function () {
     _focusPatientAdmissionField(true);

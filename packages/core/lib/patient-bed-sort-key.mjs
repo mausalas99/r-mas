@@ -1,18 +1,21 @@
-/** Bed label parsing for patientBedSortKey (extracted for complexity budget). */
+/** Bed parsing for patientBedSortKey (extracted for complexity budget). */
+
+/**
+ * Torre beds are floor-room-bed («4-2-1»); other wards are room-bed («412-1»). Each number is
+ * compared on its own, so 4-2-1 sorts after 4-2 and before 4-3, never as room 21.
+ */
+function numbersSortKey(text) {
+  const nums = text.match(/\d+/g);
+  if (!nums) return null;
+  const [first, second = 0, third = 0] = nums.map(Number);
+  return first * 1000 + second + third / 100;
+}
 
 export function parseBedLabelSortKey(bedLabel) {
-  if (!bedLabel || bedLabel === '—') return null;
-  const nums = bedLabel.match(/\d+/g);
-  if (!nums?.length) return null;
-  const n0 = parseInt(nums[0], 10);
-  const n1 = nums.length > 1 ? parseInt(nums[1], 10) : 0;
-  if (!Number.isFinite(n0)) return null;
-  return n0 * 1000 + (Number.isFinite(n1) ? n1 : 0);
+  return numbersSortKey(String(bedLabel || ''));
 }
 
 export function parseRoomBedSortKey(cuarto, cama) {
-  const room = parseInt(String(cuarto || '').replace(/\D/g, ''), 10);
-  if (!Number.isFinite(room)) return null;
-  const bed = parseInt(String(cama || '').replace(/\D/g, ''), 10);
-  return room * 1000 + (Number.isFinite(bed) ? bed : 0);
+  if (!/\d/.test(String(cuarto || ''))) return null;
+  return numbersSortKey(`${cuarto}-${cama || ''}`);
 }

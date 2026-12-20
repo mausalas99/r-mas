@@ -102,24 +102,13 @@ export function shortenPatientDisplayName(fullName) {
   return units.length < 2 ? name : `${words[0]} ${units[units.length - 2]}`;
 }
 
-/** @param {{ cuarto?: string, cama?: string }} p */
 import { escHtml } from './dom-escape.mjs';
 import { isMobileWeb } from './mobile-web.mjs';
-
-export function formatPatientBedParts(p) {
-  const cuarto = String(p?.cuarto || '').trim();
-  const cama = String(p?.cama || '').trim();
-  return { cuarto, cama };
-}
+import { bedParts } from './patient-torre-bed.mjs';
 
 /** @param {object} p */
 export function formatPatientBedMetaHtml(p) {
-  const { cuarto, cama } = formatPatientBedParts(p);
-  const parts = [];
-  const label = isMobileWeb() ? { cuarto: '', cama: '' } : { cuarto: 'Cto. ', cama: 'Cama ' };
-  if (cuarto) parts.push(`<span>${label.cuarto}${escSidebarHtml(cuarto)}</span>`);
-  if (cama) parts.push(`<span>${label.cama}${escSidebarHtml(cama)}</span>`);
-  return parts;
+  return bedParts(p, { labels: !isMobileWeb() }).map((t) => `<span>${escSidebarHtml(t)}</span>`);
 }
 
 /**

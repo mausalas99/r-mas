@@ -246,6 +246,7 @@ export const appShellWindowHandlers = {
   onLabPortalUrlBlur,
   chooseOutputDir,
   updatePatient: patientHandlers.updatePatient,
+  updateTorreCama: patientHandlers.updateTorreCama,
   quickExportCurrentPatient: quickExportCurrentPatientLazy,
 };
 

@@ -23,7 +23,7 @@ test('duplicate warning shows the existing patient with room, bed and registro',
 test('duplicate warning without fecha or registro leaves those lines out', () => {
   const t = text(view.dup(bare, ''));
   assert.ok(t.includes('MARIA SIN DATOS'));
-  assert.ok(t.includes('Cto. — Cama —'));
+  assert.ok(t.includes('Sin cama'));
   assert.ok(!t.includes('Registro:'));
   assert.ok(!t.includes('Ingreso:'));
 });

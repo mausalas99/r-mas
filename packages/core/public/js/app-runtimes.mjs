@@ -401,6 +401,7 @@ export async function registerAllFeatureRuntimes() {
 
   registerTodosRuntime(ctx);
   const reminderScheduler = await import('./todos-reminder-scheduler.mjs');
+  const { bedParts } = await import('./patient-torre-bed.mjs');
   reminderScheduler.configureTodoReminderScheduler({
     getPatientLabel: function (pid) {
       var p = getPatients().find(function (row) {
@@ -408,11 +409,7 @@ export async function registerAllFeatureRuntimes() {
       });
       if (!p) return 'Paciente';
       var nombre = String(p.nombre || p.name || '').trim();
-      var cuarto = String(p.cuarto || '').trim();
-      var cama = String(p.cama || '').trim();
-      var bed = [cuarto && ('Cto. ' + cuarto), cama && ('Cama ' + cama)]
-        .filter(Boolean)
-        .join(' ');
+      var bed = bedParts(p).join(' ');
       if (nombre && bed) return nombre + ' · ' + bed;
       return nombre || bed || 'Paciente';
     },

@@ -45,7 +45,7 @@ function CornerBtn({ id, archived, nombre }) {
   );
 }
 
-/** @param {{ card: { id: string, active: boolean, archived: boolean, bed: string, tags: { cls: string, text: string }[], name: string, rawName: string, dx: string[], ic: { name: string, hue: number | string }[] } }} p */
+/** @param {{ card: { id: string, active: boolean, archived: boolean, canDelete: boolean, bed: string, tags: { cls: string, text: string }[], name: string, rawName: string, dx: string[], ic: { name: string, hue: number | string }[] } }} p */
 function Card({ card }) {
   return (
     <div class="sv-card-wrap">
@@ -66,6 +66,10 @@ function Card({ card }) {
       </button>
       {/* Hermano, no hijo: un botón dentro de otro botón no es HTML válido. */}
       <CornerBtn id={card.id} archived={card.archived} nombre={card.rawName} />
+      {card.canDelete ? (
+        <button type="button" class="sv-card-delete" aria-label={'Eliminar ' + card.name}
+          data-onclick="deletePatient" data-onclick-args={JSON.stringify([card.id])} data-onclick-pass="event">Eliminar</button>
+      ) : null}
     </div>
   );
 }

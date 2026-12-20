@@ -12,6 +12,9 @@
  *   - the section folds shut after a restore while others are still archived
  *   - clicking an archived name does not open that patient
  *   - the card's own archive button does not archive, or opens the patient
+ *   - «Eliminar» on an archived card is missing, deletes without asking, deletes the wrong one, or leaves Archivados
+ *   - an active (not archived) card offers «Eliminar»
+ *   - cards are not in floor-room-bed order (4-10 before 4-2)
  *   - the restore is lost after the app restarts
  *   - an uncaught page error
  *
@@ -22,9 +25,11 @@
 import { createRun, onboardLocalOnly, openPatient, pasteAndSave, goArea } from './harness.mjs';
 import { fullLabs } from './some-fixtures.mjs';
 
-const A = { exp: '7000901-1', name: 'DEMO ARCHIVO UNO', room: '601' };
-const B = { exp: '7000902-2', name: 'DEMO ARCHIVO DOS', room: '602' };
-const C = { exp: '7000903-3', name: 'DEMO ARCHIVO TRES', room: '603' };
+const A = { exp: '7000901-1', name: 'DEMO ARCHIVO UNO', room: '4-10' };
+const B = { exp: '7000902-2', name: 'DEMO ARCHIVO DOS', room: '4-4' };
+const C = { exp: '7000903-3', name: 'DEMO ARCHIVO TRES', room: '4-2' };
+
+const D = { exp: '7000904-4', name: 'DEMO ARCHIVO CUATRO', room: '5-1' };
 
 const r = createRun('sala-cards-archive');
 const { check, shot } = r;
@@ -87,14 +92,36 @@ await r.finish('Sala cards: see and restore archived patients', async () => {
   check('card archive button removes C from Sala', !(await gridNames()).includes(C.name), await gridNames());
   check('card archive button does not open the patient', !!(await page.evaluate(() => document.body.dataset.salaHome)), null);
 
-  // Restore both; the last restore drops back to Sala and hides the button.
+  // Delete an archived patient from its card: asks first, Cancelar keeps it, stays in Archivados.
+  check('active cards do not offer «Eliminar»', (await home.locator('.sv-card-delete').count()) === 0);
+  await page.locator('[data-sv-view="bar"]').click();
+  await goArea(page, 'lab');
+  await pasteAndSave(page, fullLabs(D, 'Sep 25 2026 8:00AM'));
+  await openPatient(page, D);
+  await archive(D);
+  await page.locator('#btn-sala-view-cards').click();
   await archBtn.click();
+  const del = home.locator('.sv-card-wrap', { hasText: D.name }).locator('.sv-card-delete');
+  await del.click();
+  await page.locator('.wb-confirm-modal [data-wb-confirm-cancel]').click();
+  check('Cancelar keeps the archived patient', (await gridNames()).includes(D.name), await gridNames());
+  await page.locator('.wb-confirm-modal').waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
+  await del.click();
+  await page.locator('.wb-confirm-modal [data-wb-confirm-ok]').click();
+  await home.locator('.sv-grid .sv-name', { hasText: D.name }).waitFor({ state: 'detached', timeout: 5000 });
+  await page.waitForTimeout(800);
+  const left = await gridNames();
+  check('«Eliminar» deletes only that patient and stays in Archivados',
+    left.includes(B.name) && left.includes(C.name) && left.length === 2 && await home.isVisible(), left);
+
+  // Restore both; the last restore drops back to Sala and hides the button.
   await restore(C);
   await home.locator('.sv-grid .sv-name', { hasText: C.name }).waitFor({ state: 'detached', timeout: 5000 });
   await restore(B);
   await home.locator('.sv-grid .sv-name', { hasText: A.name }).waitFor({ timeout: 5000 });
   const all = await gridNames();
-  check('last restore returns to Sala with all three cards', [A, B, C].every((p) => all.includes(p.name)), all);
+  check('last restore returns to Sala with all three cards', [A, B, C].every((p) => all.includes(p.name)) && !all.includes(D.name), all);
+  check('cards sort by floor, room, bed: 4-2-1, 4-4-1, 4-10-1', all.join() === [C, B, A].map((p) => p.name).join(), all);
   check('no Archivados button when nothing is archived', (await archBtn.count()) === 0, null);
 
   // Archive C, restart, and make sure the state survived.

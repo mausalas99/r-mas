@@ -1,5 +1,7 @@
 import { getPatients } from '../app-state.mjs';
+import { isMobileWeb } from '../mobile-web.mjs';
 import { foldText } from '../fuzzy-match.mjs';
+import { comparePatientsByBed } from '../../../lib/patient-bed-sort.mjs';
 import {
   pickDefaultPatientId,
   readLastSelectedPatientId,
@@ -51,13 +53,32 @@ export function patientMatchesSearch(p) {
   });
 }
 
+const MANUAL_ORDER_LS = 'rpc-patient-manual-order';
+
+/** The list is in bed order until the user drags a card; then their order stays until they ask for bed order again. */
+export function isManualPatientOrder() {
+  try {
+    return localStorage.getItem(MANUAL_ORDER_LS) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function setManualPatientOrder(on) {
+  try {
+    localStorage.setItem(MANUAL_ORDER_LS, on ? '1' : '0');
+  } catch (e) { console.warn('[patients-scope] failed to write ' + MANUAL_ORDER_LS, e); }
+}
+
 /** @param {{ allTeams?: boolean }} [opts] `allTeams`: ignore the pinned Equipo filter (Interconsultas board shows every team + «Por asignar»). */
 export function patientsVisibleInSidebar(opts) {
   const base = getPatientsForDisplay(() => getPatients());
   if (shouldEnforceTeamPatientMirror() && !isClinicalScopeReadyForPatientApply()) {
     return [];
   }
-  return filterPatientsForGuardiaCensus(base, opts?.allTeams ? { ...elevatedPatientFilters, teamId: '' } : undefined);
+  const visible = filterPatientsForGuardiaCensus(base, opts?.allTeams ? { ...elevatedPatientFilters, teamId: '' } : undefined);
+  // Phone web has no drag, so it is always in bed order.
+  return isManualPatientOrder() && !isMobileWeb() ? visible : visible.slice().sort(comparePatientsByBed);
 }
 
 export function pickDefaultVisiblePatientId() {

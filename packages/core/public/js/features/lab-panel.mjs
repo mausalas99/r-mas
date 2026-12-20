@@ -1,3 +1,4 @@
+import { bedParts } from '../patient-torre-bed.mjs';
 import {
   toggleLabMobileSyncDiag,
   copyLabMobileSyncDiag,
@@ -197,11 +198,7 @@ function syncLabWho() {
   var who = document.getElementById('lab-who');
   if (!who) return;
   var name = p ? String(p.nombre || p.name || '').trim() : '';
-  var bed = p
-    ? [p.cuarto && 'Cto. ' + String(p.cuarto).trim(), p.cama && 'Cama ' + String(p.cama).trim()]
-        .filter(Boolean)
-        .join(' · ')
-    : '';
+  var bed = bedParts(p).join(' · ');
   document.getElementById('lab-who-name').textContent = name;
   document.getElementById('lab-who-bed').textContent = bed;
   who.hidden = !name;

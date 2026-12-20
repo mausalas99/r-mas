@@ -11,6 +11,7 @@ import {
 import { shouldEnforceTeamPatientMirror } from '../clinical-privileges.mjs';
 import { isCloudMobileClient } from './cloud-mobile/origin.mjs';
 import { isMobileWeb } from '../mobile-web.mjs';
+import { comparePatientsByBed } from '../../../lib/patient-bed-sort.mjs';
 import { isPatientBulkSelectMode } from './patients-bulk-select.mjs';
 import {
   buildPatientListZones,
@@ -28,6 +29,8 @@ import { rt } from './patients-runtime-state.mjs';
 import { patientsBridge } from './patients-bridge.mjs';
 import {
   patientsVisibleInSidebar,
+  isManualPatientOrder,
+  setManualPatientOrder,
   patientMatchesSearch,
   reselectIfActivePatientHidden,
   getPatientSearchFilter,
@@ -269,10 +272,13 @@ function handlePatientSortZoneEnd(evt) {
   var ghost = document.querySelector('.patient-drag-hovercard');
   var releasedTop = ghost ? ghost.getBoundingClientRect().top : null;
   putDraggedCardBack(evt);
+  // First drag: start from bed order, so patients a filter hides are not left in an old order.
+  if (!isManualPatientOrder()) getPatients().sort(comparePatientsByBed);
   reorderPatientsByIds(getPatients(), order);
+  setManualPatientOrder(true);
   persistClinicalState();
   var filtered = patientsVisibleInSidebar().filter(patientMatchesSearch);
-  var zones = buildPatientListZones(filtered, { sortByBed: isMobileWeb() });
+  var zones = buildPatientListZones(filtered);
   setLastRondaNavIds(navIds(zones, isArchivedSectionCollapsed()));
   // Sortable already slid the other cards while dragging, so no glide here; the dropped card travels to its place.
   paintCards({ silent: true, noGlide: true }, filtered, function () {
@@ -479,18 +485,24 @@ export async function movePatientToTorreTeam(patientId, teamId) {
   renderPatientListNow({ silent: true });
 }
 
+/** «Ordenar por cama»: drop the dragged order. */
+export function sortPatientsByBed() {
+  setManualPatientOrder(false);
+  renderPatientListNow({ silent: true });
+}
+
 /** The cards for `filtered` patients, drawn from the page's current inputs. */
 function paintCards(opts, filtered, andThen) {
   paintList(
     opts,
     function (prev) {
-      var zones = buildPatientListZones(filtered, { sortByBed: isMobileWeb() });
+      var zones = buildPatientListZones(filtered);
       var collapsed = isArchivedSectionCollapsed();
       var torre = torreGroupsFor(zones);
       if (torre) zones = { ...zones, active: torre.patients.filter(function (p) { return !p.pinned; }) };
       var env = { ...buildPatientCardEnv(), torreActions: torre && torre.actions };
       setLastRondaNavIds(navIds(zones, collapsed));
-      return nextPatientListState(prev, zones, env, collapsed, torre);
+      return { ...nextPatientListState(prev, zones, env, collapsed, torre), manualOrder: isManualPatientOrder() && !isMobileWeb() };
     },
     function (list) {
       ensurePatientListSortables(list);

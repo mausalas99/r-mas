@@ -7,6 +7,7 @@
 import { render } from 'preact';
 import { DxRows, CensoCount, CensoList } from '../../patient-data-censo-view.jsx';
 import { AccesoRows } from '../../patient-data-accesos-view.jsx';
+import { splitTorreCama } from '../../patient-torre-bed.mjs';
 import { SalaOptions } from '../../patient-sala-view.jsx';
 
 const UPPER = 'text-transform:uppercase;';
@@ -56,11 +57,24 @@ function Identidad({ patient }) {
   );
 }
 
-function CamaIngreso({ patient, salas, ingreso, accesos }) {
+/** Torre HU: floor, room and bed each in their own box (see patient-torre-bed.mjs). */
+function TorreBed({ patient }) {
+  const { room, bed } = splitTorreCama(patient.cama);
+  const part = (k) => ({ 'data-oninput': 'updateTorreCama', 'data-oninput-args': jsonArgs(k) });
+  return (
+    <>
+      <Prop label="Piso"><Q k="cuarto" value={patient.cuarto} /></Prop>
+      <Prop label="Cuarto"><Q k="cama" value={room} {...part('room')} /></Prop>
+      <Prop label="Cama"><Q k="cama" value={bed} {...part('bed')} /></Prop>
+    </>
+  );
+}
+
+function CamaIngreso({ patient, torre, salas, ingreso, accesos }) {
   return (
     <>
       <Section title="Cama">
-        <Pair label="Cuarto · Cama" items={[{ name: 'Cuarto', control: <Q k="cuarto" value={patient.cuarto} /> }, { name: 'Cama', control: <Q k="cama" value={patient.cama} /> }]} />
+        {torre ? <TorreBed patient={patient} /> : <Pair label="Cuarto · Cama" items={[{ name: 'Cuarto', control: <Q k="cuarto" value={patient.cuarto} /> }, { name: 'Cama', control: <Q k="cama" value={patient.cama} /> }]} />}
         <Prop label="Sala">
           <select id="patient-sala-select" class="exp-datos-q" title="Ubicación clínica para censo y ⇄" data-onchange="updatePatient" data-onchange-args='["sala"]' data-onchange-pass="value">
             <SalaOptions selected={patient.sala} values={salas} />
@@ -128,7 +142,7 @@ function Pane({ id, active, children }) {
 }
 
 /** props: { patient, tabs: [{ id, label }], active, salas, ingreso, accesos, censo } */
-export function DatosFields({ patient, tabs, active, salas, ingreso, accesos, censo }) {
+export function DatosFields({ patient, torre, tabs, active, salas, ingreso, accesos, censo }) {
   return (
     <div class="exp-datos-fields">
       <Summary />
@@ -138,7 +152,7 @@ export function DatosFields({ patient, tabs, active, salas, ingreso, accesos, ce
         ))}
       </div>
       <Pane id="censo" active={active}><Censo censo={censo} /></Pane>
-      <Pane id="cama" active={active}><CamaIngreso patient={patient} salas={salas} ingreso={ingreso} accesos={accesos} /></Pane>
+      <Pane id="cama" active={active}><CamaIngreso patient={patient} torre={torre} salas={salas} ingreso={ingreso} accesos={accesos} /></Pane>
       <Pane id="identidad" active={active}><Identidad patient={patient} /></Pane>
     </div>
   );

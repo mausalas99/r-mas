@@ -6,6 +6,7 @@ import { dateInputValueToAccesoFecha } from './patient-date-fields.mjs';
 import { renderPatientList } from './features/patients.mjs';
 import { getPatients, persistClinicalState } from './app-state.mjs';
 import { scheduleCloudSyncPush } from './features/cloud-sync/mutate-bridge.mjs';
+import { withTorreCamaPart } from './patient-torre-bed.mjs';
 import { stampCensoFieldsClock } from './patient-diagnosticos.mjs';
 
 function normalizePatientFieldValue(field, value) {
@@ -61,5 +62,11 @@ export function createPatientUpdateHandler(shellCtx, syncWorkContextChrome) {
     scheduleCloudSyncPush();
   }
 
-  return { updatePatient };
+  /** Torre HU: the «Cuarto» and «Cama» boxes share the stored cama («room-bed»). */
+  function updateTorreCama(part, value) {
+    var p = getPatients().find(function (pl) { return String(pl.id) === String(shellCtx.getActiveId()); });
+    if (p) updatePatient('cama', withTorreCamaPart(p.cama, part, value));
+  }
+
+  return { updatePatient, updateTorreCama };
 }

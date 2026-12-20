@@ -6,7 +6,8 @@
  * redraws one card.
  */
 import { comparePatientsByBed } from '../../../lib/patient-bed-sort.mjs';
-import { sidebarNameDisplay, formatPatientBedParts } from '../patient-sidebar-card.mjs';
+import { sidebarNameDisplay } from '../patient-sidebar-card.mjs';
+import { bedParts } from '../patient-torre-bed.mjs';
 
 export const PATIENT_ACTIVE_VIRTUAL_THRESHOLD = 30;
 // Real rendered card height (~61px at default density, one-line name) + the flex-column
@@ -23,27 +24,14 @@ export function shouldVirtualizeActiveZone(activeCount) {
   return activeCount > PATIENT_ACTIVE_VIRTUAL_THRESHOLD;
 }
 
-/** @param {object[]} rows */
-function sortZoneByBed(rows) {
-  return rows.slice().sort(comparePatientsByBed);
-}
-
-/**
- * @param {object[]} filtered
- * @param {{ sortByBed?: boolean }|undefined} [options]
- */
-export function buildPatientListZones(filtered, options) {
-  const opts = options && typeof options === 'object' ? options : {};
+/** Zones keep the order of `filtered`. A windowed active zone cannot be dragged, so it is always in bed order. */
+export function buildPatientListZones(filtered) {
   const zones = {
     pinned: filtered.filter((p) => p.pinned && !p.archived),
     active: filtered.filter((p) => !p.pinned && !p.archived),
     archived: filtered.filter((p) => !!p.archived),
   };
-  if (opts.sortByBed) {
-    zones.pinned = sortZoneByBed(zones.pinned);
-    zones.active = sortZoneByBed(zones.active);
-    zones.archived = sortZoneByBed(zones.archived);
-  }
+  if (shouldVirtualizeActiveZone(zones.active.length)) zones.active.sort(comparePatientsByBed);
   return zones;
 }
 
@@ -101,10 +89,7 @@ export function buildCardModel(p, env) {
   const nombreDisplay = sidebarNameDisplay(nombreRaw, registro);
   const servicio = env.showServicio ? String(env.requestingService(p) || p.servicio || '').trim() : '';
   const titleParts = [nombreRaw, registro, servicio].filter(Boolean);
-  const { cuarto, cama } = formatPatientBedParts(p);
-  const bed = [];
-  if (cuarto) bed.push((env.mobile ? '' : 'Cto. ') + cuarto);
-  if (cama) bed.push((env.mobile ? '' : 'Cama ') + cama);
+  const bed = bedParts(p, { labels: !env.mobile });
   const card = {
     id: p.id,
     active: p.id === env.activeId,
@@ -145,6 +130,7 @@ export const emptyPatientListState = () => ({
   active: [],
   archived: [],
   archivedCollapsed: false,
+  manualOrder: false,
   virtual: false,
   win: { scrollTop: 0, height: 0 },
 });

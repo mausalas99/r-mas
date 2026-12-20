@@ -352,6 +352,32 @@ html.dark .sv-card .svc {
   cursor: pointer;
 }
 
+.sv-card-delete {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  padding: 4px 12px;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.sv-card-delete:hover,
+.sv-card-delete:focus-visible {
+  color: var(--error);
+  border-color: currentColor;
+}
+
+/* The two buttons sit on the card's bottom edge: keep the text above them. */
+.sv-card.is-archived {
+  padding-bottom: 52px;
+}
+
 .sv-card-restore:hover {
   background: color-mix(in oklab, var(--action) 20%, transparent);
 }

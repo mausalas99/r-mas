@@ -1,3 +1,4 @@
+import { isTorreUser, withTorreCamaPart } from '../patient-torre-bed.mjs';
 import { resolvePatientFieldIds } from '../ui-motion.mjs';
 import { markFieldInvalid } from '../ui-field-invalid.mjs';
 import { isModeSala } from '../mode-features.mjs';
@@ -49,6 +50,9 @@ export function readPatientLocationFields(settings) {
   var area = salaMode ? servicio : (document.getElementById('m-area').value || '').trim().toUpperCase();
   var cuarto = (document.getElementById('m-cuarto').value || '').trim();
   var cama = (document.getElementById('m-cama').value || '').trim();
+  // Torre HU: «Cuarto» is in m-cama and «Cama» in its own box; stored together as «2-1».
+  var torreBed = isTorreUser() && document.getElementById('m-torre-cama')?.value.trim();
+  if (cama && torreBed) cama = withTorreCamaPart(cama, 'bed', torreBed);
   return { salaMode: salaMode, servicio: servicio, area: area, cuarto: cuarto, cama: cama };
 }
 
@@ -63,7 +67,7 @@ export function validatePatientLocationFields(loc, isFromLab) {
     return false;
   }
   if (!loc.cuarto || !loc.cama) {
-    flagPatientFieldError('Ingresa cuarto y cama', isFromLab);
+    flagPatientFieldError(isTorreUser() ? 'Ingresa piso y cuarto' : 'Ingresa cuarto y cama', isFromLab);
     return false;
   }
   return true;

@@ -193,3 +193,16 @@ test('sidebar card shows first name + first last name, full name in the title', 
   assert.equal(card('PACIENTE SIN NOMBRE (6)').name, 'Sin nombre · 7000001-1');
   assert.equal(card('', '').name, 'Sin nombre');
 });
+
+test('a windowed list (no drag there) is always in bed order; a short one keeps the order it gets', () => {
+  const reversed = many(31).reverse();
+  assert.deepEqual(buildPatientListZones(reversed).active.map((p) => p.id), many(31).map((p) => p.id));
+  assert.deepEqual(buildPatientListZones([demo(2), demo(1)]).active.map((p) => p.id), ['d2', 'd1']);
+});
+
+test('«Ordenar por cama» shows once, only while the order is manual', () => {
+  const state = stateOf([demo(1, { pinned: true }), demo(2)]);
+  assert.doesNotMatch(view.html(state), /Ordenar por cama/);
+  assert.equal(view.html({ ...state, manualOrder: true }).split('Ordenar por cama').length - 1, 1);
+  assert.match(view.html({ ...stateOf([demo(2)]), manualOrder: true }), /Ordenar por cama/);
+});
