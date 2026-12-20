@@ -81,6 +81,20 @@ function mergeMembershipRows(localRows, incomingRows) {
   return [...map.values()];
 }
 
+/** Newest of the row's stamps — same rule as teamRowVersion in lib/db/clinical-ops-merge-primitives.cjs. */
+function teamVersion(row) {
+  return [row?.archived_at, row?.updated_at, row?.created_at].map((v) => String(v || '').trim()).sort().pop() || '';
+}
+
+/** Teams: an incoming row older than the stored one (a device that missed an edit) loses. */
+function mergeTeamRows(localRows, incomingRows) {
+  const stored = new Map((localRows || []).map((row) => [String(row?.team_id || '').trim(), teamVersion(row)]));
+  const fresh = (incomingRows || []).filter(
+    (row) => teamVersion(row) >= (stored.get(String(row?.team_id || '').trim()) || '')
+  );
+  return mergeById(localRows, fresh, 'team_id');
+}
+
 function mergeById(localRows, incomingRows, idField) {
   const map = new Map();
   for (const row of localRows || []) {
@@ -108,7 +122,7 @@ export function mergeClinicalOpsLww(prev, incoming) {
   return {
     ...local,
     ...next,
-    teams: mergeById(local.teams, next.teams, 'team_id'),
+    teams: mergeTeamRows(local.teams, next.teams),
     clinical_users: mergeById(local.clinical_users, next.clinical_users, 'user_id'),
     patient_team_assignment: unionRows(
       local.patient_team_assignment,

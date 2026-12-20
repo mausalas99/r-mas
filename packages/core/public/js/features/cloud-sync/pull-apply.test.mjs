@@ -509,6 +509,14 @@ describe('pull-apply sync-apply wiring (Phase 3)', () => {
 });
 
 describe('pull-apply clinicalOps ops-mode fold', () => {
+  it('a later op with an old team row does not hide a newer team edit', () => {
+    const active = { team_id: 't1', rotation_active: 1, updated_at: '2026-12-16T00:00:00.000Z' };
+    const staged = { team_id: 't1', rotation_active: 0, updated_at: '2026-12-01T00:00:00.000Z' };
+    const fold = createOpFold();
+    for (const row of [active, staged]) foldCloudOp(fold, { path: 'clinicalOps', value: { teams: [row] } });
+    assert.deepEqual(fold.clinicalOps.teams, [active]);
+  });
+
   it('a later empty clinicalOps push does not hide earlier teams', () => {
     const fold = createOpFold();
     const team = { team_id: 't-a', name: 'EQUIPO A', sala: 'Sala 1' };

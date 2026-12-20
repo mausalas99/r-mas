@@ -247,6 +247,12 @@ function cycleIsNewer(stored, incoming) {
   return String(incoming.cycle_set_at || '') > String(stored.cycle_set_at || '');
 }
 
+/** Newest of the row's stamps — same rule as teamRowVersion in lib/db/clinical-ops-merge-primitives.cjs. */
+function teamVersion(row) {
+  return [row?.archived_at, row?.updated_at, row?.created_at].map((v) => String(v || '').trim()).sort().pop() || '';
+}
+const teamIsNewer = (stored, row) => teamVersion(row) >= teamVersion(stored);
+
 /** @param {unknown[]} a @param {unknown[]} b @param {string[]} keys @param {boolean|((stored: any, incoming: any) => boolean)} incomingWins @param {string[]} [emptyOk] key fields that may be '' */
 /** @param {string} field */
 const stampIsNewer = (field) => (stored, row) => String(row?.[field] || '') >= String(stored?.[field] || '');
@@ -280,7 +286,7 @@ function mergeClinicalOpsFold(prev, incoming) {
   return {
     ...a,
     ...b,
-    teams: mergeRows(a.teams, b.teams, ['team_id'], true),
+    teams: mergeRows(a.teams, b.teams, ['team_id'], teamIsNewer),
     clinical_users: mergeRows(a.clinical_users, b.clinical_users, ['user_id'], true),
     patient_team_assignment: mergeRows(a.patient_team_assignment, b.patient_team_assignment, ['patient_id', 'team_id', 'effective_at'], false, ['team_id']),
     team_membership: mergeRows(a.team_membership, b.team_membership, ['team_id', 'user_id'], cycleIsNewer),

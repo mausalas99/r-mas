@@ -48,6 +48,17 @@ describe('clinicalOpsHasRowsRoomLacks — leave and rejoin records', () => {
     assert.equal(clinicalOpsHasRowsRoomLacks(older, newer), false);
   });
 
+  it('reports a team edited after the room copy, not an older or equal one', () => {
+    const at = (updated_at, created_at = null) => ({ ...base, teams: [{ team_id: 't1', updated_at, created_at }] });
+    const older = at('2026-12-01T00:00:00.000Z');
+    const newer = at('2026-12-16T00:00:00.000Z');
+    assert.equal(clinicalOpsHasRowsRoomLacks(newer, older), true);
+    assert.equal(clinicalOpsHasRowsRoomLacks(newer, at(null)), true);
+    assert.equal(clinicalOpsHasRowsRoomLacks(older, newer), false);
+    // created_at is stamped per device on first sight: never a reason to send (no loop).
+    assert.equal(clinicalOpsHasRowsRoomLacks(at(older.teams[0].updated_at, '2026-12-20T00:00:00.000Z'), older), false);
+  });
+
   it('matches one @username under two device user_ids (no re-push loop)', () => {
     const row = (user_id) => ({
       ...base,

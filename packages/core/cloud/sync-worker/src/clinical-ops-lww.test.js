@@ -46,3 +46,12 @@ describe('mergeClinicalOpsLww leave/rejoin stamps', () => {
     assert.deepEqual(out.team_membership_removals, [rem('2026-12-01T21:56:57.000Z'), other]);
   });
 });
+
+describe('mergeClinicalOpsLww teams', () => {
+  it('a late push with an old team row does not undo a newer team edit', () => {
+    const staged = { team_id: 't1', rotation_active: 0, updated_at: '2026-12-01T00:00:00.000Z' };
+    const active = { team_id: 't1', rotation_active: 1, updated_at: '2026-12-16T00:00:00.000Z' };
+    assert.deepEqual(mergeClinicalOpsLww({ teams: [active] }, { teams: [staged] }).teams, [active]);
+    assert.deepEqual(mergeClinicalOpsLww({ teams: [staged] }, { teams: [active] }).teams, [active]);
+  });
+});

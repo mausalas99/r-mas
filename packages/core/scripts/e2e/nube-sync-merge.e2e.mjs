@@ -289,4 +289,34 @@ await r.finish('Nube sync merge: two devices, per-key clocks, unions, leave tomb
   check('merge block: no uncaught page errors on its two devices', !A.pageErrors.length && !B.pageErrors.length, [...A.pageErrors, ...B.pageErrors].slice(0, 5));
   await A.app.close();
   await B.app.close();
+  // ── Team edit whose send fails: the other computer must still get it, with no second edit and no restart ──
+  // (a team stayed «Próxima rotación» on one computer for weeks while it was active on another, 2026-12-20).
+  for (const d of [A, B]) await d.app.close();
+  const C = await launchDevice('m', 3793);
+  await onboardNube(C.page, { username: `demo_m_${tag}`, name: 'Dra. Demo Mike', rank: 'R4', sala: 'Sala 2' });
+  const D = await launchDevice('n', 3794);
+  await onboardNube(D.page, { username: `demo_n_${tag}`, name: 'Dr. Demo Nilo', rank: 'R4', sala: 'Sala 2' });
+  const TEAM_E = 'EQUIPO DEMO EDITADO';
+  await tapNet(C);
+  await createTeam(C.page, TEAM_E, 'Sala 2');
+  const rotationOn = async (page) => ((await clinicalOpsOf(page)).teams || []).find((t) => t.name === TEAM_E)?.rotation_active;
+  check('team edit: D gets the team, active', await until(async () => (await rotationOn(D.page)) === 1, 60000), await rotationOn(D.page));
+  const moveTeam = async (value) => {
+    await backToLabs(C.page);
+    await openConexion(C.page, 'equipo');
+    const card = C.page.locator('.clinical-teams-card, .clinical-teams-card--directory', { hasText: TEAM_E }).first();
+    await card.locator('.clinical-teams-edit-btn').click();
+    await card.locator('.clinical-teams-edit-rotation-active').selectOption(value);
+    await card.getByRole('button', { name: 'Guardar cambios' }).click();
+  };
+  await moveTeam('0');
+  check('team edit: D sees it move to next rotation', await until(async () => (await rotationOn(D.page)) === 0, 60000), await rotationOn(D.page));
+  await netBlock(C, '/(pull|mutations)', 0);
+  await moveTeam('1');
+  check('team edit: C has it in this rotation', await until(async () => (await rotationOn(C.page)) === 1, 10000), await rotationOn(C.page));
+  await C.page.waitForTimeout(8000);
+  check('team edit: D still has the old state while the send of C fails', (await rotationOn(D.page)) === 0, await rotationOn(D.page));
+  await netBlock(C, null);
+  check('team edit: D gets it in this rotation once C can send again', await until(async () => (await rotationOn(D.page)) === 1, 120000), await rotationOn(D.page));
+  await r.shot(D.page, 'd-team-edit-arrived');
 });

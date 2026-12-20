@@ -141,6 +141,15 @@ describe('repushClinicalOpsIfRoomLacksLocal: WebSocket copy while pulls fail', (
     await flushHeldClinicalOpsRepush();
     assert.equal(opsPosts().length, 1);
   });
+
+  it('a team edit whose sync fails is sent by the next good pull', async () => {
+    localSnapshot = { teams: [{ ...ECO, sala: 'Sala E' }] };
+    serve({ pullOk: false });
+    assert.equal((await syncClinicalOpsForSala('Sala E')).reason, 'pull_failed');
+    serve({ pullOk: true });
+    await flushHeldClinicalOpsRepush();
+    assert.equal(opsPosts().length, 1);
+  });
 });
 
 /** Worker stale-copy guard (docs/core/29): a refused push pulls, merges, and pushes once more. */

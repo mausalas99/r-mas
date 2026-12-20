@@ -324,9 +324,23 @@ function membershipStampsRoomLacks(local, room) {
   });
 }
 
-/** True when the local export holds a team, patient assignment, leave or rejoin the room copy lacks. */
+/**
+ * True when a local team was edited after the room's copy of it (e.g. moved to «Esta
+ * rotación» while the push failed). updated_at only: created_at differs per device.
+ */
+function teamEditsRoomLacks(local, room) {
+  const roomStamps = new Map(
+    tableRows(room, 'teams').map((row) => [trimmedField(row, 'team_id'), trimmedField(row, 'updated_at')])
+  );
+  return tableRows(local, 'teams').some((row) => {
+    const roomStamp = roomStamps.get(trimmedField(row, 'team_id'));
+    return roomStamp !== undefined && trimmedField(row, 'updated_at') > roomStamp;
+  });
+}
+
+/** True when the local export holds a team, team edit, patient assignment, leave or rejoin the room copy lacks. */
 export function clinicalOpsHasRowsRoomLacks(local, room) {
-  if (membershipStampsRoomLacks(local, room)) return true;
+  if (membershipStampsRoomLacks(local, room) || teamEditsRoomLacks(local, room)) return true;
   return CLINICAL_OPS_ROW_KEYS.some(([table, fields]) => {
     const roomKeys = clinicalOpsRowKeys(room, table, fields);
     for (const key of clinicalOpsRowKeys(local, table, fields)) {
@@ -497,8 +511,17 @@ export async function syncClinicalOpsForSala(sala) {
   if (!isCloudSala(normalized)) return { ok: false, reason: 'invalid_sala' };
   const pulled = await pullClinicalOpsForSala(normalized, { since: 0 }).catch(() => null);
   // The push replaces the whole team list: never push over a failed pull.
-  if (pulled?.ok !== true) return { ok: false, reason: pulled?.reason || 'pull_failed' };
-  return pushLocalClinicalOpsToSala(normalized);
+  if (pulled?.ok !== true) {
+    // Null: the request failed. The next good pull sends the edit (flushHeldClinicalOpsRepush).
+    if (!pulled) heldClinicalOpsRepush.add(normalized);
+    return { ok: false, reason: pulled?.reason || 'pull_failed' };
+  }
+  try {
+    return await pushLocalClinicalOpsToSala(normalized);
+  } catch (err) {
+    heldClinicalOpsRepush.add(normalized);
+    throw err;
+  }
 }
 
 /** @param {string[]} salas */
