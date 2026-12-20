@@ -435,7 +435,18 @@ await r.finish('Backup → wipe → restore', async () => {
   check('the refused file changed nothing', JSON.stringify(await census(page)) === JSON.stringify(before));
 
   if (backupFile) {
-    await importFrom(backupFile);
+    // Files made before 8.6.5 carry who exported them: here, a colleague.
+    const identityOf = () => page.evaluate(() => {
+      const st = JSON.parse(window.localStorage.getItem('rpc-settings') || '{}');
+      return { clientId: st.clientId, id: st.clinicalUserId, user: st.clinicalUsername, name: st.clinicalDisplayName };
+    });
+    const colleague = { clientId: 'pc-colega', clinicalUserId: 'id-colega', clinicalUsername: 'colega', clinicalDisplayName: 'Dra. Colega' };
+    const parsed = JSON.parse(raw);
+    check('the backup file does not say who made it', !Object.keys(parsed.data.settings || {}).some((k) => k === 'clientId' || k.startsWith('clinical')), Object.keys(parsed.data.settings || {}));
+    const colleagueFile = path.join(r.downloadsDir, 'respaldo-colega.json');
+    fs.writeFileSync(colleagueFile, JSON.stringify({ ...parsed, data: { ...parsed.data, settings: { ...parsed.data.settings, ...colleague } } }));
+    const me = await identityOf();
+    await importFrom(colleagueFile);
     check('restore asks to confirm (it replaces local data)', await okBtn.waitFor({ state: 'visible', timeout: 8000 }).then(() => true, () => false));
     const confirmText = await page.locator('.modal-backdrop.open, [role="dialog"]', { has: okBtn }).first().innerText().catch(() => '');
     check('the confirm says it replaces everything', /reemplaza/i.test(confirmText), confirmText.slice(0, 200));
@@ -449,6 +460,8 @@ await r.finish('Backup → wipe → restore', async () => {
     await skipUserNamePrompt(page);
     await page.locator('.p-name').first().waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
     await r.shot(page, 'restored');
+    const meAfter = await identityOf();
+    check('restoring a colleague\'s backup keeps this computer\'s own user', !JSON.stringify(meAfter).toLowerCase().includes('colega') && (!me.id || meAfter.id === me.id), { me, meAfter });
     const restored = await census(page);
     check('both patients are back', restored.some((t) => t.includes(A.exp)) && restored.some((t) => t.includes(B.exp)), restored);
     check('restore replaces: C (not in the backup) is gone', restored.length === 2 && !restored.some((t) => t.includes(C.exp)), restored);
