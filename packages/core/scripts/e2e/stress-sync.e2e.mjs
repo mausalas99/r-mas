@@ -359,7 +359,19 @@ await r.finish('Nube sync + bad timing: volume, big note, same-patient edits, of
     step = 'C makes the second team active';
     // Variant B directory: one article card per team, re-rendered after the create toast.
     const otroCard = C.page.locator('article.clinical-teams-card', { hasText: 'EQUIPO DEMO OTRO' }).first();
-    await otroCard.locator('.clinical-teams-edit-btn').waitFor({ state: 'visible', timeout: 20000 });
+    await otroCard.locator('.clinical-teams-edit-btn').waitFor({ state: 'visible', timeout: 20000 }).catch(async (err) => {
+      // Red on GitHub only (2026-12-20): say what the screen and the local DB held at that moment.
+      const seen = await C.page.evaluate(async () => ({
+        cards: [...document.querySelectorAll('article.clinical-teams-card')].map((a) => [
+          a.querySelector('h3, h4, .clinical-teams-card-name')?.textContent?.trim() || a.textContent.trim().slice(0, 40),
+          !!a.querySelector('.clinical-teams-edit-btn'),
+          Math.round(a.getBoundingClientRect().height),
+        ]),
+        db: ((await window.electronAPI.dbClinicalTeamsList({})).teams || []).map((t) => [t.name, t.rotation_active]),
+        open: ['#clinical-teams-backdrop.open', '#connection-dropdown.open'].filter((q) => document.querySelector(q)),
+      })).catch((e) => String(e?.message || e));
+      throw new Error(`${String(err.message).split('\n')[0]} ${JSON.stringify(seen)}`);
+    });
     const editBtn = otroCard.locator('.clinical-teams-edit-btn');
     const otroId = await editBtn.getAttribute('data-team-id');
     await editBtn.click();
