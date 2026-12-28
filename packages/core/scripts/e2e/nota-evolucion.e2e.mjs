@@ -553,7 +553,7 @@ await r.finish('Nota de evolución + Indicaciones: profile, census dx, rows, Wor
   const errors = [...pageErrors];
   await app.close();
   const again = await r.launch();
-  await again.page.locator('.topbar-area-btn').waitFor({ state: 'visible', timeout: 30000 });
+  await again.page.locator('.topbar-area').waitFor({ state: 'visible', timeout: 30000 });
   await dismissLearnHub(again.page);
   await pickPatient(again.page, P1);
   const svcAfter = (await again.page.locator('.ic-consult-band [data-ic-req-trigger]').innerText()).trim();

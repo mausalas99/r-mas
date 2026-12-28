@@ -125,7 +125,7 @@ await r.finish('Nube: join by code pulls what happened while away', async () => 
   const A2 = await launchDevice('a', 3791);
   // Ready = the top bar's area pill. #apptab-lab sits in the tab list the top bar
   // hides; it shows only for a moment during boot, so waiting on it races.
-  await A2.page.locator('.topbar-area-btn').waitFor({ state: 'visible', timeout: 30000 });
+  await A2.page.locator('.topbar-area').waitFor({ state: 'visible', timeout: 30000 });
   await dismissLearnHub(A2.page);
   await goArea(A2.page, 'lab');
   check('A restarted: P3, added on B while A was closed, arrives', await until(() => patientVisible(A2.page, P3), 30000),

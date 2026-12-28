@@ -85,7 +85,7 @@ await r.finish('Torre HU: grouped sidebar, one-tap handout and undo', async () =
 
   const reload = async () => {
     await page.reload();
-    await page.locator('.topbar-area-btn').waitFor({ state: 'visible' });
+    await page.locator('.topbar-area').waitFor({ state: 'visible' });
     await dismissLearnHub(page);
     await closeToasts(page);
   };

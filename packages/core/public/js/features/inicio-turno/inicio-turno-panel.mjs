@@ -86,6 +86,7 @@ function openPatientFromInicioTurno(patientId) {
   closeInicioTurnoPanel();
   void import('../patients.mjs').then((mod) => {
     if (typeof mod.selectPatient === 'function') mod.selectPatient(patientId);
+    document.dispatchEvent(new Event('rpc:patient-open'));
   });
 }
 

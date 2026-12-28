@@ -64,12 +64,12 @@ await r.finish('First run: fresh install → first saved patient', async () => {
   const local = page.locator('[data-sync-mode="local"]');
   check('fresh install opens onboarding', await local.waitFor({ state: 'visible', timeout: 30000 }).then(() => true, () => false));
   await r.shot(page, 'onboarding');
-  check('the app is not usable behind onboarding', !(await page.locator('.topbar-area-btn').isVisible()));
+  check('the app is not usable behind onboarding', !(await page.locator('.topbar-area').isVisible()));
 
   // ── 2. "Solo esta computadora" → empty census ─────────────────────────────────
   await local.click();
   await page.locator('#clinical-onboard-local-confirm-btn').click();
-  await page.locator('.topbar-area-btn').waitFor({ state: 'visible' });
+  await page.locator('.topbar-area').waitFor({ state: 'visible' });
   await dismissLearnHub(page);
   await waitForBoot(page);
   await r.shot(page, 'empty-census');
@@ -113,7 +113,7 @@ await r.finish('First run: fresh install → first saved patient', async () => {
   // ── 5. Restart: same userData ────────────────────────────────────────────
   ({ app, page, pageErrors } = await r.launch());
   const local2 = page.locator('[data-sync-mode="local"]');
-  await page.locator('.topbar-area-btn').or(local2).first().waitFor({ state: 'visible', timeout: 30000 });
+  await page.locator('.topbar-area').or(local2).first().waitFor({ state: 'visible', timeout: 30000 });
   check('restart does not repeat onboarding', !(await local2.isVisible()));
   await waitForBoot(page).catch(() => {});
   await dismissLearnHub(page);

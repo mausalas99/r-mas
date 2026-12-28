@@ -588,6 +588,7 @@ function selectPatientFromListEvent(ev) {
     return p && String(p.id) === String(pid);
   });
   patientsBridge.selectPatient(pid);
+  if (!isPatientBulkSelectMode()) document.dispatchEvent(new Event('rpc:patient-open'));
   if (patient && !isPatientBulkSelectMode() && isPatientAdmissionIncomplete(patient, rt.getSettings())) {
     window.setTimeout(function () {
       openCompleteAdmissionModal(pid);

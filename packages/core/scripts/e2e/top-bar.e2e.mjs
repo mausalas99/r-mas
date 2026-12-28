@@ -8,8 +8,8 @@
  *
  * Ways it can go wrong (each one is a check below):
  *   Area pill
- *     - more than the current area shows at rest, or the menu is open at rest
- *     - hover does not open the four areas, or they reorder when the area changes
+ *     - a wide window does not show the three areas by name, or Agenda is among them
+ *     - narrow window: more than the current area shows at rest, or the menu is open at rest
  *     - keys 1-4 do not jump while the pill has focus; Escape does not close
  *     - a mouse pick leaves the menu open
  *   Flat row
@@ -61,7 +61,6 @@ await r.finish('Navigation redesign (board 7)', async () => {
   const away = () => page.mouse.move(700, 600);
   const areaBtn = page.locator('.topbar-area-btn');
   const menuOpen = () => page.locator('#app-main-tablist').evaluate((el) => getComputedStyle(el).visibility === 'visible');
-  const menuLabels = () => page.$$eval('#app-main-tablist .app-tab', (t) => t.map((x) => x.textContent.trim()));
   const activeArea = async () => (await areaBtn.textContent()).trim();
   /** Tabs of the row that is showing in the header, with the glide offset. */
   const rowTabs = () =>
@@ -90,36 +89,48 @@ await r.finish('Navigation redesign (board 7)', async () => {
       const clipped = [];
       h.querySelectorAll('button').forEach((el) => {
         const rc = el.getBoundingClientRect();
-        if (rc.width < 4 || getComputedStyle(el).visibility === 'hidden' || el.closest('#app-main-tablist')) return;
+        if (rc.width < 4 || getComputedStyle(el).visibility === 'hidden') return;
         const sc = el.closest('#exp-group-row, .inner-tab-bar');
         const box = sc ? sc.getBoundingClientRect() : hr;
-        if (rc.left < box.left - 0.5 || rc.right > box.right + 0.5 || rc.right > hr.right) clipped.push((el.dataset.full || el.textContent).trim());
+        const cutText = el.matches('.exp-group-name, .exp-group-section, .app-tab') && el.scrollWidth > el.clientWidth + 1;
+        const pill = el.closest('.exp-group-pill');
+        const last = !!pill && rc.right > pill.getBoundingClientRect().right + 0.5;
+        if (cutText || last || rc.left < box.left - 0.5 || rc.right > box.right + 0.5 || rc.right > hr.right) clipped.push((el.dataset.full || el.textContent).trim());
       });
       return { w: innerWidth, clipped, rowOver: row ? row.scrollWidth - row.clientWidth : 0 };
     });
 
-  // ── Area pill ─────────────────────────────────────────────────────────
+  // ── Areas by name (wide window) ───────────────────────────────────────
+  const shownAreas = () => page.$$eval('#app-main-tablist .app-tab', (t) => t.filter((x) => x.getClientRects().length).map((x) => x.textContent.trim()));
   await goArea(page, 'nota');
   await resize(1600);
   await settle();
+  check('a wide window shows the three patient areas by name, no pill',
+    (await shownAreas()).join() === `${FIRST},Laboratorio,Manejo` && !(await areaBtn.isVisible()), await shownAreas());
+  await page.locator('#apptab-lab').click();
+  await settle();
+  check('one click changes the area', (await activeArea()) === 'Laboratorio', await activeArea());
+  await page.keyboard.press('ArrowRight');
+  await settle();
+  check('the arrow keys go to the next area', (await activeArea()) === 'Manejo', await activeArea());
+  await page.keyboard.press('ArrowRight');
+  await settle();
+  check('the arrows wrap to the first area and skip Agenda', (await activeArea()) === FIRST, await activeArea());
+
+  // ── Area pill (narrow window) ─────────────────────────────────────────
+  await resize(1200);
+  await page.waitForFunction(() => innerWidth === 1200);
+  await page.evaluate(() => document.activeElement.blur()); // keyboard focus in the list keeps its menu open
+  await settle();
   await away();
   await settle();
-  check('area pill shows only the current area at rest, menu closed', (await activeArea()) === FIRST && !(await menuOpen()), await activeArea());
+  check('area pill shows only the current area at rest, menu closed', (await areaBtn.isVisible()) && (await activeArea()) === FIRST && !(await menuOpen()), await activeArea());
   await areaBtn.hover();
   await settle();
   check('hover alone does not open the menu (W-16)', !(await menuOpen()));
   await areaBtn.click();
   await settle();
-  const order1 = await menuLabels();
-  check('a click opens the four areas in fixed order', (await menuOpen()) && order1.join() === `${FIRST},Laboratorio,Manejo,Agenda`, order1);
-  await page.keyboard.press('Escape');
-  await away();
-  await goArea(page, 'lab');
-  await away();
-  await areaBtn.click();
-  await settle();
-  const order2 = await menuLabels();
-  check('order does not change with the current area', order2.join() === order1.join() && (await activeArea()) === 'Laboratorio', { order2, now: await activeArea() });
+  check('a click opens the three areas in fixed order', (await menuOpen()) && (await shownAreas()).join() === `${FIRST},Laboratorio,Manejo`, await shownAreas());
   await page.keyboard.press('Escape');
   await away();
   await areaBtn.focus();
@@ -139,6 +150,8 @@ await r.finish('Navigation redesign (board 7)', async () => {
   await away();
   await settle();
   check('a mouse pick closes the menu', !(await menuOpen()) && (await activeArea()) === 'Laboratorio');
+  await resize(1600);
+  await settle();
 
   // ── Rows: same place in every area ────────────────────────────────────
   const rowLab = await rowTabs();
@@ -290,11 +303,7 @@ await r.finish('Navigation redesign (board 7)', async () => {
       await resize(w);
       await settle();
       const f = await fit();
-      await areaBtn.hover();
-      await settle();
-      const o = await fit();
-      await away();
-      check(`${mode} ${w} px: nothing clipped (at rest and with the area menu open)`, !f.clipped.length && f.rowOver <= 0 && !o.clipped.length && o.rowOver <= 0, { rest: f, open: o });
+      check(`${mode} ${w} px: nothing clipped`, !f.clipped.length && f.rowOver <= 0, f);
       await r.shot(page, `${mode}-${w}`);
     }
   }

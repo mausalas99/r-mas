@@ -150,7 +150,7 @@ async function run() {
   timings['launch (fresh install) → onboarding'] = since(t0);
   await page.locator('[data-sync-mode="local"]').click();
   await page.locator('#clinical-onboard-local-confirm-btn').click();
-  await page.locator('.topbar-area-btn').waitFor({ state: 'visible' });
+  await page.locator('.topbar-area').waitFor({ state: 'visible' });
   await dismissLearnHub(page);
   await shot(page, 'onboarded');
   check('fresh install starts with 0 patients', (await sidebarCount(page)) === 0);
@@ -297,7 +297,7 @@ async function run() {
   // ── Boot 2: same userData → data persists ───────────────────────────────
   t0 = performance.now();
   ({ app, page, pageErrors } = await launch());
-  await page.locator('.topbar-area-btn').waitFor({ state: 'visible' });
+  await page.locator('.topbar-area').waitFor({ state: 'visible' });
   timings['launch (with data) → app ready'] = since(t0);
   const onboardAgain = page.locator('#clinical-onboard-local-confirm-btn');
   await onboardAgain.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});

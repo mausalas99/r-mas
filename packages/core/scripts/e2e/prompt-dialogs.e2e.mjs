@@ -56,7 +56,7 @@ await r.finish('prompt() callers use the in-app dialog', async () => {
     }, patch);
   await saveSettings({ extraTemplates: [TEMPLATE] });
   await page.reload();
-  await page.locator('.topbar-area-btn').waitFor({ state: 'visible' });
+  await page.locator('.topbar-area').waitFor({ state: 'visible' });
 
   await goArea(page, 'lab');
   await pasteAndSave(page, fullLabs(A, 'Jan 12 2026 8:00AM'));
@@ -211,7 +211,7 @@ await r.finish('prompt() callers use the in-app dialog', async () => {
   // ── 6. Indicaciones template merge ───────────────────────────────────────
   await saveSettings({ appMode: 'interconsulta' });
   await page.reload();
-  await page.locator('.topbar-area-btn').waitFor({ state: 'visible' });
+  await page.locator('.topbar-area').waitFor({ state: 'visible' });
   await goArea(page, 'nota');
   // No active patient after reload: pick A from the team board.
   await page.getByText(new RegExp('^' + A.name + '$', 'i')).locator('visible=true').first().click();
@@ -246,7 +246,7 @@ await r.finish('prompt() callers use the in-app dialog', async () => {
   check('full backup export wrote a file with the 3 patients', fullPayload?.format === 'r-plus-backup' && fullPayload.data.patients.length === 3, fullPayload?.data?.patients?.length);
   const reloaded = async () => {
     await page.waitForTimeout(1500);
-    await page.locator('.topbar-area-btn').waitFor({ state: 'visible' });
+    await page.locator('.topbar-area').waitFor({ state: 'visible' });
     await goArea(page, 'nota');
     await page.waitForTimeout(500);
   };

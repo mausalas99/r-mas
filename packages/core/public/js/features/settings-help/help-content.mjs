@@ -238,11 +238,11 @@ var HELP_ARTICLES = [
     title: 'Cómo está armada R+',
     keywords: 'estructura pestañas paciente laboratorio manejo agenda resumen clinico salida labs tendencias cultivos censo alta incompleto',
     html:
-      '<p>Cuatro pestañas arriba: <strong>Paciente</strong>, <strong>Laboratorio</strong>, <strong>Manejo</strong> y <strong>Agenda</strong>.</p>' +
+      '<p>Cuatro áreas: <strong>Paciente</strong>, <strong>Laboratorio</strong>, <strong>Manejo</strong> y <strong>Agenda</strong>.</p>' +
       '<ul>' +
       '<li><strong>Paciente</strong> abre en <strong>Resumen</strong>. Grupos: Resumen · Clínico · Salida. Atajo <strong>⌘/Ctrl+1</strong> (repite para ciclar).</li>' +
       '<li><strong>Laboratorio</strong>: Labs · Tendencias · Cultivos. Atajo <strong>⌘/Ctrl+2</strong> (repite para ciclar).</li>' +
-      '<li><strong>Manejo</strong> es la receta hospitalaria (no está dentro de Paciente). <strong>Agenda</strong> concentra procedimientos del turno.</li>' +
+      '<li><strong>Manejo</strong> es la receta hospitalaria (no está dentro de Paciente). <strong>Agenda</strong> concentra procedimientos del turno. Atajo <strong>⌘/Ctrl+4</strong>.</li>' +
       '<li>En <strong>Sala</strong>, la columna izquierda es el <strong>censo</strong>: <strong>+ Nuevo paciente</strong> da de alta; sin cuarto, cama o servicio la tarjeta queda incompleta.</li>' +
       '<li>En <strong>Interconsultas</strong> no hay columna lateral: la pestaña Paciente abre un <strong>tablero de equipos</strong> (guardia, postguardia, activo). Toca un paciente para ver su Resumen; <strong>← Tablero</strong> o <strong>Esc</strong> regresa.</li>' +
       '</ul>'

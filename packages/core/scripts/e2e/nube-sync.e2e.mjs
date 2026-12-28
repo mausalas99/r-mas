@@ -404,7 +404,7 @@ await r.finish('Nube sync: two devices, both ways, offline, restart, delete', as
   // ── Restart A: session remembered, no duplicates ───────────────────────
   await A.app.close();
   let A2 = await launchDevice('a', 3791);
-  const lab2 = A2.page.locator('.topbar-area-btn');
+  const lab2 = A2.page.locator('.topbar-area');
   check('A restarted: no login screen (Recuérdame kept the session)', await until(() => lab2.isVisible(), 30000) && !(await A2.page.locator('[data-sync-mode]').first().isVisible().catch(() => false)));
   await dismissLearnHub(A2.page);
   await goArea(A2.page, 'lab');
@@ -648,7 +648,7 @@ await r.finish('Nube sync: two devices, both ways, offline, restart, delete', as
   await undoBtn.evaluate((el) => el.click());
   await A2.page.locator('.wb-confirm-modal [data-wb-confirm-ok]').click();
   await A2.page.waitForLoadState('domcontentloaded');
-  await A2.page.locator('.topbar-area-btn').waitFor({ timeout: 30000 });
+  await A2.page.locator('.topbar-area').waitFor({ timeout: 30000 });
   await backToLabs(A2.page);
   const aKeepsP4 = await until(async () => patientVisible(A2.page, P4), 30000);
   check('fixes: A keeps P4 after the undo reload (one pull holds delete + undo: pull-apply-state fold)',
@@ -765,7 +765,7 @@ await r.finish('Nube sync: two devices, both ways, offline, restart, delete', as
       if ([...document.querySelectorAll('.toast')].some((t) => /no est[aá]n protegidos/.test(t.textContent))) window.__sawUnprotectedToast = true;
     }).observe(document.body, { childList: true, subtree: true });
   });
-  await A2.page.locator('.topbar-area-btn').waitFor({ timeout: 30000 });
+  await A2.page.locator('.topbar-area').waitFor({ timeout: 30000 });
   await dismissLearnHub(A2.page);
   await openNubePanel(A2.page);
   check('gaps: the owner reconnecting re-encrypts what G left in plaintext (room-dek-migrate backfill)',
@@ -956,7 +956,7 @@ await r.finish('Nube sync: two devices, both ways, offline, restart, delete', as
     check('offline: editing the same Datos field twice does not add queue rows (merged by path: outbox)', q1 === q2, { q1, q2 });
     await A2.app.close();
     A2 = await launchDevice('a', 3791);
-    await A2.page.locator('.topbar-area-btn').waitFor({ timeout: 30000 });
+    await A2.page.locator('.topbar-area').waitFor({ timeout: 30000 });
     await dismissLearnHub(A2.page);
     await A2.page.waitForTimeout(6000);
     check('offline: restarted A (Worker still down) header ⇄ chip is degraded/offline (cloud-sync-status-snapshot)',
@@ -1226,7 +1226,7 @@ await r.finish('Nube sync: two devices, both ways, offline, restart, delete', as
   const D = await launchDevice('d', 3794);
   await D.page.locator('[data-sync-mode="local"]').click();
   await D.page.locator('#clinical-onboard-local-confirm-btn').click();
-  await D.page.locator('.topbar-area-btn').waitFor({ timeout: 15000 });
+  await D.page.locator('.topbar-area').waitFor({ timeout: 15000 });
   await dismissLearnHub(D.page);
   // A device previously configured for a Nube sala, now local-only — the settings row this button drives.
   await D.page.evaluate(() => {

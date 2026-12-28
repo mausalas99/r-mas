@@ -27,7 +27,15 @@ export const FEATURE_HINTS = [
     kind: 'guia',
     title: 'Cambiar de área',
     steps: [
-      { sel: '.topbar-area-btn', text: 'Este botón muestra el área donde estás. Pasa el cursor o púlsalo para cambiar entre <strong>Paciente</strong>, <strong>Laboratorio</strong>, <strong>Manejo</strong> y <strong>Agenda</strong>. Atajo: teclas <strong>1</strong> a <strong>4</strong>.' },
+      { sel: '.topbar-area', text: 'Aquí cambias de área en el paciente abierto: <strong>Paciente</strong>, <strong>Laboratorio</strong> y <strong>Manejo</strong>. Atajo: <strong>⌘1</strong> a <strong>⌘3</strong> (Ctrl en Windows).' },
+    ],
+  },
+  {
+    id: 'g-sala',
+    kind: 'guia',
+    title: 'Toda la sala',
+    steps: [
+      { sel: '#ward-menu-btn, #ward-nav:not([hidden])', text: 'Lo que es de todos los pacientes está aquí. Abre la <strong>Agenda</strong> de la sala.' },
     ],
   },
   {
@@ -354,7 +362,7 @@ function placeBubble() {
   // Area pill or a tab in its menu: sit beside the menu, never over the tabs it drops down.
   const area = flow.el.closest('.topbar-area');
   const menu = area && area.querySelector('.app-tabs');
-  if (menu) {
+  if (menu && getComputedStyle(menu).position === 'absolute') {
     const a = area.getBoundingClientRect();
     top = r.top;
     left = Math.max(r.right, a.left + menu.offsetWidth) + 12;

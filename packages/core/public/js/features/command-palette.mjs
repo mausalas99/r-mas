@@ -197,6 +197,11 @@ function renderResults(query) {
   });
 }
 
+function openPatient(id) {
+  selectPatient(id);
+  document.dispatchEvent(new Event('rpc:patient-open')); // leaves the cards board or a ward screen
+}
+
 function executeItem(item) {
   closeCommandPalette();
   if (item.kind === 'action') {
@@ -212,11 +217,11 @@ function executeItem(item) {
     return;
   }
   if (item.kind === 'patient') {
-    selectPatient(item.patientId);
+    openPatient(item.patientId);
     return;
   }
   if (item.kind === 'patient-section') {
-    selectPatient(item.patientId);
+    openPatient(item.patientId);
     if (typeof window.switchInnerTab === 'function') window.switchInnerTab(item.section);
   }
 }

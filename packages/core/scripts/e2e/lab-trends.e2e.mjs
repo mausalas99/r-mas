@@ -1206,7 +1206,7 @@ await r.finish('Lab trend arrows + Tendencias', async () => {
   await app.close();
   ({ app, page, pageErrors } = await r.launch());
   detail = page.locator('#tend-detail-backdrop'); // the old one points at the closed window
-  await page.locator('.topbar-area-btn').waitFor({ state: 'visible', timeout: 30000 });
+  await page.locator('.topbar-area').waitFor({ state: 'visible', timeout: 30000 });
   await dismissLearnHub(page);
   await openPatient(page, P);
   await goArea(page, 'lab');

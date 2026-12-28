@@ -170,7 +170,7 @@ export async function styleChecks(page, r) {
   await sidebar([]);
 
   // Real pointer: hover tints, press shrinks a little, and the size stays.
-  const target = page.locator('.topbar-area-btn').first();
+  const target = page.locator('.btn-patient-filters');
   const size0 = await target.boundingBox();
   await target.hover(); await wait(page, 250);
   const tint = await target.evaluate((e) => getComputedStyle(e).boxShadow);

@@ -132,7 +132,7 @@ async function closeToasts(page) {
 async function admitDemoPatient(page) {
   await page.locator('[data-sync-mode="local"]').click();
   await page.locator('#clinical-onboard-local-confirm-btn').click();
-  await page.locator('.topbar-area-btn').waitFor({ state: 'visible' });
+  await page.locator('.topbar-area').waitFor({ state: 'visible' });
   const hub = page.locator('#learn-hub-backdrop.open');
   await hub.waitFor({ state: 'visible', timeout: 4000 }).catch(() => {});
   if (await hub.count()) await page.keyboard.press('Escape');

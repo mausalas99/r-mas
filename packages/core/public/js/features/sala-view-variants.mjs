@@ -206,6 +206,11 @@ function wire() {
       openLabsUpdate();
     }
   });
+  // Paciente elegido fuera de las tarjetas (buscador, Inicio de turno): se abre, no queda tapado por ellas.
+  document.addEventListener('rpc:patient-open', function () {
+    home = false;
+    syncSalaView();
+  });
   // Esc en la vista de un paciente → vuelve a las tarjetas, si nada más usó la tecla.
   document.addEventListener('keydown', function (ev) {
     if (ev.key !== 'Escape' || ev.defaultPrevented || home || !isCards()) return;

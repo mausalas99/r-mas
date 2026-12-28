@@ -140,6 +140,8 @@ await r.finish('Feature hints: open by themselves, flows in place, remembered', 
   // Fresh install: «Cambiar de área» (g-areas) opens first; «Entendido» closes it and g-labs follows.
   check('g-areas opens first on the area pill', await visible(bubbleOf(page, 'g-areas'), 8000));
   await bubbleOf(page, 'g-areas').locator('.fh-next').click();
+  check('g-sala follows on «Toda la sala»', await visible(bubbleOf(page, 'g-sala'), 8000));
+  await bubbleOf(page, 'g-sala').locator('.fh-next').click();
   // Then the first labs «Guía» hint opens by itself on the Laboratorio tab, no click needed.
   check('g-labs opens by itself on the Laboratorio tab', await visible(bubbleOf(page, 'g-labs'), 8000) &&
     (await page.locator('#apptab-lab.fh-target').count()) === 1);
@@ -187,7 +189,7 @@ await r.finish('Feature hints: open by themselves, flows in place, remembered', 
 
   await app.close();
   ({ app, page, pageErrors } = await r.launch());
-  await page.locator('.topbar-area-btn').waitFor({ state: 'visible' });
+  await page.locator('.topbar-area').waitFor({ state: 'visible' });
   const after = await done(page);
   check('finished hints survive a restart', after.includes('g-labs'), after);
   // The hint layer is live once any hint opens; g-labs must never be the one.

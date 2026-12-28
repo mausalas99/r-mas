@@ -19,7 +19,7 @@ const NOTE_SMALL = 'margin:10px 0 0;font-size:12px;color:var(--text-muted);';
 
 const QUICK_ROUTE = {
   map_tabs: () => (
-    <p style={MAIN}>Ruta rápida: arriba están <strong>Paciente</strong>, <strong>Laboratorio</strong>, <strong>Manejo</strong> y <strong>Agenda</strong>, en una sola píldora; pasa el cursor para verlas todas. Luego das de alta y procesas labs.</p>
+    <p style={MAIN}>Ruta rápida: arriba están <strong>Paciente</strong>, <strong>Laboratorio</strong> y <strong>Manejo</strong>. La <strong>Agenda</strong> abre con <strong>⌘/Ctrl+4</strong>. Luego das de alta y procesas labs.</p>
   ),
   map_add_patient: () => (
     <p style={MAIN}><strong>+ Nuevo paciente</strong> da de alta. Completa cuarto, cama y servicio para que la tarjeta no quede incompleta. En el siguiente paso procesas labs demo.</p>
@@ -45,7 +45,7 @@ const STEPS = {
   map_tabs: ({ mod, dense }) => dense ? (
     <p style={MAIN}>En <strong>Guardia</strong> el centro es un <strong>resumen</strong> del paciente. Pulsa un bloque o usa <strong>{`${mod}+1…4`}</strong> para abrir el detalle en vista <strong>Normal</strong> (repite el número para ciclar subvistas).</p>
   ) : (
-    <p style={MAIN}>Arriba: <strong>Paciente</strong>, <strong>Laboratorio</strong>, <strong>Manejo</strong> y <strong>Agenda</strong>, en una sola píldora que muestra dónde estás; pasa el cursor para ver las demás. <strong>{`${mod}+1…4`}</strong> cambia de pestaña. <strong>{`Repite ${mod}+1`}</strong> cicla Resumen → Clínico → Salida; <strong>{`repite ${mod}+2`}</strong> cicla Labs → Tendencias → Cultivos.</p>
+    <p style={MAIN}>Arriba: <strong>Paciente</strong>, <strong>Laboratorio</strong> y <strong>Manejo</strong>. <strong>{`${mod}+1…3`}</strong> cambia de área y <strong>{`${mod}+4`}</strong> abre la <strong>Agenda</strong>. <strong>{`Repite ${mod}+1`}</strong> cicla Resumen → Clínico → Salida; <strong>{`repite ${mod}+2`}</strong> cicla Labs → Tendencias → Cultivos.</p>
   ),
   map_add_patient: () => <p style={MAIN}><strong>+ Nuevo paciente</strong> da de alta al censo. También puedes agregar desde un laboratorio procesado. Nombre y registro bastan para empezar; cuarto, cama y servicio cierran el censo.</p>,
   map_incomplete: () => <p style={MAIN}>Sin <strong>cuarto</strong>, <strong>cama</strong> o <strong>servicio</strong> la tarjeta queda <strong>incompleta</strong>. Completa esos campos aquí (o al tocar la tarjeta marcada). Con <strong>Nube</strong> el alta se comparte con el equipo.</p>,
@@ -146,7 +146,7 @@ const STEPS = {
   ),
   sala_agenda: ({ mod }) => (
     <>
-      <p style={MAIN}>La pestaña <strong>Agenda</strong> (arriba) concentra <strong>procedimientos programados</strong> del servicio: cirugías, estudios y pendientes del turno, enlazados al paciente cuando aplica.</p>
+      <p style={MAIN}>La <strong>Agenda</strong> concentra <strong>procedimientos programados</strong> del servicio: cirugías, estudios y pendientes del turno, enlazados al paciente cuando aplica.</p>
       <p style={NOTE}>Atajos: <strong>{`${mod}+4`}</strong> abre Agenda (repite para semana actual) · <strong>{`${mod}+[ / ]`}</strong> semana anterior/siguiente. Con <strong>Nube</strong> se comparte en la sala.</p>
     </>
   ),

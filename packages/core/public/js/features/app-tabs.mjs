@@ -313,6 +313,8 @@ if (typeof document !== 'undefined') {
   var list = document.getElementById('app-main-tablist');
   if (!list) return;
   var order = isMobileWeb() ? ['nota', 'lab'] : ['nota', 'lab', 'med', 'agenda'];
+  // Navigation D: Agenda is in the ward row, not in this list.
+  if (document.getElementById('ward-nav')) order = order.filter(function (t) { return t !== 'agenda'; });
   list.addEventListener('keydown', function (e) {
     if (!isAppTabNavKey(e.key)) return;
     var cur = rt.getActiveAppTab() === 'lan' ? 'lab' : rt.getActiveAppTab();

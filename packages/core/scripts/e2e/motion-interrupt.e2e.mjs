@@ -241,7 +241,7 @@ await r.finish('Interrupted motion', async () => {
     const look = () => { if (document.documentElement?.classList.contains('clinical-onboarding-active')) window.__setup += 1; requestAnimationFrame(look); };
     look();
   });
-  await page.reload(); await page.locator('.topbar-area-btn').waitFor(); await page.waitForTimeout(3500);
+  await page.reload(); await page.locator('.topbar-area').waitFor(); await page.waitForTimeout(3500);
   const setup = await page.evaluate(() => ({ frames: window.__setup, list: document.getElementById('patient-sidebar').getBoundingClientRect().width > 0 }));
   r.check('start: with the profile already set, the setup page never covers the patient list', setup.frames === 0 && setup.list, setup);
 });

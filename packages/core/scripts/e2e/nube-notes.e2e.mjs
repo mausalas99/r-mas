@@ -265,7 +265,7 @@ await r.finish('Nube notes: nota + indicaciones sync, last write wins, restart, 
   // ── Restart B: the note stays after the first pull ─────────────────────
   await B.app.close();
   const B2 = await launchDevice('b', 3792);
-  await until(() => B2.page.locator('.topbar-area-btn').isVisible(), 30000);
+  await until(() => B2.page.locator('.topbar-area').isVisible(), 30000);
   await dismissLearnHub(B2.page);
   await B2.page.waitForTimeout(6000); // first pull after boot: a partial payload must not wipe the note
   if (!(await B2.page.locator('#ic-board-mount').isVisible().catch(() => false))) await setMode(B2.page, 'interconsulta');

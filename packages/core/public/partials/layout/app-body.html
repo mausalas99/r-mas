@@ -39,6 +39,19 @@
     </div>
   </aside>
 
+  <!-- Navigation D: ward-nav.mjs moves these to the top bar and over the patient list. -->
+  <button type="button" class="ward-menu-btn" id="ward-menu-btn" popovertarget="ward-menu" hidden>Toda la sala</button>
+  <div id="ward-menu" class="ward-menu" popover="auto" aria-label="Toda la sala">
+    <button type="button" data-ward-go="agenda">Agenda</button>
+  </div>
+  <div id="ward-nav" class="ward-nav" hidden>
+    <button type="button" class="ward-tab" data-ward-go="back" hidden>‹ Paciente</button>
+    <div class="ward-tabs" role="tablist" aria-label="Toda la sala">
+      <button type="button" class="ward-tab" role="tab" data-ward-go="camas" data-sv-home="" aria-selected="false">Camas</button>
+      <button type="button" class="ward-tab" role="tab" data-ward-go="agenda" aria-controls="appcontent-agenda" aria-selected="false">Agenda</button>
+    </div>
+  </div>
+
   <div class="main-col">
     <div id="lan-connection-banner" class="lan-connection-banner" role="status" aria-live="polite" hidden>
       <span id="lan-connection-banner-text" class="lan-connection-banner-text">Sin conexión a Nube. La sincronización de sala puede estar limitada hasta reconectar en ⇄.</span>
