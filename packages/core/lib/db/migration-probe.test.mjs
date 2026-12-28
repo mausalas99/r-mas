@@ -61,7 +61,7 @@ describe('migration-probe', () => {
   it('probeMigrationNeeded is false after migration artifacts exist', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rplus-probe-done-'));
     try {
-      finalizeLegacyMigrationArtifacts(dir, FIXTURE_SNAPSHOT);
+      finalizeLegacyMigrationArtifacts(dir);
       const probe = probeMigrationNeeded({ userDataPath: dir, lsSnapshot: FIXTURE_SNAPSHOT });
       assert.equal(probe.needed, false);
     } finally {
@@ -87,7 +87,35 @@ describe('migration-probe', () => {
     }
   });
 
-  it('runLegacyMigrationIfNeeded imports data and writes backups', async () => {
+  it('opening the database empties old plaintext copies once it holds the data', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rplus-empty-'));
+    const copies = [hostMigratedPath(dir), lsMigratedExportPath(dir)];
+    const write = () => copies.forEach((p) => fs.writeFileSync(p, '{"patients":[{"id":"p1"}]}', 'utf8'));
+    const sizes = () => copies.map((p) => fs.statSync(p).size);
+    const mgr = createDbManager({ userDataPath: dir, safeStorage: mockSafe, getClientId: () => 'probe-test' });
+    try {
+      write();
+      await mgr.unlockWithKeyHex('cd'.repeat(32));
+      assert.ok(sizes().every((n) => n > 2), 'empty database: the copies may be the only data');
+
+      mgr
+        .getDb()
+        .prepare(`INSERT INTO clinical_blob (blob_key, json, updated_at) VALUES ('patients', '[]', datetime('now'))`)
+        .run();
+      await mgr.unlockWithKeyHex('cd'.repeat(32));
+      assert.deepEqual(sizes(), [2, 2]);
+      assert.equal(probeMigrationNeeded({ userDataPath: dir, lsSnapshot: FIXTURE_SNAPSHOT }).needed, false);
+
+      fs.rmSync(copies[0]);
+      await mgr.unlockWithKeyHex('cd'.repeat(32));
+      assert.equal(fs.existsSync(copies[0]), false, 'does not create a missing marker');
+    } finally {
+      mgr.lock();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('runLegacyMigrationIfNeeded imports data and writes empty markers', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rplus-migrate-run-'));
     const hostState = {
       version: 2,
@@ -118,6 +146,9 @@ describe('migration-probe', () => {
       assert.equal(fs.existsSync(hostJsonPath(dir)), false);
       assert.equal(fs.existsSync(hostMigratedPath(dir)), true);
       assert.equal(fs.existsSync(lsMigratedExportPath(dir)), true);
+      // The markers stay, the patients do not: both files are plain text on disk.
+      assert.equal(fs.statSync(hostMigratedPath(dir)).size, 2);
+      assert.equal(fs.statSync(lsMigratedExportPath(dir)).size, 2);
 
       const db = mgr.getDb();
       assert.ok(db.prepare("SELECT 1 FROM clinical_blob WHERE blob_key = 'patients'").get());

@@ -6,6 +6,7 @@ import { releaseArchivedTeamPatients } from './clinical-access-rotation-migrate-
 import { promoteDueStagedTeams } from './clinical-access-rotation-month.mjs';
 import { appendAuditInTransaction } from './forensic-audit.mjs';
 import { clinicalDbPath } from './db-path.mjs';
+import { emptyLegacyPlaintextBackups } from './migration-probe.mjs';
 import { loadNativeDatabase } from './native-load.mjs';
 import {
   deriveRecoveryWrappingKeyHex,
@@ -132,6 +133,11 @@ export async function openDatabaseConnection(ctx, { keyHex } = {}) {
     // App start: next month's staged teams go live once their month has begun.
     promoteDueStagedTeams(conn);
   } catch (_e) { void _e; }
+  try {
+    emptyLegacyPlaintextBackups(deps.userDataPath, conn);
+  } catch (legacyErr) {
+    console.error('[db] could not empty the old plaintext copies:', legacyErr?.message);
+  }
   deps.setDb(conn);
   deps.setState('unlocked');
   deps.setActiveKeyHex(keyHex || null);

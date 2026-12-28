@@ -91,30 +91,33 @@ export function readTeamCodeHash(userDataPath, hostStateObject) {
 }
 
 /**
+ * The two `.migrated.backup` files only mark that the migration ran; nothing reads their
+ * content, and it was patients in plain text. Empty them once the encrypted database holds
+ * the data. Keep the files: without them R+ would ask for the migration again.
  * @param {string} userDataPath
- * @param {Record<string, unknown>} lsSnapshot
+ * @param {import('better-sqlite3').Database} db
  */
-export function finalizeLegacyMigrationArtifacts(userDataPath, lsSnapshot) {
+export function emptyLegacyPlaintextBackups(userDataPath, db) {
+  const found = [hostMigratedPath(userDataPath), lsMigratedExportPath(userDataPath)].filter(
+    (file) => fs.existsSync(file) && fs.statSync(file).size > 2
+  );
+  if (!found.length || !db.prepare('SELECT 1 FROM clinical_blob LIMIT 1').get()) return;
+  for (const file of found) fs.writeFileSync(file, '{}', 'utf8');
+}
+
+/**
+ * Leaves empty markers, never the migrated data (see emptyLegacyPlaintextBackups).
+ * @param {string} userDataPath
+ */
+export function finalizeLegacyMigrationArtifacts(userDataPath) {
   const hostPath = hostJsonPath(userDataPath);
   const hostBackup = hostMigratedPath(userDataPath);
   if (fs.existsSync(hostPath) && !fs.existsSync(hostBackup)) {
     fs.renameSync(hostPath, hostBackup);
+    fs.writeFileSync(hostBackup, '{}', 'utf8');
   }
   const exportPath = lsMigratedExportPath(userDataPath);
-  if (!fs.existsSync(exportPath)) {
-    fs.writeFileSync(
-      exportPath,
-      JSON.stringify(
-        {
-          exportedAt: new Date().toISOString(),
-          lsSnapshot: lsSnapshot || {},
-        },
-        null,
-        2
-      ),
-      'utf8'
-    );
-  }
+  if (!fs.existsSync(exportPath)) fs.writeFileSync(exportPath, '{}', 'utf8');
   return Object.keys(LS_KEY_TO_BLOB);
 }
 
@@ -168,6 +171,6 @@ export async function runLegacyMigrationIfNeeded({ dbManager, userDataPath, lsSn
     );
   });
 
-  const clearKeys = finalizeLegacyMigrationArtifacts(userDataPath, lsSnapshot);
+  const clearKeys = finalizeLegacyMigrationArtifacts(userDataPath);
   return { migrated: true, clearKeys };
 }
