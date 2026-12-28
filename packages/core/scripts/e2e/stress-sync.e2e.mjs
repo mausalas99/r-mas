@@ -49,7 +49,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRun, dismissLearnHub, closeToasts, pasteAndSave, pasteAndProcess, openPatient, goArea, acceptAbxDias, addEstadoMed } from './harness.mjs';
-import { startWorker, stopWorker, nubeDevices, onboardNube, patientVisible, until, openNubePanel } from './nube-worker.mjs';
+import { startWorker, stopWorker, nubeDevices, onboardNube, patientVisible, until, openNubePanel, pickThisMonth } from './nube-worker.mjs';
 import { fullLabs, header, TABLE } from './some-fixtures.mjs';
 
 const tag = Date.now().toString(36).slice(-6);
@@ -204,6 +204,7 @@ await r.finish('Nube sync + bad timing: volume, big note, same-patient edits, of
   await A.page.locator('#btn-clinical-team-create-open').click();
   await A.page.locator('#clinical-team-create-name').fill('EQUIPO DEMO SYNC');
   await A.page.locator('#clinical-team-create-sala').selectOption('Sala 1').catch(() => {});
+  await pickThisMonth(A.page);
   await A.page.locator('#clinical-team-create-form [type="submit"]').click();
   await B.page.getByRole('button', { name: 'Abrir Equipo' }).click();
   const joinBtn = B.page.getByRole('button', { name: 'Unirme' });
@@ -354,6 +355,7 @@ await r.finish('Nube sync + bad timing: volume, big note, same-patient edits, of
     await C.page.locator('#btn-clinical-team-create-open').click();
     await C.page.locator('#clinical-team-create-name').fill('EQUIPO DEMO OTRO');
     await C.page.locator('#clinical-team-create-sala').selectOption('Sala 1').catch(() => {});
+    await pickThisMonth(C.page);
     await C.page.getByRole('button', { name: 'Crear equipo vacío' }).last().click();
     await C.page.getByText('Equipo vacío creado').first().waitFor({ timeout: 20000 });
     step = 'C makes the second team active';

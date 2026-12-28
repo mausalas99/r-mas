@@ -33,7 +33,7 @@
  *   npm run e2e:nube-notes
  */
 import { createRun, dismissLearnHub, closeToasts, pasteAndSave, openPatient, goArea, waitForBoot } from './harness.mjs';
-import { startWorker, nubeDevices, onboardNube, d1Query, patientVisible, until, BASE, openNubePanel } from './nube-worker.mjs';
+import { startWorker, nubeDevices, onboardNube, d1Query, patientVisible, until, BASE, openNubePanel, pickThisMonth } from './nube-worker.mjs';
 import { fullLabs } from './some-fixtures.mjs';
 
 // STAGING_URL=https://rplus-sync-staging.<acct>.workers.dev runs the same scenario on staging (never live).
@@ -138,6 +138,7 @@ await r.finish('Nube notes: nota + indicaciones sync, last write wins, restart, 
   await A.page.locator('#btn-clinical-team-create-open').click();
   await A.page.locator('#clinical-team-create-name').fill(TEAM);
   await A.page.locator('#clinical-team-create-sala').selectOption(SALA).catch(() => {});
+  await pickThisMonth(A.page);
   await A.page.locator('#clinical-team-create-form [type="submit"]').click();
   if (STAGING) await B.page.waitForTimeout(10000); // A's team takes a moment to publish on staging
   await B.page.getByRole('button', { name: 'Abrir Equipo' }).click();

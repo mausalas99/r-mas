@@ -57,7 +57,7 @@
  *     - an uncaught page error on either device
  */
 import { createRun, dismissLearnHub, closeToasts, pasteAndSave, openPatient, goArea, acceptAbxDias } from './harness.mjs';
-import { startWorker, stopWorker, d1Query, nubeDevices, onboardNube, roomMeta, patientVisible, flat, until, BASE, PASSWORD, openNubePanel, openConexion, closeConexion, tapNet, netBlock, patientIdOf, deleteCard, clinicalOpsOf, createTeam, backToLabs} from './nube-worker.mjs';
+import { startWorker, stopWorker, d1Query, nubeDevices, onboardNube, roomMeta, patientVisible, flat, until, BASE, PASSWORD, openNubePanel, openConexion, closeConexion, tapNet, netBlock, patientIdOf, deleteCard, clinicalOpsOf, createTeam, backToLabs, pickThisMonth} from './nube-worker.mjs';
 import { fullLabs, gas } from './some-fixtures.mjs';
 import { decodeRoomState } from '../../cloud/sync-worker/src/crypto-at-rest.js';
 import { joinCoreState } from '../../cloud/sync-worker/src/room-state-shard.js';
@@ -177,6 +177,7 @@ await r.finish('Nube sync: two devices, both ways, offline, restart, delete', as
   check('A: «Crear equipo» sala select lists every ward (cloud-census-sala-push cross-sala routing)',
     CLOUD_SALAS.every((s) => teamSalaOptions.includes(s)), teamSalaOptions);
   await A.page.locator('#clinical-team-create-sala').selectOption('Sala 1').catch(() => {});
+  await pickThisMonth(A.page);
   await A.page.locator('#clinical-team-create-form [type="submit"]').click();
   await r.shot(A.page, 'a-team-created');
   await B.page.getByRole('button', { name: 'Abrir Equipo' }).click();
@@ -741,6 +742,7 @@ await r.finish('Nube sync: two devices, both ways, offline, restart, delete', as
   // G cannot open the encrypted team list without the key, so it makes its own team.
   await G.page.locator('#btn-clinical-team-create-open').click();
   await G.page.locator('#clinical-team-create-name').fill('EQUIPO DEMO GOLF');
+  await pickThisMonth(G.page);
   await G.page.locator('#clinical-team-create-form [type="submit"]').click();
   await until(async () => !(await G.page.locator('#clinical-teams-backdrop.open').count()) && !(await G.page.locator('#connection-dropdown.open').count()), 8000, 100);
   await backToLabs(G.page);

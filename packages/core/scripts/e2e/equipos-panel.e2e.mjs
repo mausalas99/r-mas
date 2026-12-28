@@ -34,7 +34,7 @@
  *     - an uncaught page error
  */
 import { createRun, closeToasts } from './harness.mjs';
-import { startWorker, nubeDevices, onboardNube, openNubeView, until, flat } from './nube-worker.mjs';
+import { startWorker, nubeDevices, onboardNube, openNubeView, until, flat, pickThisMonth } from './nube-worker.mjs';
 
 const tag = Date.now().toString(36).slice(-6);
 const R2 = { username: `demo_r2_${tag}`, name: 'Dr. Demo Día', rank: 'R2' };
@@ -107,6 +107,7 @@ await r.finish('Equipo panel: pick a published team, then the joined view', asyn
   await createOpen.click();
   check('R2: «Crear equipo» opens its dialog', await until(() => A.page.locator('#clinical-team-create-panel[open]').isVisible(), 4000));
   await A.page.locator('#clinical-team-create-name').fill(TEAM);
+  await pickThisMonth(A.page);
   await A.page.locator('#clinical-team-create-form [type="submit"]').click();
 
   const B = await launchDevice('b', 3792);

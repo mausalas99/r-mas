@@ -7,7 +7,7 @@
  * reaches B, a lab set pasted on B reaches A, no uncaught page error.
  */
 import { createRun, dismissLearnHub, closeToasts, goArea } from './harness.mjs';
-import { nubeDevices, onboardNube, roomMeta, patientVisible, until } from './nube-worker.mjs';
+import { nubeDevices, onboardNube, roomMeta, patientVisible, until, pickThisMonth } from './nube-worker.mjs';
 import { fullLabs, gas } from './some-fixtures.mjs';
 import { pasteAndSave } from './harness.mjs';
 
@@ -43,6 +43,7 @@ await r.finish('Nube on staging: two devices, both ways', async () => {
   await A.page.locator('#btn-clinical-team-create-open').click();
   await A.page.locator('#clinical-team-create-name').fill('EQUIPO DEMO ALFA');
   await A.page.locator('#clinical-team-create-sala').selectOption(SALA).catch(() => {});
+  await pickThisMonth(A.page);
   await A.page.locator('#clinical-team-create-form [type="submit"]').click();
   await B.page.getByRole('button', { name: 'Abrir Equipo' }).click();
   const joinBtn = B.page.getByRole('button', { name: 'Unirme' });

@@ -13,7 +13,7 @@
  *   node scripts/e2e/nube-notes-ic.e2e.mjs   (or: npm run e2e:nube-notes-ic)
  */
 import { createRun, dismissLearnHub, closeToasts, pasteAndSave, openPatient, goArea, waitForBoot, midweek, pinClock } from './harness.mjs';
-import { startWorker, nubeDevices, onboardNube, patientVisible, roomMeta, d1Query, until, BASE } from './nube-worker.mjs';
+import { startWorker, nubeDevices, onboardNube, patientVisible, roomMeta, d1Query, until, BASE, pickThisMonth } from './nube-worker.mjs';
 import { fullLabs } from './some-fixtures.mjs';
 import { OLDER_DEMO_SOME_LAB_REPORT } from '../../public/js/tour-demo-some-lab.mjs';
 
@@ -124,6 +124,7 @@ await r.finish('Nube notes IC: estado actual + nota + indicaciones A→B (sala I
   await A.page.locator('#btn-clinical-team-create-open').click();
   await A.page.locator('#clinical-team-create-name').fill(TEAM);
   await A.page.locator('#clinical-team-create-sala').selectOption(SALA).catch(() => {});
+  await pickThisMonth(A.page);
   await A.page.locator('#clinical-team-create-form [type="submit"]').click();
   await B.page.getByRole('button', { name: 'Abrir Equipo' }).click();
   const joinBtn = B.page.locator('div:has(.clinical-teams-join-btn)', { hasText: TEAM }).last().locator('.clinical-teams-join-btn').first();

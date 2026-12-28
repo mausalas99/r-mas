@@ -572,7 +572,7 @@ await r.finish('Nota de evolución + Indicaciones: profile, census dx, rows, Wor
   // ── IC teams made through Nube (local Worker, same pattern as nube-sync) ─
   // One R2 in Interconsultas makes the guardia team, then a second IC team.
   // New teams start in this rotation, so the second one shows on the board.
-  const { startWorker, nubeDevices, onboardNube, openNubeView, flat } = await import('./nube-worker.mjs');
+  const { startWorker, nubeDevices, onboardNube, openNubeView, flat, pickThisMonth } = await import('./nube-worker.mjs');
   check('local Worker answers /ping', await startWorker());
   const icDev = await nubeDevices(r)('ic', 3793);
   const { page: ic } = icDev;
@@ -589,6 +589,7 @@ await r.finish('Nota de evolución + Indicaciones: profile, census dx, rows, Wor
     await ic.locator('#clinical-team-create-sala').selectOption('Interconsultas');
     await ic.locator('#clinical-team-create-name').fill(name);
     await ic.locator('#clinical-team-create-day').selectOption(letter);
+    await pickThisMonth(ic);
     await ic.locator('#clinical-team-create-form [type="submit"]').click();
     await until(async () => !(await ic.locator('#clinical-teams-backdrop.open').count()) && !(await ic.locator('#connection-dropdown.open').count()), 8000, 100);
     await ic.locator('#btn-connection-dropdown-close').click().catch(() => {});

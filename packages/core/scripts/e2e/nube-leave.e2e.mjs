@@ -9,7 +9,7 @@
  *   - the leave is undone at the next app start (stored-token resume re-joins the room)
  */
 import { createRun, dismissLearnHub, closeToasts, goArea } from './harness.mjs';
-import { startWorker, d1Query, nubeDevices, onboardNube, roomMeta, until, BASE } from './nube-worker.mjs';
+import { startWorker, d1Query, nubeDevices, onboardNube, roomMeta, until, BASE, pickThisMonth } from './nube-worker.mjs';
 
 const tag = Date.now().toString(36).slice(-6);
 const r = createRun('nube-leave');
@@ -42,6 +42,7 @@ await r.finish('Nube leave: team and sala', async () => {
   await A.page.locator('#btn-clinical-team-create-open').click();
   await A.page.locator('#clinical-team-create-name').fill('EQUIPO DEMO ALFA');
   await A.page.locator('#clinical-team-create-sala').selectOption('Sala 1').catch(() => {});
+  await pickThisMonth(A.page);
   await A.page.locator('#clinical-team-create-form [type="submit"]').click();
 
   const G = await launchDevice('g', 3797);

@@ -24,7 +24,7 @@
  *     the keying (B never saw it)
  */
 import { createRun, closeToasts } from './harness.mjs';
-import { startWorker, nubeDevices, onboardNube, roomMeta, until, BASE, openNubePanel } from './nube-worker.mjs';
+import { startWorker, nubeDevices, onboardNube, roomMeta, until, BASE, openNubePanel, pickThisMonth } from './nube-worker.mjs';
 
 globalThis.__RPC_CLOUD_MOBILE_APP_VERSION__ = '8.6.2';
 const { createCloudSyncApi } = await import('../../public/js/features/cloud-sync/api-client.mjs');
@@ -104,6 +104,7 @@ async function createTeam(page, name) {
   await until(() => page.locator('#clinical-team-create-panel[open]').isVisible(), 4000);
   await page.locator('#clinical-team-create-name').fill(name);
   await page.locator('#clinical-team-create-sala').selectOption('Sala 1').catch(() => {});
+  await pickThisMonth(page);
   await page.locator('#clinical-team-create-form [type="submit"]').click();
   await page.waitForTimeout(1500);
   await closeToasts(page);

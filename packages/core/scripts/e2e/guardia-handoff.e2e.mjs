@@ -49,7 +49,7 @@
  *     - an uncaught page error on either device
  */
 import { createRun, dismissLearnHub, closeToasts, pasteAndSave, openPatient, repoRoot, goArea } from './harness.mjs';
-import { startWorker, nubeDevices, onboardNube, openNubeView, patientVisible, until, BASE } from './nube-worker.mjs';
+import { startWorker, nubeDevices, onboardNube, openNubeView, patientVisible, until, BASE, pickThisMonth } from './nube-worker.mjs';
 import { fullLabs } from './some-fixtures.mjs';
 import path from 'node:path';
 
@@ -121,6 +121,7 @@ await r.finish('Guardia handoff: R2 → on-call R1 over Nube, both ways, restart
   // The R2 must NOT be on call today (the form defaults to A, which is today's R2 letter on days 1, 7, 13…): then the entrega suggests the on-call R1.
   const r2Off = activeCycleLetterForDate('Sala', 'R2', new Date()) === 'B' ? 'C' : 'B';
   await A.page.locator('#clinical-team-create-day').selectOption(r2Off);
+  await pickThisMonth(A.page);
   await A.page.locator('#clinical-team-create-form [type="submit"]').click();
   await B.page.getByRole('button', { name: 'Abrir Equipo' }).click();
   const joinBtn = B.page.getByRole('button', { name: 'Unirme' });

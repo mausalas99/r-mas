@@ -19,7 +19,7 @@
  *   node scripts/e2e/nube-join-code.e2e.mjs
  */
 import { createRun, closeToasts, dismissLearnHub, pasteAndSave, goArea } from './harness.mjs';
-import { startWorker, stopWorker, nubeDevices, onboardNube, roomMeta, patientVisible, until, BASE, openNubePanel } from './nube-worker.mjs';
+import { startWorker, stopWorker, nubeDevices, onboardNube, roomMeta, patientVisible, until, BASE, openNubePanel, pickThisMonth } from './nube-worker.mjs';
 import { fullLabs } from './some-fixtures.mjs';
 
 const tag = Date.now().toString(36).slice(-6);
@@ -46,6 +46,7 @@ await r.finish('Nube: join by code pulls what happened while away', async () => 
   await A.page.locator('#btn-clinical-team-create-open').click();
   await A.page.locator('#clinical-team-create-name').fill('EQUIPO DEMO CODIGO');
   await A.page.locator('#clinical-team-create-sala').selectOption('Sala 1').catch(() => {});
+  await pickThisMonth(A.page);
   await A.page.locator('#clinical-team-create-form [type="submit"]').click();
   await B.page.getByRole('button', { name: 'Abrir Equipo' }).click();
   const joinTeam = B.page.getByRole('button', { name: 'Unirme' });

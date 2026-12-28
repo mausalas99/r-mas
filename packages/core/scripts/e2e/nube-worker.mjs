@@ -229,11 +229,14 @@ export const deleteCard = async (page, p) => {
 };
 export const clinicalOpsOf = (page) => page.evaluate(() => window.electronAPI.dbClinicalOpsExport({})).then((res) => res?.snapshot || res || {});
 /** Conexión › Opciones › Equipo › «Crear equipo» (⇄ can open a quick-look popover first: openConexion rides it out). */
+/** «Crear equipo» offers next month in the last 5 days of a month; a next-month team takes no patients today. */
+export const pickThisMonth = (page) => page.locator('#clinical-team-create-rotation').selectOption('current');
 export const createTeam = async (page, name, sala = 'Sala 1') => {
   await openConexion(page, 'equipo');
   await page.locator('#btn-clinical-team-create-open').click();
   await page.locator('#clinical-team-create-name').fill(name);
   await page.locator('#clinical-team-create-sala').selectOption(sala).catch(() => {});
+  await pickThisMonth(page);
   await page.locator('#clinical-team-create-form [type="submit"]').click();
 };
 export const backToLabs = async (page) => {

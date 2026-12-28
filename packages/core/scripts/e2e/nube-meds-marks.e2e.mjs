@@ -17,7 +17,7 @@
  *   node scripts/e2e/nube-meds-marks.e2e.mjs
  */
 import { createRun, closeToasts, waitForBoot, pasteAndSave, openPatient, goArea, acceptAbxDias } from './harness.mjs';
-import { startWorker, nubeDevices, onboardNube, roomMeta, patientVisible, until, BASE, tapNet, netBlock, backToLabs } from './nube-worker.mjs';
+import { startWorker, nubeDevices, onboardNube, roomMeta, patientVisible, until, BASE, tapNet, netBlock, backToLabs, pickThisMonth } from './nube-worker.mjs';
 import { fullLabs } from './some-fixtures.mjs';
 
 const tag = Date.now().toString(36).slice(-6);
@@ -50,6 +50,7 @@ await r.finish('Nube Meds marks: two devices, mark, undo, offline merge, hidden,
   await A.page.locator('#btn-clinical-team-create-open').click();
   await A.page.locator('#clinical-team-create-name').fill(TEAM);
   await A.page.locator('#clinical-team-create-sala').selectOption('Sala 2').catch(() => {});
+  await pickThisMonth(A.page);
   await A.page.locator('#clinical-team-create-form [type="submit"]').click();
   await B.page.getByRole('button', { name: 'Abrir Equipo' }).click();
   const join = B.page.getByRole('button', { name: 'Unirme' }).first();

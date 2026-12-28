@@ -12,7 +12,7 @@
  *   - an uncaught page error
  */
 import { createRun, closeToasts } from './harness.mjs';
-import { startWorker, nubeDevices, onboardNube, openNubeView, until } from './nube-worker.mjs';
+import { startWorker, nubeDevices, onboardNube, openNubeView, until, pickThisMonth } from './nube-worker.mjs';
 
 const tag = Date.now().toString(36).slice(-6);
 const R1 = { username: `demo_r1_${tag}`, name: 'Dra. Demo Líder', rank: 'R1' };
@@ -33,6 +33,7 @@ await r.finish('R1 leads teams; R2 joins two of them', async () => {
     await A.page.locator('#btn-clinical-team-create-open').click();
     await until(() => A.page.locator('#clinical-team-create-panel[open]').isVisible(), 4000);
     await A.page.locator('#clinical-team-create-name').fill(name);
+    await pickThisMonth(A.page);
     await A.page.locator('#clinical-team-create-form [type="submit"]').click();
     // Wait for the real state, not a fixed 1500 ms: the form closed, the team is listed, the «crear» button is back.
     const created = await until(async () => !(await A.page.locator('#clinical-team-create-panel[open]').isVisible())

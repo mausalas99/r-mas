@@ -47,7 +47,7 @@
  *   npm run e2e:agenda
  */
 import { createRun, dismissLearnHub, closeToasts, pasteAndSave, openPatient, goArea } from './harness.mjs';
-import { startWorker, nubeDevices, onboardNube, patientVisible, until, BASE } from './nube-worker.mjs';
+import { startWorker, nubeDevices, onboardNube, patientVisible, until, BASE, pickThisMonth } from './nube-worker.mjs';
 import { fullLabs } from './some-fixtures.mjs';
 
 const tag = Date.now().toString(36).slice(-6);
@@ -173,6 +173,7 @@ await r.finish('Agenda: week board, new/edit/delete, two devices over Nube, rest
   await A.page.getByRole('button', { name: 'Abrir Equipo' }).click();
   await A.page.locator('#btn-clinical-team-create-open').click();
   await A.page.locator('#clinical-team-create-name').fill('EQUIPO DEMO AGENDA');
+  await pickThisMonth(A.page);
   await A.page.locator('#clinical-team-create-form [type="submit"]').click();
   await B.page.getByRole('button', { name: 'Abrir Equipo' }).click();
   const joinBtn = B.page.getByRole('button', { name: 'Unirme' });

@@ -15,7 +15,7 @@
  *   - the same registro under two patient ids does not resolve to one id on the peer
  */
 import { createRun, closeToasts, pasteAndSave, openPatient, goArea, acceptAbxDias } from './harness.mjs';
-import { startWorker, nubeDevices, onboardNube, roomMeta, patientVisible, flat, until, BASE, openConexion, closeConexion, tapNet, netBlock, patientIdOf, deleteCard, clinicalOpsOf, createTeam, backToLabs} from './nube-worker.mjs';
+import { startWorker, nubeDevices, onboardNube, roomMeta, patientVisible, flat, until, BASE, openConexion, closeConexion, tapNet, netBlock, patientIdOf, deleteCard, clinicalOpsOf, createTeam, backToLabs, pickThisMonth} from './nube-worker.mjs';
 import { fullLabs } from './some-fixtures.mjs';
 
 const tag = Date.now().toString(36).slice(-6);
@@ -46,6 +46,7 @@ await r.finish('Nube sync merge: two devices, per-key clocks, unions, leave tomb
   await A.page.locator('#btn-clinical-team-create-open').click();
   await A.page.locator('#clinical-team-create-name').fill(TEAMS.alfa);
   await A.page.locator('#clinical-team-create-sala').selectOption('Sala 2').catch(() => {});
+  await pickThisMonth(A.page);
   await A.page.locator('#clinical-team-create-form [type="submit"]').click();
   await B.page.getByRole('button', { name: 'Abrir Equipo' }).click();
   const joinBtn = B.page.getByRole('button', { name: 'Unirme' });

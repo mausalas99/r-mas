@@ -51,7 +51,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { createRun, onboardLocalOnly, closeToasts, pasteAndSave, openPatient, dismissLearnHub, until, goArea } from './harness.mjs';
-import { startWorker, stopWorker, nubeDevices, onboardNube, patientVisible, BASE } from './nube-worker.mjs';
+import { startWorker, stopWorker, nubeDevices, onboardNube, patientVisible, BASE, pickThisMonth } from './nube-worker.mjs';
 import { fullLabs } from './some-fixtures.mjs';
 
 const P1 = { exp: '7000601-1', name: 'DEMO PENDIENTE UNO', room: '501' };
@@ -577,6 +577,7 @@ await r.finish('Pendientes: add, dates, priority, edit, listo/deshacer, delete, 
   await A.page.getByRole('button', { name: 'Abrir Equipo' }).click();
   await A.page.locator('#btn-clinical-team-create-open').click();
   await A.page.locator('#clinical-team-create-name').fill('EQUIPO DEMO PENDIENTES');
+  await pickThisMonth(A.page);
   await A.page.locator('#clinical-team-create-form [type="submit"]').click();
   await B.page.getByRole('button', { name: 'Abrir Equipo' }).click();
   const joinBtn = B.page.getByRole('button', { name: 'Unirme' });

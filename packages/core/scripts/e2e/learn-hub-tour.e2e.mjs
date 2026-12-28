@@ -30,7 +30,7 @@
  *   npm run e2e:learn-hub-tour
  */
 import { createRun, onboardLocalOnly, closeToasts, until, pasteAndSave, goArea, dismissLearnHub, midweek, pinClock } from './harness.mjs';
-import { startWorker, stopWorker, nubeDevices, onboardNube, BASE } from './nube-worker.mjs';
+import { startWorker, stopWorker, nubeDevices, onboardNube, BASE, pickThisMonth } from './nube-worker.mjs';
 import { header, TABLE } from './some-fixtures.mjs';
 
 const r = createRun('learn-hub-tour');
@@ -115,6 +115,7 @@ await r.finish('Learn Hub: guardia-v7 track, gating, progress, tour demo data', 
   await page.getByRole('button', { name: 'Abrir Equipo' }).click();
   await page.locator('#btn-clinical-team-create-open').click();
   await page.locator('#clinical-team-create-name').fill('EQUIPO DEMO TOUR');
+  await pickThisMonth(page);
   await page.locator('#clinical-team-create-form [type="submit"]').click();
   await page.waitForTimeout(1500);
   await closeToasts(page);
