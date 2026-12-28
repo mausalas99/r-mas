@@ -71,7 +71,7 @@ export function listEntregaTargets(rank, teams, users, salaDeficit, opts = {}) {
   const joinedTeams = currentUserId ? getJoinedTeams(teamList, currentUserId) : [];
 
   if (rankNorm === 'R3') return listEntregaTargetsR3(all, teamList, now);
-  if (rankNorm === 'R2') return listEntregaTargetsR2(all, teamList, now);
+  if (rankNorm === 'R2') return listEntregaTargetsR2(all, teamList, joinedTeams, now);
   if (rankNorm === 'R1') return listEntregaTargetsR1(all, teamList, joinedTeams, now);
 
   return { flow: 'generic', targets: all };

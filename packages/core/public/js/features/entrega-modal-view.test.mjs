@@ -1,4 +1,4 @@
-import test, { mock } from 'node:test';
+import test, { describe, it, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { loadJsx } from './preact-view-test-helpers.mjs';
@@ -7,6 +7,7 @@ import {
   handoffFieldsFromContext, vitalsUiFromPlan, vitalsPlanFromUi, handoffContextFromFields, withVasoDefaults,
   initialVitalsPlan, defaultProcedureTimeHHmm,
 } from './entrega-modal-state.mjs';
+import { listEntregaTargets } from './clinical-entrega/clinical-entrega-targets.mjs';
 
 // Markup the string builders in entrega-modal-ui/* and the static form in root.html wrote before the port,
 // captured on the synthetic inputs under OLD.cases (no real patients).
@@ -116,4 +117,26 @@ test('state helpers: handoff round trip, vaso defaults, vitals UI round trip and
   off.until.interval.on = false;
   assert.equal(vitalsPlanFromUi(off).frequency.untilTime ?? null, null);
   assert.equal(initialVitalsPlan({}).frequency.hours, 2);
+});
+
+describe('listEntregaTargets for an R2', () => {
+  const user = (user_id, rank) => ({ user_id, username: user_id, rank });
+  const users = [user('r2', 'R2'), user('r1a', 'R1'), user('r1b', 'R1'), user('r1off', 'R1'), user('r1far', 'R1'), user('r4', 'R4')];
+  const team = (team_id, sala, onCall, memberIds) => ({
+    team_id,
+    sala,
+    service: 'Sala',
+    guardia_today: { user_id: onCall },
+    members: users.filter((u) => memberIds.includes(u.user_id)),
+  });
+  const ids = (teams) => listEntregaTargets('R2', teams, users, false, { currentUserId: 'r2' }).targets.map((u) => u.user_id);
+
+  it('offers every R1 on call in the ward, after the R4s, and no other R1', () => {
+    const teams = [
+      team('t1', 'Sala 1', 'r1a', ['r2', 'r1a', 'r1off']),
+      team('t2', 'Sala 1', 'r1b', ['r1b']),
+      team('t3', 'Sala 2', 'r1far', ['r1far']),
+    ];
+    assert.deepEqual(ids(teams), ['r4', 'r1a', 'r1b']);
+  });
 });
