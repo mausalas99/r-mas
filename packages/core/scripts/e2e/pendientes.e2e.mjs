@@ -134,10 +134,13 @@ async function row(page, text) {
   return page.locator(`.wb-todo-row[data-e2e-row="${text}"]:visible`).first();
 }
 
+// A closed window stays in the page, inert, while it fades out: match only the live one.
+const ADD_MODAL = '.wb-scrim:not([inert]) .wb-todo-add-modal';
+
 /** "+ Pendiente" → text, priority, optional due (picker) → Agregar. */
 async function addPendiente(page, { text, prio = 'MEDIA', due = null, remind = false }) {
   await page.locator('.todo-toolbar-add-btn:visible').click();
-  const m = page.locator('.wb-todo-add-modal');
+  const m = page.locator(ADD_MODAL);
   await m.locator('.wb-todo-add-text').fill(text);
   for (let i = 0; i < 3 && !new RegExp(prio, 'i').test(await m.locator('.todo-prio-label').textContent()); i += 1) {
     await m.locator('.todo-prio-chip').click();
@@ -170,7 +173,7 @@ await r.finish('Pendientes: add, dates, priority, edit, listo/deshacer, delete, 
 
   // ── Add: empty text refused, Escape adds nothing ──────────────────────
   await page.locator('.todo-toolbar-add-btn:visible').click();
-  const m = page.locator('.wb-todo-add-modal');
+  const m = page.locator(ADD_MODAL);
   // The form body is a lazy import: wait for it (allInnerTexts does not wait).
   await m.locator('.wb-todo-add-label').first().waitFor({ state: 'visible' });
   const addLabels = await m.locator('.wb-todo-add-label').allInnerTexts();
@@ -429,7 +432,7 @@ await r.finish('Pendientes: add, dates, priority, edit, listo/deshacer, delete, 
     rowOf(s, EARLY)?.vence === dueText(day(2, 10)).replace(/ 10:00$/, '') && early.due.trim() === dueText(day(2, 10)) && /^23:59/.test(rowOf(s, HC2)?.vence || ''),
     { row: rowOf(s, EARLY)?.vence, picked: early.due, hoy: rowOf(s, HC2)?.vence });
   await pg.locator('.todo-toolbar-add-btn:visible').click();
-  const mm = pg.locator('.wb-todo-add-modal');
+  const mm = pg.locator(ADD_MODAL);
   await mm.locator('.todo-due-preset-chip').first().waitFor({ state: 'visible' });
   const chipLabels = (await mm.locator('.todo-due-preset-chip').allInnerTexts()).map((t) => t.trim());
   check('quick chips read Hoy 18:00, Mañana 08:00, En 3 h, En 24 h', JSON.stringify(chipLabels) === JSON.stringify(['Hoy 18:00', 'Mañana 08:00', 'En 3 h', 'En 24 h']), chipLabels);

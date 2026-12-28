@@ -62,7 +62,8 @@ await r.finish('prompt() callers use the in-app dialog', async () => {
   await pasteAndSave(page, fullLabs(A, 'Jan 12 2026 8:00AM'));
   await pasteAndSave(page, fullLabs(B, 'Jan 12 2026 9:00AM'));
 
-  const dialog = page.locator('.wb-confirm-modal[role="dialog"]');
+  // A closed dialog stays in the page, inert, while it fades out: match only the live one.
+  const dialog = page.locator('.wb-scrim:not([inert]) .wb-confirm-modal[role="dialog"]');
   const input = dialog.locator('[data-wb-confirm-input]');
   const toastText = async (re) => {
     const t = page.locator('.toast', { hasText: re });
