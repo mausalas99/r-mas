@@ -2,6 +2,7 @@
 // only patients / lab sets written after `since`, plus those the client lacks.
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { handleSync } from './sync.js';
 import { PULL_REVISION_GAP } from './pull-strategy.js';
 import { sqliteD1, seedUser } from './test-sqlite-d1.mjs';
@@ -85,5 +86,41 @@ describe('catch-up snapshot with patientsDelta=1', () => {
     const res = await pull(ctx, since, '&labsHave=p1,p2&patientsDelta=1');
     assert.ok(res.state.tombstones.p2, 'tombstone sent');
     assert.ok(!res.state.entries.some((e) => e.id === 'p2'));
+  });
+});
+
+describe('rooms.storage_bytes matches the stored rows', () => {
+  const sizes = (ctx) => {
+    const n = (sql) => Number(ctx.d1.sqlite.prepare(sql).get().n || 0);
+    const real = ['room_state', 'room_state_patients', 'room_state_labs', 'room_state_lab_sets'].reduce(
+      (sum, table) => sum + n(`SELECT SUM(length(ciphertext)) AS n FROM ${table}`),
+      0
+    );
+    return { real, counter: n('SELECT storage_bytes AS n FROM rooms') };
+  };
+  const tombOp = (pid) => {
+    const updatedAt = at();
+    return { path: `tombstones/${pid}`, value: { deletedAt: updatedAt }, updatedAt, actorId: 'u1' };
+  };
+
+  it('takes the lab bytes off when a push only deletes patients', async () => {
+    const ctx = await setup();
+    await push(ctx, [entryOp('p1', 'a'), entryOp('p2', 'b')]);
+    await push(ctx, [labOp('p1', 's1'), labOp('p1', 's2'), labOp('p2', 's3')]);
+    await push(ctx, [tombOp('p1')]);
+    const { real, counter } = sizes(ctx);
+    assert.equal(counter, real);
+    await push(ctx, [noteOp('p2', 'c')]);
+    const after = sizes(ctx);
+    assert.equal(after.counter, after.real);
+  });
+
+  it('the recount script repairs a wrong total', async () => {
+    const ctx = await setup();
+    await push(ctx, [entryOp('p1', 'a'), labOp('p1', 's1')]);
+    ctx.d1.sqlite.exec('UPDATE rooms SET storage_bytes = 52428800');
+    ctx.d1.sqlite.exec(readFileSync(new URL('../maintenance/recount-storage-bytes.sql', import.meta.url), 'utf8'));
+    const { real, counter } = sizes(ctx);
+    assert.equal(counter, real);
   });
 });

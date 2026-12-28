@@ -8,8 +8,10 @@ export const QUOTAS = {
   maxLivePatients: 300,
   maxTombstones: 100,
   tombstoneMaxAgeDays: 14,
-  storageSoftBytes: 25 * 1024 * 1024,
-  storageHardBytes: 50 * 1024 * 1024,
+  /** Raised 12/2026 (was 25/50 MB). A full snapshot loads the whole room into
+   * one 128 MB isolate, so check that before going higher. */
+  storageSoftBytes: 50 * 1024 * 1024,
+  storageHardBytes: 100 * 1024 * 1024,
   maxRoomsCreatedPerUser: 10,
   noteMaxBytes: 256 * 1024,
   /** Raised 8/2026: real labSidecars batches were hitting ~350KB per op

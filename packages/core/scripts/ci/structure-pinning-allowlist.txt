@@ -18,3 +18,5 @@ scripts/publish-module.test.mjs
 # Reads the shipped .docx templates (data files, not source). Flagged only
 # because it require()s ./shared.js; its assertions run the generators.
 lib/doc-generators/template-tags.test.js
+# Runs the SQL file against a test database, does not check its text.
+cloud/sync-worker/src/sync-catchup-snapshot.test.mjs

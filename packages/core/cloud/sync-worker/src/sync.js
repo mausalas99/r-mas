@@ -959,7 +959,6 @@ async function handleMutations(request, env, db, roomId, ctx = undefined) {
   // own RPC (BLOBs go over the wire as JSON digit-lists) fails outright with
   // a "Failed to parse body as JSON" error whose message IS that huge dump.
   const { lwwOps, sidecarOps } = partitionSyncOps(ops);
-  const hasLabSidecarOps = lwwOps.some((op) => String(op?.path || '').startsWith('labSidecars/'));
   // Lab bytes per patient the commit diffs: touched sets + tombstoned patients.
   const labPatientIds = [
     ...new Set([
@@ -969,7 +968,8 @@ async function handleMutations(request, env, db, roomId, ctx = undefined) {
   ];
   // A bigger bulk push falls back to the full read (D1 bound-param cap).
   const labLoadOpts = {
-    skipLabShards: !hasLabSidecarOps,
+    // A delete-only push needs the sizes too, or the room total never goes down.
+    skipLabShards: !labPatientIds.length,
     labBytesOnly: true,
     labPatientIds: labPatientIds.length <= LAB_FILTER_MAX_IDS ? labPatientIds : undefined,
   };
