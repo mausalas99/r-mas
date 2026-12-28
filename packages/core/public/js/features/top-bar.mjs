@@ -115,8 +115,7 @@ function buildAreaPill(tablist) {
   // A pick (mouse or key) folds the menu again, even if keyboard focus had opened it.
   tablist.addEventListener('click', function (e) {
     close();
-    // Areas shown by name (navigation D): there is no menu to fold, the arrow keys go on from here.
-    if (e.detail && btn.getClientRects().length && wrap.contains(document.activeElement)) document.activeElement.blur();
+    if (e.detail && wrap.contains(document.activeElement)) document.activeElement.blur();
   });
   wrap.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
@@ -162,8 +161,7 @@ function makeRoom(header, row) {
   function labels() {
     var most = 0;
     row.querySelectorAll('.exp-group-pill').forEach(function (el) { most = Math.max(most, el.querySelectorAll('.exp-group-section').length); });
-    // Navigation D shows the three areas by name, so the full labels need a wider window.
-    var short = innerWidth < (document.documentElement.classList.contains('ward-nav-on') ? 1500 : 1440) || most >= 4;
+    var short = innerWidth < 1440 || most >= 4;
     var seg = document.getElementById('header-mode-seg');
     var segInHeader = !!seg && header.contains(seg);
     var els = Array.prototype.slice.call(row.querySelectorAll('.exp-group-section, .exp-group-name'));

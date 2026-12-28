@@ -1,7 +1,7 @@
 /**
  * Navigation D (owner pick 2026-12-28): the top bar is the open patient, the
- * whole ward lives in one place: Agenda, from «Toda la sala» over the patient
- * list or from the tabs of the cards board.
+ * Agenda belongs to the whole ward: a button beside Censo, or a tab of the
+ * cards board.
  *
  * Nothing here stores where the user is. The row is painted from what is
  * already on screen: the active area (`agenda`), `body[data-sala-home]` (cards
@@ -90,29 +90,32 @@ function onRowKey(row, ev) {
   next.focus();
 }
 
+/** The area pill opens on hover (CSS): fold it after a pick, and never leave it open behind the pointer. */
+function wireAreaHover(area) {
+  area.querySelector('#app-main-tablist').addEventListener('click', function (ev) {
+    if (ev.detail) area.classList.add('is-picked'); // a mouse pick, not a shortcut
+  });
+  area.addEventListener('pointerleave', function () {
+    area.classList.remove('is-picked', 'is-open');
+    area.querySelector('.topbar-area-btn').setAttribute('aria-expanded', 'false');
+  });
+}
+
 export function mountWardNav() {
   var row = document.getElementById('ward-nav');
-  var menu = document.getElementById('ward-menu');
   var nav = document.querySelector('.topbar-nav');
-  var sidebarHead = document.querySelector('#patient-sidebar .sidebar-header');
-  if (!row || !menu || !nav || !sidebarHead || isMobileWeb()) return;
+  var censo = document.getElementById('btn-export-censo-header');
+  if (!row || !nav || !censo || isMobileWeb()) return;
   document.documentElement.classList.add('ward-nav-on');
   nav.prepend(row);
-  var opener = document.getElementById('ward-menu-btn');
-  sidebarHead.after(opener);
-  opener.hidden = false;
-  opener.addEventListener('click', function () {
-    var r = opener.getBoundingClientRect();
-    menu.style.left = r.left + 'px';
-    menu.style.top = r.bottom + 4 + 'px';
-    menu.style.minWidth = r.width + 'px';
-  });
-  [row, menu].forEach(function (host) {
+  wireAreaHover(nav.querySelector('.topbar-area'));
+  var agenda = document.getElementById('ward-agenda-btn');
+  censo.before(agenda);
+  agenda.hidden = false;
+  [row, agenda].forEach(function (host) {
     host.addEventListener('click', function (ev) {
       var btn = ev.target.closest('[data-ward-go]');
-      if (!btn) return;
-      if (host === menu) menu.hidePopover();
-      GO[btn.dataset.wardGo]();
+      if (btn) GO[btn.dataset.wardGo]();
     });
   });
   row.addEventListener('keydown', function (ev) { onRowKey(row, ev); });

@@ -33,9 +33,9 @@ export const FEATURE_HINTS = [
   {
     id: 'g-sala',
     kind: 'guia',
-    title: 'Toda la sala',
+    title: 'Agenda de la sala',
     steps: [
-      { sel: '#ward-menu-btn, #ward-nav:not([hidden])', text: 'Lo que es de todos los pacientes está aquí. Abre la <strong>Agenda</strong> de la sala.' },
+      { sel: '#ward-agenda-btn, #ward-nav:not([hidden])', text: 'Aquí abres la <strong>Agenda</strong> de toda la sala. Atajo: <strong>⌘4</strong> (Ctrl en Windows).' },
     ],
   },
   {

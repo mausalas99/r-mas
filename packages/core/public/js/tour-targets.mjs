@@ -114,7 +114,7 @@ const TARGETS = {
   },
   sala_agenda: {
     appTab: 'agenda',
-    selector: '#ward-nav [data-ward-go="agenda"], #apptab-agenda, #appcontent-agenda .rpc-proc-agenda-root',
+    selector: '#ward-nav [data-ward-go="agenda"], #ward-agenda-btn, #apptab-agenda, #appcontent-agenda .rpc-proc-agenda-root',
     focus: false,
     spotlightClass: 'tour-spotlight-action',
   },

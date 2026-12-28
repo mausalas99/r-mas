@@ -15,13 +15,11 @@
 }
 
 .ward-nav[hidden],
-.ward-tab[hidden],
-.ward-menu-btn[hidden] {
+.ward-tab[hidden] {
   display: none;
 }
 
-.ward-tab,
-.ward-menu-btn {
+.ward-tab {
   height: 32px;
   padding: 0 12px;
   border: 0;
@@ -35,9 +33,7 @@
   cursor: pointer;
 }
 
-.ward-tab:hover,
-.ward-menu-btn:hover,
-.ward-menu button:hover {
+.ward-tab:hover {
   background: var(--state-hover-bg);
   color: var(--text);
 }
@@ -47,67 +43,29 @@
   color: var(--color-accent-soft-text);
 }
 
-.ward-tab:focus-visible,
-.ward-menu-btn:focus-visible,
-.ward-menu button:focus-visible {
+.ward-tab:focus-visible {
   outline: 2px solid var(--action);
   outline-offset: 2px;
 }
 
-/* The way in, over the patient list */
-.ward-menu-btn {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin: 0 12px 8px;
-  border: 1px solid var(--border);
-  color: var(--text);
-}
-
-.ward-menu-btn::after {
-  content: "";
-  width: 6px;
-  height: 6px;
-  margin-top: -4px;
-  border: solid currentColor;
-  border-width: 0 1.5px 1.5px 0;
-  transform: rotate(45deg);
-}
-
-.ward-menu {
-  position: fixed;
-  inset: auto;
-  margin: 0;
-  padding: 4px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface);
-  box-shadow: var(--elev-overlay);
-}
-
-.ward-menu:popover-open {
-  display: grid;
-  gap: 4px;
-}
-
-.ward-menu button {
-  height: 36px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 8px;
+/* As quiet as the search button beside it */
+#ward-agenda-btn {
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
+  min-height: 34px;
+  border-color: transparent;
   background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
+  box-shadow: none;
 }
 
-/* Guardia has no top-bar tabs, so no ward screens either */
-html:not(.ui-density-normal) .ward-menu-btn {
+#ward-agenda-btn:hover {
+  background: var(--state-hover-bg);
+}
+
+/* The ward row already has its Agenda tab. Guardia has no top-bar tabs, so no Agenda either. */
+body[data-ward-row] #ward-agenda-btn,
+html:not(.ui-density-normal) #ward-agenda-btn {
   display: none;
 }
 
@@ -117,62 +75,15 @@ html.ward-nav-on body[data-ward-row] .topbar-nav > :is(.topbar-area, .topbar-l2)
   display: none;
 }
 
+/* The closed pill opens under the pointer (owner 2026-12-28). A pick folds it until the pointer leaves. */
+html.ward-nav-on .topbar-area:hover:not(.is-picked) .app-tabs {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+
 /* Agenda takes the room of the board */
 body[data-ward] #sala-view-home,
 body[data-ward] #sala-view-rail {
   display: none !important; /* both set display with an id + state selector */
-}
-
-/* Wide window: the three areas by name. Narrow: the pill with its menu, as before. */
-@media (min-width: 1280px) {
-  html.ward-nav-on .topbar-area-btn {
-    display: none;
-  }
-
-  html.ward-nav-on .topbar-nav .topbar-area .app-tabs {
-    position: static;
-    flex-direction: row;
-    gap: 0;
-    min-width: 0;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    box-shadow: none;
-    opacity: 1;
-    visibility: visible;
-    transform: none;
-  }
-
-  html.ward-nav-on .topbar-nav .topbar-area .app-tabs::before,
-  html.ward-nav-on .topbar-nav .topbar-area .app-tab::after {
-    display: none;
-  }
-
-  html.ward-nav-on .topbar-nav .topbar-area .app-tab {
-    justify-content: center;
-    width: auto;
-    height: 32px;
-    padding: 0 8px;
-    border-radius: var(--radius-pill);
-  }
-}
-
-/* 1280 px is the size the app opens at: every tab still fits, Pendientes included */
-@media (min-width: 1280px) and (max-width: 1319px) {
-  html.ward-nav-on .topbar-nav {
-    gap: 4px;
-  }
-
-  html.ward-nav-on .topbar-nav .topbar-area .app-tab {
-    padding: 0 6px;
-  }
-
-  /* Icon only, its name stays for the tooltip and screen readers */
-  html.ward-nav-on body > header #btn-export-censo-header {
-    width: 34px;
-    padding: 0;
-    gap: 0;
-    justify-content: center;
-    font-size: 0;
-  }
 }

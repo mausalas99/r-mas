@@ -325,14 +325,14 @@ export async function hoverClinicoPill(page) {
 
 export async function goArea(page, id) {
   const tab = page.locator(`#apptab-${id}`);
-  // Navigation D (R+): Agenda is a ward screen. Leave it by «‹ Paciente», enter it by the ward row or menu.
+  // Navigation D (R+): Agenda is a ward screen. Leave it by «‹ Paciente», enter it by the ward row or the button beside Censo.
   const back = page.locator('#ward-nav [data-ward-go="back"]');
   if (id !== 'agenda' && (await back.count()) && (await back.isVisible())) { await back.click(); await back.waitFor({ state: 'hidden' }); }
   if (await tab.evaluate((el) => el.classList.contains('active'))) return;
   if (id === 'agenda' && (await back.count())) {
     const inRow = page.locator('#ward-nav [data-ward-go="agenda"]');
     if (await inRow.isVisible()) await inRow.click();
-    else { await page.locator('#ward-menu-btn').click(); await page.locator('#ward-menu [data-ward-go="agenda"]').click(); }
+    else await page.locator('#ward-agenda-btn').click();
     await page.locator('#appcontent-agenda').evaluate((el) => Promise.all(el.getAnimations().map((x) => x.finished))).catch(() => {});
     return;
   }
@@ -341,9 +341,9 @@ export async function goArea(page, id) {
     await page.keyboard.press(`ControlOrMeta+${{ nota: 1, lab: 2, med: 3 }[id]}`);
     return;
   }
-  // The area menu opens on a click, not on hover (W-16).
+  // The area menu opens on a click in every app (R+ also opens it on hover).
   // Check the open class, not visibility: a closing menu still looks visible while it fades out.
-  const pill = page.locator('.topbar-area-btn'); // hidden in a wide window with navigation D: the areas show by name
+  const pill = page.locator('.topbar-area-btn');
   if ((await pill.isVisible()) && !(await page.locator('.topbar-area.is-open').count())) await pill.click();
   await tab.click();
   // Let the area panel finish its slide-in before the next click lands on it.
