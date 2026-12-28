@@ -34,7 +34,9 @@ async function runNubePatientReconcile(_reason) {
       if (!runtime) runtime = await autostartCloudSyncIfConfigured();
       if (!runtime || typeof runtime.syncCycle !== 'function') return;
       await runtime.syncCycle();
-      await refreshClinicalPatientListForScope({ allowLanPull: false });
+      // Not refreshClinicalPatientListForScope: when a refresh asked for this pull, that call
+      // returns the same pending refresh, and the two wait on each other forever.
+      await reloadScopeAndPatientList({ allowLanPull: false });
     } catch {
       /* Nube optional */
     }
@@ -107,29 +109,30 @@ export async function ensureElevatedWardCensusOnDevice(options = {}) {
   );
 }
 
+async function reloadScopeAndPatientList(opts) {
+  if (isDbMode()) {
+    await fetchClinicalTeamsFromDb();
+    await fetchClinicalScopeContextFromDb();
+  }
+  await ensureTeamAssignedPatientsOnDevice({
+    allowLanPull: opts.allowLanPull !== false,
+    lanPullDelayMs: opts.lanPullDelayMs,
+  });
+  if (typeof document === 'undefined') return;
+  try {
+    const mod = await import('../features/patients.mjs');
+    if (typeof mod.renderPatientList === 'function') {
+      mod.renderPatientList({ silent: true });
+    }
+  } catch { /* patients UI optional */ }
+}
+
 /** Reload teams + scope from DB and re-filter the patient sidebar (LAN join / team roster). */
 export async function refreshClinicalPatientListForScope(options) {
   if (!clinicalSessionContext.user?.user_id) return;
   if (refreshClinicalPatientListForScopeInFlight) return refreshClinicalPatientListForScopeInFlight;
-  const opts = options || {};
   setRefreshClinicalPatientListForScopeInFlight(
-    (async function () {
-      if (isDbMode()) {
-        await fetchClinicalTeamsFromDb();
-        await fetchClinicalScopeContextFromDb();
-      }
-      await ensureTeamAssignedPatientsOnDevice({
-        allowLanPull: opts.allowLanPull !== false,
-        lanPullDelayMs: opts.lanPullDelayMs,
-      });
-      if (typeof document === 'undefined') return;
-      try {
-        const mod = await import('../features/patients.mjs');
-        if (typeof mod.renderPatientList === 'function') {
-          mod.renderPatientList({ silent: true });
-        }
-      } catch { /* patients UI optional */ }
-    })().finally(function () {
+    reloadScopeAndPatientList(options || {}).finally(function () {
       setRefreshClinicalPatientListForScopeInFlight(null);
     })
   );
