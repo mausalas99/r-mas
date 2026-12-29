@@ -238,7 +238,7 @@ var HELP_ARTICLES = [
     title: 'Cómo está armada R+',
     keywords: 'estructura pestañas paciente laboratorio manejo agenda resumen clinico salida labs tendencias cultivos censo alta incompleto',
     html:
-      '<p>Cuatro áreas: <strong>Paciente</strong>, <strong>Laboratorio</strong>, <strong>Manejo</strong> y <strong>Agenda</strong>.</p>' +
+      '<p>Tres áreas del paciente: <strong>Paciente</strong>, <strong>Laboratorio</strong> y <strong>Manejo</strong>. La <strong>Agenda</strong> es de toda la sala.</p>' +
       '<ul>' +
       '<li><strong>Paciente</strong> abre en <strong>Resumen</strong>. Grupos: Resumen · Clínico · Salida. Atajo <strong>⌘/Ctrl+1</strong> (repite para ciclar).</li>' +
       '<li><strong>Laboratorio</strong>: Labs · Tendencias · Cultivos. Atajo <strong>⌘/Ctrl+2</strong> (repite para ciclar).</li>' +

@@ -279,6 +279,10 @@ function initHeaderModeSegInteractions() {
   var seg = document.getElementById('header-mode-seg');
   if (!seg) return;
   seg.setAttribute('aria-expanded', 'false');
+  // Focus keeps it open: after a mouse pick, the next press would fold it and slide its neighbours from under the pointer.
+  seg.addEventListener('click', function (ev) {
+    if (ev.detail) document.activeElement.blur();
+  });
   document.addEventListener('click', function (ev) {
     if (!seg.classList.contains('is-expanded')) return;
     if (seg.contains(ev.target)) return;

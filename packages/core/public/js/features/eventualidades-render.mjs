@@ -239,6 +239,7 @@ function normalizeEventualidadesStore(store) {
 }
 
 function refreshTendenciasAfterEventualidades() {
+  if (typeof document !== 'undefined') document.dispatchEvent(new Event('rpc:eventualidades-changed')); // Historia shows the same events
   if (typeof document === 'undefined') return;
   const onTend = typeof rt.getActiveInner === 'function' && rt.getActiveInner() === 'tend';
   if (

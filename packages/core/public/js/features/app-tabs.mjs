@@ -295,6 +295,7 @@ export function switchAppTab(tab) {
   refreshEaCopyFabVisibility();
   if (tab === 'med') rt.setMedTabAttention(false);
   syncHeaderContext(rt);
+  document.dispatchEvent(new Event('rpc:app-tab'));
   schedulePostAppTabSwitch(tab, prevAppTab);
 }
 

@@ -16,7 +16,7 @@ const view = await loadJsx(import.meta.url, `export { nextButtonMode } from './t
 const text = (h) => h.replace(/<[^>]*>/g, ' ').replace(/&gt;/g, '>').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
 const LIVESYNC = '<strong>R+ Cloud</strong> (icono <strong>⇄</strong> / Wi‑Fi junto a Ajustes)';
 const MOBILE = 'La app móvil (iPad/Safari) muestra tablero de guardia y expediente esencial; no incluye Ajustes, exportaciones Word ni todas las pestañas de escritorio.';
-const STEP_IDS = ['map_tabs', 'ic_exports', 'livesync_desktop', 'wrap', 'lab_parse'];
+const STEP_IDS = ['map_tabs', 'ic_exports', 'livesync_desktop', 'wrap', 'lab_parse', 'sala_pedidos', 'sala_infecciones', 'sala_servicio', 'sala_resumen_mas'];
 
 for (const id of STEP_IDS) {
   test(`fundamentos step ${id} renders a body`, () => {

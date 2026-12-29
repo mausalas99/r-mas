@@ -84,7 +84,7 @@ button.rpc-date-field__trigger.profile-input {
   min-width: 0;
 }
 
-.rpc-time-picker__select {
+.rpc-time-picker .rpc-time-picker__select { /* beats «.field-group select», which cut the numbers */
   flex: 1 1 0;
   min-width: 3.25rem;
   box-sizing: border-box;

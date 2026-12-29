@@ -13,7 +13,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { until, removeTempDir, closeToasts, dismissLearnHub, goArea } from './harness.mjs';
+import { until, removeTempDir, closeToasts, dismissLearnHub, goArea, confirmPatientDelete } from './harness.mjs';
 export { until };
 
 // Always core's Worker, also when E2E_APP_ROOT points the app at HF or Neumo
@@ -225,7 +225,7 @@ export const deleteCard = async (page, p) => {
   const card = page.locator('.patient-card, [class*=patient-card]', { has: page.locator(`.p-name[title*="${p.exp}"]`) }).first();
   await card.hover();
   await card.locator('.btn-delete-card').click();
-  await page.locator('.wb-confirm-modal [data-wb-confirm-ok]').click();
+  await confirmPatientDelete(page);
 };
 export const clinicalOpsOf = (page) => page.evaluate(() => window.electronAPI.dbClinicalOpsExport({})).then((res) => res?.snapshot || res || {});
 /** Conexión › Opciones › Equipo › «Crear equipo» (⇄ can open a quick-look popover first: openConexion rides it out). */

@@ -63,16 +63,165 @@
   background: var(--state-hover-bg);
 }
 
-/* The ward row already has its Agenda tab. Guardia has no top-bar tabs, so no Agenda either. */
-body[data-ward-row] #ward-agenda-btn,
-html:not(.ui-density-normal) #ward-agenda-btn {
+/* Same pill as Censo; only its icon when the window is narrow */
+#ward-servicio-btn > svg {
   display: none;
 }
 
-/* Agenda moved to the ward row; its area tab stays for the shortcuts and the panel's name */
-html.ward-nav-on .topbar-nav #apptab-agenda,
-html.ward-nav-on body[data-ward-row] .topbar-nav > :is(.topbar-area, .topbar-l2) {
+@media (max-width: 1500px) {
+  #ward-servicio-btn {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    justify-content: center;
+    border-color: transparent;
+    background: transparent;
+  }
+
+  #ward-servicio-btn:hover {
+    background: var(--state-hover-bg);
+  }
+
+  #ward-servicio-btn > svg {
+    display: block;
+    width: 18px;
+    height: 18px;
+    opacity: 1;
+  }
+
+  #ward-servicio-btn > span {
+    display: none;
+  }
+}
+
+:is(#ward-agenda-btn, #ward-servicio-btn)[aria-pressed="true"] {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-soft-text);
+}
+
+/* Guardia has no top-bar tabs, so no ward screens either. */
+#ward-servicio-btn[hidden],
+html:not(.ui-density-normal) :is(#ward-agenda-btn, #ward-servicio-btn) {
   display: none;
+}
+
+/* Agenda has its button beside Censo; its area tab stays for the shortcuts and the panel's name */
+html.ward-nav-on .topbar-nav #apptab-agenda,
+html.ward-nav-on body:is([data-ward-row="board"], [data-ward-row="solo"]) .topbar-nav > :is(.topbar-area, .topbar-l2) {
+  display: none;
+}
+
+/* Laboratorio: its own tabs, a line, then the ones about every patient */
+body[data-ward-row="lab"] .topbar-l2 {
+  flex: 0 1 auto;
+}
+
+body[data-ward-row="lab"] .ward-nav {
+  flex: 0 0 auto;
+  padding-left: 12px;
+  border-left: 1px solid var(--border);
+}
+
+body[data-ward-row="lab"] .ward-tab {
+  padding: 0 8px; /* same as the lab tabs beside it */
+}
+
+.ward-tab > svg {
+  display: none;
+}
+
+#ward-nav .ward-tab > span,
+#ward-servicio-btn > span {
+  color: inherit; /* the header paints every span grey and small */
+  font: inherit;
+}
+
+@media (max-width: 1240px) {
+  body[data-ward-row="lab"] .ward-nav {
+    padding-left: 4px;
+  }
+
+  body[data-ward-row="lab"] .topbar-l2 > #lab-inner-nav {
+    padding: 0 4px 0 0;
+  }
+}
+
+@media (max-width: 1360px) {
+  /* Censo keeps its icon; its text has no element of its own */
+  html.ward-nav-on .header-work-cluster #btn-export-censo-header {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    gap: 0;
+    justify-content: center;
+    border-color: transparent;
+    background: transparent;
+    font-size: 0;
+  }
+
+  html.ward-nav-on .header-work-cluster #btn-export-censo-header:hover {
+    background: var(--state-hover-bg);
+  }
+
+  html.ward-nav-on #btn-export-censo-header > svg {
+    stroke-width: 2;
+    width: 18px;
+    height: 18px;
+    opacity: 1;
+  }
+}
+
+/* The smallest windows: icons with their name on hover */
+@media (max-width: 1080px) {
+  html.ward-nav-on .header-work-cluster {
+    gap: 2px;
+  }
+
+  body[data-ward-row="lab"] .topbar-l2 > #lab-inner-nav {
+    padding: 0;
+    gap: 0;
+  }
+
+  body[data-ward-row="lab"] .topbar-l2 .inner-tab {
+    padding: 0 6px;
+  }
+
+  body[data-ward-row="lab"] .ward-tab {
+    width: 32px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  body[data-ward-row="lab"] .ward-tab[hidden],
+  body[data-ward-row="lab"] .ward-tab > span {
+    display: none;
+  }
+
+  body[data-ward-row="lab"] .ward-tab > svg {
+    display: block;
+  }
+}
+
+/* The page hides the lab panel, and with it its tabs (top-bar.mjs). Here they stay. */
+body[data-ward-row="lab"][data-ward-page] .topbar-l2 > #lab-inner-nav.topbar-l2-off {
+  display: flex !important; /* beats .topbar-l2-off, which is also !important */
+}
+
+/* A page about the ward is open: no tab of the patient's labs is the active one */
+body[data-ward-row="lab"][data-ward-page] .topbar-l2 .nav-glide {
+  opacity: 0;
+}
+
+html.rpc-topbar body[data-ward-row="lab"][data-ward-page] .topbar-l2 .inner-tab.active {
+  color: var(--text-muted);
+  background: transparent !important; /* four rules in lab-inner.css and lab.css paint it, two with !important */
+}
+
+/* These copy the open patient's data: not on a page about something else */
+body[data-ward-page] .lab-copy-fab {
+  display: none !important; /* shown by an id + state selector */
 }
 
 /* The closed pill opens under the pointer (owner 2026-12-28). A pick folds it until the pointer leaves. */

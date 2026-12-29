@@ -49,13 +49,13 @@ function KindFields({ entry, store }) {
       </div>
       <div class="tend-event-compose-kind-fields is-hidden" data-kind-fields="procedimiento" hidden>
         <label class="tend-event-compose-label" for="tend-event-compose-procedimiento-text">Procedimiento</label>
-        <textarea
+        <input
+          type="text"
           id="tend-event-compose-procedimiento-text"
-          class="tend-event-compose-text"
-          rows={3}
-          placeholder="Describe el procedimiento…"
+          class="tend-event-compose-input"
+          placeholder="Ej. Paracentesis, 4 L"
           value={kind === 'procedimiento' ? detail : ''}
-        ></textarea>
+        />
       </div>
       <div class="tend-event-compose-kind-fields is-hidden" data-kind-fields="otro" hidden>
         <label class="tend-event-compose-label" for="tend-event-compose-otro-text">Detalle (opcional)</label>
@@ -72,8 +72,8 @@ function KindFields({ entry, store }) {
 }
 
 /** @param {{ defaultDate: string, entry: object|null }} props defaultDate is already resolved (YYYY-MM-DD) */
-export function TendEventCompose({ defaultDate, entry, store }) {
-  const entryKind = entry ? store.normalizeEventualidadKind(entry.kind) || 'otro' : null;
+export function TendEventCompose({ defaultDate, entry, store, startKind }) {
+  const entryKind = entry ? store.normalizeEventualidadKind(entry.kind) || 'otro' : startKind || 'transfusion';
   return (
     <div id="tend-event-compose-backdrop" class="tend-event-compose-backdrop" aria-hidden="false">
       <div
@@ -86,12 +86,12 @@ export function TendEventCompose({ defaultDate, entry, store }) {
         <h3 id="tend-event-compose-title" class="tend-event-compose-title">
           {entry ? 'Editar eventualidad' : 'Nueva eventualidad'}
         </h3>
-        <p class="tend-event-compose-hint">Se mostrará como contexto en las gráficas de tendencia del mismo día.</p>
+        <p class="tend-event-compose-hint">Sale en Historia y en las gráficas de ese día.</p>
         <div class="tend-event-compose-field">
           <span class="tend-event-compose-label">Categoría</span>
           <div class="tend-event-kind-pills" role="group" aria-label="Categoría">
-            {store.EVENTUALIDAD_KINDS.map((kind, idx) => {
-              const active = entry ? kind === entryKind : idx === 0;
+            {store.EVENTUALIDAD_KINDS.map((kind) => {
+              const active = kind === entryKind;
               return (
                 <button
                   type="button"
@@ -119,8 +119,9 @@ export function TendEventCompose({ defaultDate, entry, store }) {
           <KindFields entry={entry} store={store} />
         </div>
         <div class="tend-event-compose-actions">
-          <button type="button" class="ea-btn ea-btn--ghost" id="tend-event-compose-cancel">Cancelar</button>
-          <button type="button" class="ea-btn ea-btn--primary" id="tend-event-compose-save">Guardar</button>
+          {entry ? <button type="button" class="wb-btn wb-btn-danger-outline tend-event-compose-delete" id="tend-event-compose-delete">Eliminar</button> : null}
+          <button type="button" class="wb-btn wb-btn-secondary" id="tend-event-compose-cancel">Cancelar</button>
+          <button type="button" class="wb-btn wb-btn-primary" id="tend-event-compose-save">Guardar</button>
         </div>
       </div>
     </div>

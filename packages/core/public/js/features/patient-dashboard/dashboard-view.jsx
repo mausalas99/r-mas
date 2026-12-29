@@ -214,6 +214,9 @@ function IcAssigned({ ids }) {
   );
 }
 
+/** Doors to the pages about this patient (features/ward/). Only R+ has the ward row. */
+var hasWard = () => typeof document !== 'undefined' && !!document.getElementById('ward-nav');
+
 function Identity({ model }) {
   var idn = (model && model.identity) || {};
   var dx = Array.isArray(idn.diagnosticos) ? idn.diagnosticos : [];
@@ -222,12 +225,21 @@ function Identity({ model }) {
       <div class="id-name-row">
         <button type="button" class="dash-back-cards" data-sv-home="" aria-label="Volver a todas las camas" title="Volver a todas las camas (Esc)">‹ Camas</button>
         <h1><button class="dash-name" type="button" data-dash-action="datos">{idn.nombre || 'Paciente'}</button></h1>
+        {hasWard() ? (
+          <div class="wp-seg wp-hoy" role="group" aria-label="Qué días ver">
+            <button type="button" aria-pressed="true">Hoy</button>
+            <button type="button" aria-pressed="false" data-ward-page="historia">Historia</button>
+          </div>
+        ) : null}
       </div>
       <div class="chips" id="ic-assigned">
         {dx.map((d) => <span class="chip" title={d}>{d}</span>)}
         <IcAssigned ids={idn.interconsultServiceIds} />
+        {idn.previo ? <button type="button" class="wp-chip wp-prev" data-dash-action="previo">Internamiento previo · {idn.previo.label}</button> : null}
       </div></div>
       <div class="id-actions">
+        {hasWard() ? <button type="button" class="wb-btn wb-btn-secondary" data-dash-action="avisame">Avísame si…</button> : null}
+        {hasWard() ? <button type="button" class="wb-btn wb-btn-secondary" data-ward-page="documentos">Documentos</button> : null}
         <button type="button" class="wb-btn wb-btn-primary" data-dash-action="actualizar-labs">Actualizar labs</button>
       </div>
     </div>

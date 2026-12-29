@@ -22,6 +22,7 @@ import {
   abortPendingLabRepoBatchJobs,
   jobStatusFromFetchKind,
 } from './lab-repo-batch-model.mjs';
+import { paintLabRepoBatchQueue } from './lab-repo-batch-queue-view.mjs';
 import { drawLabRepoBatchList, drawLabRepoBatchProgress } from './lab-repo-batch-import-view.jsx';
 import {
   resolveActivePatientBatchRow,
@@ -29,6 +30,7 @@ import {
   syncBatchModalModeUi,
   activePatientMissingRegistroMessage,
 } from './lab-repo-batch-mode.mjs';
+import { showToast } from '../ui-toast.mjs';
 import { requestSilentUpdateCheck } from './platform/updater/silent-check.mjs';
 import {
   fetchLabRepoRange,
@@ -43,6 +45,8 @@ var batchJobs = [];
 var batchBusy = false;
 var batchAbort = false;
 var batchSinglePatientMode = false;
+/** The hourly pull: nothing on screen but new results. A click on «Actualizar labs» turns it into a normal run. */
+var batchQuiet = false;
 /** @type {ReturnType<typeof setTimeout> | null} */
 var queueAutoDismissTimer = null;
 var QUEUE_AUTO_DISMISS_MS = 1600;
@@ -123,45 +127,7 @@ function setBatchProgress(_text, visible) {
 }
 
 function renderSidebarQueue() {
-  var root = document.getElementById('lab-repo-batch-queue');
-  var fill = document.getElementById('lab-repo-batch-queue-fill');
-  var meta = document.getElementById('lab-repo-batch-queue-meta');
-  var stopBtn = document.getElementById('lab-repo-batch-queue-stop');
-  var spinner = document.getElementById('lab-repo-batch-queue-spinner');
-  var btnLabel = document.getElementById('lab-repo-batch-queue-btn-label');
-  if (!root) return;
-
-  if (!batchJobs.length) {
-    root.hidden = true;
-    return;
-  }
-
-  root.hidden = false;
-  var total = batchJobs.length;
-  var done = batchJobs.filter(function (j) {
-    return j.status !== 'pending' && j.status !== 'running';
-  }).length;
-
-  // Teal workbench §11c "Actualizando pacientes": one button + one thin
-  // progress bar + one caption ("N de M · ..."), never a per-patient row
-  // list. The button's size/position never changes — only the spinner
-  // (class toggle, not `hidden`) and label text update.
-  if (fill) {
-    fill.style.width = (total ? Math.round((done / total) * 100) : 0) + '%';
-  }
-  if (meta) {
-    meta.textContent = done + ' de ' + total + ' · los que ya llegaron se ven de inmediato';
-  }
-  if (spinner) {
-    spinner.classList.toggle('lab-repo-batch-queue-spinner--active', batchBusy);
-  }
-  if (btnLabel) {
-    btnLabel.textContent = batchBusy ? 'Actualizando' : 'Listo';
-  }
-  if (stopBtn) {
-    stopBtn.classList.toggle('lab-repo-batch-queue-stop--inactive', !batchBusy);
-    stopBtn.disabled = !batchBusy;
-  }
+  paintLabRepoBatchQueue(batchQuiet ? [] : batchJobs, batchBusy);
 }
 
 function showSidebarQueue(jobs) {
@@ -251,6 +217,8 @@ export function openLabRepoBatchModal(patients) {
   }
   requestSilentUpdateCheck();
   if (batchBusy) {
+    batchQuiet = false;
+    renderSidebarQueue();
     rt.showToast('Ya hay una actualización en curso. Mira la cola en la barra lateral', 'info');
     return;
   }
@@ -366,7 +334,7 @@ function validateBatchImportStart() {
 function applyFetchKindToTotals(kind, studies, errors, totals, row) {
   if (kind === 'connection') {
     totals.failed += 1;
-    rt.showToast('No se pudo conectar al repositorio de laboratorio (revisa red hospital)', 'error');
+    if (!batchQuiet) rt.showToast('No se pudo conectar al repositorio de laboratorio (revisa red hospital)', 'error');
     batchAbort = true;
   } else if (kind === 'empty') {
     totals.empty += 1;
@@ -398,7 +366,7 @@ async function fetchOneBatchPatient(row, range) {
 }
 
 async function runBatchFetches(selected, range) {
-  var totals = { reviewTexts: [], importedPatients: 0, unchanged: 0, repeated: 0, empty: 0, failed: 0 };
+  var totals = { reviewTexts: [], importedPatients: 0, unchanged: 0, repeated: 0, empty: 0, failed: 0, quiet: batchQuiet };
   for (var i = 0; i < selected.length; i++) {
     if (batchAbort) break;
     var row = selected[i];
@@ -411,15 +379,17 @@ async function runBatchFetches(selected, range) {
     if (one.kind === 'missing-portal-url') {
       totals.failed += 1;
       updateJobStatus(row.id, 'error');
-      rt.showToast(LAB_PORTAL_URL_MISSING_MESSAGE, 'error');
-      promptForLabPortalUrl();
+      if (!batchQuiet) {
+        rt.showToast(LAB_PORTAL_URL_MISSING_MESSAGE, 'error');
+        promptForLabPortalUrl();
+      }
       batchAbort = true;
       break;
     }
     if (one.kind === 'throw') {
       totals.failed += 1;
       updateJobStatus(row.id, 'error');
-      rt.showToast('Error al consultar el repositorio', 'error');
+      if (!batchQuiet) rt.showToast('Error al consultar el repositorio', 'error');
       batchAbort = true;
       break;
     }
@@ -479,6 +449,51 @@ export async function confirmLabRepoBatchImport() {
     setBatchBusy(false);
     setBatchProgress('', false);
     if (batchSinglePatientMode) hideBatchModal();
+    renderSidebarQueue();
+    scheduleQueueAutoDismiss();
+  }
+}
+
+function tellQuietRun(totals) {
+  var people = function (n) { return n + (n === 1 ? ' paciente' : ' pacientes'); };
+  var waiting = totals.reviewTexts;
+  if (totals.importedPatients) rt.showToast('Labs nuevos de ' + people(totals.importedPatients), 'success');
+  if (waiting.length) showToast('Labs de ' + people(waiting.length) + ' por revisar antes de guardar', 'warn', {
+    durationMs: 15000,
+    action: { label: 'Revisar', onClick: function () { openBatchReviewPreview(waiting, rt); } },
+  });
+}
+
+/**
+ * Labs of every patient of the ward, with no window and without leaving the open patient.
+ * @returns {Promise<boolean>} true when the portal answered for the whole ward
+ */
+export async function pullWardLabsInBackground() {
+  if (batchBusy || !window.electronAPI || typeof window.electronAPI.labRepoFetch !== 'function') return false;
+  var rows = selectedLabRepoBatchRows(buildLabRepoBatchRows(teamPatients(), { defaultSelectWithRegistro: true }));
+  if (!rows.length) return false;
+  var days = labRepoDefaultDateRange();
+  var range = labRepoFetchRangeFromDateInputs(labRepoToDateInputValue(days.desde), labRepoToDateInputValue(days.hasta));
+  wireBatchModalOnce(); // «Detener» must work if the user asks to see this run
+  batchQuiet = batchBusy = true;
+  batchAbort = batchSinglePatientMode = false;
+  batchRows = rows;
+  batchJobs = buildLabRepoBatchJobs(rows);
+  try {
+    var totals = await runBatchFetches(rows, range);
+    if (batchQuiet) tellQuietRun(totals);
+    else {
+      if (totals.reviewTexts.length) openBatchReviewPreview(totals.reviewTexts, rt);
+      finishBatchRun(rows, totals, totals);
+    }
+    return !batchAbort;
+  } finally {
+    batchBusy = false;
+    batchAbort = false;
+    setBatchProgress('', false);
+    setBatchBusy(false);
+    if (batchQuiet) batchJobs = [];
+    batchQuiet = false;
     renderSidebarQueue();
     scheduleQueueAutoDismiss();
   }

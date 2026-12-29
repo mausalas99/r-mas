@@ -2019,7 +2019,7 @@ html.dark .tend-gaso-tip {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-container);
-  padding: 16px 20px 16px;
+  padding: 24px;
   box-shadow: var(--shadow-lg, 0 12px 40px rgba(0, 0, 0, 0.18));
 }
 .tend-event-compose-title {
@@ -2035,11 +2035,11 @@ html.dark .tend-gaso-tip {
   line-height: 1.35;
 }
 .tend-event-compose-field {
-  margin-bottom: 12px;
+  margin-bottom: 16px;
 }
 .tend-event-compose-label {
   display: block;
-  margin-bottom: 4px;
+  margin-bottom: 8px;
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--text-muted);
@@ -2054,8 +2054,10 @@ html.dark .tend-gaso-tip {
   background: var(--surface-elevated, var(--surface));
   color: var(--text);
   border-radius: var(--radius-pill);
-  padding: 4px 8px;
-  font-size: 0.78rem;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
 }
 .tend-event-kind-pill.is-active {
@@ -2069,7 +2071,8 @@ html.dark .tend-gaso-tip {
   resize: vertical;
   border-radius: var(--radius-field);
   border: 1px solid var(--border);
-  padding: 8px 8px;
+  box-sizing: border-box;
+  padding: 8px 12px;
   font: inherit;
   color: var(--text);
   background: var(--surface-elevated, var(--surface));
@@ -2078,11 +2081,13 @@ html.dark .tend-gaso-tip {
   width: 100%;
   border-radius: var(--radius-field);
   border: 1px solid var(--border);
-  padding: 8px 8px;
+  box-sizing: border-box;
+  padding: 8px 12px;
   font: inherit;
   color: var(--text);
   background: var(--surface-elevated, var(--surface));
 }
+.tend-event-compose-delete { margin-right: auto; }
 .tend-event-compose-kind-fields.is-hidden {
   display: none;
 }
@@ -2096,7 +2101,7 @@ html.dark .tend-gaso-tip {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 4px;
+  margin-top: 24px;
 }
 .tend-event-legend {
   display: flex;

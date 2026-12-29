@@ -1,4 +1,8 @@
-export const CURRICULUM_VERSION = 20;
+export const CURRICULUM_VERSION = 21;
+
+/** Ward screens (ward-nav.mjs) exist only in an app whose layout has them: R+ yes, Neumo no. */
+const WARD = typeof document === 'undefined' || !!document.getElementById('ward-nav');
+const ward = (...ids) => (WARD ? ids : []);
 
 export const SALA_CHAPTERS = [
   {
@@ -28,6 +32,7 @@ export const SALA_CHAPTERS = [
     title: 'Paciente · Clínico',
     stepIds: [
       'sala_expediente_tabs',
+      ...ward('sala_resumen_mas'),
       'estado_actual',
       'estado_actual_registro',
       'estado_actual_review',
@@ -41,8 +46,8 @@ export const SALA_CHAPTERS = [
   },
   {
     id: 'ch-agenda',
-    title: 'Agenda',
-    stepIds: ['sala_agenda'],
+    title: WARD ? 'Toda la sala' : 'Agenda',
+    stepIds: ['sala_agenda', ...ward('sala_pedidos', 'sala_infecciones', 'sala_servicio')],
   },
   {
     id: 'ch-team',
@@ -169,7 +174,7 @@ export const SALA_HUB_MODULES = [
   { id: 'mod-ch2', chapterId: 'ch-patient-lab', label: 'Laboratorio (Labs · Tendencias · Cultivos)', branch: 'sala' },
   { id: 'mod-ch3', chapterId: 'ch-chart', label: 'Paciente · Clínico', branch: 'sala' },
   { id: 'mod-ch4', chapterId: 'ch-salida', label: 'Medicamentos y salida', branch: 'sala' },
-  { id: 'mod-ch5', chapterId: 'ch-agenda', label: 'Agenda del turno', branch: 'sala' },
+  { id: 'mod-ch5', chapterId: 'ch-agenda', label: WARD ? 'Toda la sala (Agenda · Pedidos · Infecciones · Servicio)' : 'Agenda del turno', branch: 'sala' },
   { id: 'mod-ch6', chapterId: 'ch-team', label: 'Equipo (Nube + móvil)', branch: 'sala' },
 ];
 

@@ -48,7 +48,7 @@
  *   Throughout
  *     - an uncaught page error on either device
  */
-import { createRun, dismissLearnHub, closeToasts, pasteAndSave, openPatient, repoRoot, goArea } from './harness.mjs';
+import { createRun, dismissLearnHub, closeToasts, pasteAndSave, openPatient, repoRoot, goArea, confirmPatientDelete } from './harness.mjs';
 import { startWorker, nubeDevices, onboardNube, openNubeView, patientVisible, until, BASE, pickThisMonth } from './nube-worker.mjs';
 import { fullLabs } from './some-fixtures.mjs';
 import path from 'node:path';
@@ -481,8 +481,7 @@ await r.finish('Guardia handoff: R2 → on-call R1 over Nube, both ways, restart
   const p2Card = B3.page.locator('.patient-card, [class*=patient-card]', { has: B3.page.locator(`.p-name[title*="${P2.exp}"]`) }).first();
   await p2Card.hover();
   await p2Card.locator('.btn-delete-card').click();
-  const delOk = B3.page.locator('.wb-confirm-modal [data-wb-confirm-ok]');
-  if (await delOk.waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false)) await delOk.click();
+  await confirmPatientDelete(B3.page);
   check('R1 deleted P2 locally', await until(async () => !(await patientVisible(B3.page, P2)), 10000));
   await enterGuardia(B3.page);
   const strip = B3.page.locator('#guardia-orphan-entregas-strip');

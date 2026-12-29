@@ -169,6 +169,8 @@ export function createRun(name, { hints: runHints = false } = {}) {
       globalThis.localStorage.setItem('rpc-registro-autoopen', 'off');
       // Specs click tabs a lot; the «¿Muchos clics entre pestañas?» tip would cover the lab bar.
       globalThis.localStorage.setItem('rpc-keyboard-tab-shortcuts-adopted', '1');
+      // R+ asks for the ward's labs by itself each hour; specs count the portal calls, so only ward-features lets it run.
+      globalThis.localStorage.setItem('rpc-ward-labs-last', '9e15');
       if (hintIds) globalThis.localStorage.setItem('rpc-feature-hints-done', JSON.stringify(hintIds));
       // The 8.4.5 choice modal asks once; specs answer it up front (hints on only when a spec wants them).
       globalThis.localStorage.setItem('rpc-feature-hints-enabled', hintIds ? '0' : '1');
@@ -834,4 +836,10 @@ export async function pinClock({ app, page }, to) {
     await waitForBoot(page);
   }
   await page.evaluate(shift, at);
+}
+
+/** R+ desktop asks «¿Por qué sale?» before a patient is deleted: pick a reason and confirm. */
+export async function confirmPatientDelete(page, why = 'Alta') {
+  await page.locator(`[data-why="${why}"]`).click({ timeout: 5000 });
+  await page.locator('[data-salida-ok]').click();
 }

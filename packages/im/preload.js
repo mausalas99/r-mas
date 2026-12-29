@@ -196,6 +196,18 @@ contextBridge.exposeInMainWorld('electronAPI', {
   dbCloudOutboxReplaceAll: function(rows) {
     return ipcRenderer.invoke('db:cloud-outbox-replace-all', { rows });
   },
+  dbWardDocsList: function(kind) {
+    return ipcRenderer.invoke('db:ward-docs-list', { kind });
+  },
+  dbWardDocsGet: function(payload) {
+    return ipcRenderer.invoke('db:ward-docs-get', payload);
+  },
+  dbWardDocsPut: function(payload) {
+    return ipcRenderer.invoke('db:ward-docs-put', payload);
+  },
+  dbWardDocsRemove: function(payload) {
+    return ipcRenderer.invoke('db:ward-docs-remove', payload);
+  },
   dbClinicalCommand: function(payload) {
     return ipcRenderer.invoke('db:clinical-command', payload);
   },

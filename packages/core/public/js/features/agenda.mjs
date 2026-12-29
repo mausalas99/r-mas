@@ -96,6 +96,7 @@ export function resetProcedureAgendaWeek() {
 }
 
 export async function renderProcedureAgendaPanel() {
+  document.dispatchEvent(new Event('rpc:agenda-changed')); // Historia shows the same procedures
   var mount = document.getElementById("procedure-agenda-grid-mount");
   var rangeEl = document.getElementById("procedure-agenda-range");
   if (!mount || !rangeEl) return;

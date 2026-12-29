@@ -56,7 +56,7 @@
  *   Throughout
  *     - an uncaught page error on either device
  */
-import { createRun, dismissLearnHub, closeToasts, pasteAndSave, openPatient, goArea, acceptAbxDias } from './harness.mjs';
+import { createRun, dismissLearnHub, closeToasts, pasteAndSave, openPatient, goArea, acceptAbxDias, confirmPatientDelete } from './harness.mjs';
 import { startWorker, stopWorker, d1Query, nubeDevices, onboardNube, roomMeta, patientVisible, flat, until, BASE, PASSWORD, openNubePanel, openConexion, closeConexion, tapNet, netBlock, patientIdOf, deleteCard, clinicalOpsOf, createTeam, backToLabs, pickThisMonth} from './nube-worker.mjs';
 import { fullLabs, gas } from './some-fixtures.mjs';
 import { decodeRoomState } from '../../cloud/sync-worker/src/crypto-at-rest.js';
@@ -471,7 +471,7 @@ await r.finish('Nube sync: two devices, both ways, offline, restart, delete', as
   const card = A2.page.locator('.patient-card, [class*=patient-card]', { has: A2.page.locator(`.p-name[title*="${P2.exp}"]`) }).first();
   await card.hover();
   await card.locator('.btn-delete-card').click();
-  await A2.page.locator('.wb-confirm-modal [data-wb-confirm-ok]').click();
+  await confirmPatientDelete(A2.page);
   check('A: P2 deleted locally', await until(async () => !(await patientVisible(A2.page, P2)), 10000));
   check('B: P2 removed after A deleted it', await until(async () => !(await patientVisible(B.page, P2)), 45000));
   await B.page.waitForTimeout(8000);

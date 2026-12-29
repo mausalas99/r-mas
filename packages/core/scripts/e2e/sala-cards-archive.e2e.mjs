@@ -22,7 +22,7 @@
  *
  *   npm run e2e:sala-cards-archive
  */
-import { createRun, onboardLocalOnly, openPatient, pasteAndSave, goArea } from './harness.mjs';
+import { createRun, onboardLocalOnly, openPatient, pasteAndSave, goArea, confirmPatientDelete } from './harness.mjs';
 import { fullLabs } from './some-fixtures.mjs';
 
 const A = { exp: '7000901-1', name: 'DEMO ARCHIVO UNO', room: '4-10' };
@@ -103,11 +103,11 @@ await r.finish('Sala cards: see and restore archived patients', async () => {
   await archBtn.click();
   const del = home.locator('.sv-card-wrap', { hasText: D.name }).locator('.sv-card-delete');
   await del.click();
-  await page.locator('.wb-confirm-modal [data-wb-confirm-cancel]').click();
+  await page.locator('[data-salida-cancel]').click();
   check('Cancelar keeps the archived patient', (await gridNames()).includes(D.name), await gridNames());
-  await page.locator('.wb-confirm-modal').waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
+  await page.locator('.wp-alert').waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
   await del.click();
-  await page.locator('.wb-confirm-modal [data-wb-confirm-ok]').click();
+  await confirmPatientDelete(page);
   await home.locator('.sv-grid .sv-name', { hasText: D.name }).waitFor({ state: 'detached', timeout: 5000 });
   await page.waitForTimeout(800);
   const left = await gridNames();

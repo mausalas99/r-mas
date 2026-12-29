@@ -19,7 +19,7 @@ import { FEATURE_HINTS_DONE_LS_KEY, readFeatureHintsEnabled, writeFeatureHintsEn
  * HINTS_RELEASE; users who finished the Guía then only see those.
  * Order is priority: only the first unfinished hint on screen opens.
  */
-export const HINTS_RELEASE = '8.4.3';
+export const HINTS_RELEASE = '8.7.0';
 
 export const FEATURE_HINTS = [
   {
@@ -27,7 +27,7 @@ export const FEATURE_HINTS = [
     kind: 'guia',
     title: 'Cambiar de área',
     steps: [
-      { sel: '.topbar-area', text: 'Aquí cambias de área en el paciente abierto: <strong>Paciente</strong>, <strong>Laboratorio</strong> y <strong>Manejo</strong>. Atajo: <strong>⌘1</strong> a <strong>⌘3</strong> (Ctrl en Windows).' },
+      { sel: '.topbar-area', text: 'Pasa el cursor por aquí para cambiar de área en el paciente abierto: <strong>Paciente</strong>, <strong>Laboratorio</strong> y <strong>Manejo</strong>. Atajo: <strong>⌘1</strong> a <strong>⌘3</strong> (Ctrl en Windows).' },
     ],
   },
   {
@@ -35,7 +35,7 @@ export const FEATURE_HINTS = [
     kind: 'guia',
     title: 'Agenda de la sala',
     steps: [
-      { sel: '#ward-agenda-btn, #ward-nav:not([hidden])', text: 'Aquí abres la <strong>Agenda</strong> de toda la sala. Atajo: <strong>⌘4</strong> (Ctrl en Windows).' },
+      { sel: '#ward-agenda-btn', text: 'Aquí abres la <strong>Agenda</strong> de toda la sala. Atajo: <strong>⌘4</strong> (Ctrl en Windows).' },
     ],
   },
   {
@@ -118,6 +118,50 @@ export const FEATURE_HINTS = [
       { sel: '.ic-team-board .ic-line__assign', text: '<strong>Por asignar</strong> junta a los que aún no tienen equipo. Pulsa <strong>Asignar</strong> o usa las teclas <strong>1</strong> a <strong>4</strong>.' },
       { sel: '.ic-keys', text: 'Atajos del tablero: <strong>J</strong> y <strong>K</strong> mueven, <strong>R</strong> marca respondida, <strong>A</strong> archiva, <strong>↵</strong> abre al paciente.' },
       { sel: '[data-ic-board-refresh]', text: '<strong>Actualizar labs</strong> trae los labs de los pacientes del tablero. En Mi equipo, solo los de ese equipo. <strong>+ Agregar</strong> da de alta a alguien sin esperar un laboratorio.' },
+    ],
+  },
+  {
+    id: 'sala-870',
+    release: '8.7.0',
+    title: 'Pedidos e Infecciones',
+    steps: [
+      { sel: '#ward-nav [data-ward-go="pedidos"]', text: '<strong>Pedidos</strong>: marca los labs que vas a pedir para mañana y copia la lista de toda la sala. R+ no hace el pedido en el SOME.' },
+      { sel: '#ward-nav [data-ward-go="infecciones"]', text: '<strong>Infecciones</strong>: antibióticos, días de tratamiento y cultivos de toda la sala.' },
+    ],
+  },
+  {
+    id: 'resumen-870',
+    release: '8.7.0',
+    title: 'Nuevo en Resumen',
+    steps: [
+      { sel: '#patient-dashboard-mount [data-ward-page="historia"]', text: '<strong>Historia</strong> junta todo el ingreso, día por día. <strong>Hoy</strong> te regresa.' },
+      { sel: '#patient-dashboard-mount [data-dash-action="avisame"]', text: '<strong>Avísame si…</strong> pone un límite a un lab, como K o Hb. R+ te avisa en esta computadora cuando llegue un valor que lo pase.' },
+      { sel: '#patient-dashboard-mount [data-ward-page="documentos"]', text: '<strong>Documentos</strong> llena tus formatos de Word y el <strong>Resumen de egreso</strong> con los datos del paciente.' },
+      { sel: '#patient-dashboard-mount [data-dash-action="actualizar-labs"]', text: 'R+ ya busca solo, cada hora, los labs de toda la sala y te avisa cuando hay nuevos. Este botón los busca en el momento.' },
+    ],
+  },
+  {
+    id: 'servicio-870',
+    release: '8.7.0',
+    title: 'Servicio',
+    steps: [
+      { sel: '#ward-servicio-btn', text: '<strong>Servicio</strong>: busca a los pacientes que ya salieron y mira el informe del mes.' },
+    ],
+  },
+  {
+    id: 'procedimiento-870',
+    release: '8.7.0',
+    title: 'Procedimientos',
+    steps: [
+      { sel: '.tend-event-kind-pill[data-kind="procedimiento"]', text: 'Anota aquí una paracentesis u otro <strong>procedimiento</strong>. No tiene que estar en la Agenda.' },
+    ],
+  },
+  {
+    id: 'salida-870',
+    release: '8.7.0',
+    title: 'Al eliminar un paciente',
+    steps: [
+      { sel: 'html.ward-nav-on aside.patient-sidebar .patient-card-toolbar:not(.patient-card-toolbar--bulk)', text: 'Al eliminar, R+ pregunta si fue alta, traslado o defunción, y guarda una copia en <strong>Servicio</strong>.' },
     ],
   },
   {

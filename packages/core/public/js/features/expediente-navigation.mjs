@@ -98,6 +98,7 @@ export function switchConsolidatedTab(compositeTab) {
       switchInnerTab(targetGranular);
       return;
     }
+    document.dispatchEvent(new Event('rpc:inner-tab'));
     syncConsolidatedInnerTabButtons(current, settings);
     syncConsolidatedPaneVisibility(current, settings);
     syncConsolidatedSegmentBars(current, settings);
@@ -241,6 +242,7 @@ export function switchInnerTab(tab, opts) {
   var prevComposite = expedienteCompositeTab(prevInner, settings);
   var nextComposite = expedienteCompositeTab(tab, settings);
   ensureAppTabForInner(tab);
+  document.dispatchEvent(new Event('rpc:inner-tab')); // a page over the patient (Historia, Documentos) gives its place back
   rt.setActiveInner(tab);
   syncLabInnerVisibility();
   syncConsolidatedInnerTabButtons(tab, settings);

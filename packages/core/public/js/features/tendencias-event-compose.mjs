@@ -7,7 +7,7 @@ import {
   toEventualidadDateValue,
   eventualidadDateToIso,
 } from './eventualidades-store.mjs';
-import { savePatientEventualidad, updatePatientEventualidad } from './eventualidades-render.mjs';
+import { savePatientEventualidad, updatePatientEventualidad, deletePatientEventualidad } from './eventualidades-render.mjs';
 import * as eventualidadesStore from './eventualidades-store.mjs';
 import { rt } from './tendencias-runtime-state.mjs';
 import { tendenciasBridge } from './tendencias-bridge.mjs';
@@ -123,6 +123,23 @@ function closeComposeModal() {
   });
 }
 
+function refreshTrends() {
+  if (typeof tendenciasBridge.renderTendencias === 'function') tendenciasBridge.renderTendencias();
+  if (typeof tendenciasBridge.refreshOpenTendDetail === 'function') tendenciasBridge.refreshOpenTendDetail();
+}
+
+/** @param {HTMLElement} backdrop */
+async function deleteFromForm(backdrop) {
+  const result = await deletePatientEventualidad(findActivePatient(), backdrop.dataset.editId);
+  if (!result.ok) {
+    rt.showToast('No se pudo eliminar la eventualidad.', 'error');
+    return;
+  }
+  closeComposeModal();
+  rt.showToast('Eventualidad eliminada.', 'success');
+  refreshTrends();
+}
+
 /** @param {HTMLElement} backdrop */
 async function submitComposeForm(backdrop) {
   const payload = readComposeForm(backdrop);
@@ -154,12 +171,7 @@ async function submitComposeForm(backdrop) {
   }
   closeComposeModal();
   rt.showToast(editId ? 'Eventualidad actualizada.' : 'Eventualidad guardada.', 'success');
-  if (typeof tendenciasBridge.renderTendencias === 'function') {
-    tendenciasBridge.renderTendencias();
-  }
-  if (typeof tendenciasBridge.refreshOpenTendDetail === 'function') {
-    tendenciasBridge.refreshOpenTendDetail();
-  }
+  refreshTrends();
 }
 
 /** @param {HTMLElement} backdrop */
@@ -190,6 +202,11 @@ function wireComposeBackdrop(backdrop) {
     if (ev.target === backdrop) closeComposeModal();
   });
   backdrop.querySelector('#tend-event-compose-cancel')?.addEventListener('click', closeComposeModal);
+  backdrop.querySelector('#tend-event-compose-delete')?.addEventListener('click', function () { void deleteFromForm(backdrop); });
+  backdrop.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape') { ev.stopPropagation(); closeComposeModal(); }
+    if (ev.key === 'Enter' && ev.target.matches('.tend-event-compose-input')) { ev.preventDefault(); void submitComposeForm(backdrop); }
+  });
   backdrop.querySelector('#tend-event-compose-save')?.addEventListener('click', function () {
     void submitComposeForm(backdrop);
   });
@@ -218,10 +235,11 @@ function wireComposeBackdrop(backdrop) {
   syncTendEventComposeKindFields(backdrop);
 }
 
-/** @param {{ defaultDate?: string, entry?: object|null }} [opts] */
+/** @param {{ defaultDate?: string, entry?: object|null, kind?: string }} [opts] kind: category picked at the start of a new entry */
 export function openTendEventComposeModal(opts) {
   if (typeof document === 'undefined') return;
   const entry = opts && opts.entry ? opts.entry : null;
+  const startKind = entry ? normalizeEventualidadKind(entry.kind) || 'otro' : normalizeEventualidadKind(opts && opts.kind) || 'transfusion';
   const defaultDate =
     !entry && opts && opts.defaultDate && /^\d{4}-\d{2}-\d{2}$/.test(opts.defaultDate)
       ? opts.defaultDate
@@ -235,6 +253,7 @@ export function openTendEventComposeModal(opts) {
       store: eventualidadesStore,
       defaultDate: entry ? toEventualidadDateValue(new Date(entry.at)) : defaultDate,
       entry: entry,
+      startKind: startKind,
     });
     const backdrop = /** @type {HTMLElement|null} */ (wrap.firstElementChild);
     if (!backdrop) return;
@@ -243,6 +262,6 @@ export function openTendEventComposeModal(opts) {
     wireComposeBackdrop(backdrop);
     cancelOverlayClose(backdrop);
     refreshRpcDateFields(backdrop);
-    focusComposeFieldForKind(backdrop, entry ? normalizeEventualidadKind(entry.kind) || 'otro' : 'transfusion');
+    focusComposeFieldForKind(backdrop, startKind);
   });
 }

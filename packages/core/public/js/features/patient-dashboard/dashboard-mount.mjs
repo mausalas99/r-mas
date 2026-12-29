@@ -108,6 +108,26 @@ function collectPendientes(patientId) {
   });
 }
 
+var archivoApi = null;
+var archivoLoading = false;
+
+/** R+ desktop only: chip data when this registro has an earlier stay in the ward archive. */
+function previoOf(patient) {
+  if (!document.getElementById('ward-nav') || !patient || !patient.id) return null;
+  if (!archivoApi) {
+    if (archivoLoading) return null;
+    archivoLoading = true;
+    void import('../ward/archivo.mjs').then(function (mod) {
+      var live = getPatients().filter(function (p) { return p && !p.archived; }).map(function (p) { return p.id; });
+      return mod.reconcileArchivo(live).then(function () { archivoApi = mod; renderPatientDashboard(); });
+    }).catch(function (err) { archivoLoading = false; console.error('[ward] archivo', err); });
+    return null;
+  }
+  var rows = archivoApi.previosDe(archivoApi.archivo(), patient.registro, patient.id);
+  if (!rows.length) return null;
+  return { count: rows.length, label: new Date(rows[0].at).toLocaleDateString('es-MX', { month: 'short', year: 'numeric' }) };
+}
+
 function collectDashboardModel(inner, opts) {
   var patient = activePatient() || {};
   var pid = patient.id;
@@ -120,6 +140,7 @@ function collectDashboardModel(inner, opts) {
     pendientes: collectPendientes(pid),
     skipLabs: skipLabs,
   });
+  if (model.identity) model.identity.previo = previoOf(patient);
   if (pid && model.labs && !skipLabs) model.labs.cultivosSinRevisar = pendingCultivosForPatient(pid).length;
   return model;
 }
@@ -204,6 +225,15 @@ function saveQuickVital(input) {
   renderPatientDashboard(null, { settle: false });
 }
 
+/** Dialogs of the ward row (R+ desktop), loaded when first used. */
+var WARD_DOORS = {
+  previo: function (id) { return import('../ward/archivo-previo.jsx').then(function (m) { m.openPrevio(id); }); },
+  avisame: function (id) { return import('../ward/avisame.jsx').then(function (m) { m.openAvisame(id); }); },
+};
+
+/** Action → inner tab it opens. */
+var DASH_INNER = { estadoActual: 'estadoActual', pendientes: 'todo' };
+
 function handleDashboardAction(action, el) {
   if (action === 'datos') {
     openPatientDatosModal();
@@ -211,6 +241,10 @@ function handleDashboardAction(action, el) {
   }
   if (action === 'registro-completo') {
     if (typeof window.openEstadoActualRegistroModal === 'function') window.openEstadoActualRegistroModal();
+    return;
+  }
+  if (Object.hasOwn(WARD_DOORS, action)) {
+    void WARD_DOORS[action](String(rt.getActiveId() || ''));
     return;
   }
   if (action === 'actualizar-labs') {
@@ -238,8 +272,7 @@ function handleDashboardAction(action, el) {
     openLabs(el.getAttribute('data-lab-set-id'));
     return;
   }
-  if (action === 'estadoActual') switchDashInner('estadoActual');
-  else if (action === 'pendientes') switchDashInner('todo');
+  if (Object.hasOwn(DASH_INNER, action)) switchDashInner(DASH_INNER[action]);
 }
 
 var dashWiredHosts = new Set();

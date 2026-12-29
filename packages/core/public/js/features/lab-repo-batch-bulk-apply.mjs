@@ -101,6 +101,18 @@ function storePatientTextInBackground(text, rt) {
   storeProcessableBulkBlocks(blocks, filterProcessableBulkBlocks(blocks), { replaceOnMatch: true });
 }
 
+/** The open patient goes through the full paste flow; the others, and every patient of a quiet run, are only saved. */
+function savePatientText(text, rowId, quiet, rt) {
+  var activeId = typeof rt.getActiveId === 'function' ? String(rt.getActiveId() || '') : '';
+  var isOpen = !!rowId && rowId === activeId;
+  if (isOpen && !quiet) {
+    finalizeJoinedBulkTexts([text], rt);
+    return;
+  }
+  storePatientTextInBackground(text, rt);
+  if (isOpen) void import('./patients-select.mjs').then(function (m) { m.refreshActivePatientViewIfOpen(); });
+}
+
 /**
  * Apply one patient's studies the moment they arrive, so a long team run
  * shows each patient's labs as soon as that patient is done.
@@ -121,9 +133,7 @@ export function applyBatchStudyGroupNow(g, rt) {
   var rowId = g.row && g.row.id ? String(g.row.id) : '';
   var repeated = !!rowId && outcome.patientIds.length > 0 && outcome.patientIds.indexOf(rowId) < 0;
   var before = outcome.patientIds.map(labHistorySignature).join('\n--\n');
-  var activeId = typeof rt.getActiveId === 'function' ? String(rt.getActiveId() || '') : '';
-  if (rowId && rowId === activeId) finalizeJoinedBulkTexts([outcome.text], rt);
-  else storePatientTextInBackground(outcome.text, rt);
+  savePatientText(outcome.text, rowId, g.quiet, rt);
   if (repeated) return Object.assign(none, { repeated: 1 });
   var changed = outcome.patientIds.map(labHistorySignature).join('\n--\n') !== before;
   return Object.assign(none, changed ? { imported: outcome.patientCount } : { unchanged: outcome.patientCount });
@@ -136,7 +146,7 @@ export function applyBatchStudyGroupNow(g, rt) {
 export function applyStudyGroupToTotals(row, studies, errors, totals, rt) {
   var now;
   try {
-    now = applyBatchStudyGroupNow({ row: row, studies: studies || [], errors: errors || [] }, rt);
+    now = applyBatchStudyGroupNow({ row: row, studies: studies || [], errors: errors || [], quiet: totals.quiet }, rt);
   } catch (e) {
     console.error('lab-repo-batch: save failed for one patient', e);
     totals.failed += 1;

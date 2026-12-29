@@ -26,6 +26,7 @@ import { migrateToV28SyncWriteClocks } from './schema-migrate-v28-sync-write-clo
 import { migrateToV29AssignmentTombstone } from './schema-migrate-v29-assignment-tombstone.mjs';
 import { migrateToV30RotacionSala, migrateToV32OpenWardList } from './schema-migrate-v30-rotacion-sala.mjs';
 import { migrateToV33TeamsRotationMonth } from './schema-migrate-v33-teams-rotation-month.mjs';
+import { migrateToV34WardDocs } from './schema-migrate-v34-ward-docs.mjs';
 
 /** @param {import('better-sqlite3').Database} db */
 function runMigrationsV11ThroughV19(db) {
@@ -114,6 +115,9 @@ function runMigrationsV11ThroughV19(db) {
   }
   if (readSchemaVersion(db) < 33) {
     db.transaction(() => migrateToV33TeamsRotationMonth(db))();
+  }
+  if (readSchemaVersion(db) < 34) {
+    db.transaction(() => migrateToV34WardDocs(db))();
   }
 }
 

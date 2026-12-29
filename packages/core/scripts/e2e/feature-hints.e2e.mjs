@@ -241,13 +241,14 @@ await r.finish('Feature hints: open by themselves, flows in place, remembered', 
   // Tendencias › Gráfica window: range, hide a series, Tabla, hide a row, copy.
   await walkHint(page, 'g-tendencias', 7);
   await page.keyboard.press('Escape');
-  // 8.4.3 Laboratorio: today's labs, so the altered chips, Diagramas and the Resumen deltas show.
   await go('#lab-inner-labs-btn');
   await pasteAndSave(page, fullLabs(P, someWhen(0)));
   await openPatient(page, P);
   await go('#apptab-lab');
-  await walkHint(page, 'lab-843', 2);
-  await walkHint(page, 'lista-843', 1);
+  // 8.7.0: the ward screens and what is new for one patient, each on its own screen.
+  await walkHint(page, 'sala-870', 2);
+  await walkHint(page, 'servicio-870', 1);
+  await walkHint(page, 'salida-870', 1);
   await go('#apptab-med'); await go('#med-itab-receta');
   await walkHint(page, 'g-manejo', 1);
   // A receta, so Datos can take its census meds from it (the agua inyectable review and the day modal open on the way).
@@ -257,10 +258,15 @@ await r.finish('Feature hints: open by themselves, flows in place, remembered', 
   await page.locator('.agua-iny-modal [data-save]').click();
   const abxCancel = page.locator('[data-abx-dia-modal] button', { hasText: 'Cancelar' });
   if (await visible(abxCancel, 3000)) await abxCancel.click();
-  await walkHint(page, 'manejo-843', 3);
   await go('#apptab-nota');
   await page.locator('.exp-group-pill', { hasText: 'Resumen' }).first().click();
-  await walkHint(page, 'resumen-843', 1);
+  await walkHint(page, 'resumen-870', 4);
+  await page.locator('#patient-dashboard-mount [data-ward-page="historia"]').click();
+  await page.locator('#ward-page').getByRole('button', { name: '+ Procedimiento' }).click();
+  await walkHint(page, 'procedimiento-870', 1);
+  await page.locator('#tend-event-compose-modal').getByRole('button', { name: 'Cancelar' }).click();
+  await go('#apptab-nota');
+  await page.locator('.exp-group-pill', { hasText: 'Resumen' }).first().click();
   // Actualizar labs with no portal address (a fresh profile never has one): R+ stops
   // before the network and opens Ajustes → Laboratorio on the empty field.
   await closeToasts(page);
@@ -271,21 +277,6 @@ await r.finish('Feature hints: open by themselves, flows in place, remembered', 
   check('… and opens Ajustes on the empty address field', await visible(page.locator('#settings-lab-portal-url')));
   await page.evaluate(([a]) => globalThis.localStorage.setItem('rpc-feature-hints-done', JSON.stringify(a)), [ALL]);
   await page.keyboard.press('Escape');
-  await page.keyboard.press('Escape');
-  // Fill the census meds from the receta first, so Datos has a med to cross out.
-  await page.locator('#btn-exp-datos-open:visible, #patient-dashboard-mount .dash-name:visible').first().click();
-  await page.locator('[data-onclick="censoTomarDeMedicamentos"]').click();
-  const medLine = page.locator('#patient-censo-meds .exp-datos-line:not(.exp-datos-line--empty)').first();
-  check('Tomar de lista fills the census meds', await visible(medLine));
-  // Tapping the med the 8.4.3 hint points at crosses it out and ends the hint for good.
-  await onlyUnfinished(page, 'datos-tachar-843');
-  await visible(bubbleOf(page, 'datos-tachar-843'));
-  await page.locator('#patient-censo-meds .fh-target').click();
-  await page.waitForTimeout(1500);
-  check('tapping the pointed med crosses it out and ends the Datos hint',
-    (await page.locator('#patient-censo-meds .exp-datos-line--struck').count()) === 1 &&
-    (await done(page)).includes('datos-tachar-843') && (await bubbleOf(page, 'datos-tachar-843').count()) === 0, await done(page));
-  await walkHint(page, 'datos-tachar-843', 1);
   await page.keyboard.press('Escape');
   await go('#apptab-nota');
   await page.locator('.exp-group-pill', { hasText: 'Pendientes' }).first().click();
@@ -303,7 +294,7 @@ await r.finish('Feature hints: open by themselves, flows in place, remembered', 
   await setMode(page, 'interconsulta');
   await walkHint(page, 'g-interconsultas', 6);
   await setMode(page, 'sala');
-  check('8.4.2 «Nuevo» hints are retired in 8.4.3', !ALL.some((id) => id.endsWith('-842')), ALL);
+  check('older «Nuevo» hints are retired in 8.7.0', !ALL.some((id) => /-84\d$/.test(id)), ALL);
 
   check('no page errors', pageErrors.length === 0, pageErrors);
   await app.close();

@@ -50,7 +50,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { createRun, onboardLocalOnly, closeToasts, pasteAndSave, openPatient, dismissLearnHub, until, goArea } from './harness.mjs';
+import { createRun, onboardLocalOnly, closeToasts, pasteAndSave, openPatient, dismissLearnHub, until, goArea, confirmPatientDelete } from './harness.mjs';
 import { startWorker, stopWorker, nubeDevices, onboardNube, patientVisible, BASE, pickThisMonth } from './nube-worker.mjs';
 import { fullLabs } from './some-fixtures.mjs';
 
@@ -498,9 +498,7 @@ await r.finish('Pendientes: add, dates, priority, edit, listo/deshacer, delete, 
   const p4Card = pg.locator('.patient-card', { has: pg.locator(`.p-name[title*="${P4.exp}"]`) }).first();
   await p4Card.hover();
   await p4Card.locator('.btn-delete-card').click();
-  const okBtn = pg.locator('.wb-confirm-modal [data-wb-confirm-ok]');
-  // W-01: × asks first. isVisible() does not wait, so wait for the confirm to open.
-  if (await okBtn.waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false)) await okBtn.click();
+  await confirmPatientDelete(pg); // W-01: × asks first
   await pg.waitForTimeout(600);
   check('deleting a patient that has pendientes removes the patient', (await pg.locator(`.p-name[title*="${P4.exp}"]`).count()) === 0);
 

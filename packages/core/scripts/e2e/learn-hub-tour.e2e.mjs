@@ -311,6 +311,19 @@ await r.finish('Learn Hub: guardia-v7 track, gating, progress, tour demo data', 
       + "in Node, which this harness must not do to drive a check.",
     true
   );
+  // «Toda la sala»: every step of the module points at a control that is on screen.
+  await openLearnHubUi(salidaDevice.page);
+  if (!(await fundamentos.evaluate((el) => el.open))) await fundamentos.locator('summary').click();
+  await salidaDevice.page.locator('[data-learn-chapter="ch-agenda"]').first().click();
+  await salidaDevice.page.locator('#tour-dock').waitFor({ state: 'visible', timeout: 6000 });
+  for (const [sel, word] of [['#ward-agenda-btn', 'Agenda'], ['#ward-nav [data-ward-go="pedidos"]', 'Pedidos'], ['#ward-nav [data-ward-go="infecciones"]', 'Infecciones'], ['#ward-servicio-btn', 'Servicio']]) {
+    await salidaDevice.page.waitForTimeout(1200);
+    const seen = await salidaDevice.page.locator(sel).evaluate((el) => el.checkVisibility() && el.matches('[class*="tour-spotlight"]'));
+    const dock = await salidaDevice.page.locator('#tour-dock').innerText();
+    check(`«Toda la sala» tour points at ${word}`, seen && dock.includes(word), { seen, dock: dock.slice(0, 160) });
+    if (word !== 'Servicio') await salidaDevice.page.locator('#tour-btn-next').click();
+  }
+  await salidaDevice.page.locator('#tour-btn-pause').click().catch(() => {});
   check('no page errors after the fundamentals module', salidaDevice.pageErrors.length === 0, salidaDevice.pageErrors);
   await salidaDevice.app.close();
 

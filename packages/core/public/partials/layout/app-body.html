@@ -41,11 +41,15 @@
 
   <!-- Navigation D: ward-nav.mjs moves these to the top bar. -->
   <button type="button" id="ward-agenda-btn" class="btn-header-icon ui-pressable" data-ward-go="agenda" title="Agenda de la sala (⌘4)" aria-label="Agenda" hidden><svg class="btn-header-icon-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></button>
+  <button type="button" id="ward-servicio-btn" class="btn-export-censo-header ui-pressable" data-ward-go="servicio" title="Servicio: informe, archivo y formatos de toda la sala" aria-label="Servicio" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16M12 7v6M9 10h6M10 21v-4h4v4"/></svg><span>Servicio</span></button>
   <div id="ward-nav" class="ward-nav" hidden>
     <button type="button" class="ward-tab" data-ward-go="back" hidden>‹ Paciente</button>
     <div class="ward-tabs" role="tablist" aria-label="Toda la sala">
       <button type="button" class="ward-tab" role="tab" data-ward-go="camas" data-sv-home="" aria-selected="false">Camas</button>
+      <button type="button" class="ward-tab" role="tab" data-ward-go="pedidos" title="Pedidos de toda la sala" aria-label="Pedidos" aria-controls="ward-page" aria-selected="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2H9zM9 14l2 2 4-4"/></svg><span>Pedidos</span></button>
+      <button type="button" class="ward-tab" role="tab" data-ward-go="infecciones" title="Infecciones de toda la sala" aria-label="Infecciones" aria-controls="ward-page" aria-selected="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 10a4 4 0 0 1 8 0v5a4 4 0 0 1-8 0zM9 6 7 4M15 6l2-2M8 13H4M20 13h-4M8 9 5 7M16 9l3-2M8 17l-3 2M16 17l3 2M12 10v8"/></svg><span>Infecciones</span></button>
       <button type="button" class="ward-tab" role="tab" data-ward-go="agenda" aria-controls="appcontent-agenda" aria-selected="false">Agenda</button>
+      <button type="button" class="ward-tab" role="tab" data-ward-go="servicio" aria-controls="ward-page" aria-selected="false">Servicio</button>
     </div>
   </div>
 

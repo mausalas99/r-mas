@@ -56,7 +56,7 @@ describe('schema v32 open ward list', () => {
   it('fresh DB stores a ward registered in Ajustes and refuses an unknown one', () => {
     const db = new Database(':memory:');
     applyMigrations(db);
-    assert.equal(SCHEMA_VERSION, 33);
+    assert.equal(SCHEMA_VERSION, 34);
     assert.throws(() => db.prepare(insertUser).run('u0', 'dr_x', 'Sala Norte'), /unknown ward/);
     registerClinicalWardIds(db, ['Sala Norte', 'Terapia intermedia']);
     db.prepare(insertUser).run('u1', 'dr_norte', 'Sala Norte');
@@ -80,7 +80,7 @@ describe('schema v32 open ward list', () => {
 
     applyMigrations(db);
 
-    assert.equal(db.prepare("SELECT value FROM app_meta WHERE key='schema_version'").get().value, '33');
+    assert.equal(db.prepare("SELECT value FROM app_meta WHERE key='schema_version'").get().value, '34');
     assert.deepEqual(['users', 'teams', 'sala_interno_access'].map((t) => db.prepare(`PRAGMA table_info(${t})`).all()), colsBefore);
     assert.equal(db.prepare('SELECT COUNT(*) AS n FROM sala_interno_access').get().n, tokensBefore);
     assert.equal(db.prepare('SELECT COUNT(*) AS n FROM team_membership').get().n, 1);
@@ -109,8 +109,8 @@ describe('schema v32 open ward list', () => {
   });
 });
 
-describe('schema chain v31/v32 to v33', () => {
-  it('v32 reaches 33, adds the rotation month columns, keeps the ward list rows', () => {
+describe('schema chain v31/v32 to the newest version', () => {
+  it('v32 reaches the newest version, adds the rotation month columns, keeps the ward list rows', () => {
     const db = dbAtV32();
     registerClinicalWardIds(db, ['Sala 9', 'Sala 10']);
     db.prepare(insertUser).run('u1', 'dr_a', 'Sala 9');
@@ -119,8 +119,8 @@ describe('schema chain v31/v32 to v33', () => {
 
     applyMigrations(db);
 
-    assert.equal(SCHEMA_VERSION, 33);
-    assert.equal(ver(db), '33');
+    assert.equal(SCHEMA_VERSION, 34);
+    assert.equal(ver(db), '34');
     assert.ok(teamCols(db).includes('rotation_month'));
     assert.ok(teamCols(db).includes('created_at'));
     const t = db.prepare("SELECT service, sala, rotation_month, created_at FROM teams WHERE team_id='t1'").get();
@@ -132,7 +132,7 @@ describe('schema chain v31/v32 to v33', () => {
     db.close();
   });
 
-  it('v31 reaches 33 through both steps: ward list opened, month columns added, rows intact', () => {
+  it('v31 reaches the newest version through every step: ward list opened, month columns added, rows intact', () => {
     const db = dbAtV31();
     db.prepare(insertUser).run('u1', 'dr_a', 'Sala 1');
     db.prepare(insertTeam).run('t1', 'Equipo A', 'Sala', 'u1', 'Sala 1');
@@ -141,7 +141,7 @@ describe('schema chain v31/v32 to v33', () => {
 
     applyMigrations(db);
 
-    assert.equal(ver(db), '33');
+    assert.equal(ver(db), '34');
     assert.ok(teamCols(db).includes('rotation_month'));
     assert.equal(db.prepare("SELECT name FROM teams WHERE team_id='t1'").get().name, 'Equipo A');
     assert.equal(db.prepare('SELECT COUNT(*) AS n FROM team_membership').get().n, 1);

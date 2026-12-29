@@ -8,6 +8,7 @@ import { touchClinicalUserActivity } from './clinical-access-db.mjs';
 import { seedUiTestAssignments, seedUiTestData, seedUiTestTeams, seedUiTestUser } from '../ui-test-seed.mjs';
 import { listActiveTeams } from './clinical-access-teams-core.mjs';
 import { listCloudOutbox, replaceCloudOutbox } from './cloud-outbox.mjs';
+import { getWardDoc, listWardDocs, putWardDoc, removeWardDoc } from './ward-docs.mjs';
 import {
   exportClinicalOpsSnapshot,
   exportClinicalOpsSnapshotForSala,
@@ -437,11 +438,33 @@ function registerDbCoreCloudOutboxHandlers(ctx) {
 }
 
 /** @param {import('./ipc-handlers-context.mjs').IpcHandlerContext} ctx */
+function registerDbCoreWardDocsHandlers(ctx) {
+  const { ipcMain, dbManager } = ctx;
+  bindIpcHandler(ipcMain, 'db:ward-docs-list', async (payload) => ({
+    ok: true,
+    rows: await dbManager.withTransaction((db) => listWardDocs(db, payload?.kind)),
+  }));
+  bindIpcHandler(ipcMain, 'db:ward-docs-get', async (payload) => ({
+    ok: true,
+    body: await dbManager.withTransaction((db) => getWardDoc(db, payload?.kind, payload?.id)),
+  }));
+  bindIpcHandler(ipcMain, 'db:ward-docs-put', async (payload) => {
+    await dbManager.withTransaction((db) => putWardDoc(db, payload));
+    return { ok: true };
+  });
+  bindIpcHandler(ipcMain, 'db:ward-docs-remove', async (payload) => {
+    await dbManager.withTransaction((db) => removeWardDoc(db, payload?.kind, payload?.id));
+    return { ok: true };
+  });
+}
+
+/** @param {import('./ipc-handlers-context.mjs').IpcHandlerContext} ctx */
 export function registerDbCoreHandlers(ctx) {
   registerDbCoreStatusHandlers(ctx);
   registerDbCoreUnlockHandlers(ctx);
   registerDbCoreClinicalHandlers(ctx);
   registerDbCoreCloudOutboxHandlers(ctx);
+  registerDbCoreWardDocsHandlers(ctx);
   registerDbCoreAuditHandlers(ctx);
   registerDbCoreBackupHandlers(ctx);
 }

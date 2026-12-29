@@ -404,7 +404,8 @@ export function classifyMedicationSoapCategory(nombreRaw, dosisRaw, frecuenciaRa
     return 'viaAerea';
   }
   if (fromCatalog) return fromCatalog;
-  var fromHeuristic = classifyByNameHeuristics_(classifyBlob);
+  // The drug's own name decides first: its notes may name another drug («antes de amikacina»).
+  var fromHeuristic = classifyByNameHeuristics_(n) || classifyByNameHeuristics_(classifyBlob);
   if (fromHeuristic) return fromHeuristic;
   var fromSome = classifyBySomeCatalog(n) || classifyBySomeCatalog(classifyBlob);
   if (fromSome) return fromSome;

@@ -32,7 +32,7 @@ const SHOW_NEXT = [
   'ic_board_actions', 'ic_consult_band', 'map_lab_teaser', 'lab_view', 'ic_expediente_tabs',
   'sala_expediente_tabs', 'ic_exports', 'sala_tend', 'sala_tend_chart', 'sala_med', 'profile',
   'servicio_default', 'estado_actual', 'estado_actual_review', 'eventualidades', 'listado_problemas',
-  'sala_vpo', 'sala_agenda', 'livesync_mobile',
+  'sala_vpo', 'sala_agenda', 'livesync_mobile', 'sala_pedidos', 'sala_infecciones', 'sala_servicio', 'sala_resumen_mas',
 ];
 
 /** What the old per-step handlers did to the Siguiente button; null = not a Fundamentos step. */

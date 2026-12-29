@@ -312,6 +312,7 @@ function selectPatientCore(id) {
   var inner = rt.getActiveInner();
   if (patientChanged) {
     inner = migrateInnerOnPatientChange(inner, settings);
+    document.dispatchEvent(new Event('rpc:patient-changed')); // an open Historia or Documentos follows
   } else {
     applyInnerTabOnSamePatient(settings, inner);
   }
@@ -351,6 +352,23 @@ function afterPatientDeletesCommitted(summary, auditLabel) {
   else showEmptyPatientShell();
 }
 
+var isWardDesktop = function () { return !!document.getElementById('ward-nav'); };
+
+/** Undo point, then the delete. */
+function deleteNow(ids, label) {
+  if (typeof rt.pushUndoSnapshot === 'function') rt.pushUndoSnapshot(label);
+  return commitPatientDeletes(ids);
+}
+
+/**
+ * R+ desktop only: ask why they leave, save the archive record, then delete.
+ * @returns {Promise<object|null>} delete summary, or null when stopped (cancelled, or the save failed)
+ */
+async function wardDelete(ids, title, many, commit) {
+  var mod = await import('./ward/archivo-salida.mjs');
+  return mod.askArchiveThenDelete({ ids: ids, title: title, many: many, commit: commit });
+}
+
 export async function deletePatient(id, e) {
   e.stopPropagation();
   if (isPatientBulkSelectMode()) {
@@ -376,16 +394,21 @@ export async function deletePatient(id, e) {
     return;
   }
   var name = target.nombre || target.registro || 'este paciente';
-  var answer = await openConfirm({
-    weight: 'destructive',
-    title: '¿Eliminar a ' + name + '?',
-    message: 'Se borran su expediente, labs, notas y pendientes de este equipo.',
-    confirmLabel: 'Eliminar',
-  });
-  if (answer !== 'confirm') return;
   var label = 'Eliminar ' + (target.nombre || 'paciente');
-  if (typeof rt.pushUndoSnapshot === 'function') rt.pushUndoSnapshot(label);
-  var summary = await commitPatientDeletes([id]);
+  var summary;
+  if (isWardDesktop()) {
+    summary = await wardDelete([id], '¿Eliminar a ' + name + '?', false, function () { return deleteNow([id], label); });
+    if (!summary) return;
+  } else {
+    var answer = await openConfirm({
+      weight: 'destructive',
+      title: '¿Eliminar a ' + name + '?',
+      message: 'Se borran su expediente, labs, notas y pendientes de este equipo.',
+      confirmLabel: 'Eliminar',
+    });
+    if (answer !== 'confirm') return;
+    summary = await deleteNow([id], label);
+  }
   afterPatientDeletesCommitted(
     summary,
     target.registro || target.nombre || ''
@@ -412,18 +435,23 @@ export async function confirmBulkDeletePatients() {
   }
   var n = allowed.length;
   // Owner 2026-12-09: bulk delete asks first, with the same confirm as the card × (W-01).
-  var answer = await openConfirm({
-    weight: 'destructive',
-    title: n === 1 ? '¿Eliminar 1 paciente?' : '¿Eliminar ' + n + ' pacientes?',
-    message:
-      (n === 1 ? 'Se borran su expediente' : 'Se borran sus expedientes') + ', labs, notas y pendientes de este equipo.',
-    confirmLabel: 'Eliminar',
-  });
-  if (answer !== 'confirm') return;
-  if (typeof rt.pushUndoSnapshot === 'function') {
-    rt.pushUndoSnapshot('Eliminar ' + n + ' pacientes');
+  var bulkTitle = n === 1 ? '¿Eliminar 1 paciente?' : '¿Eliminar ' + n + ' pacientes?';
+  var bulkLabel = 'Eliminar ' + n + ' pacientes';
+  var summary;
+  if (isWardDesktop()) {
+    summary = await wardDelete(allowed, bulkTitle, n > 1, function () { return deleteNow(allowed, bulkLabel); });
+    if (!summary) return;
+  } else {
+    var answer = await openConfirm({
+      weight: 'destructive',
+      title: bulkTitle,
+      message:
+        (n === 1 ? 'Se borran su expediente' : 'Se borran sus expedientes') + ', labs, notas y pendientes de este equipo.',
+      confirmLabel: 'Eliminar',
+    });
+    if (answer !== 'confirm') return;
+    summary = await deleteNow(allowed, bulkLabel);
   }
-  var summary = await commitPatientDeletes(allowed);
   exitPatientBulkSelectMode();
   afterPatientDeletesCommitted(summary, n + ' pacientes');
   if (skipped > 0 && typeof rt.showToast === 'function') {

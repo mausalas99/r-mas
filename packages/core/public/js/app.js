@@ -552,7 +552,7 @@ function runDomBootAfterState() {
     }
     initModalDismiss();
     mountTopBar();
-    void import('./features/ward-nav.mjs').then((mod) => mod.mountWardNav());
+    void import('./features/ward-nav.mjs').then((mod) => mod.mountWardNav({ getActiveId: () => activeId }));
     initIconTooltips();
     syncHeaderTodayDate();
     if (!window._rpcHeaderDateResizeWired && typeof window.matchMedia === 'function') {
