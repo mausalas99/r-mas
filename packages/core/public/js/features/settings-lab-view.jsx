@@ -16,7 +16,6 @@ export function SettingsLab() {
         </div>
         <div class="settings-card__action">
           <input id="settings-lab-portal-url" class="profile-input settings-acc-select" type="url" autocomplete="off" placeholder="https://…/index.aspx" aria-label="Dirección del portal de laboratorio" data-onblur="onLabPortalUrlBlur" />
-          <p class="settings-card__desc settings-acc-hint settings-acc-hint--tight">Mientras esté vacía, no funcionan «Actualizar labs», la actualización masiva de equipo ni el alta por registro.</p>
         </div>
       </div>
     </div>

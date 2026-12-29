@@ -128,12 +128,11 @@ function resumeModel(tourProgress) {
 function fundamentosGroup(heading, modules, branch, fundamentosProgress, tourProgress) {
   return {
     heading,
-    rows: modules.map((mod, idx) => ({
+    rows: modules.map((mod) => ({
       ...fundamentosModuleState(mod.chapterId, branch, fundamentosProgress, tourProgress),
       chapterId: mod.chapterId,
       label: mod.label,
       branch,
-      moduleIndex: idx + 1,
     })),
   };
 }
@@ -153,12 +152,11 @@ export function buildLearnHubModel(focusTrack = learnHubFocusTrack) {
       open: focusTrack !== 'fundamentos',
       done: novedadesDone,
       total: GUARDIA_V7_HUB_MODULES.length,
-      rows: GUARDIA_V7_HUB_MODULES.map((mod, idx) => ({
+      rows: GUARDIA_V7_HUB_MODULES.map((mod) => ({
         ...guardiaModuleState(mod.chapterId, progress, tourProgress),
         chapterId: mod.chapterId,
         label: mod.label,
         branch: 'guardia-v7',
-        moduleIndex: idx + 1,
         allowReset: true,
       })),
     },

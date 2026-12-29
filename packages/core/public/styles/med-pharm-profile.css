@@ -115,7 +115,6 @@
   font-size: 11px;
   font-weight: 700;
   color: var(--text-muted);
-  letter-spacing: 0.04em;
   margin: 0;
   white-space: nowrap;
 }
@@ -358,7 +357,6 @@ html.dark .med-pharm-swatch-today {
   margin-bottom: 4px;
   font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.05em;
   color: var(--text-muted);
 }
 
@@ -447,7 +445,6 @@ html.dark .med-pharm-modal-legend {
   padding: 4px 12px;
   font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.04em;
   color: var(--text-muted);
   background: var(--input-fill);
   border-bottom: 1px solid var(--border);
@@ -1015,7 +1012,7 @@ body.rpc-med-pharm-modal-open {
   width: 100px;
   min-width: 100px;
   background: var(--surface);
-  border-right: 3px solid var(--primary);
+  border-right: 1px solid var(--border);
   padding: 8px 4px;
   font-size: 10px;
   white-space: nowrap;
@@ -1159,7 +1156,6 @@ body.rpc-med-pharm-modal-open {
   padding: 8px 12px 4px;
   font-size: 11px;
   font-weight: 750;
-  letter-spacing: 0.04em;
   color: var(--text-muted);
   border-bottom: 1px solid var(--divider);
   background: color-mix(in oklab, var(--surface) 92%, var(--bg));
@@ -1227,10 +1223,6 @@ html.dark .med-pharm-adh-panel {
 
 .med-pharm-grid-scope .some-grid-unified tbody tr.med-row-block-start td {
   border-top: 3px solid color-mix(in oklab, var(--color-accent) 28%, var(--border));
-}
-
-.med-pharm-grid-scope .some-grid-unified tbody tr.med-row-block-start .col-med {
-  box-shadow: inset 4px 0 0 color-mix(in oklab, var(--color-accent) 70%, transparent);
 }
 
 .med-pharm-grid-scope .some-grid-unified tbody tr.med-row-block-end td {
@@ -1537,9 +1529,9 @@ html.dark .med-pharm-adh-panel {
   background: color-mix(in oklab, var(--action) 12%, var(--surface)); color: var(--action); font-size: 12px; font-weight: 700;
   cursor: pointer; display: flex; align-items: center; gap: 4px; justify-content: center;
   box-shadow: none;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition: background 0.15s ease;
 }
-.med-admin-prn-fab:hover { transform: scale(1.05); box-shadow: 0 6px 24px rgba(15, 23, 42, 0.18); }
+.med-admin-prn-fab:hover { background: var(--color-accent-soft); }
 .med-admin-prn-fab-count {
   background: transparent; color: var(--action); /* dark: white on light teal was 1.8:1 */ border-radius: 999px;
   font-size: 10px; /* --type-wb-counter-label scale */ min-width: 14px; height: 14px; padding: 0 4px; display: inline-flex;

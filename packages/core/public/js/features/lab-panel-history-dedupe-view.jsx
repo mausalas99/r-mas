@@ -42,7 +42,7 @@ function PatientBlock({ sec }) {
       )}
       {loose.length > 0 && (
         <>
-          <p style={HEAD}>Posibles duplicados (misma fecha/hora y mismos valores numéricos parseados; el texto del reporte puede diferir)</p>
+          <p style={HEAD}>Posibles duplicados (misma fecha, hora y valores; el texto puede cambiar)</p>
           <ul style={UL}><Rows rows={loose} /></ul>
         </>
       )}
@@ -55,7 +55,7 @@ export function LabDedupeModal({ sections }) {
   return (
     <div class="lab-conflict-modal" style="max-width:520px;max-height:92vh;overflow:hidden;display:flex;flex-direction:column;">
       <h3 style="margin:0 0 8px;">Sincronizar historial de laboratorio</h3>
-      <p style="font-size:13px;line-height:1.45;margin:0 0 10px;color:var(--text-muted);">Marca las entradas a eliminar. Por defecto se seleccionan las copias redundantes y se conserva el conjunto con id más antiguo en cada grupo.</p>
+      <p style="font-size:13px;line-height:1.45;margin:0 0 10px;color:var(--text-muted);">Marca las entradas a eliminar. En cada grupo se conserva la más antigua.</p>
       <div style="overflow-y:auto;flex:1;min-height:0;padding-right:4px;">
         {sections.map((sec) => <PatientBlock sec={sec} />)}
       </div>

@@ -201,7 +201,7 @@ function handleUpdateNotAvailable(payload) {
     var msg =
       'No se encontró en GitHub una build reinstalable' +
       (v ? ' para v' + v : '') +
-      '. Publica o actualiza el release en GitHub (latest-mac.yml / latest.yml e instaladores) y vuelve a intentar.';
+      '. Intenta más tarde.';
     if (detail) msg += ' Detalle: ' + detail;
     msg += ' También puedes usar «Abrir instalador en GitHub» en Restaurar versión estable.';
     rt.showToast(msg, 'error');

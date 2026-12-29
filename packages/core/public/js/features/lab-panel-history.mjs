@@ -253,7 +253,7 @@ function handleLabHistoryEmptySelect_(selectEl, hintEl, cacheKey) {
   } else if (hintEl) {
     setLabOutputHistoryHint(
       hintEl,
-      'Sin estudios en los últimos 3 días. En escritorio se procesan labs y sincronizan aquí para referencia rápida.',
+      'Sin estudios en los últimos 3 días. Los labs se procesan en la computadora.',
       { mobileReference: mobileLabReferenceMode() }
     );
   }

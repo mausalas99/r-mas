@@ -162,7 +162,7 @@ export async function redirectLanInviteFromTeamJoinField(raw) {
 
   const { openConnectionDropdown } = await import('../cloud-sync/panel-chrome.mjs');
   if (typeof openConnectionDropdown === 'function') openConnectionDropdown();
-  toast('LiveSync LAN retirado — usa Nube en ⇄ Nube.', 'info');
+  toast('Únete desde Nube (⇄).', 'info');
   return true;
 }
 

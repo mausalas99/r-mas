@@ -62,7 +62,7 @@ export function humanizeTechnicalSyncMessage(raw) {
     return 'Fallo interno al sincronizar. Reintenta o reinicia R+.';
   }
   if (/is not a function/i.test(s)) {
-    return 'El runtime de Nube no está enlazado correctamente. Reconecta en Conexión.';
+    return 'Nube no está conectada. Reconecta en Conexión.';
   }
   if (/^TypeError:|^ReferenceError:/i.test(s)) {
     return 'Fallo interno al sincronizar. Reintenta o reinicia R+.';

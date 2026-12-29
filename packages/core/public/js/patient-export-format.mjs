@@ -81,7 +81,7 @@ export function describePatientImportRejection(raw) {
   if (format === DEMO_BUNDLE_FORMAT) {
     const n = Array.isArray(root.patients) ? root.patients.length : 0;
     if (!n) return 'Bundle demo sin pacientes en el arreglo "patients".';
-    return 'Bundle demo: actualiza R+ (npm run build:ui) o usa demo-perez.json.';
+    return 'Este archivo de demostración no sirve. Actualiza R+.';
   }
   if (format === 'r-plus-backup') {
     return 'Es un respaldo completo. Usa Respaldo completo › «Restaurar…», no Un paciente.';
@@ -93,7 +93,7 @@ export function describePatientImportRejection(raw) {
     return 'Es un archivo por rango. Usa Por rango o varios › «Restaurar…».';
   }
   if (!root.format && root.patient) {
-    return 'Tiene "patient" pero falta format; vuelve a generar con npm run export:demo-patients.';
+    return 'El archivo está incompleto. Vuelve a exportar al paciente.';
   }
   return (
     'Se esperaba format "' +

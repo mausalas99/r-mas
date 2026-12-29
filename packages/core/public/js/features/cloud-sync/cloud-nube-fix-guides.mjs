@@ -69,7 +69,7 @@ const FIX_GUIDES = {
   outbox_pending: {
     id: 'outbox_pending',
     title: 'Cambios pendientes en cola',
-    summary: 'Hay mutaciones locales que aún no llegaron al servidor.',
+    summary: 'Hay cambios que aún no llegan al servidor.',
     steps: [
       'Confirma que hay internet y sesión activa en Conexión.',
       'Toca Reintentar ahora en este panel.',
@@ -82,21 +82,21 @@ const FIX_GUIDES = {
     id: 'outbox_labs_stuck',
     title: 'Labs atorados en cola',
     summary:
-      'Los laboratorios ya parseados no deberían re-subirse si Nube ya los tiene. Puedes vaciar solo labs sin tocar censo ni signos.',
+      'Nube ya tiene estos labs. Puedes quitar solo los labs en espera, sin tocar censo ni signos.',
     steps: [
       'Toca Forzar sincronización una vez (actualiza el índice de labs del servidor).',
       'Si la cola sigue con labs, toca Descartar labs en cola.',
       'Los labs siguen en tu Mac; solo se descarta el envío pendiente.',
-      'Labs nuevos o re-parseados con cambios reales se volverán a encolar solos.',
+      'Los labs nuevos o con cambios se vuelven a enviar solos.',
     ],
   },
   toxic_legacy_lab_backfill: {
     id: 'toxic_legacy_lab_backfill',
     title: 'Labs enviados de una vez (R+ antiguo)',
     summary:
-      'Un cliente está intentando enviar muchos labs en un solo lote (`cloud-lab-backfill`). Eso satura el servidor y bloquea la sala.',
+      'Una computadora envía muchos labs de una sola vez. Eso satura el servidor y bloquea la sala.',
     steps: [
-      'Actualiza R+ en esta computadora (versión 8.0.8+ con fix de labs por paciente).',
+      'Actualiza R+ en esta computadora (versión 8.0.8 o posterior).',
       'Reinicia R+ y abre Diagnóstico Nube → Reintentar ahora (divide el lote).',
       'Si otro Mac o iPad en la misma sala usa R+ viejo, actualízalo también.',
       'Si los labs ya están en Nube: Descartar labs en cola.',
@@ -108,11 +108,11 @@ const FIX_GUIDES = {
     title: 'Lote demasiado grande en cola',
     summary: 'Hay un envío local que excede el tamaño que el servidor acepta (~2 MB por lote).',
     steps: [
-      'Revisa «Lotes pesados en cola» en este panel: anota el path más grande.',
+      'Mira «Lotes pesados en cola» y anota el más grande.',
       'Toca Reintentar ahora (R+ actual divide o recorta el lote).',
       'Si es solo labs y ya están en Nube: Descartar labs en cola.',
-      'Si el path es un lab con PDF o texto SOME crudo, re-parsea localmente sin re-subir el blob.',
-      'Si la cola se vacía pero siguen 503, otro dispositivo en la sala puede estar empujando — actualiza todos los R+ de la guardia.',
+      'Si es un lab, procésalo otra vez en esta computadora.',
+      'Si el error 503 sigue, actualiza R+ en las demás computadoras de la sala.',
     ],
   },
   sync_error: {
@@ -128,7 +128,7 @@ const FIX_GUIDES = {
   cloud_offline: {
     id: 'cloud_offline',
     title: 'Sin conexión a Nube',
-    summary: 'No se puede contactar el servicio de sync en la nube.',
+    summary: 'R+ no puede conectarse con Nube.',
     steps: [
       'Revisa internet en la Mac.',
       'En Conexión → Avanzado, confirma que la dirección del servidor es correcta.',
@@ -138,7 +138,7 @@ const FIX_GUIDES = {
   },
   cycle_failed: {
     id: 'cycle_failed',
-    title: 'Ciclo de sync falló',
+    title: 'Falló la sincronización',
     summary: 'El intento automático de sincronizar no terminó bien.',
     steps: [
       'Toca Forzar sincronización en este panel.',
@@ -151,7 +151,7 @@ const FIX_GUIDES = {
     title: 'Error en canal en vivo',
     summary: 'Los avisos al instante fallaron. Nube sigue revisando cada pocos segundos.',
     steps: [
-      'Normal si la red es intermitente — espera 1–2 minutos.',
+      'Es normal si la red va y viene. Espera 1 o 2 minutos.',
       'Toca Forzar sincronización para confirmar que la Nube responde.',
       'Si persiste, reinicia R+ o cierra sesión y vuelve a entrar.',
     ],
@@ -161,15 +161,15 @@ const FIX_GUIDES = {
     title: 'Canal en vivo interrumpido',
     summary: 'La conexión en vivo se cortó. R+ reintenta y revisa cada pocos segundos.',
     steps: [
-      'No es grave si Cola está vacía y Pull/Push dicen «ahora» o «hace X min».',
+      'No es grave si no hay cambios en espera y las fechas dicen «ahora» o «hace X min».',
       'Evita cerrar R+ en segundo plano por largos periodos en guardia.',
       'Si la sincronización se detiene, toca Forzar sincronización.',
     ],
   },
   sync_client_not_ready: {
     id: 'sync_client_not_ready',
-    title: 'Cliente de Nube no listo',
-    summary: 'El enlace interno con el servidor de sync no se completó.',
+    title: 'Nube aún no está lista',
+    summary: 'R+ no terminó de conectarse con el servidor.',
     steps: [
       'Ve a Conexión y confirma sala + equipo visibles.',
       'Espera 10 s y vuelve a Diagnóstico Nube.',
@@ -211,7 +211,7 @@ const FIX_GUIDES = {
   invalid_token: {
     id: 'invalid_token',
     title: 'Sesión expirada o inválida',
-    summary: 'El token de Nube ya no es válido.',
+    summary: 'Tu sesión de Nube ya no es válida.',
     steps: [
       'Conexión → Cerrar sesión.',
       'Vuelve a iniciar sesión con tu usuario.',

@@ -151,7 +151,7 @@ await r.finish('Feature hints: open by themselves, flows in place, remembered', 
 
   // Pegar laboratorios: the user clicks the real Laboratorio tab.
   await goArea(page, 'lab');
-  check('real-control click moves the flow to step 2', /GUÍA · 2\/3/.test(await bubbleMatch(page, /2\/3/)), await bubbleText(page));
+  check('real-control click moves the flow to step 2', /Guía · 2\/3/.test(await bubbleMatch(page, /2\/3/)), await bubbleText(page));
   check('step 2 teaches the paste-anywhere shortcut', /⌘V.*cualquier parte/.test(await bubbleText(page)), await bubbleText(page));
   check('no overlay: only the bubble in the layer', (await page.locator('.fh-layer > :not(.fh-bubble)').count()) === 0);
   await shot(page, 'labs-step2');

@@ -82,8 +82,8 @@ const STEPS = {
       <p style={NOTE}><strong>Clínico</strong>: <strong>Estado actual</strong> → Medicamentos → Eventualidades. Atajos: <strong>{`${mod}+1`}</strong> cicla grupos · <strong>E</strong> cicla los tres · <strong>T</strong> tendencias/cultivos.</p>
     </>
   ),
-  ic_nota: () => <p style={MAIN}>Genera la <strong>Nota (.docx)</strong> desde el botón correspondiente (motor nativo en Node; no requiere Python). Si el servidor local falla, puedes <strong>Omitir</strong> el tutorial.</p>,
-  ic_indica: () => <p style={MAIN}>Exporta las <strong>Indicaciones (.docx)</strong> para entrega o impresión (mismo generador nativo que la Nota).</p>,
+  ic_nota: () => <p style={MAIN}>Genera la <strong>Nota (.docx)</strong> con este botón. Si falla, puedes <strong>Omitir</strong> el tutorial.</p>,
+  ic_indica: () => <p style={MAIN}>Exporta las <strong>Indicaciones (.docx)</strong> para entrega o impresión.</p>,
   ic_exports: ({ desktop }) => (
     <>
       <p style={MAIN}>En <strong>Ajustes (⚙)</strong>: carpeta de documentos, formato de <strong>salida rápida</strong>, respaldos y sync. En <strong>Laboratorio → duplicados</strong> puedes revisar todos los pacientes.</p>
@@ -115,7 +115,7 @@ const STEPS = {
   estado_actual_registro: () => (
     <>
       <p style={MAIN}>Modal <strong>Registrar medición</strong>: <strong>signos vitales</strong> (varias capas por turno), <strong>glucometrías</strong> y bomba de insulina, <strong>I/O</strong> y evacuaciones, más campos de soporte y dieta.</p>
-      <p style={GAP}>El ejemplo trae turno matutino precargado. Revisa y pulsa <strong>Registrar</strong>; el tour te guiará por el panel actualizado.</p>
+      <p style={GAP}>El ejemplo trae turno matutino precargado. Revisa y pulsa <strong>Registrar</strong>.</p>
       <p style={NOTE}>Sin <strong>Siguiente</strong> hasta registrar.</p>
     </>
   ),

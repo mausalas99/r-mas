@@ -39,9 +39,9 @@ function adminApiError(data, fallback) {
   const code = data.error || '';
   let message = data.message || fallback;
   if (code === 'admin_invalid') {
-    message = 'Clave de administrador incorrecta. Debe coincidir con EQUIPOS_ADMIN_KEY del worker.';
+    message = 'La clave de administrador no coincide con la del servidor.';
   } else if (code === 'admin_not_configured') {
-    message = 'El worker no tiene clave admin configurada (wrangler secret put EQUIPOS_ADMIN_KEY).';
+    message = 'Falta la clave de administrador en el servidor. Pide ayuda técnica.';
   } else if (code === 'admin_required') {
     message = 'Se requiere clave de administrador.';
   }

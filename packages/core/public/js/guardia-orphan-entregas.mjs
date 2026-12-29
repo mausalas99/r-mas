@@ -159,7 +159,7 @@ async function deleteOrphanFromServer(btn, settings) {
 
   await openConfirm({
     weight: 'destructive',
-    title: '¿Eliminar este paciente del anfitrión ⇄ y liberar la entrega?',
+    title: '¿Eliminar este paciente del servidor y liberar la entrega?',
     message:
       'Se borrará el expediente en la red local y dejará de asignarte el paciente. Esta acción no se puede deshacer.',
     confirmLabel: 'Eliminar',

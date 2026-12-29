@@ -237,7 +237,7 @@ function renderLoadError(kind = 'unavailable') {
   root.innerHTML =
     `<div class="equipos-error-screen">` +
     `<h2>Sin anfitrión de equipos</h2>` +
-    `<p>No se encontró el servidor en la red. Abre R+ en tu Mac y actúa como anfitrión temporal, o conéctate a la sala ⇄.</p>` +
+    `<p>No se encontró el servidor. Abre otra vez el enlace del turno.</p>` +
     `</div>`;
 }
 

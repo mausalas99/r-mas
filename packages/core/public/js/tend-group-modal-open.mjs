@@ -172,14 +172,14 @@ function shortDate(set) {
   return new Date(ms).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }).replace('.', '');
 }
 
-/** Sub-heading «Gráfica del estudio · first – last date» for the visible range. */
+/** Sub-heading «first – last date» for the visible range. */
 export function refreshTendGroupSub(state) {
   var subEl = document.getElementById('tend-group-sub');
   if (!subEl) return;
   var asc = state.historyAsc || [];
   var a = shortDate(asc[0]);
   var b = shortDate(asc[asc.length - 1]);
-  subEl.textContent = 'Gráfica del estudio' + (a ? ' · ' + a + (b && b !== a ? ' – ' + b : '') : '');
+  subEl.textContent = a ? a + (b && b !== a ? ' – ' + b : '') : '';
 }
 
 export function showTendGroupBackdrop(deps, state, activeTab) {

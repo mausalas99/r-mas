@@ -211,7 +211,7 @@ function decideSmartPastePlan(ctx) {
   var pending = ctx.resolved.pendingConfirm;
 
   if (amb && amb.length) {
-    return planResult('ambiguous', sourceText, blocks, totalOk, null, amb, true, 'Varios pacientes coinciden — elige uno');
+    return planResult('ambiguous', sourceText, blocks, totalOk, null, amb, true, 'Varios pacientes coinciden. Elige uno.');
   }
   if (pending && pending.multi) {
     return planResult(

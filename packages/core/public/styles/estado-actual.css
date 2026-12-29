@@ -706,7 +706,6 @@ html.ea-copy-fab-active #exp-pane-estado-actual {
 
 .ea-snapshot-io .ea-snapshot-label {
   font-size: 10px; /* --type-wb-counter-label scale */
-  letter-spacing: 0.04em;
   color: var(--text-muted);
   font-weight: 600;
 }
@@ -854,7 +853,6 @@ html.dark .estado-actual-panel .ea-input {
 .ea-altered-label {
   font-size: 10.5px; /* --type-wb-status-label scale */
   font-weight: 700;
-  letter-spacing: 0.04em;
   color: var(--todo-prio-media);
   text-align: center;
   line-height: 1.2;
@@ -1249,7 +1247,6 @@ html.dark .estado-actual-panel .ea-input {
   font-size: 10px;
   font-weight: 700;
   color: var(--text-muted);
-  letter-spacing: 0.04em;
 }
 
 .ea-historial-summary {
@@ -1442,7 +1439,6 @@ html.dark .estado-actual-panel .ea-input {
 .ea-vital-history-row--latest {
   border-color: color-mix(in oklab, var(--color-accent) 32%, var(--divider));
   background: color-mix(in oklab, var(--lab-chip-bg, var(--color-accent-soft)) 42%, var(--surface));
-  box-shadow: inset 3px 0 0 var(--color-accent);
 }
 
 .ea-vital-history-row--altered {
@@ -1494,8 +1490,6 @@ html.dark .estado-actual-panel .ea-input {
 .ea-vital-history-badge {
   font-size: calc(10px * var(--density-font, 1)); /* --type-wb-counter-label scale */
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   padding: 2px 8px;
   border-radius: var(--radius-pill);
   background: color-mix(in oklab, var(--color-accent) 16%, var(--surface));

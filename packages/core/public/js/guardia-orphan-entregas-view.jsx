@@ -27,8 +27,8 @@ export function OrphanStrip({ rows, onOpen, onDelete }) {
         <span class="guardia-orphan-count">{rows.length}</span>
       </summary>
       <p class="guardia-orphan-hint">
-        Estas entregas siguen en ⇄ pero el paciente ya no está en tu censo.
-        Abrir recupera el expediente del anfitrión cuando sea posible; Eliminar del servidor borra el paciente en ⇄ y libera la entrega.
+        Estas entregas siguen en Nube, pero el paciente ya no está en tu censo.
+        Abrir intenta recuperar el expediente. Eliminar del servidor borra al paciente y libera la entrega.
       </p>
       <ul class="guardia-orphan-list">
         {rows.map((r) => (

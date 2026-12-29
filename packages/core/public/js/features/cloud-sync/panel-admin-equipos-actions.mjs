@@ -355,7 +355,7 @@ export function equiposPurgeConfirmMessage(handle, flags) {
   return (
     '¿Quitar a ' +
     at +
-    ' del equipo y de la base clínica en esta computadora?\n\nSe publicará a la sala Nube (clinicalOps). No hay cuenta Nube vinculada.'
+    ' del equipo y de la base clínica en esta computadora?\n\nEl cambio llegará a toda la sala. Esta persona no tiene cuenta de Nube.'
   );
 }
 

@@ -233,9 +233,9 @@ html.high-contrast.dark header:where(.cloud-sync-conexion-head) span { color: va
   margin: 0;
   padding: 0;
   list-style: none;
-  border: var(--border-hairline);
+  border: 1px solid var(--border);
   border-radius: var(--radius-container);
-  background: color-mix(in oklab, var(--text) 3%, var(--color-elevated));
+  background: var(--card-bg);
   overflow: hidden;
   box-shadow: none;
 }
@@ -308,6 +308,10 @@ html.high-contrast.dark header:where(.cloud-sync-conexion-head) span { color: va
 .cloud-sync-inset-row--kv dd code {
   font: inherit;
   color: inherit;
+}
+
+.cloud-sync-inset-row--kv dd .cloud-sync-room-code {
+  font-family: var(--font-mono);
 }
 
 .cloud-sync-inset-row--action,
@@ -439,9 +443,9 @@ html.high-contrast.dark header:where(.cloud-sync-conexion-head) span { color: va
 .cloud-sync-options-card {
   display: flex;
   flex-direction: column;
-  border: 1px solid color-mix(in oklab, var(--text) 10%, var(--divider));
+  border: 1px solid var(--border);
   border-radius: var(--radius-container);
-  background: color-mix(in oklab, var(--text) 5%, var(--color-elevated));
+  background: var(--card-bg);
   overflow: hidden;
   box-shadow: none;
 }
@@ -1204,8 +1208,6 @@ html.high-contrast.dark header:where(.cloud-sync-conexion-head) span { color: va
   color: var(--color-accent);
   font-size: calc(10px * var(--density-font));
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .cloud-sync-admin-sala-bytes {
@@ -1222,8 +1224,9 @@ html.high-contrast.dark header:where(.cloud-sync-conexion-head) span { color: va
   background: color-mix(in oklab, var(--text) 6%, transparent);
   font-size: calc(14px * var(--density-font));
   font-weight: 600;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.02em;
   color: var(--text);
+  font-family: var(--font-mono);
 }
 
 .cloud-sync-admin-sala-meta {
@@ -2322,7 +2325,7 @@ html.high-contrast.dark header:where(.cloud-sync-conexion-head) span { color: va
   grid-column: 1;
   font-size: calc(11px * var(--density-font));
   font-weight: 600;
-  color: var(--color-info, #3b82f6);
+  color: var(--color-accent);
   margin-top: 2px;
 }
 
@@ -2409,6 +2412,8 @@ html.high-contrast.dark header:where(.cloud-sync-conexion-head) span { color: va
 
 /* ── Nube A · status home: hero, 4-step chain, sala, account ─────────── */
 .cloud-sync-conexion-head:has(.cloud-sync-hero-block) {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
   /* layout.css styles every <header> as the 54px app bar; undo that here. */
   display: block;
   height: auto;
@@ -2428,7 +2433,7 @@ html.high-contrast.dark header:where(.cloud-sync-conexion-head) span { color: va
   --hero-tone: var(--color-accent);
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
 }
 
@@ -2456,9 +2461,7 @@ html.high-contrast.dark header:where(.cloud-sync-conexion-head) span { color: va
   width: 56px;
   height: 56px;
   flex-shrink: 0;
-  border-radius: var(--radius-pill);
   color: var(--chain-tone, var(--color-accent));
-  background: color-mix(in oklab, var(--chain-tone, var(--color-accent)) 14%, transparent);
 }
 
 .cloud-sync-hero-text {
@@ -2484,6 +2487,7 @@ html.high-contrast.dark header:where(.cloud-sync-conexion-head) span { color: va
 }
 
 .cloud-sync-hero-sync {
+  margin-left: auto;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -2538,9 +2542,7 @@ html.high-contrast.dark header:where(.cloud-sync-conexion-head) span { color: va
   justify-content: center;
   width: 40px;
   height: 40px;
-  border-radius: var(--radius-pill);
   color: var(--chain-tone);
-  background: color-mix(in oklab, var(--chain-tone) 14%, transparent);
 }
 
 .cloud-sync-chain-label {
@@ -2593,16 +2595,14 @@ html.high-contrast.dark header:where(.cloud-sync-conexion-head) span { color: va
   padding: 0;
   font-size: var(--fs-30);
   font-weight: var(--fw-strong);
-  letter-spacing: 4px;
+  letter-spacing: 0.02em;
   color: var(--text);
+  font-family: var(--font-mono);
 }
 
-/* Connected room: a card, no borders or row dividers. */
+/* Connected room: a card with no row dividers. */
 .cloud-sync-room--connected .cloud-sync-inset-group {
-  border: none;
   border-radius: var(--card-radius);
-  background: var(--card-bg);
-  box-shadow: var(--shadow-1);
 }
 
 .cloud-sync-room--connected .cloud-sync-inset-row::after {
@@ -2870,8 +2870,9 @@ html.high-contrast.dark header:where(.cloud-sync-conexion-head) span { color: va
 
 .nube-pop-code {
   font-weight: 600;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.02em;
   color: var(--text);
+  font-family: var(--font-mono);
 }
 
 .nube-pop-stats {

@@ -25,7 +25,7 @@ export function renderIosInstallBannerHtml() {
   return (
     `<aside class="equipos-ios-install" id="equipos-ios-install" role="note">` +
     `<p class="equipos-ios-install-title">Agrega R+ Cola a Inicio para recibir avisos</p>` +
-    `<p class="equipos-ios-install-lead">En iPhone, las notificaciones solo funcionan si abres la cola desde el icono en Inicio — no desde una pestaña de Safari.</p>` +
+    `<p class="equipos-ios-install-lead">En iPhone, los avisos solo llegan si abres la cola desde el icono en Inicio.</p>` +
     `<ol class="equipos-ios-install-steps">` +
     `<li>Espera a que cargue la cola en <strong>Safari</strong>.</li>` +
     `<li>Pulsa <strong>Compartir</strong> (cuadrado con flecha hacia arriba).</li>` +

@@ -22,9 +22,9 @@
         Censo
       </button>
       <div id="header-mode-seg" class="header-mode-seg" role="group" aria-label="Modo de trabajo" aria-expanded="false">
-        <button type="button" class="header-mode-seg-btn" data-mode="sala" data-onclick="setWorkModeFromHeader" data-onclick-args='["sala"]' aria-pressed="false" title="Modo Sala — Estado actual, Historia, Listado de problemas">Sala</button>
-        <button type="button" class="header-mode-seg-btn" data-mode="interconsulta" data-onclick="setWorkModeFromHeader" data-onclick-args='["interconsulta"]' aria-pressed="false" title="Modo Interconsulta — Nota de evolución, Indicaciones">Interconsulta</button>
-        <button type="button" class="header-mode-seg-btn" data-mode="guardia" data-onclick="setWorkModeFromHeader" data-onclick-args='["guardia"]' aria-pressed="false" title="Guardia — censo, entrega y turno activo">Guardia</button>
+        <button type="button" class="header-mode-seg-btn" data-mode="sala" data-onclick="setWorkModeFromHeader" data-onclick-args='["sala"]' aria-pressed="false" title="Modo Sala: Estado actual, Historia, Listado de problemas">Sala</button>
+        <button type="button" class="header-mode-seg-btn" data-mode="interconsulta" data-onclick="setWorkModeFromHeader" data-onclick-args='["interconsulta"]' aria-pressed="false" title="Modo Interconsulta: Nota de evolución, Indicaciones">Interconsulta</button>
+        <button type="button" class="header-mode-seg-btn" data-mode="guardia" data-onclick="setWorkModeFromHeader" data-onclick-args='["guardia"]' aria-pressed="false" title="Modo Guardia: censo, entrega y turno activo">Guardia</button>
         <div class="header-mode-seg-dots" aria-hidden="true">
           <span class="header-mode-seg-dot" data-mode="sala"></span>
           <span class="header-mode-seg-dot" data-mode="interconsulta"></span>
@@ -49,7 +49,7 @@
 </header>
 
 <div id="rpc-offline-banner" class="rpc-offline-banner" role="alert" aria-live="assertive">
-  Sin conexión con el servidor local. No podrás generar documentos hasta reiniciar R+ o recuperar el servicio en segundo plano.
+  R+ no puede generar documentos ahora. Reinicia R+.
 </div>
 
 <div id="shortcuts-backdrop" class="modal-backdrop shortcuts-backdrop" aria-hidden="true">
@@ -61,7 +61,7 @@
     <div class="wb-modal-body">
       <p class="shortcuts-lead" id="shortcuts-hint-bar">
         <kbd class="shortcuts-key shortcuts-key--hint" id="shortcuts-modal-hint-mod">⌘</kbd><kbd class="shortcuts-key shortcuts-key--hint">/</kbd>
-        abre esta hoja · también el botón del encabezado
+        abre esta hoja
       </p>
       <div id="shortcuts-modal-body" class="shortcuts-body" aria-live="polite"></div>
     </div>
@@ -103,13 +103,13 @@
       <button type="button" class="help-tour-btn" data-onclick="startTourModule" data-onclick-args='["ch-results"]'>Resultados</button>
       <button type="button" class="help-tour-btn" data-onclick="startTourModule" data-onclick-args='["ch-salida"]'>Medicamentos y salida</button>
       <button type="button" class="help-tour-btn" data-onclick="startTourModule" data-onclick-args='["ch-agenda"]'>Agenda del turno</button>
-      <button type="button" class="help-tour-btn" data-onclick="startTourModule" data-onclick-args='["ch-team"]'>Equipo (LiveSync)</button>
+      <button type="button" class="help-tour-btn" data-onclick="startTourModule" data-onclick-args='["ch-team"]'>Equipo</button>
       <details class="help-learn-advanced">
         <summary>Avanzado</summary>
         <div class="help-learn-advanced-body">
           <button type="button" class="help-tour-btn" id="btn-export-censo" style="display:none;" data-onclick="exportCensoPdfFromHelp">Exportar censo (PDF)</button>
           <button type="button" class="help-tour-btn" id="btn-start-presentation" data-onclick="togglePresentationModeFromHelp">Modo presentación (DEMO PÉREZ)</button>
-          <button type="button" class="help-tour-btn" data-onclick="importBundledDemoPerez">Importar DEMO PÉREZ (JSON incluido)</button>
+          <button type="button" class="help-tour-btn" data-onclick="importBundledDemoPerez">Importar DEMO PÉREZ</button>
         </div>
       </details>
     </div>
@@ -153,7 +153,7 @@
     <div class="intro-options-grid">
       <article class="intro-option-card">
         <h3 class="intro-option-h">Sala</h3>
-        <p class="intro-option-lead">Laboratorio y pacientes, luego el expediente clínico y la ronda de guardia. Al cierre: sincronizar con tu equipo (<strong>LiveSync</strong> y móvil en la misma Wi‑Fi).</p>
+        <p class="intro-option-lead">Laboratorio y pacientes, luego el expediente clínico y la ronda de guardia. Al final, la conexión con tu equipo por <strong>Nube</strong>.</p>
         <button type="button" class="btn-intro-pick" data-onclick="guidedTourIntroChooseSala">Empezar · Sala</button>
       </article>
       <article class="intro-option-card intro-option-card-accent">

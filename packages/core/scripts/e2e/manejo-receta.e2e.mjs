@@ -298,7 +298,7 @@ await r.finish('Manejo + Perfil histórico', async () => {
   await page.waitForTimeout(200);
   await closeToasts(page);
   await page.getByRole('button', { name: 'Enviar a estado actual' }).click();
-  check('with a Destino it is sent to Estado Actual', await toast(/Propuesta en Estado Actual/), await toastTexts());
+  check('with a Destino it is sent to Estado Actual', await toast(/Propuesta enviada a Estado actual/), await toastTexts());
 
   await openManejo();
   await closeToasts(page);
@@ -573,7 +573,7 @@ await r.finish('Manejo + Perfil histórico', async () => {
   await openManejo();
   await closeToasts(page);
   await page.getByRole('button', { name: 'Enviar a estado actual' }).click();
-  check('list of patient E is sent to Estado Actual', await toast(/Propuesta en Estado Actual/), await toastTexts());
+  check('list of patient E is sent to Estado Actual', await toast(/Propuesta enviada a Estado actual/), await toastTexts());
   await closeToasts(page);
   await goArea(page, 'nota');
   await page.locator('.exp-group-pill[data-group="clinico"]').hover();

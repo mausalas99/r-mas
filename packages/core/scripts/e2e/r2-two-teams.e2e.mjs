@@ -67,7 +67,8 @@ await r.finish('R1 leads teams; R2 joins two of them', async () => {
   }
   await r.shot(B.page, 'r2-two-teams');
   const text = await B.page.evaluate(() => document.querySelector('.cloud-sync-equipo-embed').innerText.replace(/\s+/g, ' '));
-  check('R2 is «Estás en» both teams', (text.match(/Estás en/g) || []).length === 2 && TEAMS.every((t) => text.includes(t)), text.slice(0, 500));
+  const joined = await B.page.locator('.cloud-sync-equipo-embed .clinical-teams-card--mine').count();
+  check('R2 is in both teams', joined === 2 && TEAMS.every((t) => text.includes(t)), text.slice(0, 500));
   check('R2 keeps one letter in both teams', (text.match(/Ciclo R2 · A/g) || []).length === 2);
   check('no uncaught page errors', r.pageErrors?.length ? false : true);
 });

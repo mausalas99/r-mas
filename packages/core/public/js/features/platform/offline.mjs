@@ -79,7 +79,7 @@ async function promptForIdleLockPinSetup(reason) {
     addAuditEntry('idle-lock-pin-set', 'ok', 0, reason === 'change' ? 'changed' : 'created');
     return { ok: true, cancelled: false };
   } catch {
-    rt.showToast('WebCrypto no disponible en este entorno.', 'error');
+    rt.showToast('No se puede usar el PIN en esta computadora.', 'error');
     addAuditEntry('idle-lock-pin-set', 'error', 0, 'no-webcrypto');
     return { ok: false, cancelled: false };
   }

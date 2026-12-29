@@ -262,17 +262,12 @@ function wireDowngradeStableButton(deps, btn, select, entries, minVersion) {
 
 function renderDowngradeHint(hint, catalog) {
   if (!hint) return;
-  const srcNote =
-    catalog.source === 'embedded'
-      ? ' (lista integrada — catálogo en main aún no publicado)'
-      : '';
   const ghNote = catalog.filteredByGithub
-    ? ' Solo versiones con instalador en GitHub Releases.'
+    ? ' Solo aparecen versiones con instalador.'
     : '';
   hint.textContent =
-    'Si esta versión falla (p. ej. «native binding»), restaura una publicada en GitHub. Tus datos locales no se borran.' +
-    ghNote +
-    srcNote;
+    'Si esta versión falla, restaura una anterior. Tus datos no se borran.' +
+    ghNote;
 }
 
 /**

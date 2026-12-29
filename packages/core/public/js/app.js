@@ -277,7 +277,7 @@ setSaveStateHooks({
     if (result.code === 'QUOTA_EXCEEDED') {
       showToast(
         isMobileWeb()
-          ? 'Safari no tiene espacio para ajustes locales. Cierra otras pestañas de R+ y vuelve a abrir el enlace del turno; los pacientes se resincronizan del anfitrión.'
+          ? 'Safari no tiene espacio. Cierra otras pestañas de R+ y abre otra vez el enlace del turno. Tus pacientes vuelven solos.'
           : 'No se pudo guardar: almacenamiento local lleno. Exporta un respaldo JSON, archiva o elimina historial de labs antes de seguir.',
         'error'
       );

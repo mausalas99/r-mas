@@ -6,8 +6,8 @@ const WS_CLOSE_EXPLAIN = {
   1000: 'Cierre normal del canal en vivo.',
   1001: 'El servidor o la aplicación cerró el canal en vivo.',
   1006:
-    'La conexión en vivo se cortó sin aviso (red intermitente, pestaña en segundo plano o el servidor cerró el socket). Se reintenta automáticamente.',
-  1008: 'El servidor rechazó la conexión en vivo (token, sala o permisos inválidos).',
+    'La conexión en vivo se cortó. R+ lo intenta otra vez solo.',
+  1008: 'El servidor rechazó la conexión en vivo. Revisa tu sesión y tu sala.',
   1011: 'Error interno del servidor en el canal en vivo.',
   1012: 'El servidor reinició el canal en vivo.',
   1013: 'El servidor pide reintentar el canal en vivo más tarde.',
@@ -15,14 +15,14 @@ const WS_CLOSE_EXPLAIN = {
 
 const ERROR_CODE_EXPLAIN = {
   revision_stale:
-    'La revisión local está desactualizada. R+ hará pull y reintentará el envío.',
+    'Tu copia está atrasada. R+ descargará los cambios y lo intentará otra vez.',
   conflict: 'Conflicto de versiones con la sala. Se reintenta tras actualizar.',
   quota_exceeded: 'Límite de la sala alcanzado en el servidor.',
   invalid_clock:
     'La sala rechazó cambios con una fecha en formato inválido. Avisa a soporte: es un error de R+, no de tu equipo.',
   invalid_credentials: 'Usuario o contraseña incorrectos.',
   unauthorized: 'Sesión no autorizada. Vuelve a iniciar sesión en Conexión.',
-  invalid_token: 'Token de sesión inválido o expirado. Cierra sesión y vuelve a entrar.',
+  invalid_token: 'Tu sesión venció. Cierra sesión y vuelve a entrar.',
   auth_required: 'Se requiere iniciar sesión en Nube.',
   forbidden: 'No tienes permiso para esta acción en la sala.',
   not_member: 'Tu usuario no pertenece a esta sala.',
@@ -39,7 +39,7 @@ const ERROR_CODE_EXPLAIN = {
   403: 'Acceso denegado (403). Revisa sala y permisos.',
   404: 'No encontrado (404). Revisa la dirección del servidor y la sala.',
   409: 'Conflicto de versión (409). Se reintenta tras actualizar.',
-  413: 'Payload demasiado grande (413).',
+  413: 'El cambio es demasiado grande (413).',
   500: 'Error del servidor (500). Reintenta en unos minutos.',
   502: 'Servidor no disponible (502).',
   503: 'Servidor saturado (503).',
@@ -109,9 +109,9 @@ export function humanizeCloudSyncError(entry) {
  * @param {'ws' | 'poll' | 'offline' | string} transport
  */
 export function cloudDiagTransportLabel(transport) {
-  if (transport === 'ws') return 'En vivo (WebSocket)';
+  if (transport === 'ws') return 'En vivo';
   if (transport === 'offline') return 'Sin conexión';
-  return 'Sondeo HTTP';
+  return 'Revisa cada pocos segundos';
 }
 
 /**

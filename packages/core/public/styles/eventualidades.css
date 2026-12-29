@@ -18,18 +18,6 @@
   gap: calc(12px * var(--density-space, 1));
 }
 
-.ev-panel__head {
-  flex-shrink: 0;
-  padding: 0 4px 4px;
-}
-
-.ev-panel__hint {
-  margin: 0;
-  font-size: calc(12px * var(--density-font, 1));
-  line-height: 1.45;
-  color: var(--text-muted);
-}
-
 /* ── Timeline ─────────────────────────────────────────────── */
 .ev-timeline {
   flex: 1;

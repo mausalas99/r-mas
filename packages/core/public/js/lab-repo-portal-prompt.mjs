@@ -9,7 +9,7 @@ import { readRpcSettings } from './clinical-settings.mjs';
 
 export const LAB_REPO_MISSING_PORTAL_URL_CODE = 'lab-repo-missing-portal-url';
 export const LAB_PORTAL_URL_MISSING_MESSAGE =
-  'Falta la dirección del portal de laboratorio — pégala en Ajustes → Laboratorio.';
+  'Falta la dirección del portal de laboratorio. Pégala en Ajustes → Laboratorio.';
 
 /** @returns {string} */
 export function getLabPortalUrlSetting() {

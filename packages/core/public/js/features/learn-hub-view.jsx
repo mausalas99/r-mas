@@ -30,7 +30,7 @@ function Pill({ completed, inProgress, stepInChapter, chapterSteps }) {
 const pasos = (n) => `${n} ${n === 1 ? 'paso' : 'pasos'}`;
 
 function ModuleRow(r) {
-  const { chapterId, label, branch, completed, inProgress, stepInChapter, chapterSteps, active, moduleIndex = null, allowReset = false } = r;
+  const { chapterId, label, branch, completed, inProgress, stepInChapter, chapterSteps, active, allowReset = false } = r;
   const mins = Math.max(1, Math.round(Math.max(1, Number(chapterSteps) || 1) * 0.75));
   const cardCls = ['learn-hub-module-card', active ? 'is-active' : '', completed ? 'is-complete' : '', inProgress ? 'is-in-progress' : '']
     .filter(Boolean).join(' ');
@@ -39,11 +39,11 @@ function ModuleRow(r) {
       <div class="learn-hub-module-row">
         <button type="button" class="learn-hub-module-hit" data-learn-chapter={chapterId} data-learn-branch={branch}
           title={`${label}: ${statusLabel(r)}`}>
-          <span class="learn-hub-module-mark" aria-hidden="true">{completed ? '✓' : moduleIndex != null ? String(moduleIndex) : ''}</span>
           <span class="learn-hub-module-main">
             <span class="learn-hub-module-title">{label}</span>
             {chapterSteps > 0 ? <span class="learn-hub-module-meta">{`${pasos(chapterSteps)} · ~${mins} min`}</span> : null}
           </span>
+          {completed ? <span class="learn-hub-module-mark" aria-hidden="true">✓</span> : null}
           <Pill {...r} />
           <Chevron />
         </button>
@@ -71,7 +71,7 @@ function Track({ title, open, done, total, lead, children }) {
         <span class="learn-hub-track-toggle" aria-hidden="true"><Chevron /></span>
       </summary>
       <div class="learn-hub-track-body">
-        <p class="learn-hub-section-lead">{lead}</p>
+        {lead ? <p class="learn-hub-section-lead">{lead}</p> : null}
         {children}
       </div>
     </details>
@@ -83,11 +83,7 @@ function QuickRouteCard({ quick }) {
     <div class="learn-hub-module-card learn-hub-module-card--cta">
       <button type="button" class="learn-hub-module-hit" data-learn-chapter={quick.chapterId} data-learn-branch="quick-route"
         title="Ruta rápida: mapa, alta, labs y turno">
-        <span class="learn-hub-module-mark" aria-hidden="true">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h7l-1 8 9-12h-7z" /></svg>
-        </span>
         <span class="learn-hub-module-main">
-          <span class="learn-hub-module-kicker">Recomendado para empezar</span>
           <span class="learn-hub-module-title">{quick.label}</span>
           <span class="learn-hub-module-meta">{`${pasos(quick.stepCount)} · ~5 min`}</span>
         </span>
@@ -104,13 +100,13 @@ function QuickRouteCard({ quick }) {
  */
 export function LearnHubBody({ overview, resume, quick, novedades, fundamentos }) {
   const { done, total } = overview;
-  const label = done === 0 ? 'Elige un módulo para empezar.' : done >= total ? '¡Completaste todos los módulos!' : 'Sigue a tu ritmo.';
+  const label = done === 0 ? 'Elige un módulo para empezar.' : done >= total ? 'Completaste todos los módulos.' : '';
   return (
     <>
       <div class="learn-hub-overview">
         <div class="learn-hub-overview-top">
           <span class="learn-hub-overview-count"><strong>{done}</strong>{` de ${total} módulos`}</span>
-          <span class="learn-hub-overview-label">{label}</span>
+          {label ? <span class="learn-hub-overview-label">{label}</span> : null}
         </div>
         <progress class="learn-hub-bar" max={total} value={done} aria-label={`Progreso: ${done} de ${total} módulos`}></progress>
       </div>
@@ -124,15 +120,14 @@ export function LearnHubBody({ overview, resume, quick, novedades, fundamentos }
           <span class="learn-hub-resume-go">Continuar<Chevron /></span>
         </button>
       ) : null}
-      <Track title="Guardia y Nube" open={novedades.open} done={novedades.done} total={novedades.total}
-        lead="Módulos cortos. Haz cualquiera, en cualquier orden.">
+      <Track title="Guardia y Nube" open={novedades.open} done={novedades.done} total={novedades.total}>
         <div class="learn-hub-module-list">
           <QuickRouteCard quick={quick} />
           {novedades.rows.map((r) => <ModuleRow {...r} />)}
         </div>
       </Track>
       <Track title="Fundamentos" open={fundamentos.open} done={fundamentos.done} total={fundamentos.total}
-        lead="La base de R+: Paciente, Laboratorio y Manejo. Elige Sala o Interconsulta según tu rol.">
+        lead="Elige Sala o Interconsulta según tu rol.">
         {fundamentos.groups.map((g) => (
           <>
             <p class="learn-hub-group-label">{g.heading}</p>

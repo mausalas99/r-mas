@@ -180,8 +180,8 @@ function pushConnectivityIssues(issues, d, syncFailing, recentErrors) {
       severity: 'error',
       title: 'Sin contacto estable con Nube',
       detail:
-        'El dispositivo reporta internet, pero R+ no logra hablar con Nube. Revisa Wi‑Fi, VPN o firewall; recarga R+ y reintenta cuando la red sea estable.',
-      hint: 'El servidor de Nube puede estar bien; el problema suele ser la ruta de red del dispositivo.',
+        'Hay internet, pero R+ no llega a Nube. Revisa tu Wi‑Fi o VPN y recarga R+.',
+      hint: 'Casi siempre es la red de esta computadora, no Nube.',
     });
   }
 
@@ -216,8 +216,8 @@ function pushConnectivityIssues(issues, d, syncFailing, recentErrors) {
     issues.push({
       fixId: 'bridge_not_configured',
       severity: 'warn',
-      title: 'Sync local no enlazado',
-      detail: 'El runtime de Nube no está conectado a los cambios clínicos.',
+      title: 'Esta computadora no está enlazada',
+      detail: 'Nube no recibe los cambios clínicos de esta computadora.',
     });
   }
 
@@ -225,7 +225,7 @@ function pushConnectivityIssues(issues, d, syncFailing, recentErrors) {
     issues.push({
       fixId: 'sync_not_active',
       severity: 'error',
-      title: 'Sync no está activo',
+      title: 'La sincronización no está activa',
       detail: CLOUD_SYNC_CLIENT_NOT_READY,
       hint: 'Tienes sesión y sala, pero el envío a Nube no arrancó.',
     });
@@ -241,7 +241,7 @@ function pushOutboxIssues(issues, d, outboxCount, toxicRows) {
       title: outboxCount + ' cambio' + (outboxCount !== 1 ? 's' : '') + ' pendiente' + (outboxCount !== 1 ? 's' : ''),
       detail: kinds
         ? 'En cola: ' + kinds + '. Usa «Reintentar ahora» si no se envían.'
-        : 'Hay mutaciones en cola. Usa «Reintentar ahora» si no se envían.',
+        : 'Hay cambios en espera. Usa «Reintentar ahora» si no se envían.',
     });
   }
 

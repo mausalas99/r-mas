@@ -232,7 +232,7 @@ function buildInternoSalaRow(deps, row) {
       return;
     }
     if (!token) {
-      deps.runtime().showToast('Rota el token primero', 'error');
+      deps.runtime().showToast('Cambia el código primero', 'error');
       return;
     }
     void mountQrReveal(deps, reveal, row.sala, token);
@@ -245,15 +245,15 @@ function buildInternoSalaRow(deps, row) {
       .dbInternoAccessRotate({ sala: row.sala, userId: currentUserId() })
       .then(function (res) {
         if (!res?.ok || !res.row) {
-          deps.runtime().showToast('No se pudo rotar el token', 'error');
+          deps.runtime().showToast('No se pudo cambiar el código', 'error');
           return;
         }
         token = String(res.row.access_token || '');
-        deps.runtime().showToast('Token rotado', 'success');
+        deps.runtime().showToast('Código cambiado', 'success');
         if (!reveal.hidden) void mountQrReveal(deps, reveal, row.sala, token);
       })
       .catch(function () {
-        deps.runtime().showToast('No se pudo rotar el token', 'error');
+        deps.runtime().showToast('No se pudo cambiar el código', 'error');
       });
   };
 

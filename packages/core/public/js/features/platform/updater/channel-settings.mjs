@@ -24,7 +24,7 @@ function setUpdateChannel(channel) {
   if (previous !== normalized) {
     rt.showToast(
       normalized === 'beta'
-        ? 'Canal pre-releases activado: recibirás borradores de GitHub.'
+        ? 'Recibirás versiones de prueba antes que los demás.'
         : 'Canal estable activado.',
       'success'
     );

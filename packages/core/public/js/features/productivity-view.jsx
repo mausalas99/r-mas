@@ -21,7 +21,7 @@ function Empty({ title, lead }) {
   return (
     <div class="unified-search-empty empty-state empty-state--compact" role="status">
       <span class="empty-state-title">{title}</span>
-      <span class="empty-state-lead">{lead}</span>
+      {lead ? <span class="empty-state-lead">{lead}</span> : null}
     </div>
   );
 }
@@ -43,7 +43,7 @@ export function UnifiedSearchResults({ results, q }) {
 }
 
 export function ExtraTemplatesList({ templates }) {
-  if (!templates.length) return <Empty title="Sin plantillas guardadas" lead="Las plantillas que guardes aparecerán aquí." />;
+  if (!templates.length) return <Empty title="Sin plantillas guardadas" />;
   return (
     <>
       {templates.map((t) => {

@@ -92,7 +92,7 @@ export function LabConsolidateModal({ candidates = [], groups = [] }) {
   return (
     <div class="lab-conflict-modal" style="max-width:560px;max-height:92vh;overflow:hidden;display:flex;flex-direction:column;">
       <h3 style="margin:0 0 8px;">Consolidar historial</h3>
-      <p style="font-size:13px;line-height:1.45;margin:0 0 10px;color:var(--text-muted);">Elige qué conjuntos unir. Arma uno o más grupos (mismo día; no mezcles labs con cultivos). Solo se fusionan los grupos que crees.</p>
+      <p style="font-size:13px;line-height:1.45;margin:0 0 10px;color:var(--text-muted);">Arma grupos con conjuntos del mismo día. No mezcles labs con cultivos.</p>
       <div id="lab-consolidate-body" style="overflow-y:auto;flex:1;min-height:0;padding-right:4px;">
         <Body candidates={candidates} groups={groups} />
       </div>

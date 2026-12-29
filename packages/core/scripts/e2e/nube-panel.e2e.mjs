@@ -141,7 +141,7 @@ await r.finish('Nube panel: status home (board A)', async () => {
   check('account card shows @usuario and Cerrar sesión',
     h.account.includes('@' + R4.username) && /Cerrar sesión/.test(h.account), h.account);
   check('your account sits above «Tu sala»', h.accountAboveRoom === true, h.accountAboveRoom);
-  check('«Detalles técnicos» shows cola / rev. / pacientes', /^Cola \d+ · Rev\. \d+ · \d+ pacientes locales$/.test(h.tech), h.tech);
+  check('«Detalles técnicos» shows cambios / pacientes', /^\d+ cambios? en espera · \d+ pacientes? en esta computadora$/.test(h.tech), h.tech);
   check('panel does not scroll sideways', h.sideScroll <= 0, h.sideScroll);
   check('hero ends above the first card (no overlap)', h.heroOverlap !== null && h.heroOverlap <= 0, h.heroOverlap);
 

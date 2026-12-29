@@ -236,7 +236,7 @@ export async function admitPatientsViaRegistroTunnel(rawOrList, opts) {
         (admitted.length === 1 ? '' : 's') +
         ' agregado' +
         (admitted.length === 1 ? '' : 's') +
-        ' — completa ubicación',
+        '. Completa la ubicación.',
       'success'
     );
   } else if (omitted.length) {

@@ -23,10 +23,10 @@ export function DirectoryEmpty({ hostUsers, mergeDeferred }) {
         mergeDeferred ? (
           <p class="clinical-teams-empty">El anfitrión reporta <strong>{hostUsers}</strong> perfil(es) registrados, pero la base clínica no pudo fusionarlos (sesión bloqueada). Desbloquea la base clínica y pulsa <strong>Actualizar desde ⇄</strong>.</p>
         ) : (
-          <p class="clinical-teams-empty">El anfitrión ya tiene <strong>{hostUsers}</strong> perfil(es) en ⇄, pero aún no aparecen en esta computadora. Con LiveSync conectado, pulsa <strong>Actualizar desde ⇄</strong>.</p>
+          <p class="clinical-teams-empty">El anfitrión ya tiene <strong>{hostUsers}</strong> perfil(es) en Nube, pero aún no aparecen en esta computadora. Pulsa <strong>Actualizar desde ⇄</strong>.</p>
         )
       ) : null}
-      <p class="clinical-teams-empty">Aún no hay otros @usuario en esta computadora. Cada residente debe conectarse a tu LAN, abrir <strong>⇄ → Unirse</strong> en la misma sala y guardar <strong>Mi rotación → Guardar perfil</strong>. Luego los asignas al equipo desde aquí (no hace falta que ya tengan equipo).</p>
+      <p class="clinical-teams-empty">Aún no hay otros @usuario en esta computadora. Cada residente debe entrar a Nube, abrir <strong>⇄ → Unirse</strong> en la misma sala y guardar <strong>Mi rotación → Guardar perfil</strong>. Luego los asignas al equipo desde aquí (no hace falta que ya tengan equipo).</p>
     </>
   );
 }

@@ -119,6 +119,7 @@ const listState = (page) =>
           vence: row.querySelector('.wb-todo-vence')?.textContent.trim() || '',
           enCurso: row.querySelector('.wb-todo-encurso-btn')?.getAttribute('aria-pressed') === 'true',
           alert: row.classList.contains('wb-row--alert'),
+          bell: !!row.querySelector('.todo-remind-bell'),
         })),
       })),
   );
@@ -202,7 +203,7 @@ await r.finish('Pendientes: add, dates, priority, edit, listo/deshacer, delete, 
   check('TAC (due yesterday) is under «Vencidos», marked red, ALTA',
     /^Vencidos/.test(groupOf(s, TAC)?.title || '') && rowOf(s, TAC)?.alert && rowOf(s, TAC)?.prio === 'ALTA', groupOf(s, TAC));
   check('Hemocultivos (due today 23:59, Recordarme) is under «Hoy», BAJA, with the bell',
-    /^Hoy/.test(groupOf(s, HC)?.title || '') && rowOf(s, HC)?.prio === 'BAJA' && rowOf(s, HC)?.vence.includes('🔔'), groupOf(s, HC));
+    /^Hoy/.test(groupOf(s, HC)?.title || '') && rowOf(s, HC)?.prio === 'BAJA' && rowOf(s, HC)?.bell, groupOf(s, HC));
   check('Interconsulta (no date) is under «Sin fecha», MEDIA', /^Sin fecha/.test(groupOf(s, IC)?.title || '') && rowOf(s, IC)?.prio === 'MEDIA', groupOf(s, IC));
   await r.shot(page, 'three-added');
   await addPendiente(page, { text: ECO });
@@ -222,7 +223,7 @@ await r.finish('Pendientes: add, dates, priority, edit, listo/deshacer, delete, 
   // the picker's own selection text keeps the full "Mañana 08:00" the preset chip promises.
   check('«Mañana 08:00» quick-preset chip sets the same due date the picker would (Próximos, no bell)',
     presetLabel === 'Mañana 08:00' && presetSelection === 'Mañana 08:00' &&
-      /^Próximos/.test(groupOf(s, RX)?.title || '') && rxRow?.vence === 'Mañana' && !rxRow?.vence.includes('🔔') && rxRow?.enCurso === false,
+      /^Próximos/.test(groupOf(s, RX)?.title || '') && rxRow?.vence === 'Mañana' && !rxRow?.bell && rxRow?.enCurso === false,
     { presetLabel, presetSelection, group: groupOf(s, RX) });
   const rxRowClass = await page.evaluate((t) => {
     for (const el of document.querySelectorAll('.wb-row')) {
@@ -371,7 +372,7 @@ await r.finish('Pendientes: add, dates, priority, edit, listo/deshacer, delete, 
   s = await listState(again.page);
   await r.shot(again.page, 'after-restart');
   check('restart: TAC still Vencido, ALTA, en curso', /^Vencidos/.test(groupOf(s, TAC)?.title || '') && rowOf(s, TAC)?.prio === 'ALTA' && rowOf(s, TAC)?.enCurso, rowOf(s, TAC));
-  check('restart: edited Hemocultivos still Hoy, BAJA, bell', /^Hoy/.test(groupOf(s, HC2)?.title || '') && rowOf(s, HC2)?.prio === 'BAJA' && rowOf(s, HC2)?.vence.includes('🔔'), rowOf(s, HC2));
+  check('restart: edited Hemocultivos still Hoy, BAJA, bell', /^Hoy/.test(groupOf(s, HC2)?.title || '') && rowOf(s, HC2)?.prio === 'BAJA' && rowOf(s, HC2)?.bell, rowOf(s, HC2));
   check('restart: Interconsulta still closed', /^Cerrados/.test(groupOf(s, IC)?.title || ''), groupOf(s, IC));
   check('restart: deleted Eco stays deleted', !rowOf(s, ECO));
   check('restart: preset-added Rx still Próximos, Mañana', /^Próximos/.test(groupOf(s, RX)?.title || '') && rowOf(s, RX)?.vence === 'Mañana', groupOf(s, RX));

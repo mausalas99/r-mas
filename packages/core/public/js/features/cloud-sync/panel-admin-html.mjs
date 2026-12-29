@@ -133,7 +133,7 @@ export function salasModel(rooms, currentRoomId = '', detailHost = false) {
       name: String(row.sala || '—'),
       bytes: formatBytes(Number(row.storageBytes) || 0),
       code: String(row.code || ''),
-      meta: String(row.memberCount ?? 0) + (Number(row.memberCount) === 1 ? ' miembro' : ' miembros') + ' · Rev. ' + String(row.revision ?? 0),
+      meta: String(row.memberCount ?? 0) + (Number(row.memberCount) === 1 ? ' miembro' : ' miembros'),
       moreLabel: 'Más acciones de ' + String(row.sala || 'la sala'),
     })),
   };

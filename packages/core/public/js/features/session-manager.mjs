@@ -116,12 +116,12 @@ export class BackgroundVitalsMonitorLoop {
       const who = resolvePatientLabelForNotify(r, this.resolvePatientLabel);
       if (alert.level === 'overdue') {
         this.notify(
-          'CRITICAL: Overdue',
+          'Signos vencidos',
           `${who}: control de signos (${alert.freqLabel}) vencido.`
         );
       } else {
         this.notify(
-          'Warning: Check Soon',
+          'Signos por vencer',
           `${who}: ventana (${alert.freqLabel}) cierra en 15 min.`
         );
       }

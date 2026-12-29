@@ -261,8 +261,8 @@ export function teamAssignProps(patient) {
     currentLabel,
     placeholder: teamId ? '— Cambiar equipo —' : '— Asignar a equipo —',
     hint: teamId
-      ? 'Cambia el equipo si el paciente cambió de cubeta. Solo el equipo activo verá el caso en ⇄.'
-      : 'Al asignar, el paciente solo será visible para ese equipo en la red ⇄.',
+      ? 'Cambia el equipo si el paciente cambió de cubeta. Solo el equipo activo verá el caso en Nube.'
+      : 'Solo ese equipo verá al paciente en Nube.',
     select: teamSelectModel(joinedTeams, teamId, { groupBySala: shouldGroupAssignableTeamsBySala(user) }),
   };
 }

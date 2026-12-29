@@ -92,12 +92,11 @@ export function roomConnectedModel(room) {
   };
 }
 
-/** @param {number|string} queueCount @param {number|string} revision @param {number|string} patientCount */
-export function techSummaryLine(queueCount, revision, patientCount) {
+/** @param {number|string} queueCount @param {number|string} patientCount */
+export function techSummaryLine(queueCount, patientCount) {
   const q = Number(queueCount) || 0;
-  const rev = Number.isFinite(Number(revision)) ? Number(revision) : 0;
   const p = Number(patientCount) || 0;
-  return 'Cola ' + q + ' · Rev. ' + rev + ' · ' + p + ' pacientes locales';
+  return q + (q === 1 ? ' cambio' : ' cambios') + ' en espera · ' + p + (p === 1 ? ' paciente' : ' pacientes') + ' en esta computadora';
 }
 
 /** @type {Record<CloudSyncStatus, 'ok'|'info'|'warn'|'error'>} */

@@ -99,7 +99,7 @@ export function diagnoseInviteCodeFailure(code, teams) {
 export function inviteCodeFailureMessage(diag) {
   switch (diag?.reason) {
     case 'lan_bearer':
-      return 'Ese valor es el código LAN de la sala (Wi‑Fi), no el código de equipo. En la invitación busca «Código de equipo» (8 caracteres, p. ej. 2017936e).';
+      return 'Ese es el código de la sala, no el del equipo. Busca «Código de equipo» en la invitación (8 caracteres).';
     case 'too_short':
       return 'Código demasiado corto. Copia los 8 caracteres del recuadro «Código de equipo» en Mi rotación.';
     case 'ambiguous':

@@ -59,8 +59,8 @@ export function buildFacts(d, now, status, transport, outboxCount, roomLabel) {
           ? outboxCount + ' pendiente' + (outboxCount !== 1 ? 's' : '') + (formatOutboxKinds(d.outbox?.byKind) ? ' (' + formatOutboxKinds(d.outbox?.byKind) + ')' : '')
           : 'Vacía',
     },
-    { label: 'Último pull', value: formatCloudDiagWhen(d.lastPullAt, now) },
-    { label: 'Último push', value: formatCloudDiagWhen(d.lastPushAt, now) },
+    { label: 'Última descarga', value: formatCloudDiagWhen(d.lastPullAt, now) },
+    { label: 'Último envío', value: formatCloudDiagWhen(d.lastPushAt, now) },
     {
       label: 'Última señal en vivo',
       value: d.lastWsSignalAt ? formatCloudDiagWhen(d.lastWsSignalAt, now) : 'Sin señales recientes',
@@ -161,11 +161,11 @@ export function buildLiveTileFields(d, transport, wsClose) {
     if (wsClose.code && wsClose.code !== 1000 && wsClose.code !== 1001) {
       return { liveValue: 'Reconectando', liveStatus: 'warn', liveHint: 'Canal en vivo' };
     }
-    return { liveValue: 'En vivo', liveStatus: 'ok', liveHint: 'WebSocket activo' };
+    return { liveValue: 'En vivo', liveStatus: 'ok', liveHint: 'Conexión en vivo activa' };
   }
   // A live room's runtime always requests a WS — 'poll' here means the
   // channel is down and falling back to HTTP, not a deliberate ok mode.
-  return { liveValue: 'Reconectando', liveStatus: 'warn', liveHint: 'Sondeo HTTP mientras reconecta' };
+  return { liveValue: 'Reconectando', liveStatus: 'warn', liveHint: 'Revisa cada pocos segundos mientras reconecta' };
 }
 
 /**
@@ -237,13 +237,13 @@ function baseSyncPipelineState(status) {
 
 function overrideSyncPipelineFields(d, status, recentErrors, state, detail) {
   if (recentErrors.length > 0 || d.lastCycleOk === false) {
-    return { state: 'error', detail: recentErrors[0]?.explain || 'Falló el último ciclo de sync' };
+    return { state: 'error', detail: recentErrors[0]?.explain || 'Falló la última sincronización' };
   }
   if (status === 'error') {
     return { state, detail: humanizeTechnicalSyncMessage(String(d.detail || '')) || STATUS_LABELS.error };
   }
   if (d.tokenPresent && String(d.roomId || '').trim() && d.runtimeActive === false) {
-    return { state: 'error', detail: 'Sync detenido' };
+    return { state: 'error', detail: 'Sincronización detenida' };
   }
   return { state, detail };
 }

@@ -187,22 +187,17 @@ function InviteBox({ teamId, code, service, addCycle, open }) {
   );
 }
 
-const CHECK = (
-  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>
-);
-
 /**
  * @param {{ teamId: string, eyebrow?: string, name: string, metaParts: string[], patientLabel: string, manage: object|null,
  *   preview: object|null, members: object|null, myCycle: object|null, inheritName: string|null,
  *   invite: object, leaveName: string }} p
  */
-export function JoinedTeamCard({ teamId, eyebrow = 'Estás en', name, metaParts, patientLabel, manage, preview, members, myCycle, inheritName, invite, leaveName }) {
+export function JoinedTeamCard({ teamId, eyebrow = '', name, metaParts, patientLabel, manage, preview, members, myCycle, inheritName, invite, leaveName }) {
   return (
     <article class="clinical-teams-card clinical-teams-card--mine" data-team-id={teamId}>
       <div class="clinical-teams-mine-hero">
-        <span class="clinical-teams-mine-check">{CHECK}</span>
         <div class="clinical-teams-card-top-text">
-          <p class="clinical-teams-card-eyebrow">{eyebrow}</p>
+          {eyebrow ? <p class="clinical-teams-card-eyebrow">{eyebrow}</p> : null}
           <h5 class="clinical-teams-card-title">{name}</h5>
           <MetaLine parts={metaParts} />
           <PatientLine label={patientLabel} />

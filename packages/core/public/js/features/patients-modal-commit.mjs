@@ -165,7 +165,7 @@ async function finalizeMobilePatientCommit(patient, fromBulkPreview) {
     if (dropIdx >= 0) getPatients().splice(dropIdx, 1);
     persistClinicalState();
     rt.showToast(
-      'En R+ Móvil solo ves pacientes asignados a tu equipo (p. ej. Dra. Melissa). Regístralos en la Mac o asígnalos allí.',
+      'En R+ Móvil solo ves pacientes de tu equipo. Regístralos o asígnalos en la computadora.',
       'warn'
     );
     return false;

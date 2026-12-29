@@ -85,7 +85,7 @@ export function createTendDynamicTableModal(deps) {
         })
         .catch(function (err) {
           console.error('[R+ Tendencias] tabla dinámica Chart.js', err);
-          deps.showToast('Gráfica no disponible (Chart.js no cargó). Recarga la app.', 'error');
+          deps.showToast('No se pudo cargar la gráfica. Recarga la app.', 'error');
         });
       return;
     }

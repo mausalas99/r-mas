@@ -71,7 +71,9 @@ function OpenRow({ row, h }) {
       <span class={'wb-todo-vence wb-todo-vence--' + row.status}>
         {row.vence}
         {row.bell && ' '}
-        {row.bell && <span class="todo-remind-bell" aria-hidden="true">{String.fromCodePoint(0x1f514)}</span>}
+        {row.bell && (
+          <svg class="todo-remind-bell" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a2 2 0 0 0 3.4 0"></path></svg>
+        )}
       </span>
       <span class="wb-todo-accion">
         <button

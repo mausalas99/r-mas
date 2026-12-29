@@ -716,7 +716,7 @@ function openTendDetailAsync(sectionKey, fieldKey) {
     })
     .catch(function (err) {
       console.error('[R+ Tendencias] detail chart load', err);
-      rt.showToast('Gráfica no disponible (Chart.js no cargó). Recarga la app.', 'error');
+      rt.showToast('No se pudo cargar la gráfica. Recarga la app.', 'error');
       backdrop.style.display = 'none';
       hideTendPane('analito');
     });

@@ -211,10 +211,10 @@ await r.finish('prompt() callers use the in-app dialog', async () => {
   // ── 6. Indicaciones template merge ───────────────────────────────────────
   await saveSettings({ appMode: 'interconsulta' });
   await page.reload();
+  // No active patient after reload: pick A from the team board. The area menu shows only then.
+  await page.getByText(new RegExp('^' + A.name + '$', 'i')).locator('visible=true').first().click();
   await page.locator('.topbar-area').waitFor({ state: 'visible' });
   await goArea(page, 'nota');
-  // No active patient after reload: pick A from the team board.
-  await page.getByText(new RegExp('^' + A.name + '$', 'i')).locator('visible=true').first().click();
   await page.evaluate(() => window.switchInnerTab('indica'));
   await page.locator('#indica-form').waitFor({ state: 'visible' });
   await dieta.fill('Dieta blanda');
@@ -246,8 +246,8 @@ await r.finish('prompt() callers use the in-app dialog', async () => {
   check('full backup export wrote a file with the 3 patients', fullPayload?.format === 'r-plus-backup' && fullPayload.data.patients.length === 3, fullPayload?.data?.patients?.length);
   const reloaded = async () => {
     await page.waitForTimeout(1500);
-    await page.locator('.topbar-area').waitFor({ state: 'visible' });
-    await goArea(page, 'nota');
+    // Interconsulta opens on the team board. The area menu needs a picked patient, the count does not.
+    await page.locator('.ic-line .ic-line__name').first().waitFor({ state: 'visible' });
     await page.waitForTimeout(500);
   };
   await page.locator('#backup-file-input').setInputFiles(fullFile);

@@ -29,14 +29,14 @@ const OLD_CENSO = '<div class="modal lab-display-prefs-modal censo-export-dialog
     '<label class="rpc-switch"><input type="checkbox" id="censo-export-bh-ext" class="rpc-switch-input" role="switch" aria-labelledby="censo-export-bh-ext-lbl">' +
     '<span class="rpc-switch-track" aria-hidden="true"><span class="rpc-switch-thumb"></span></span></label></div>' +
     '</div>' +
-    '<p class="censo-export-note">En la vista previa eliges columnas, editas celdas y generas el PDF.</p>' +
+    '' +
     '<div class="modal-actions">' +
     '<button type="button" class="wb-btn wb-btn-secondary" id="censo-export-cancel">Cancelar</button>' +
     '<button type="button" class="wb-btn wb-btn-primary wb-btn-lg" id="censo-export-preview">Vista previa</button>' +
     '</div></div>';
 const OLD_DOC = '<div class="modal censo-preview-modal" role="dialog" aria-modal="true" aria-labelledby="doc-preview-title">' +
     '<div class="censo-preview-modal-head"><h3 id="doc-preview-title" class="modal-title"></h3>' +
-    '<p class="profile-hint censo-preview-hint">Así se verá el documento. Para cambiar algo, cierra y edítalo.</p></div>' +
+    '<p class="profile-hint censo-preview-hint">Para cambiar algo, cierra y edítalo.</p></div>' +
     '<iframe id="doc-preview-frame" class="censo-preview-frame" title="Vista previa"></iframe>' +
     '<div class="modal-actions">' +
     '<button type="button" class="wb-btn wb-btn-secondary" id="doc-preview-close">Cerrar</button>' +

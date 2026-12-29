@@ -127,12 +127,12 @@ html.dark .field-group select,
 html.dark .field-group textarea { background: var(--input-fill); }
 html.dark .field-group input:not([type="checkbox"]):not([type="radio"]):focus,
 html.dark .field-group select:focus,
-html.dark .field-group textarea:focus { background: var(--surface); box-shadow: 0 0 0 3px rgba(124,131,255,0.2); }
+html.dark .field-group textarea:focus { background: var(--surface); box-shadow: 0 0 0 1px var(--color-accent); }
 html.dark .profile-input { background: var(--input-fill); }
 html.dark .profile-input:focus {
   background: var(--surface);
-  box-shadow: 0 0 0 3px rgba(124,131,255,0.2), inset 0 1px 2px rgba(15, 23, 42, 0.03);
-  border-color: color-mix(in oklab, var(--action) 45%, var(--border));
+  box-shadow: 0 0 0 1px var(--color-accent);
+  border-color: var(--color-accent);
 }
 html.dark .vital-label { background: var(--lab-chip-bg); color: var(--lab-chip-txt); }
 html.dark .vital-box input { background: var(--surface); }
@@ -706,11 +706,6 @@ html.dark .avatar img {
 .vital-box input:focus:not(:focus-visible) {
   outline: none;
 }
-.field-group input:not([type="checkbox"]):not([type="radio"]):focus-visible,
-.field-group select:focus-visible,
-.field-group textarea:focus-visible,
-.profile-input:focus-visible,
-.patient-search-input:focus-visible,
 .list-row input:focus-visible,
 .todo-text-input:focus-visible,
 .vital-box input:focus-visible {

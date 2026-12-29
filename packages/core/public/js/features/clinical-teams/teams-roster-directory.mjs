@@ -100,7 +100,7 @@ function buildDirectorySectionDescSegs(elevated, count, mine = 0) {
   // The empty message below the title already says what to do.
   if (count <= 0) return null;
   if (elevated) {
-    return ['Equipos publicados en Nube — asigna residentes o únete si corresponde.'];
+    return ['Equipos publicados en Nube. Asigna residentes o únete a uno.'];
   }
   if (mine > 0) return ['Por si cambias de equipo.'];
   return ['Tu líder de equipo o R4 ya publicó estos equipos. Elige el tuyo y pulsa ', { strong: 'Unirme' }, '.'];

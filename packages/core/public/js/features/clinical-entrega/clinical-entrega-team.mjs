@@ -100,9 +100,9 @@ export function entregaSourceTeamHint(opts = {}) {
     return 'Equipo al que está asignado este paciente en el censo (no el R1 de guardia).';
   }
   if (opts.hasExistingSourceTeam) {
-    return 'Equipo de la entrega anterior — confirma si sigue siendo el correcto.';
+    return 'Equipo de la entrega anterior. Confirma si sigue siendo el correcto.';
   }
-  return 'Sin asignación en censo — confirma el equipo del paciente antes de entregar.';
+  return 'Sin equipo en el censo. Confírmalo antes de entregar.';
 }
 
 /** @param {object[]} teams @param {string} userId */

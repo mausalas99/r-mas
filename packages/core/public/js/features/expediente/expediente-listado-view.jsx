@@ -105,7 +105,7 @@ export function ListadoForm({ patient, lst, medicos, hideAiPrompt, profile = {},
         </div>
         <div class="listado-side">
           <div class="listado-patient-line">{patientLine}</div>
-          {!hideAiPrompt && <div class="listado-actions"><button type="button" class="listado-link" data-onclick="copyListadoProblemasAiPrompt" title="Copia el prompt para usar en un chat de IA">Copiar prompt IA</button></div>}
+          {!hideAiPrompt && <div class="listado-actions"><button type="button" class="listado-link" data-onclick="copyListadoProblemasAiPrompt">Copiar prompt IA</button></div>}
         </div>
       </div>
       <SignLine slots={['profesor', 'r4', 'r2', 'r1a', 'r1b'].map((k) => [medicos[k], profile[k]])}><div class="listado-medicos-grid">

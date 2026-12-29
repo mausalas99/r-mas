@@ -165,7 +165,7 @@ function mediLlevarASOAPToEstadoActual(activeId, buckets) {
     rt.navigateToEstadoActualPanel();
   }
   renderEstadoActualPanel({ force: true, refreshClinico: true, syncHeavy: true });
-  medToast("Propuesta en Estado Actual — confirma en Estado clínico general", "success");
+  medToast("Propuesta enviada a Estado actual. Confírmala en Estado clínico general.", "success");
   renderMedRecetaPanel();
 }
 

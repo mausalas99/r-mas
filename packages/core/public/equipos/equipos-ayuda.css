@@ -141,12 +141,6 @@
   line-height: 1.35;
 }
 
-.equipos-ayuda-install-badge {
-  flex-shrink: 0;
-  font-size: 1rem;
-  line-height: 1;
-}
-
 .equipos-ayuda-install-steps {
   margin: 0;
   padding-left: 16px;

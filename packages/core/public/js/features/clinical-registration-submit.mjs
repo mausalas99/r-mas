@@ -85,7 +85,7 @@ function validateRegistrationFields_(fields, errEl) {
   if (!isValidUsernameFormat(username)) {
     if (errEl) {
       errEl.textContent =
-        'Usuario inválido. Usa 3–32 letras minúsculas (a-z, 0-9, _), p. ej. drmendoza — no tu nombre en guardia.';
+        'Usuario no válido. Usa de 3 a 32 letras minúsculas, números o _. Por ejemplo, drmendoza.';
       errEl.hidden = false;
     }
     return null;

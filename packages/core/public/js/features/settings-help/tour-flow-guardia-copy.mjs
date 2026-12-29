@@ -88,7 +88,7 @@ function getGuardiaV7StepBody(stepId) {
     gv7_guardia_tab:
       '<p style="margin:0;line-height:1.5;">En <strong>Modo Guardia</strong> el centro muestra el panel de guardia: métricas y grilla de pacientes.</p>',
     gv7_guardia_scope:
-      '<p style="margin:0;line-height:1.5;">La <strong>barra de contexto</strong> resume sala y equipo. Quién ves en el censo depende de tu rango — lo revisamos en el módulo <strong>Censo y alcance</strong>.</p>',
+      '<p style="margin:0;line-height:1.5;">La <strong>barra de contexto</strong> resume sala y equipo. Quién ves en el censo depende de tu rango. Lo revisas en el módulo <strong>Censo y alcance</strong>.</p>',
     gv7_guardia_toggle:
       '<p style="margin:0;line-height:1.5;">El chip <strong>Con pendiente</strong> filtra la grilla a los pacientes que aún tienen algo por resolver este turno.</p>',
     gv7_guardia_exit:
@@ -96,7 +96,7 @@ function getGuardiaV7StepBody(stepId) {
     gv7_lan_wifi:
       '<p style="margin:0;line-height:1.5;">' +
       LIVESYNC_BTN_COPY +
-      ': cuenta, sala y sincronización del turno por Nube (sin Mac anfitrión ni escaneo de red local).</p>',
+      ': cuenta, sala y sincronización del turno.</p>',
     gv7_lan_directorio:
       '<p style="margin:0;line-height:1.5;">El <strong>directorio de usuarios</strong> en <strong>⇄ Nube → Opciones → Equipo</strong> muestra quién está en la sala. Los cambios de equipos se sincronizan por Nube.</p>',
     gv7_lan_rotacion:

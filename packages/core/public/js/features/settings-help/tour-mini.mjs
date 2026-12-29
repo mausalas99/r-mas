@@ -43,17 +43,17 @@ var SETTINGS_MINI_TOUR_STEPS = [
   },
   {
     badge: 'Ajustes · respaldo',
-    body: '<strong>Copias de seguridad</strong>: exporta todo, solo al paciente activo, un rango de fechas, o activa la <strong>copia automática</strong> (hasta 14 snapshots locales rotativos).',
+    body: '<strong>Copias de seguridad</strong>: exporta todo, solo al paciente activo, un rango de fechas, o activa la <strong>copia automática</strong> (las últimas 14).',
     before: function(){ ensureSettingsDropdownOpen(); expandSettingsAccordionBackupSync(); }
   },
   {
     badge: 'Ajustes · sync',
-    body: 'Si usas R+ en más de un equipo, el <strong>Paquete sync</strong> intercambia JSON cifrados con passphrase y combina cambios sin pisar lo que ya tenías.',
+    body: 'Si usas R+ en más de una computadora, el <strong>archivo cifrado</strong> combina los cambios sin borrar lo que ya tenías.',
     before: function(){ ensureSettingsDropdownOpen(); expandSettingsAccordionBackupSync(); }
   },
   {
     badge: 'Ajustes · datos',
-    body: 'En <strong>Datos en esta computadora</strong> puedes abrir la carpeta del perfil donde Electron guarda pacientes y notas. No compartas esa carpeta si contiene información sensible.',
+    body: 'En <strong>Datos en esta computadora</strong> puedes abrir la carpeta donde R+ guarda pacientes y notas. No compartas esa carpeta si contiene información sensible.',
     before: function(){ ensureSettingsDropdownOpen(); }
   },
   {

@@ -9,11 +9,11 @@
 
 - Densidad alta sin ruido: bordes y tipografía antes que color.
 - Acento: **teal** único, `--color-accent` = `oklch(0.52 0.09 195)` en claro, `oklch(0.62 0.09 195)` en oscuro (aclarado para 4.5:1 sobre `#1e222b`). Rojo/ámbar/verde solo para valores y estados clínicos — nunca acción, marca o decoración.
-- **Solid** para sidebar, tabs, contenido, tablas labs, Pase; **glass** solo en capas flotantes (sheets, dialogs, menús, toasts, ⌘K).
+- **Solid** para sidebar, tabs, contenido, tablas labs, Pase; **glass** solo en capas flotantes (sheets, dialogs, menús, toasts, ⌘K). Excepción (owner 2026-12-28): Ajustes y Datos del paciente son ventanas sólidas (`--color-content`), como Nube y Mi perfil.
 - Nunca glass-on-glass: overlay anidado = superficie elevated sólida.
 - Sin gradientes en chrome/CTAs; sin glow índigo/púrpura.
 - Tipografía: system UI (`-apple-system` / SF) para chrome; IBM Plex Mono (400/500/600/700) para labs/valores/columnas comparables.
-- Motion: skeleton shimmer al cargar (nunca spinner de página completa); pulso de alerta 2 repeticiones y para; ⌘K y navegación de alta frecuencia **sin** animación; `prefers-reduced-motion` colapsa todo a cambios instantáneos.
+- Motion: skeleton shimmer al cargar (nunca spinner de página completa); pulso de alerta 2 repeticiones y para; ⌘K y navegación de alta frecuencia **sin** animación; hover cambia el fondo, nunca escala ni eleva; `prefers-reduced-motion` colapsa todo a cambios instantáneos.
 
 ## Tokens (fuente de verdad)
 

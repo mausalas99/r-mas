@@ -10,7 +10,7 @@ export function DocPreviewModal() {
       <div class="modal censo-preview-modal" role="dialog" aria-modal="true" aria-labelledby="doc-preview-title">
         <div class="censo-preview-modal-head">
           <h3 id="doc-preview-title" class="modal-title"></h3>
-          <p class="profile-hint censo-preview-hint">Así se verá el documento. Para cambiar algo, cierra y edítalo.</p>
+          <p class="profile-hint censo-preview-hint">Para cambiar algo, cierra y edítalo.</p>
         </div>
         <iframe id="doc-preview-frame" class="censo-preview-frame" title="Vista previa"></iframe>
         <div class="modal-actions">

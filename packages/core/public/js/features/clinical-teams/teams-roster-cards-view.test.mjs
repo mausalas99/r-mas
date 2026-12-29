@@ -78,7 +78,7 @@ test('a team for next month says so on the joined card and in the directory', ()
   const nextMonth = { ...staged, rotation_month: '2027-01', members: [OLD.members[0]] };
   assert.match(m.joined(nextMonth, sibs, now), /card-eyebrow">Tu equipo del próximo mes · desde el 1 de enero<\/p><h5 class="clinical-teams-card-title">Próximo<\/h5>/);
   assert.match(m.dirCard(nextMonth, { elevated: false, siblingTeams: sibs }, now), /eyebrow--staged">Próxima rotación · desde el 1 de enero<\/p>/);
-  assert.match(m.joined({ ...team, rotation_month: '2026-12' }, sibs, now), /card-eyebrow">Estás en<\/p>/);
+  assert.doesNotMatch(m.joined({ ...team, rotation_month: '2026-12' }, sibs, now), /card-eyebrow/);
 });
 
 // join hint text differs from the old fixture (it was a stand-in string): check it by its own props

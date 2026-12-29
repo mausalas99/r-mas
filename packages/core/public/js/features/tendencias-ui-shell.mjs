@@ -83,7 +83,7 @@ function initTendGroupModal() {
     .catch(function (err) {
       tendGroupModalInitPromise = null;
       console.error('[R+ Tendencias] tend-group Chart.js', err);
-      rt.showToast('Gráfica no disponible (Chart.js no cargó). Recarga la app.', 'error');
+      rt.showToast('No se pudo cargar la gráfica. Recarga la app.', 'error');
       throw err;
     });
   return tendGroupModalInitPromise;

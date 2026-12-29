@@ -11,7 +11,7 @@ export function GuardiaV7Card({ progress, startLabel }) {
       </div>
       <ul class="guardia-v7-upgrade-bullets">
         <li><strong>Modo Guardia</strong>: tablero de turno, franja Nube/sala/equipo y alcance por rango.</li>
-        <li><strong>Modo Entrega</strong>: handoff, roster, pendientes y cierre de turno.</li>
+        <li><strong>Modo Entrega</strong>: entrega, pendientes y cierre de turno.</li>
         <li><strong>Nube y rotación</strong>: sala Nube, Mi rotación, herencia de pacientes y enlace móvil.</li>
       </ul>
       <div class="modal-actions guardia-v7-upgrade-actions">

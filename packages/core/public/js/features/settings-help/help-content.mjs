@@ -29,7 +29,7 @@ const A_CARGO_ARTICLES = [
         'En la tarjeta de la sala, pulsa <strong>···</strong> → <strong>Cambiar código</strong>.',
         'Confirma la pregunta.',
         'Vuelve a <strong>···</strong> → <strong>Copiar invitación</strong> y manda el código nuevo a tu equipo.',
-        'Si usas <strong>QR internos</strong> (en Opciones), pulsa ahí <strong>Rotar token</strong>.'
+        'Si usas <strong>QR internos</strong> (en Opciones), pulsa ahí <strong>Cambiar código QR</strong>.'
       ) +
       h('Salió bien si') +
       '<p>Aparece el aviso «Nuevo código: …».</p>' +
@@ -196,13 +196,13 @@ var HELP_ARTICLES = [
     title: 'Modo Entrega y pendientes',
     keywords: 'entrega handoff roster pendientes v2 fase turno documentar paciente',
     html:
-      '<p><strong>Modo Entrega</strong> documenta el handoff entre turnos antes del monitoreo activo.</p>' +
+      '<p><strong>Modo Entrega</strong> registra lo que un turno le pasa al siguiente.</p>' +
       '<ul>' +
       '<li><strong>Barra de fase</strong>: guía entrega (~16:00), turno activo y cierre.</li>' +
-      '<li><strong>Por paciente</strong>: modal de entrega con equipo entrante, handoff y pendientes.</li>' +
-      '<li><strong>Roster</strong>: lista quién falta por documentar antes de pasar al turno.</li>' +
-      '<li><strong>Pendientes v2</strong>: plantillas por servicio y seguimiento estructurado entre turnos.</li>' +
-      '<li><strong>Finalizar turno</strong>: agrupa pendientes abiertos por equipo de origen para enviar handoff diurno; cerrar sin enviar no borra pendientes.</li>' +
+      '<li><strong>Por paciente</strong>: entrega con equipo entrante y pendientes.</li>' +
+      '<li><strong>Lista</strong>: quién falta por documentar antes de pasar al turno.</li>' +
+      '<li><strong>Pendientes</strong>: plantillas por servicio y seguimiento entre turnos.</li>' +
+      '<li><strong>Finalizar turno</strong>: agrupa los pendientes abiertos por equipo para la entrega de la mañana. Cerrar sin enviar no los borra.</li>' +
       '</ul>'
   },
   {
@@ -210,13 +210,13 @@ var HELP_ARTICLES = [
     title: 'Nube, equipos y móvil',
     keywords: 'nube cloud conexion livesync sala directorio mi rotacion ipad mobile qr invitacion r+ cloud interno mip',
     html:
-      '<p>El turno se sincroniza con <strong>Nube</strong>. No hace falta un Mac anfitrión en la Wi‑Fi del hospital.</p>' +
+      '<p>El turno se sincroniza con <strong>Nube</strong>.</p>' +
       '<ul>' +
       '<li><strong>⇄ Nube</strong>: cuenta Nube, sala del equipo y estado de sincronización.</li>' +
-      '<li><strong>Equipo</strong>: en <strong>⇄ Nube → Opciones → Equipo</strong>: @usuario, equipos e integrantes (se publican por clinicalOps a la sala).</li>' +
+      '<li><strong>Equipo</strong>: en <strong>⇄ Nube → Opciones → Equipo</strong>: @usuario, equipos e integrantes.</li>' +
       '<li><strong>Directorio de usuarios</strong>: quién está en la sala; el admin asigna a equipos desde Equipo.</li>' +
       '<li><strong>iPad / R+ Móvil</strong>: enlace o QR en <strong>⇄ → Opciones → iPad / R+ Móvil</strong>; inicia sesión con la misma cuenta Nube.</li>' +
-      '<li><strong>QR Internos (MIP)</strong>: enlace Nube para pregrado; sin IP local ni LAN.</li>' +
+      '<li><strong>QR Internos (MIP)</strong>: enlace de Nube para pregrado.</li>' +
       '<li><strong>Censo</strong>: R1 por equipo; R4 con divisores por equipo en la grilla; sincronización discreta en segundo plano.</li>' +
       '</ul>'
   },
@@ -225,7 +225,7 @@ var HELP_ARTICLES = [
     title: 'Rotación mensual y herencia de pacientes',
     keywords: 'rotacion nueva rotacion rejoin heredar pacientes equipo mes sala ciclo mi rotacion unirse archivar',
     html:
-      '<p>Cada mes los equipos de guardia rotan. R+ te guía para no perder el hilo del censo compartido.</p>' +
+      '<p>Cada mes los equipos de guardia rotan.</p>' +
       '<ul>' +
       '<li><strong>Nueva rotación</strong>: si ya estuviste en un equipo, R+ puede pedirte confirmar sala y abrir <strong>⇄ → Opciones → Equipo</strong> para unirte al equipo del mes.</li>' +
       '<li><strong>Heredar pacientes</strong>: al unirte a un equipo nuevo, el asistente te deja traer pacientes de tu equipo anterior (misma sala/ciclo sugerido) sin reasignar uno por uno.</li>' +
@@ -264,7 +264,6 @@ var HELP_ARTICLES = [
     title: 'Nube vs respaldos entre equipos',
     keywords: 'nube cloud conexion sala equipo respaldo sync paquete sincronizar vivo copia snapshot exportar',
     html:
-      '<p>R+ usa dos ideas distintas que no compiten; sirven para cosas diferentes:</p>' +
       '<ul>' +
       '<li><strong>Nube:</strong> trabajar en <strong>sesión</strong> con el equipo en la <strong>misma sala Nube</strong>. Colaboración en tiempo real; no sustituye un respaldo local de tu historial.</li>' +
       '<li><strong>Respaldos (Ajustes → Respaldos):</strong> guardar y cargar <strong>archivos</strong>, copias automáticas y <strong>archivo cifrado</strong> para mover o recuperar el contenido clínico entre computadoras o después del turno.</li>' +
@@ -293,7 +292,7 @@ var HELP_ARTICLES = [
       '<ul>' +
       '<li>En modo <strong>Sala</strong>, el párrafo estructurado (N/V/HD/HI/NM) se arma en <strong>Estado actual</strong> y se copia a la nota.</li>' +
       '<li>En <strong>Interconsulta</strong>, desde <strong>Medicamentos</strong> puedes volcar dosis a la plantilla SOAP o al tratamiento.</li>' +
-      '<li><strong>Generar Nota (.docx)</strong> crea el documento con membrete (generador nativo en Node); la carpeta de salida está en <strong>Ajustes</strong>.</li>' +
+      '<li><strong>Generar Nota (.docx)</strong> crea el documento con membrete. La carpeta de salida está en <strong>Ajustes</strong>.</li>' +
       '<li><strong>Exportar paciente</strong> exporta el paciente activo en el formato elegido en Ajustes (Word, HTML o TXT). El botón muestra ese formato.</li>' +
       '<li>Los datos se guardan por paciente en este equipo.</li>' +
       '</ul>'
@@ -317,7 +316,7 @@ var HELP_ARTICLES = [
       '<li><strong>Glucometrías / insulina</strong>: registro y lectura rápida en el mismo panel.</li>' +
       '<li><strong>Balance hídrico (I/O)</strong>: entradas y salidas por turno (T1/T2/T3), más una sección de <strong>otras fuentes cuantificables</strong> (ultrafiltrado, drenaje, toracocentesis o una fuente propia con <strong>+ Otra…</strong>) fuera de los turnos.</li>' +
       '<li>Si hay una <strong>hemodiálisis pendiente</strong>, el registro del día muestra un aviso con botón <strong>No fue hoy</strong> para posponerlo sin cerrar el pendiente.</li>' +
-      '<li>Al <strong>copiar</strong> el texto compilado, los encabezados de zona, medicamentos y signos vitales pegan en <strong>negritas reales</strong> en Word, Docs o Gmail — ya no como asteriscos sueltos.</li>' +
+      '<li>Al <strong>copiar</strong> el texto compilado, los encabezados de zona, medicamentos y signos vitales se pegan en <strong>negritas</strong> en Word, Docs o Gmail.</li>' +
       '<li><strong>Tendencias</strong>: vista compacta cuando hay historia de laboratorio útil.</li>' +
       '<li><strong>Medicamentos</strong>: propuesta desde la receta hospitalaria para <strong>confirmar</strong> dosis vigentes antes de cerrar texto. Los marcados <strong>PARA SOLUCIÓN STANFORD</strong> se agrupan en una sola línea.</li>' +
       '</ul>' +
@@ -374,7 +373,7 @@ var HELP_ARTICLES = [
       '<ul>' +
       '<li><strong>Respaldo completo</strong>: un archivo con pacientes, notas, indicaciones y labs. Se restaura con el mismo botón.</li>' +
       '<li><strong>Un paciente</strong> o <strong>Por rango o varios</strong> (fechas o selección del censo) para mover casos específicos.</li>' +
-      '<li><strong>Copia automática</strong> guarda hasta 14 snapshots locales rotativos.</li>' +
+      '<li><strong>Copia automática</strong> guarda las últimas 14 copias en esta computadora.</li>' +
       '<li><strong>Archivo cifrado</strong> con contraseña para combinar datos entre equipos sin pisar los del otro lado.</li>' +
       '<li><strong>Registro de auditoría</strong>: descarga un archivo con exportaciones e importaciones relevantes.</li>' +
       '</ul>'
@@ -398,7 +397,6 @@ var HELP_ARTICLES = [
     title: 'Atajos de teclado',
     keywords: 'atajos shortcuts teclado ctrl cmd escape tab flechas censo paciente',
     html:
-      '<p>Ahorra tiempo con estos atajos. Esta lista también se abre desde <strong>Ayuda (?)</strong> en la barra superior.</p>' +
       '<ul>' +
       '<li><strong>Ctrl/⌘ + ↩</strong>: Volver a Resumen (desde cualquier sitio, incluso con un campo o modal abierto)</li>' +
       '<li><strong>Ctrl/⌘ + 1</strong>: Paciente · <strong>2</strong>: Laboratorio · <strong>3</strong>: Manejo · <strong>4</strong>: Agenda. <strong>Repite el mismo número</strong> para ciclar subvistas: <strong>1</strong> Resumen→Clínico→Salida · <strong>2</strong> Labs→Tendencias→Cultivos · <strong>3</strong> Manejo↔Perfil · <strong>4</strong> semana actual</li>' +
@@ -414,7 +412,7 @@ var HELP_ARTICLES = [
       '<li><strong>Ctrl/⌘ + K</strong>: Ir a sección o paciente</li>' +
       '<li><strong>Ctrl/⌘ + Shift + P</strong>: Abrir/cerrar Mi Perfil</li>' +
       '<li><strong>Ctrl/⌘ + Shift + ,</strong>: Activa/desactiva <strong>sobrescribir</strong> en conflictos al importar archivos (sin preguntar)</li>' +
-      '<li><strong>Esc</strong> o clic fuera — Cerrar ventana modal, menús o el centro de ayuda</li>' +
+      '<li><strong>Esc</strong> o clic fuera: cierra ventanas, menús o el centro de ayuda</li>' +
       '<li>Dentro del centro de ayuda: <strong>↓</strong> desde el buscador enfoca la lista; <strong>↑ / ↓</strong> navegan artículos.</li>' +
       '</ul>' +
       '<p style="font-size:13px;color:var(--text-muted);margin:12px 0 0;">Si cambias mucho de pestaña con el mouse, R+ puede sugerirte estos atajos tras varios clics (sin límite de tiempo); dejan de aparecer cuando empiezas a usarlos.</p>'

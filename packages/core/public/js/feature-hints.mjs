@@ -146,7 +146,7 @@ export const FEATURE_HINTS = [
     release: '8.4.2',
     title: 'Actualizar labs',
     steps: [
-      { sel: '#patient-dashboard-mount [data-dash-action="actualizar-labs"]', text: '<strong>Actualizar labs</strong> trae del portal los estudios nuevos del paciente. R+ ya no trae la dirección del portal: pégala una vez en <strong>Ajustes → Laboratorio</strong>. Si falta, R+ te lleva ahí.' },
+      { sel: '#patient-dashboard-mount [data-dash-action="actualizar-labs"]', text: '<strong>Actualizar labs</strong> trae del portal los estudios nuevos del paciente. Pega la dirección del portal una vez en <strong>Ajustes → Laboratorio</strong>.' },
     ],
   },
   {
@@ -163,7 +163,7 @@ export const FEATURE_HINTS = [
     release: '8.4.2',
     title: 'Datos',
     steps: [
-      { sel: '#btn-exp-datos-open, #patient-dashboard-mount .dash-name', action: true, text: 'Datos tiene un diseño nuevo. Ábrelo aquí.' },
+      { sel: '#btn-exp-datos-open, #patient-dashboard-mount .dash-name', action: true, text: 'Abre aquí los datos del paciente.' },
       { sel: '.exp-datos-summary', text: 'Arriba, lo esencial: cama, edad, peso, registro y día de estancia. El <strong>Equipo</strong> se cambia aquí.' },
       { sel: '.exp-datos-tabs', text: '<strong>Censo</strong>, <strong>Cama e ingreso</strong> e <strong>Identidad</strong>: toca uno para verlo. Cada cambio se guarda solo.' },
       { sel: '#patient-censo-meds .exp-datos-line:not(.exp-datos-line--empty)', text: '¿Un medicamento ya no va en el censo? Tócalo y queda tachado. Tócalo otra vez para regresarlo. Solo cambia el censo, no la receta.' },

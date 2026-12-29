@@ -70,7 +70,7 @@ function NoteCompose({ editingEntry, now }) {
           </div>
           <textarea id="eventualidades-input" class="ev-compose__input" rows="2" placeholder="Describe lo ocurrido…" value={isEdit ? String(editingEntry.text || '') : ''}></textarea>
           <div class="ev-compose__actions">
-            <span class="ev-compose__hint">{isEdit ? 'Puedes cambiar la fecha y el texto' : 'Elige una fecha anterior si aplica'}</span>
+            {isEdit ? null : <span class="ev-compose__hint">Elige una fecha anterior si aplica</span>}
             <div class="ev-compose__btns">
               {isEdit ? <button type="button" class="ea-btn ea-btn--ghost ev-compose__cancel" id="eventualidades-cancel">Cancelar</button> : null}
               <button type="button" class="ea-btn ea-btn--primary ev-compose__submit" id="eventualidades-add">{isEdit ? 'Guardar' : 'Agregar'}</button>
@@ -87,9 +87,6 @@ export function EventualidadesPanel({ byDay, editingEntry, editingId, dayOpenPre
   const has = byDay.length > 0;
   return (
     <div class="ev-panel" data-ev-view="note">
-      <header class="ev-panel__head">
-        <p class="ev-panel__hint">Bitácora cronológica de la hospitalización, agrupada por día.</p>
-      </header>
       <div class={'ev-timeline' + (has ? '' : ' ev-timeline--empty')} role="group" aria-label="Eventualidades por día" data-ev-timeline="note">
         {has ? (
           <div class="ev-timeline__days">

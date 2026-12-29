@@ -181,7 +181,7 @@ function renderServerError(code) {
       'El QR no coincide. En la Mac: Conexión → QR Internos → copia el enlace de nuevo.',
     interno_inactive:
       'Acceso de internos desactivado para esta sala. En la Mac actívalo en QR Internos (MIP).',
-    auth_required: 'Falta el token. Escanea el QR completo otra vez.',
+    auth_required: 'Falta el código de acceso. Escanea el QR otra vez.',
   };
   const hint = hints[code] || 'Nube respondió con un error. Revisa Conexión en la Mac.';
 
@@ -201,7 +201,7 @@ function renderConnectionError(_reason) {
   if (!root) return;
   root.innerHTML = `<div class="interno-error-screen interno-connect-help">
     <p><strong>No se pudo conectar a Nube.</strong></p>
-    <p class="interno-summary">Revisa el enlace del QR y la red. Interno ya no usa un host Mac en la Wi‑Fi.</p>
+    <p class="interno-summary">Revisa tu conexión y escanea el QR otra vez.</p>
     <button type="button" class="interno-btn-primary" id="interno-retry-board" style="margin-top:1rem">Reintentar</button>
   </div>`;
   root.querySelector('#interno-retry-board')?.addEventListener('click', () => {

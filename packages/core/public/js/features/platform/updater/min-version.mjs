@@ -22,10 +22,10 @@ function resolveDownloadUrl(version, platform, arch) {
 function downloadLabel(platform, arch) {
   if (platform === 'darwin') {
     return pickMacArch(arch) === 'arm64'
-      ? 'Descargar — Mac Apple Silicon'
-      : 'Descargar — Mac Intel';
+      ? 'Descargar para Mac Apple Silicon'
+      : 'Descargar para Mac Intel';
   }
-  if (platform === 'win32') return 'Descargar — Windows';
+  if (platform === 'win32') return 'Descargar para Windows';
   return 'Descargar desde GitHub';
 }
 

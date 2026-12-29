@@ -84,7 +84,7 @@ async function exportSyncBundlePrompt() {
     return;
   }
   var passphrase = await promptText({
-    title: 'Passphrase opcional para cifrar',
+    title: 'Contraseña para cifrar (opcional)',
     message: 'Deja vacío para exportar sin cifrado.',
     inputLabel: 'Passphrase',
     inputType: 'password',
@@ -110,7 +110,7 @@ async function exportSyncBundlePrompt() {
   }
   downloadJsonPayload(base, 'R-plus-sync-' + formatDateSlug(new Date()) + '.json');
   addAuditEntry('sync-export', 'ok', entries.length, base.payload.encrypted ? 'encrypted' : 'plain');
-  rt.showToast('Paquete sync exportado', 'success');
+  rt.showToast('Archivo para otro equipo exportado', 'success');
 }
 
 function triggerImportSyncBundle() {
@@ -127,13 +127,13 @@ function onSyncBundleFileChosen(ev) {
     try {
       var bundle = JSON.parse(reader.result);
       if (!bundle || bundle.format !== 'r-plus-sync-bundle' || bundle.version !== 1 || !bundle.payload) {
-        rt.showToast('Paquete sync inválido.', 'error');
+        rt.showToast('El archivo no es válido.', 'error');
         return;
       }
       var data = bundle.payload;
       if (data.encrypted) {
         var passphrase = await promptText({
-          title: 'Este paquete está cifrado. Ingresa la passphrase:',
+          title: 'Este archivo está cifrado. Escribe la contraseña:',
           inputLabel: 'Passphrase',
           inputType: 'password',
           confirmLabel: 'Importar',
@@ -155,7 +155,7 @@ function onSyncBundleFileChosen(ev) {
       if (res.cancelled) rt.showToast('Sync cancelado', 'error');
       else rt.showToast('Sync importado: ' + (res.imported + res.overwritten + res.duplicated), 'success');
     } catch {
-      rt.showToast('No se pudo importar el paquete sync.', 'error');
+      rt.showToast('No se pudo importar el archivo.', 'error');
       addAuditEntry('sync-import', 'error', 0, 'read-error');
     }
   };

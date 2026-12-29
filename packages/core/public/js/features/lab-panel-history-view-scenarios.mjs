@@ -14,7 +14,7 @@ export const DAY_OPTIONS = {
 };
 
 export const MOBILE_HINTS = {
-  plain: 'Sin estudios en los últimos 3 días. En escritorio se procesan labs y sincronizan aquí para referencia rápida.',
+  plain: 'Sin estudios en los últimos 3 días. Los labs se procesan en la computadora.',
   no_patient: 'Selecciona un paciente en la columna izquierda para ver los estudios guardados.',
   special_chars: 'Mensaje <con> & "comillas"',
   empty: '',

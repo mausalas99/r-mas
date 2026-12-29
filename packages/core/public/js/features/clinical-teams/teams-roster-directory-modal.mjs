@@ -29,7 +29,7 @@ export async function openDirectoryUsersModal() {
   if (!bd || !host) {
     console.error('[Directorio LAN] Falta #clinical-directory-users-backdrop o #clinical-directory-users-panel-body');
     toast(
-      'No se pudo abrir el directorio (falta el diálogo en la UI). Ejecuta npm run build:ui y reinicia R+.',
+      'No se pudo abrir el directorio. Reinicia R+.',
       'error'
     );
     return;

@@ -12,7 +12,7 @@ export function RotationRejoinLead({ elevated, sala }) {
     );
   }
   return (
-    <p>Hay <strong>nueva rotación</strong>: los equipos anteriores ya no están activos{sala ? <> (sala actual: <strong>{sala}</strong>)</> : null}. Tu líder de equipo o R4 ya publicó equipos nuevos en Nube — confirma tu sala y <strong>elige el tuyo</strong> en Mi rotación.</p>
+    <p>Hay <strong>nueva rotación</strong>: los equipos anteriores ya no están activos{sala ? <> (sala actual: <strong>{sala}</strong>)</> : null}. Ya hay equipos nuevos en Nube. Confirma tu sala y <strong>elige el tuyo</strong>.</p>
   );
 }
 

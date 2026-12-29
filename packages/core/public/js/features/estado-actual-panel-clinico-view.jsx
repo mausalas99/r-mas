@@ -96,7 +96,7 @@ function SoporteLabFeed({ labCtx }) {
     return (
       <div class="ea-soporte-lab-feed ea-soporte-lab-feed--empty">
         <div class="ea-soporte-lab-feed-label">Expediente</div>
-        <div class="ea-soporte-lab-feed-text">Sin gasometría reciente — PaFi usa SpO₂ del pulsioxímetro si hay FiO₂.</div>
+        <div class="ea-soporte-lab-feed-text">Sin gasometría reciente. PaFi usa SpO₂ del pulsioxímetro si hay FiO₂.</div>
       </div>
     );
   }
@@ -240,7 +240,7 @@ function DietProposalBar({ dietOptions, selectedIndex }) {
     <div class="ea-diet-proposal-bar">
       {many ? (
         <div class="ea-diet-options" role="radiogroup" aria-label="Opciones de dieta desde SOME">
-          <span class="ea-diet-options-lead">Varias dietas detectadas — elige cuál aplicar:</span>
+          <span class="ea-diet-options-lead">Varias dietas detectadas. Elige cuál aplicar:</span>
           {dietOptions.map((opt, idx) => (
             <label class="ea-diet-option">
               <input
@@ -256,7 +256,7 @@ function DietProposalBar({ dietOptions, selectedIndex }) {
           ))}
         </div>
       ) : null}
-      <span class="ea-diet-proposal-lead">Dieta importada desde SOME — revisa los valores y confirma o descarta.</span>
+      <span class="ea-diet-proposal-lead">Dieta importada desde SOME. Revisa los valores y confirma o descarta.</span>
       <div class="ea-diet-proposal-actions">
         <button type="button" class="ea-btn ea-btn--success" data-onclick="confirmEaDietProposal">Confirmar dieta</button>
         <button type="button" class="ea-btn" data-onclick="discardEaDietProposal">Descartar</button>

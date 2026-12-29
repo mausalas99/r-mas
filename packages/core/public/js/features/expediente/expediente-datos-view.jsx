@@ -76,7 +76,7 @@ function CamaIngreso({ patient, torre, salas, ingreso, accesos }) {
       <Section title="Cama">
         {torre ? <TorreBed patient={patient} /> : <Pair label="Cuarto · Cama" items={[{ name: 'Cuarto', control: <Q k="cuarto" value={patient.cuarto} /> }, { name: 'Cama', control: <Q k="cama" value={patient.cama} /> }]} />}
         <Prop label="Sala">
-          <select id="patient-sala-select" class="exp-datos-q" title="Ubicación clínica para censo y ⇄" data-onchange="updatePatient" data-onchange-args='["sala"]' data-onchange-pass="value">
+          <select id="patient-sala-select" class="exp-datos-q" title="Ubicación para el censo y Nube" data-onchange="updatePatient" data-onchange-args='["sala"]' data-onchange-pass="value">
             <SalaOptions selected={patient.sala} values={salas} />
           </select>
         </Prop>

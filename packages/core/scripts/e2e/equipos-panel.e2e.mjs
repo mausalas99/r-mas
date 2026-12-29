@@ -191,7 +191,7 @@ await r.finish('Equipo panel: pick a published team, then the joined view', asyn
     p = await readPanel(B.page);
     await r.shot(B.page, 'joined-wide');
     check('after joining: pick layout off, own team card leads', !p.pick && p.cards[0] === TEAM, { pick: p.pick, cards: p.cards });
-    check('after joining: status card says «Estás en» with Invitar', /Estás en/.test(p.hero) && /Invitar/.test(p.hero), p.hero);
+    check('after joining: status card names the team with Invitar', p.hero.includes(TEAM) && /Invitar/.test(p.hero), p.hero);
     check('after joining: panel does not scroll sideways', p.sideScroll <= 0, p.sideScroll);
 
     await B.page.locator('#btn-connection-dropdown-close').evaluate((b) => b.click());

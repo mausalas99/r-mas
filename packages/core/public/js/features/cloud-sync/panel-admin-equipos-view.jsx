@@ -150,7 +150,7 @@ export function EquiposShell({ chips }) {
     <>
       <Head
         title="Usuarios"
-        sub={<span data-admin-equipos-summary="" title="Usuarios = filas de esta lista (perfil clínico + cuenta Nube). Cuentas Nube = @usuarios únicos. Membresías = inscripciones en salas de sync (un usuario en varias salas cuenta varias veces).">Cargando…</span>}
+        sub={<span data-admin-equipos-summary="" title="Una persona en varias salas cuenta una membresía por sala.">Cargando…</span>}
         right={
           <>
             <input type="search" class="profile-input cloud-sync-admin-search" data-admin-equipos-search="" placeholder="Buscar @usuario o nombre" aria-label="Buscar usuario" />

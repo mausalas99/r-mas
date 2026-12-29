@@ -21,7 +21,7 @@ export function IncomingStrip({ chips }) {
   return (
     <details class="guardia-incoming-details" open>
       <summary class="guardia-incoming-summary">Incoming <span class="guardia-incoming-count">{chips.length}</span></summary>
-      <p class="guardia-incoming-hint">Vista previa de entregas — el expediente se abre al llegar la fecha de vigencia.</p>
+      <p class="guardia-incoming-hint">Vista previa de entregas. El expediente se abre al llegar la fecha de vigencia.</p>
       <div class="guardia-incoming-chips" role="list">{chips.map((c) => <Chip {...c} />)}</div>
     </details>
   );

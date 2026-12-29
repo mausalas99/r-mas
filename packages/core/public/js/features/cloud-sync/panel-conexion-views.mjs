@@ -160,7 +160,7 @@ const CONEXION_MODAL_TITLES = {
   admin: 'Administración',
   cuenta: 'Cuenta',
   nube: 'Diagnóstico nube',
-  lan: 'Diagnóstico LAN',
+  lan: 'Diagnóstico de red local',
   advanced: 'Avanzado',
 };
 
@@ -186,7 +186,6 @@ function syncConexionModalChrome(view) {
     modal.querySelector('.connection-dropdown-head-title');
   const backBtn = document.getElementById('btn-connection-dropdown-back');
   const backLabel = backBtn && backBtn.querySelector('.connection-dropdown-back-label');
-  const icon = modal.querySelector('.connection-dropdown-head-icon');
   const isHome = view === 'status';
   if (titleEl) {
     titleEl.textContent = CONEXION_MODAL_TITLES[view] || CONEXION_MODAL_TITLES.status;
@@ -197,7 +196,6 @@ function syncConexionModalChrome(view) {
       backLabel.textContent = CONEXION_MODAL_BACK_LABEL[view] || 'Opciones';
     }
   }
-  if (icon) icon.hidden = !isHome;
   modal.classList.toggle('connection-dropdown-modal--subview', !isHome);
   modal.classList.toggle('connection-dropdown-modal--equipo', view === 'equipo');
   modal.classList.toggle('connection-dropdown-modal--admin', view === 'admin');

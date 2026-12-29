@@ -459,7 +459,7 @@ html.lab-copy-fab-active :is(.tend-section-head, .tend-esc-hint) { padding-right
 .tend-pane #tend-dynamic-table-wrap .cultivos-table-wrap {
   margin-top: 12px; border: 1px solid var(--border); border-radius: 12px; overflow: auto; max-height: 100%;
 }
-.tend-pane .tend-group-table thead th { position: sticky; top: 0; z-index: 2; height: 44px; font-size: 12px; letter-spacing: .04em; color: var(--text-muted); }
+.tend-pane .tend-group-table thead th { position: sticky; top: 0; z-index: 2; height: 44px; font-size: 12px; letter-spacing: 0; color: var(--text-muted); }
 .tend-pane .tend-group-table th:not(:first-child), .tend-pane .tend-group-table td:not(:first-child) { text-align: center; }
 .tend-pane .tend-group-table td { padding: 0 8px; height: 34px; border-top: 1px solid color-mix(in oklab, var(--text) 8%, transparent); }
 .tend-pane .tend-group-table td:first-child { font-weight: 600; }

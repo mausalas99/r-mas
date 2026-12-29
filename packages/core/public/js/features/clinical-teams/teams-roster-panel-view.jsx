@@ -30,7 +30,7 @@ export function PickBanner({ directoryCount, sala, elevated, rejoinPending }) {
   if (!rejoinPending) return null;
   return (
     <div class="clinical-teams-pick-banner" role="status">
-      Nueva rotación: tu líder de equipo o R4 ya publicó {count} en {where}. Elige el tuyo abajo — no hace falta crear uno nuevo.
+      Nueva rotación: tu líder de equipo o R4 ya publicó {count} en {where}. Elige el tuyo abajo.
     </div>
   );
 }
@@ -45,7 +45,6 @@ export function RotationAdminSection({ open }) {
         className="clinical-teams-collapse--section"
         summary={<>
           <h4 class="clinical-teams-section-title">Cambiar de rotación</h4>
-          <p class="clinical-teams-section-desc">Mes nuevo o cambio de equipos del servicio.</p>
         </>}
       >
         <div class="clinical-teams-rotation-card">
@@ -76,7 +75,7 @@ export function ProfileSection(p) {
           <input id="clinical-profile-username" type="text" class="profile-input" value={p.usernameForInput}
             placeholder="ej. drmendoza" autocomplete="off" spellcheck="false"
             pattern="[a-z][a-z0-9_]{2,31}" required />
-          <Hint>@usuario: minúsculas, sin espacios — p. ej. drmendoza. No es tu nombre en guardia.</Hint>
+          <Hint>Minúsculas, sin espacios. Por ejemplo, drmendoza.</Hint>
         </div>
         <div class="field-group">
           <label for="clinical-profile-name">Nombre en guardia</label>
@@ -120,7 +119,6 @@ export function ConfigSection({ open, profile }) {
         className="clinical-teams-collapse--section"
         summary={<>
           <h4 class="clinical-teams-section-title">Configuración</h4>
-          <p class="clinical-teams-section-desc">Perfil clínico y rango.</p>
         </>}
       >
         <ProfileSection {...profile} />

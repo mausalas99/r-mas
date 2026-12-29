@@ -11,7 +11,7 @@ export function CensoPreviewModal() {
     <div class="modal censo-preview-modal" role="dialog" aria-modal="true" aria-labelledby="censo-preview-title">
       <div class="censo-preview-modal-head">
         <h3 id="censo-preview-title" class="modal-title">Vista previa del censo</h3>
-        <p class="profile-hint censo-preview-hint">Así se verá el PDF. Haz clic en una celda para editarla.</p>
+        <p class="profile-hint censo-preview-hint">Haz clic en una celda para editarla.</p>
         <div class="censo-col-chips" id="censo-preview-cols" role="group" aria-label="Columnas visibles" />
       </div>
       <iframe id="censo-preview-frame" class="censo-preview-frame" title="Vista previa del censo" />

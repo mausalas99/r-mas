@@ -29,9 +29,8 @@ export function StepDestino({ targetName, sala, cycle }) {
   return (
     <>
       <InheritStepDots step={0} />
-      <p class="inherit-patients-lead">Paso 1 — Tu equipo <strong>nuevo</strong> (destino de los pacientes).</p>
+      <p class="inherit-patients-lead">Aquí llegarán los pacientes.</p>
       <div class="inherit-dest-card">
-        <p class="inherit-dest-eyebrow">Te uniste a</p>
         <p class="inherit-dest-name">{name}</p>
         {meta ? <p class="inherit-dest-meta">{meta}</p> : null}
       </div>
@@ -39,14 +38,14 @@ export function StepDestino({ targetName, sala, cycle }) {
   );
 }
 
-/** @param {{ targetName: string, sources?: object[], unassignedCount?: number, selectedSourceId?: string }} p */
-export function StepOrigen({ targetName, sources, unassignedCount, selectedSourceId }) {
+/** @param {{ sources?: object[], unassignedCount?: number, selectedSourceId?: string }} p */
+export function StepOrigen({ sources, unassignedCount, selectedSourceId }) {
   const list = Array.isArray(sources) ? sources : [];
   const selected = String(selectedSourceId ?? '');
   return (
     <>
       <InheritStepDots step={1} />
-      <p class="inherit-patients-lead">Paso 2 — ¿Qué equipo del mes anterior te <strong>hereda</strong> pacientes hacia <strong>{targetName}</strong>?</p>
+      <p class="inherit-patients-lead">¿Qué equipo del mes anterior te pasa sus pacientes?</p>
       {list.length === 0 ? <p class="profile-hint">No hay equipos archivados en esta sala. Usa la opción de abajo.</p> : null}
       <ul class="inherit-source-list">
         {list.map((s) => {
@@ -86,7 +85,7 @@ export function StepPacientes({ targetName, sourceName, patients, includeUnassig
   return (
     <>
       <InheritStepDots step={2} />
-      <p class="inherit-patients-lead">Paso 3 — Pacientes de <strong>{sourceName || 'sin equipo'}</strong> → <strong>{targetName}</strong>.</p>
+      <p class="inherit-patients-lead">Pacientes de <strong>{sourceName || 'sin equipo'}</strong> → <strong>{targetName}</strong>.</p>
       <div class="inherit-patients-toolbar">
         <Button class="wb-btn-secondary" data-inherit-select="all">Seleccionar todos</Button>
         <Button class="wb-btn-secondary" data-inherit-select="none">Ninguno</Button>
@@ -98,7 +97,7 @@ export function StepPacientes({ targetName, sourceName, patients, includeUnassig
         </label>
       ) : null}
       {list.length === 0 ? (
-        <p class="inherit-patients-lead">No hay pacientes locales de ese origen en este Mac. Puedes continuar o elegir otro equipo.</p>
+        <p class="inherit-patients-lead">No hay pacientes de ese equipo en esta computadora. Puedes continuar o elegir otro equipo.</p>
       ) : (
         <ul class="inherit-patients-list">
           {list.map((p) => (
@@ -125,7 +124,6 @@ export function StepConfirm({ targetName, sourceName, selectedCount }) {
   return (
     <>
       <InheritStepDots step={3} />
-      <p class="inherit-patients-lead">Paso 4 — Confirma el movimiento.</p>
       <div class="inherit-confirm-card">
         <p><span class="inherit-confirm-label">Desde</span> <strong>{sourceName || 'Sin equipo'}</strong></p>
         <p class="inherit-confirm-arrow" aria-hidden="true">↓</p>

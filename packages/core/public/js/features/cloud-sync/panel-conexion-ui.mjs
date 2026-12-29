@@ -26,13 +26,12 @@ function currentRoom(deps) {
   return { ...snap, id: String(id) };
 }
 
-/** «Cola 0 · Rev. 13516 · 50 pacientes locales» @param {object} deps */
+/** «0 cambios en espera · 50 pacientes en esta computadora» */
 export function nubeTechSummary(deps) {
   const queued = getSharedNubeOutbox()?.list?.()?.length || 0;
   const patients = getSyncablePatients();
   return techSummaryLine(
     queued,
-    deps.getCloudSyncRevision?.() || 0,
     Array.isArray(patients) ? patients.length : 0
   );
 }

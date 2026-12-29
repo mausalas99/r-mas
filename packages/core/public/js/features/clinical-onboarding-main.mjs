@@ -117,7 +117,7 @@ export async function describeOnboardingSessionBlock() {
   const gate = await readClinicalDbGateKind();
   if (gate === 'native_blocked') {
     return (
-      'Esta instalación de R+ no cargó el módulo de base de datos (SQLCipher). ' +
+      'Esta instalación de R+ no pudo cargar la base de datos. ' +
       'Reinstala desde GitHub o usa Ajustes → Aplicación → Reinstalar versión actual.'
     );
   }

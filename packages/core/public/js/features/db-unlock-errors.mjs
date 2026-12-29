@@ -3,13 +3,13 @@ function nativeAbiMismatchMessage(opts) {
   if (typeof window !== 'undefined' && window.electronAPI) {
     if (opts.nativeError) return String(opts.nativeError);
     return (
-      'R+ no pudo cargar SQLCipher o el cifrado (argon2) en esta instalación. ' +
+      'R+ no pudo cargar el cifrado en esta instalación. ' +
       'En Ajustes → Aplicación usa «Restaurar versión estable» o «Abrir instalador en GitHub».'
     );
   }
   return (
-    'El módulo SQLCipher no coincide con esta sesión de R+ (suele pasar después de npm test). ' +
-    'En la carpeta del proyecto ejecuta: npm run rebuild:db-native — cierra R+ por completo (Cmd+Q) y vuelve a abrir con npm start.'
+    'El cifrado no coincide con esta versión de R+. ' +
+    'Cierra R+ y vuelve a abrirlo. Si sigue igual, en Ajustes › Aplicación usa «Restaurar versión estable».'
   );
 }
 
@@ -31,7 +31,7 @@ function schemaMigrationFailedMessage(res) {
 
 function nodeModuleVersionMismatchMessage() {
   return (
-    'El módulo SQLCipher no coincide con esta versión de Electron. En la carpeta del proyecto ejecuta: npm run rebuild:db-native — luego cierra R+ por completo y vuelve a abrirlo.'
+    'El cifrado no coincide con esta versión de R+. Cierra R+ por completo y vuelve a abrirlo.'
   );
 }
 
@@ -97,8 +97,8 @@ export function describeClinicalDbBootFailure(unlockResult) {
   }
   if (unlockResult.reason === 'locked') {
     return (
-      'La base clínica está bloqueada. Usa tu código de recuperación en el diálogo de desbloqueo — ' +
-      'tus pacientes siguen en el disco.'
+      'La base clínica está bloqueada. Escribe tu código de recuperación. ' +
+      'Tus pacientes siguen en esta computadora.'
     );
   }
   return unlockErrorMessage(unlockResult.status || {}, {});

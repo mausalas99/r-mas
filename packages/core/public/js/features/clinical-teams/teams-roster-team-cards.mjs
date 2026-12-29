@@ -27,7 +27,7 @@ export function stagedTeamLabel(team) {
 
 /** «Estás en» for a live team; «Tu equipo del próximo mes …» for one that starts next month. */
 export function joinedTeamEyebrow(team) {
-  if (Number(team?.rotation_active) !== 0) return 'Estás en';
+  if (Number(team?.rotation_active) !== 0) return '';
   const month = rotationMonthNameEs(String(team?.rotation_month || ''));
   return month ? `Tu equipo del próximo mes · desde el 1 de ${month}` : 'Tu equipo de la próxima rotación';
 }
@@ -60,7 +60,7 @@ export function teamMetaParts(team) {
 function formatTeamPatientCountMessage(onDevice, assignedLan) {
   if (onDevice <= 0 && assignedLan > 0) {
     return assignedLan === 1
-      ? '1 asignado en la red — sincronizando expediente…'
+      ? 'Sincronizando 1 expediente…'
       : `${assignedLan} asignados en la red — sincronizando expedientes…`;
   }
   if (assignedLan > onDevice && assignedLan > 0) {

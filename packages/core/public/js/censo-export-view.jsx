@@ -40,7 +40,6 @@ export function CensoExportModal() {
           <SwitchRow id="censo-export-tres-dias" label="Labs 3 días" />
           <SwitchRow id="censo-export-bh-ext" label="BH extendida" />
         </div>
-        <p class="censo-export-note">En la vista previa eliges columnas, editas celdas y generas el PDF.</p>
         <div class="modal-actions">
           <button type="button" class="wb-btn wb-btn-secondary" id="censo-export-cancel">Cancelar</button>
           <button type="button" class="wb-btn wb-btn-primary wb-btn-lg" id="censo-export-preview">Vista previa</button>

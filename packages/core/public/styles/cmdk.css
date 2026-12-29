@@ -42,9 +42,8 @@
 }
 
 .cmdk-input:focus-visible {
-  outline: 2px solid var(--action);
-  outline-offset: -2px;
-  box-shadow: var(--focus-ring);
+  outline: none;
+  box-shadow: none;
 }
 
 .cmdk-input::placeholder {

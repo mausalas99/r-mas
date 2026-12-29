@@ -64,7 +64,7 @@ export function syncBatchModalModeUi(singlePatientMode, row) {
     return;
   }
   if (title) title.textContent = 'Actualizar labs';
-  if (hint) hint.textContent = 'Mi equipo · mismo rango para todos · progreso en la barra lateral';
+  if (hint) hint.textContent = 'Todos usan el mismo rango de fechas.';
   if (teamBlock) teamBlock.hidden = false;
 }
 

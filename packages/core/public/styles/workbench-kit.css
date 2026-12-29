@@ -531,7 +531,6 @@
 
 .wb-status {
   font: var(--type-wb-status-label);
-  text-transform: uppercase;
 }
 
 /* ── Filter chips ──────────────────────────────────────────────────── */
@@ -936,7 +935,6 @@
 
 .wb-date-popover-labday--active {
   background: color-mix(in oklab, var(--color-accent) 9%, var(--color-elevated));
-  box-shadow: inset 3px 0 0 var(--color-accent);
 }
 
 .wb-date-popover-labday--nodata {
@@ -1500,11 +1498,20 @@
   font-weight: var(--fw-strong);
   color: var(--text-muted);
 }
-.nota-fit-grid .fit-block input,
-.nota-fit-grid .fit-block textarea,
 .nota-fit-grid .fit-list {
   border: 0;
   background: var(--sunken-bg);
+}
+.nota-fit-grid .fit-block input,
+.nota-fit-grid .fit-block textarea {
+  border: 0;
+  background: var(--color-content);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+html.dark .nota-fit-grid .fit-block input:not([type="checkbox"]):not([type="radio"]) { background: var(--color-content); }
+.nota-fit-grid .fit-block input:focus,
+.nota-fit-grid .fit-block textarea:focus {
+  box-shadow: 0 0 0 1px var(--color-accent);
 }
 /* A long placeholder ends in «…», not cut mid-word (polish #7). */
 .nota-fit-grid .fit-block input { text-overflow: ellipsis; }

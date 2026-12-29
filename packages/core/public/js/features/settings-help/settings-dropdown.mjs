@@ -308,7 +308,7 @@ function syncAppStatusCard() {
   var sub = document.querySelector('[data-settings-app-sub]');
   if (!sub) return;
   var sel = document.getElementById('rpc-update-channel');
-  var channel = sel && sel.value === 'beta' ? 'Pre-releases' : 'Estable';
+  var channel = sel && sel.value === 'beta' ? 'Prueba' : 'Estable';
   sub.textContent = 'Canal ' + channel + '. Tus datos locales no se tocan al actualizar.';
 }
 

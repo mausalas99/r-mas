@@ -34,7 +34,7 @@ export function BatchCopyModal({ groups }) {
     <div class="lab-conflict-modal lab-copydays" role="dialog" aria-modal="true" aria-labelledby="lab-batch-copy-title">
       <div class="lab-copydays-head"><h3 id="lab-batch-copy-title">Copiar varios días</h3>
         <button type="button" id="lab-batch-copy-close" class="lab-copydays-close" aria-label="Cerrar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18" /><line x1="18" y1="6" x2="6" y2="18" /></svg></button></div>
-      <p class="lab-copydays-sub">Marca los días. Se copia el bloque Estudios de cada día, con laboratorio y cultivos.</p>
+      <p class="lab-copydays-sub">Se copian los laboratorios y cultivos de cada día.</p>
       <div class="lab-copydays-chips">
         <button type="button" class="lab-copydays-chip" data-pick="3">Últimos 3</button>
         <button type="button" class="lab-copydays-chip" data-pick="7">Últimos 7</button>

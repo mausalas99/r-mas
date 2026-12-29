@@ -146,7 +146,7 @@ export function AdminRoomDetail({ model }) {
         <div><dt>ID</dt><dd>{model.id}</dd></div>
         <div><dt>Mes</dt><dd>{model.month}</dd></div>
         <div><dt>Revisión</dt><dd>{model.revision}</dd></div>
-        <div><dt>Storage</dt><dd>{model.storage}</dd></div>
+        <div><dt>Espacio usado</dt><dd>{model.storage}</dd></div>
       </dl>
       <p class="cloud-sync-hint">Miembros ({model.members.length})</p>
       {model.members.length ? (

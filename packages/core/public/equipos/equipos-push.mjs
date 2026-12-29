@@ -99,7 +99,7 @@ export function pushSetupHint() {
     return 'En iPhone, agrega R+ Cola a la pantalla de inicio (Safari → Compartir) para recibir avisos.';
   }
   if (!window.isSecureContext) {
-    return 'Los avisos requieren HTTPS. Usa el enlace cloud del turno.';
+    return 'Los avisos solo funcionan con el enlace del turno. Ábrelo otra vez.';
   }
   if (typeof Notification !== 'undefined' && Notification.permission === 'denied') {
     if (isAndroidDevice()) {

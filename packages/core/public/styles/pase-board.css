@@ -19,7 +19,6 @@
   font-weight: 700;
   padding: 1rem 0 0.5rem 0;
   font-size: 0.8rem;
-  letter-spacing: 0.02em;
 }
 
 #appcontent-guardia .r4-section-divider,
@@ -28,7 +27,6 @@
   margin-top: 8px;
   font-size: 0.72rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
   text-transform: none;
   border-bottom-width: 1px;
   color: var(--text-muted);
@@ -40,8 +38,6 @@
   background: var(--color-table-head);
   border-bottom: 1px solid color-mix(in oklab, var(--color-ink) 8%, transparent);
   font: var(--type-wb-column-head);
-  letter-spacing: var(--tracking-wb-column-head);
-  text-transform: uppercase;
   color: var(--color-ink-muted);
   cursor: pointer;
   user-select: none;
@@ -248,9 +244,7 @@ html.ui-density-guardia #lan-connection-banner {
   overflow-y: auto;
   overflow-x: clip;
   padding: 12px 16px 2rem;
-  background:
-    radial-gradient(120% 60% at 50% -10%, color-mix(in oklab, var(--action) 8%, transparent), transparent 55%),
-    var(--bg, var(--color-paper, var(--surface)));
+  background: var(--color-content);
 }
 
 .guardia-entrega-phase-status {
@@ -1910,7 +1904,6 @@ html.dark #entrega-modal-backdrop .modal.entrega-modal {
   align-items: center;
   font-size: 0.625rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
   line-height: 1;
   padding: 0;
   border: none;
@@ -2463,7 +2456,6 @@ html.electron-macos-inset-bar #clinical-teams-backdrop.clinical-teams-backdrop.o
   margin: 0;
   font-size: 0.6875rem;
   font-weight: 700;
-  letter-spacing: 0.05em;
   color: var(--text-muted);
 }
 
@@ -2765,8 +2757,6 @@ body.connection-dropdown-open #clinical-admin-code-backdrop.modal-backdrop {
   border-radius: var(--radius-pill);
   font-size: 0.625rem;
   font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
   border: 1px solid transparent;
 }
 
@@ -3149,7 +3139,6 @@ body.connection-dropdown-open #clinical-admin-code-backdrop.modal-backdrop {
   margin: 0 0 4px;
   font-size: 0.625rem;
   font-weight: 700;
-  letter-spacing: 0.07em;
   color: var(--text-muted);
 }
 
@@ -3194,7 +3183,6 @@ body.connection-dropdown-open #clinical-admin-code-backdrop.modal-backdrop {
   margin: 0 0 8px;
   font-size: 0.6875rem;
   font-weight: 700;
-  letter-spacing: 0.05em;
   color: var(--text-muted);
 }
 
@@ -3260,8 +3248,9 @@ body.connection-dropdown-open #clinical-admin-code-backdrop.modal-backdrop {
 .clinical-teams-invite-code {
   font-size: 1rem;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.02em;
   color: var(--color-accent);
+  font-family: var(--font-mono);
 }
 
 .clinical-teams-section--create {
@@ -3960,11 +3949,7 @@ html.clinical-onboarding-active #main-area {
   height: 100%;
   width: 3%;
   border-radius: inherit;
-  background: linear-gradient(
-    90deg,
-    var(--accent, #4a52e8),
-    color-mix(in oklab, var(--accent, #4a52e8) 70%, white)
-  );
+  background: var(--color-accent);
   will-change: width;
 }
 
@@ -4066,10 +4051,8 @@ html.clinical-onboarding-active #main-area {
 .clinical-onboard-mode-card-icon-wrap {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-pill);
-  background: color-mix(in oklab, var(--color-ink) 6%, transparent);
+  width: 28px;
+  height: 28px;
   color: var(--color-ink-muted);
 }
 
@@ -4090,7 +4073,6 @@ html.clinical-onboarding-active #main-area {
 }
 
 .clinical-onboard-mode-card--primary .clinical-onboard-mode-card-icon-wrap {
-  background: var(--color-accent-soft);
   color: var(--color-accent);
 }
 
@@ -4450,7 +4432,6 @@ html.ui-density-guardia #btn-clinical-lan-connect {
   background: var(--color-elevated, var(--surface));
 }
 
-.inherit-dest-eyebrow,
 .inherit-confirm-label {
   margin: 0;
   font-size: 0.72rem;
@@ -4559,8 +4540,6 @@ html.ui-density-guardia #btn-clinical-lan-connect {
 .inherit-patients-badge {
   font-size: 0.68rem;
   font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
   color: var(--color-ink-muted, var(--text-muted));
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);
@@ -5171,18 +5150,6 @@ html.ui-density-guardia #btn-clinical-lan-connect {
   padding-top: 0;
 }
 
-.clinical-teams-mine-check {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 52px;
-  height: 52px;
-  border-radius: var(--radius-pill);
-  background: color-mix(in oklab, var(--action) 16%, transparent);
-  color: var(--action);
-}
-
 .clinical-teams-card--mine .clinical-teams-mine-hero .clinical-teams-card-eyebrow {
   margin: 0;
   color: var(--color-ink-muted);
@@ -5443,8 +5410,6 @@ dialog.clinical-teams-dialog[open] {
   padding: 0 8px;
   border-radius: 6px;
   font: 700 11px/1 var(--font-ui);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   background: var(--chip-bg);
   color: var(--color-ink);
 }

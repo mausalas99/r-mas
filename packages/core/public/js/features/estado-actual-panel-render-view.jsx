@@ -11,7 +11,7 @@ export function EmptyPanel() {
     <div class="estado-actual-panel ea-empty">
       <div class="empty-state empty-state--compact" role="status">
         <h3 class="empty-state-title">Selecciona un paciente para monitoreo</h3>
-        <p class="empty-state-lead">Elige uno en el censo de la izquierda. Ahí podrás registrar signos, balance hídrico y dieta.</p>
+        <p class="empty-state-lead">Elige uno en el censo de la izquierda.</p>
       </div>
     </div>
   );

@@ -29,7 +29,7 @@ function QrPreview({ url }) {
 export function InviteCard({ url, onCopyLink, onCopyQr }) {
   return (
     <div class="cloud-mobile-invite-panel lan-invite-collapsible--mobile lan-invite-collapsible--cloud">
-      <p class="lan-connect-card-hint" style="margin:0 0 8px;">Enlace <strong>permanente</strong> ligado a <strong>tu @usuario</strong>. No cambia con la rotación — el iPad entra a tu sala nube activa. Ábrelo en Safari → <strong>Añadir a pantalla de inicio</strong>.</p>
+      <p class="lan-connect-card-hint" style="margin:0 0 8px;">El enlace es tuyo y no cambia con la rotación. El iPad entra a tu sala activa. Ábrelo en Safari → <strong>Añadir a pantalla de inicio</strong>.</p>
       <button type="button" class="wb-btn wb-btn-primary cloud-mobile-invite-copy-btn" style="width:100%;" onClick={onCopyLink}>Copiar enlace móvil (Nube)</button>
       <div class="lan-connect-actions-row" style="margin-top:8px;">
         <button type="button" class="wb-btn wb-btn-secondary" style="flex:1;" onClick={onCopyQr}>Copiar QR</button>

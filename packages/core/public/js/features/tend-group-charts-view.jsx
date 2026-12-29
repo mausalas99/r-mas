@@ -152,7 +152,7 @@ export function GasoExtDialog() {
       <div class="tend-gaso-ext-header">
         <div class="tend-gaso-ext-header-text">
           <h2 id="tend-gaso-ext-title">Gasometría extendida</h2>
-          <p class="tend-gaso-ext-subtitle">Último estudio · interpretación ácido-base</p>
+          <p class="tend-gaso-ext-subtitle">Último estudio</p>
         </div>
         <div class="tend-gaso-ext-header-actions">
           <div class="tend-gaso-fio2-chip" role="group" aria-label="Fracción inspirada de oxígeno">

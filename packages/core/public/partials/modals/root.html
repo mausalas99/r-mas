@@ -85,7 +85,7 @@
         <select id="m-sala" class="profile-input" style="font-size:13px;width:100%;">
           <option value="">— Seleccionar —</option>
         </select>
-        <p class="profile-hint profile-hint--field" id="m-sala-hint" style="margin-top:4px;">Ubicación clínica para censo y ⇄.</p>
+        <p class="profile-hint profile-hint--field" id="m-sala-hint" style="margin-top:4px;">Ubicación para el censo y Nube.</p>
       </div>
       <div class="field-group" id="m-team-group" style="display:none;margin-top:8px;">
         <label for="m-team">Equipo</label>
@@ -165,7 +165,6 @@
       <button type="button" class="wb-btn wb-btn-ghost wb-btn-icon wb-modal-close" data-wb-close aria-label="Cerrar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
     </header>
     <div class="wb-modal-body todo-due-modal-body">
-    <p class="todo-due-modal-lead">Atajo o fecha libre · recordatorio opcional al vencer</p>
     <div class="todo-due-modal-presets-zone" id="todo-due-modal-presets-zone">
       <div class="todo-due-modal-presets-head">
         <span class="profile-field-label todo-due-modal-section-label">Atajos</span>
@@ -212,7 +211,6 @@
       <button type="button" class="wb-btn wb-btn-ghost wb-btn-icon wb-modal-close" data-wb-close aria-label="Cerrar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
     </header>
     <div class="wb-modal-body">
-    <p class="templates-modal-lead">Edita a la izquierda; a la derecha ves cómo se verán las secciones en el expediente (Nota e Indicaciones).</p>
     <div class="templates-modal-layout">
       <div class="templates-modal-editor">
         <div class="templates-modal-group">
@@ -251,7 +249,7 @@
         </div>
       </div>
       <aside class="templates-modal-preview-pane" aria-label="Vista previa en el expediente">
-        <p class="templates-preview-pane-title">Vista previa · como en la app</p>
+        <p class="templates-preview-pane-title">Vista previa</p>
         <div class="templates-preview-scroll">
           <p class="templates-preview-section-label">Nota · Clínico</p>
           <div id="templates-preview-nota"></div>
@@ -528,7 +526,6 @@
     <div class="wb-modal-body">
     <div class="modal-section" style="gap:8px;">
       <input id="unified-search-input" type="search" autocomplete="off" placeholder="Buscar por nombre, registro, nota o indicación…" data-oninput="updateUnifiedSearchResults" style="border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:14px;font-family:inherit;background:var(--surface);color:var(--text);width:100%;box-sizing:border-box;">
-      <p style="font-size:11px;color:var(--text-muted);margin:0;">Coincidencias con pacientes, notas de evolución e indicaciones.</p>
     </div>
     <div id="unified-search-results" class="modal-section" style="gap:4px;"></div>
     </div>
@@ -612,17 +609,17 @@
     </header>
     <form id="guardia-rotation-config-form">
       <div class="wb-modal-body">
-      <p class="clinical-registration-lead">Define el calendario del ciclo (R4 o Admin). La ventana Incoming abre <code>preview_days</code> antes de la vigencia.</p>
+      <p class="clinical-registration-lead">Los pacientes por llegar se ven unos días antes de la vigencia.</p>
       <div class="field-group">
         <label for="rotation-config-month-end">Fin de mes (referencia)</label>
         <input id="rotation-config-month-end" type="datetime-local" class="profile-input" required>
       </div>
       <div class="field-group">
-        <label for="rotation-config-effective">Vigencia (effective_at)</label>
+        <label for="rotation-config-effective">Vigencia</label>
         <input id="rotation-config-effective" type="datetime-local" class="profile-input" required>
       </div>
       <div class="field-group">
-        <label for="rotation-config-preview-days">Días de preview</label>
+        <label for="rotation-config-preview-days">Días de vista previa</label>
         <input id="rotation-config-preview-days" type="number" class="profile-input" min="0" max="14" value="2" required>
       </div>
       </div>
@@ -681,7 +678,6 @@
         <span class="connection-dropdown-back-label">Conexión</span>
       </button>
       <div class="connection-dropdown-head">
-        <div class="connection-dropdown-head-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg></div>
         <div class="connection-dropdown-head-text">
           <div class="connection-dropdown-head-title wb-modal-title" id="connection-dropdown-head-title">Nube</div>
           <p class="connection-dropdown-head-sub">Red local del hospital. Conéctate a la sala de guardia y administra tu equipo.</p>
@@ -752,18 +748,18 @@
       <h3 id="clinical-registration-title" class="clinical-onboarding-title wb-modal-title">Registro de guardia</h3>
     </header>
     <div class="wb-modal-body">
-    <p class="clinical-registration-lead">Identifícate para el censo de guardia, firmado clínico y acceso al Modo Guardia. Tras actualizar a <strong>6.6.6</strong> debes volver a escribir usuario y nombre (son datos distintos).</p>
+    <p class="clinical-registration-lead">Identifícate para el censo de guardia, la firma clínica y el Modo Guardia.</p>
     <div class="clinical-onboard-form-shell clinical-onboard-form-shell--in-modal">
       <form id="clinical-registration-form" class="clinical-teams-create-form clinical-onboard-form">
         <div class="field-group">
           <label for="clinical-reg-username">Usuario (@usuario) *</label>
           <input id="clinical-reg-username" type="text" class="profile-input" placeholder="ej. drmendoza" autocomplete="off" spellcheck="false" required pattern="[a-z][a-z0-9_]{2,31}">
-          <p class="clinical-teams-hint"><strong>Usuario (@usuario)</strong>: minúsculas, sin espacios: apellido + inicio del nombre (p. ej. <code>drmendoza</code>). No uses «Dr. …» ni tu nombre en guardia aquí.</p>
+          <p class="clinical-teams-hint">Minúsculas, sin espacios. Por ejemplo, <code>drmendoza</code>.</p>
         </div>
         <div class="field-group">
           <label for="clinical-reg-name">Nombre en guardia *</label>
           <input id="clinical-reg-name" type="text" class="profile-input" placeholder="ej. Dr. Mendoza" autocomplete="name" required>
-          <p class="clinical-teams-hint"><strong>Nombre en guardia</strong>: cómo te ven en el censo (p. ej. <code>Dr. Mendoza</code> o <code>R1 García</code>).</p>
+          <p class="clinical-teams-hint">Así te ven en el censo. Por ejemplo, <code>Dr. Mendoza</code>.</p>
         </div>
         <div class="field-group">
           <label for="clinical-reg-rank">Rango</label>

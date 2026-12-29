@@ -71,7 +71,7 @@ export function LoginShell({ mode, prefilled }) {
     <>
       <div class="rpc-cloud-mobile-modal__head">
         <h4 id="rpc-cloud-mobile-modal-title" class="rpc-cloud-mobile-modal__title">{join ? 'Unirse al turno' : 'R+ Móvil · Nube'}</h4>
-        <p class="rpc-cloud-mobile-modal__sub">{join ? 'Sesión iniciada — une tu iPad al turno.' : 'Inicia sesión para sincronizar el censo.'}</p>
+        <p class="rpc-cloud-mobile-modal__sub">{join ? 'Únete a la sala de tu turno.' : 'Inicia sesión para sincronizar el censo.'}</p>
       </div>
       <div class="rpc-cloud-mobile-modal__body">{join ? <JoinBody prefilled={prefilled} /> : <AuthBody prefilled={prefilled} />}</div>
     </>

@@ -10,11 +10,10 @@ const ICON_ATTRS = {
   'stroke-width': '2', 'stroke-linecap': 'round', 'aria-hidden': 'true',
 };
 const ROW_ICON = {
-  bolt: <svg {...ICON_ATTRS}><path d="M13 2L4 14h7l-1 8 9-12h-7z" /></svg>,
   page: <svg {...ICON_ATTRS}><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M7 9h10M7 13h6" /></svg>,
   person: <svg {...ICON_ATTRS}><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>,
 };
-const ROW_ICON_KEY = { action: 'bolt', section: 'page', 'app-tab': 'page', patient: 'person', 'patient-section': 'page' };
+const ROW_ICON_KEY = { section: 'page', 'app-tab': 'page', patient: 'person', 'patient-section': 'page' };
 
 // Group order matches the board: Secciones, Pacientes, Acciones.
 const GROUP_TITLES = ['Secciones', 'Pacientes', 'Acciones'];
@@ -65,7 +64,7 @@ export function PaletteList({ items, selected, query, onHover, onPick }) {
           onPointerEnter={() => onHover(i)}
           onClick={() => onPick(item)}
         >
-          <span class="cmdk-item-icon" aria-hidden="true">{ROW_ICON[ROW_ICON_KEY[item.kind]] || null}</span>
+          {ROW_ICON_KEY[item.kind] ? <span class="cmdk-item-icon" aria-hidden="true">{ROW_ICON[ROW_ICON_KEY[item.kind]]}</span> : null}
           <span class="cmdk-item-label">{item.label}</span>
           {hint ? <span class="cmdk-item-hint">{hint}</span> : null}
         </li>

@@ -87,7 +87,7 @@ function copyDiagnosticsReport(host, deps) {
   const built = renderCloudDiagnosticsReport(host, deps);
   void copyToClipboardSafe(built.report).then(function (ok) {
     deps?.toast?.(
-      ok ? 'Informe técnico copiado (tokens redactados).' : 'No se pudo copiar el informe.',
+      ok ? 'Informe técnico copiado, sin contraseñas.' : 'No se pudo copiar el informe.',
       ok ? 'success' : 'error'
     );
   });
@@ -96,7 +96,7 @@ function copyDiagnosticsReport(host, deps) {
 function runDiagnosticsRetry(host, deps) {
   const runtime = getSharedNubeRuntime();
   if (!runtime) {
-    deps?.toast?.('Runtime Nube inactivo. Reconecta en Conexión.', 'warn');
+    deps?.toast?.('Nube no está activa. Reconecta en Conexión.', 'warn');
     return;
   }
   void runtime
@@ -109,7 +109,7 @@ function runDiagnosticsRetry(host, deps) {
       refreshCloudSyncDiagnostics(host, deps);
     })
     .catch(function () {
-      deps?.toast?.('Falló el reintento. Revisa el dashboard.', 'error');
+      deps?.toast?.('El reintento falló. Revisa las alertas de esta pantalla.', 'error');
       refreshCloudSyncDiagnostics(host, deps);
     });
 }
@@ -117,7 +117,7 @@ function runDiagnosticsRetry(host, deps) {
 function runDiagnosticsSync(host, deps) {
   const runtime = getSharedNubeRuntime();
   if (!runtime) {
-    deps?.toast?.('Runtime Nube inactivo. Reconecta en Conexión.', 'warn');
+    deps?.toast?.('Nube no está activa. Reconecta en Conexión.', 'warn');
     return;
   }
   void runtime.syncCycle().then(function () {
@@ -142,12 +142,12 @@ function runDiagnosticsRepairTeamSalas(host, deps) {
     if (result.mirrored > 0) parts.push(`${result.mirrored} expediente(s) reempujado(s)`);
     if (result.moved > 0) parts.push(`${result.moved} paciente(s) marcado(s) como movido(s) en tu sala`);
     deps?.toast?.(
-      parts.length ? parts.join(' · ') : 'Nada pendiente — censo ya alineado con equipos.',
+      parts.length ? parts.join(' · ') : 'Nada pendiente. El censo ya coincide con los equipos.',
       parts.length ? 'success' : 'info'
     );
     refreshCloudSyncDiagnostics(host, deps);
   }).catch(function () {
-    deps?.toast?.('Falló el reempuje de censo.', 'error');
+    deps?.toast?.('No se pudo enviar el censo otra vez.', 'error');
     refreshCloudSyncDiagnostics(host, deps);
   });
 }
@@ -155,7 +155,7 @@ function runDiagnosticsRepairTeamSalas(host, deps) {
 async function runDiagnosticsPruneLabs(host, deps) {
   const outbox = getSharedNubeOutbox();
   if (!outbox) {
-    deps?.toast?.('Runtime Nube inactivo. Reconecta en Conexión.', 'warn');
+    deps?.toast?.('Nube no está activa. Reconecta en Conexión.', 'warn');
     return;
   }
   const ok = await confirmAction('Se borran los labs que aún no se envían a Nube. No se puede deshacer.');

@@ -189,7 +189,7 @@ async function exportClinicalDbBackupJson() {
   var jsonBackupResult = await openConfirm({
     weight: 'consequence',
     title: '¿Continuar y guardar en un lugar seguro?',
-    consequenceText: 'El respaldo JSON incluye información clínica identificable en texto plano.',
+    consequenceText: 'El archivo no está cifrado y tiene datos de pacientes.',
     confirmLabel: 'Continuar',
   });
   if (jsonBackupResult !== 'confirm') {
@@ -347,7 +347,7 @@ function handleMedCatalogFileText(rawText) {
     var normalized = normalizeMedCatalogImportPayload(payload);
     if (!normalized) {
       rt.showToast(
-        'El archivo no es un catálogo válido (faltan accents, soapTokens o somePharm).',
+        'El archivo no es un catálogo de medicamentos de R+.',
         'error'
       );
       return;

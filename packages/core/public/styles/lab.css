@@ -347,9 +347,8 @@ html.dark .todo-text-input:focus {
   filter: brightness(1.05);
 }
 
-.todo-remind-bell {
-  font-size: 11px;
-}
+.wb-todo-vence:has(> .todo-remind-bell) { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.todo-remind-bell { flex: none; }
 
 .todo-toolbar {
   display: flex;
@@ -508,12 +507,6 @@ html.dark .todo-text-input:focus {
   flex-direction: column;
 }
 
-.todo-due-modal-lead {
-  margin: 0;
-  font-size: 12.5px;
-  color: var(--text-muted);
-  line-height: 1.4;
-}
 .todo-due-modal > .todo-due-modal-presets-zone,
 .todo-due-modal > .todo-due-modal-when,
 .todo-due-modal > .todo-due-modal-remind {
@@ -966,9 +959,6 @@ html.dark #main-area > div[id^="appcontent-"] > div:first-child:not(.lab-active-
   transition: box-shadow 0.15s ease;
 }
 html.dark .card { box-shadow: var(--shadow); }
-.app .card:hover {
-  box-shadow: var(--shadow-md), 0 0 0 1px color-mix(in oklab, var(--action) 14%, transparent);
-}
 .card-header {
   background: var(--surface);
   color: var(--text);
@@ -1034,14 +1024,6 @@ html.dark .card { box-shadow: var(--shadow); }
   white-space: nowrap;
 }
 html.dark .lab-late-status { color: #d27127; }
-.lab-late-status::before {
-  content: '';
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: currentColor;
-  align-self: center;
-}
 .lab-late-status[hidden] { display: none; }
 .lab-who-bed {
   font-family: var(--font-mono, ui-monospace, Menlo, monospace);
@@ -1184,9 +1166,9 @@ html.dark .card-header-soft-btn:hover { background: rgba(255, 255, 255, 0.11); }
 .field-group input:not([type="checkbox"]):not([type="radio"]):focus,
 .field-group select:focus,
 .field-group textarea:focus {
-  outline: none; border-color: color-mix(in oklab, var(--action) 45%, var(--border));
+  outline: none; border-color: var(--color-accent);
   background: var(--surface);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-accent) 14%, transparent), inset 0 1px 2px rgba(15, 23, 42, 0.03);
+  box-shadow: 0 0 0 1px var(--color-accent);
 }
 #lab-input { resize: none; }
 input[type="checkbox"] {
@@ -1292,7 +1274,7 @@ html.lab-copy-fab-active .lab-panel-root .lab-work-scroll {
   align-items: center;
   justify-content: center;
   box-shadow: 0 4px 20px rgba(15, 23, 42, 0.14);
-  transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+  transition: background 0.15s ease;
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
@@ -1316,10 +1298,9 @@ html.lab-copy-fab-active .lab-panel-root .lab-work-scroll {
   -webkit-user-select: none;
   pointer-events: none;
 }
-.lab-copy-fab:hover {
-  background: color-mix(in oklab, var(--surface) 86%, transparent);
-  transform: scale(1.05);
-  box-shadow: 0 6px 24px rgba(15, 23, 42, 0.18);
+.lab-copy-fab:hover,
+html.dark .lab-copy-fab:hover {
+  background: color-mix(in oklab, var(--color-accent) 14%, var(--surface));
 }
 .lab-copy-fab:active {
   transform: scale(0.96);
@@ -1646,12 +1627,6 @@ html.lab-some-tables-modal-open .lab-copy-fab {
   app-region: no-drag;
 }
 
-.lab-some-tables-modal-sub {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.35;
-  color: var(--text-muted);
-}
 .lab-some-tables-modal-body {
   padding: 12px 16px 16px;
   overflow-y: auto;
@@ -1914,9 +1889,6 @@ html.lab-some-tables-modal-open .lab-copy-fab {
 html.dark .lab-copy-fab {
   background: var(--surface);
   box-shadow: 0 4px 22px rgba(0, 0, 0, 0.35);
-}
-html.dark .lab-copy-fab:hover {
-  background: color-mix(in oklab, var(--surface) 92%, var(--action) 8%);
 }
 .wb-btn.loading {
   opacity: 0.92;
@@ -2676,7 +2648,7 @@ html.dark .rpc-switch-input:checked + .rpc-switch-track .rpc-switch-thumb {
   color: var(--text);
   z-index: 1; box-sizing: border-box;
 }
-.rpc-proc-agenda-block:hover { transform: scale(1.02); z-index: 5; }
+.rpc-proc-agenda-block:hover {z-index: 5; }
 #appcontent-agenda .rpc-proc-agenda-block.rpc-proc-flag { border-color: rgba(217, 119, 6, 0.65); box-shadow: 0 0 0 1px rgba(217,119,6,0.25) inset; }
 html.dark #appcontent-agenda .rpc-proc-agenda-block.rpc-proc-flag { border-color: rgba(251, 191, 36, 0.55); }
 .rpc-proc-agenda-block .rpc-proc-name { font-weight: 600; letter-spacing: -0.01em; overflow-wrap: anywhere; line-clamp: 2; -webkit-line-clamp: 2; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
@@ -3008,7 +2980,7 @@ html.dark .lab-hour-group-h { border-bottom-color: rgba(148, 163, 184, 0.28); }
 .cult-abx-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 .cult-abx-mic { font: 500 12px var(--font-mono); color: var(--color-ink-muted); }
 .cult-section { display: flex; align-items: baseline; gap: 14px; padding: 22px 0 8px; border-top: 1px solid var(--border); }
-.cult-section h2 { margin: 0; font-size: 13px; letter-spacing: .14em; font-weight: 600; color: var(--color-ink-muted); }
+.cult-section h2 { margin: 0; font-size: 13px;font-weight: 600; color: var(--color-ink-muted); }
 .cult-section-count { font-size: 12px; color: var(--color-ink-muted); }
 .cult-abx-legend { padding-top: 6px; font-size: 12px; color: var(--color-ink-muted); }
 .cult-neg {
@@ -3086,7 +3058,6 @@ html.dark #lab-output-box .out-indent {
   display: block;
   margin-right: 0;
   font: 700 11px/1.4 var(--font-sans, inherit);
-  letter-spacing: 0.04em;
   color: var(--text-muted);
 }
 #lab-output-box .lab-row-label .section-lbl {

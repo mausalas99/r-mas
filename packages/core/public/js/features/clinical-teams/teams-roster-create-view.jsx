@@ -54,7 +54,7 @@ export function CreateTeamFormElevated({ homeSala, salas, rotationChoice }) {
         </select>
       </div>
       <RotationMonthField defaultChoice={rotationChoice} />
-      <p class="clinical-teams-hint clinical-teams-create-elevated-hint">Asigna residentes después desde <strong>Directorio de usuarios LAN</strong>.</p>
+      <p class="clinical-teams-hint clinical-teams-create-elevated-hint">Asigna residentes después desde <strong>Directorio de usuarios</strong>.</p>
       <FormActions submit="Crear equipo vacío" />
     </form>
   );
@@ -79,7 +79,6 @@ export function CreateTeamFormStandard({ userSala, salas, services, defaultServi
       <div class="field-group">
         <label for="clinical-team-create-name">Nombre del equipo</label>
         <input id="clinical-team-create-name" type="text" class="profile-input" placeholder="Ej. Equipo Dr. Gutiérrez" required />
-        <Hint>Ej. Equipo Dr. Gutiérrez</Hint>
         <Hint>Usa el nombre del residente líder.</Hint>
       </div>
       <RotationMonthField defaultChoice={rotationChoice} />

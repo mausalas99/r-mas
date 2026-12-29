@@ -44,7 +44,7 @@ function oldBatch(groups) {
   }).join('');
   return '<div class="lab-conflict-modal lab-copydays" role="dialog" aria-modal="true" aria-labelledby="lab-batch-copy-title"><div class="lab-copydays-head"><h3 id="lab-batch-copy-title">Copiar varios días</h3>' +
     '<button type="button" id="lab-batch-copy-close" class="lab-copydays-close" aria-label="Cerrar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button></div>' +
-    '<p class="lab-copydays-sub">Marca los días. Se copia el bloque Estudios de cada día, con laboratorio y cultivos.</p><div class="lab-copydays-chips">' +
+    '<p class="lab-copydays-sub">Se copian los laboratorios y cultivos de cada día.</p><div class="lab-copydays-chips">' +
     '<button type="button" class="lab-copydays-chip" data-pick="3">Últimos 3</button><button type="button" class="lab-copydays-chip" data-pick="7">Últimos 7</button><button type="button" class="lab-copydays-chip" data-pick="all">Todos</button><button type="button" class="lab-copydays-chip" data-pick="none">Ninguno</button></div>' +
     '<div class="lab-copydays-list">' + list + '</div><div class="lab-copydays-h">Vista previa</div>' +
     '<textarea id="lab-batch-copy-preview" class="lab-copydays-preview" readonly rows="4" aria-label="Vista previa"></textarea>' +
@@ -85,7 +85,7 @@ function oldConsolidate(candidates, groups) {
     '<div style="margin:0 0 4px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;"><button type="button" id="lab-consolidate-add-group" style="background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;color:var(--text);">Añadir grupo</button><span id="lab-consolidate-hint" style="font-size:12px;color:var(--text-muted);"></span></div>' +
     '<div style="margin:14px 0 0;"><p style="margin:0 0 8px;font-size:12px;font-weight:600;color:var(--text-muted);">Grupos a fusionar</p><div id="lab-consolidate-groups">' + groupsHtml + '</div></div>';
   return '<div class="lab-conflict-modal" style="max-width:560px;max-height:92vh;overflow:hidden;display:flex;flex-direction:column;"><h3 style="margin:0 0 8px;">Consolidar historial</h3>' +
-    '<p style="font-size:13px;line-height:1.45;margin:0 0 10px;color:var(--text-muted);">Elige qué conjuntos unir. Arma uno o más grupos (mismo día; no mezcles labs con cultivos). Solo se fusionan los grupos que crees.</p>' +
+    '<p style="font-size:13px;line-height:1.45;margin:0 0 10px;color:var(--text-muted);">Arma grupos con conjuntos del mismo día. No mezcles labs con cultivos.</p>' +
     '<div id="lab-consolidate-body" style="overflow-y:auto;flex:1;min-height:0;padding-right:4px;">' + body + '</div>' +
     '<div style="display:flex;gap:10px;margin-top:14px;justify-content:flex-end;flex-wrap:wrap;"><button type="button" id="lab-consolidate-cancel" style="' + BTN + '">Cancelar</button>' +
     '<button type="button" id="lab-consolidate-ok" disabled style="background:#065F46;color:white;border:none;border-radius:999px;padding:8px 16px;font-size:13px;font-weight:600;font-family:inherit;cursor:not-allowed;opacity:0.55;">Consolidar</button></div></div>';

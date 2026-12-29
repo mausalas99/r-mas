@@ -216,7 +216,7 @@ async function pullOrSeed(client, roomId, setStatus) {
     setStatus('Sincronizado con la sala nube.');
     return;
   }
-  setStatus('Sala lista — crea o únete a un equipo en Mi rotación.');
+  setStatus('Sala lista. Crea un equipo o únete a uno en Mi rotación.');
 }
 
 function startCloudPushAndRuntime() {

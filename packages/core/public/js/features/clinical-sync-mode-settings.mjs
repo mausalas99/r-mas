@@ -89,7 +89,7 @@ export async function enableClinicalLanFromSettings() {
   const ok = await showConfirmDialog({
     id: 'clinical-sync-mode-lan-confirm',
     stacked: true,
-    title: 'Activar guardia en red (LAN)',
+    title: 'Activar guardia en red',
     question:
       'Configurarás usuario @usuario, sala y podrás usar Mi rotación y Nube. ' +
       'Los expedientes en esta computadora se conservan.',

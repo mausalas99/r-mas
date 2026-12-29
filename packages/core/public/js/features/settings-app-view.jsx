@@ -38,17 +38,17 @@ export function SettingsApp() {
       </div>
       <p class="settings-section-label">Actualizaciones</p>
       <div class="settings-card-stack">
-        <Card title="Canal de actualizaciones" desc={<><strong>Pre-releases</strong> incluye borradores de GitHub; <strong>Estable</strong> solo versiones oficiales.</>}>
+        <Card title="Canal de actualizaciones" desc={<><strong>Prueba</strong> incluye versiones sin terminar. <strong>Estable</strong> solo incluye versiones oficiales.</>}>
           <Action>
             <select id="rpc-update-channel" aria-label="Canal de actualizaciones" class="settings-acc-select settings-acc-select--compact" data-onchange="setUpdateChannel" data-onchange-pass="value">
               <option value="estable">Estable</option>
-              <option value="beta">Pre-releases</option>
+              <option value="beta">Prueba</option>
             </select>
           </Action>
         </Card>
-        <Card cls=" settings-card--toggle" title="Enviar telemetría anónima de actualización" desc={<>Solo versión, resultado y plataforma. <strong>No</strong> incluye datos clínicos. Activado por defecto.</>}>
+        <Card cls=" settings-card--toggle" title="Enviar resultado de cada actualización" desc={<>Es anónimo: versión, resultado y sistema. <strong>No</strong> incluye datos clínicos.</>}>
           <label class="settings-card__action settings-card__toggle-label" for="rpc-update-telemetry-toggle">
-            <input type="checkbox" class="settings-card__toggle" id="rpc-update-telemetry-toggle" aria-label="Enviar telemetría anónima de actualización" data-onchange="setUpdateTelemetryEnabled" data-onchange-pass="checked" />
+            <input type="checkbox" class="settings-card__toggle" id="rpc-update-telemetry-toggle" aria-label="Enviar resultado de cada actualización" data-onchange="setUpdateTelemetryEnabled" data-onchange-pass="checked" />
           </label>
         </Card>
       </div>

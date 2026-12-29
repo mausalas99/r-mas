@@ -637,8 +637,8 @@ html.dark .dcard svg text { fill: var(--diagram-label); }
 .patient-expediente-classic .profile-input:focus-visible,
 .patient-expediente-classic textarea.profile-input:focus-visible,
 .patient-expediente-classic select.profile-input:focus-visible {
-  border-color: color-mix(in oklab, var(--color-accent) 45%, var(--border));
-  box-shadow: var(--focus-ring);
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 1px var(--color-accent);
 }
 
 /* Datos del paciente solo en modal — nunca inline en el host del expediente */
@@ -1100,13 +1100,17 @@ li:focus-within > .exp-datos-list__rm {
   max-width: 280px;
 }
 
-.exp-datos-modal {
+.modal.exp-datos-modal,
+html.dark .modal.exp-datos-modal {
   width: min(96vw, 1040px);
   max-height: min(94vh, 860px);
   display: flex;
   flex-direction: column;
   padding: 0;
   overflow: hidden;
+  background: var(--color-content);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 #exp-datos-modal-mount > #itab-content-datos {

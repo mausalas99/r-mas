@@ -107,13 +107,13 @@ export function setEquiposCloudConfig(cfg) {
 
 function equiposCloudErrorMessage(code, fallback) {
   if (code === 'admin_required') {
-    return 'Clave admin incorrecta o no configurada en el worker (wrangler secret put EQUIPOS_ADMIN_KEY).';
+    return 'La clave de administrador no es correcta o falta en el servidor.';
   }
   if (code === 'admin_invalid') {
-    return 'Clave de administrador incorrecta. Debe ser exactamente EQUIPOS_ADMIN_KEY del worker desplegado en esta URL.';
+    return 'La clave de administrador no coincide con la del servidor.';
   }
   if (code === 'admin_not_configured') {
-    return 'El worker no tiene EQUIPOS_ADMIN_KEY. Ejecuta: wrangler secret put EQUIPOS_ADMIN_KEY';
+    return 'Falta la clave de administrador en el servidor. Pide ayuda técnica.';
   }
   if (code === 'auth_required') {
     return 'Genera el enlace y QR primero, o guarda la clave admin.';
@@ -145,7 +145,7 @@ export async function equiposCloudFetch(path, opts = {}) {
     const hint =
       cfg.url.includes('.workers') && !cfg.url.includes('.workers.dev')
         ? 'La URL debe terminar en .workers.dev'
-        : 'Revisa URL, red y que el worker esté desplegado (npm run deploy).';
+        : 'Revisa la dirección del servidor y tu conexión.';
     throw new Error(`No se pudo conectar al servicio cloud. ${hint}`);
   }
   const data = await res.json().catch(() => ({}));

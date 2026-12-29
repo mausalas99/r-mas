@@ -239,7 +239,7 @@ function renderTendencias(opts) {
       renderTendenciasBody(container);
     } catch (err) {
       console.error('[R+ Tendencias] Error al renderizar:', err);
-      drawTendNote(container, null, { text: 'No se pudieron cargar las tendencias. Revisa la consola (F12) o recarga la app.' });
+      drawTendNote(container, null, { text: 'No se pudieron cargar las tendencias. Recarga la app.' });
     }
     syncTendPaneAfterRender();
     if (onReady) onReady();
