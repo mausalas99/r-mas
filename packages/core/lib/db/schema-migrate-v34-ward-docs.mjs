@@ -1,8 +1,8 @@
 /**
  * ward_docs — ward-wide records that are not part of one patient's chart: study
  * orders, alert rules, service Word forms, the archive of patients who left.
- * One row per record; `body` is gzipped JSON. Local to this computer: Nube does
- * not carry it yet. `kind` + `id` is the key a later sync would use.
+ * One row per record; `body` is gzipped JSON. Nube carries only the archive
+ * (`archivo`, `expediente`; see features/ward/nube-archivo.mjs), the rest is local.
  * @param {import('better-sqlite3').Database} db
  */
 export function migrateToV34WardDocs(db) {

@@ -12,6 +12,7 @@ import { ADMIN_ROLES } from './admin-roles.js';
 // Namespace import: only the R+ core copy has handleServiceConfigAdmin (HF/Neumo vendor this file).
 import * as salaAllowlist from './sala-allowlist.js';
 import { decideSalaRequest, listSalaRequests } from './sala-requests.js';
+import { recordArchiveBackup } from './ward-archive.js';
 import { userFromAuthHeader } from './session.js';
 import { assertNotRateLimited, clientIp, rateLimitKeys, recordAuthFailure } from './rate-limit.mjs';
 import { loadRoomState, refattenRoomCore } from './sync.js';
@@ -738,6 +739,10 @@ export async function handleAdmin(request, env, subpath) {
   if (subpath === '/users' && method === 'GET') {
     await requireAdminUser(db, request, env);
     return handleSearchUsers(db, url.searchParams.get('q'), url.searchParams.get('limit'));
+  }
+
+  if (subpath === '/archive-backup' && method === 'POST') {
+    return recordArchiveBackup(db, await requireAdminUser(db, request, env), request);
   }
 
   if (subpath === '/sala-requests' && method === 'GET') {

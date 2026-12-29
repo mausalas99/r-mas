@@ -77,5 +77,7 @@ export async function askArchiveThenDelete(o) {
     return await o.commit();
   } finally {
     archiveDone(o.ids);
+    // Share it now: this computer may be closed before the next regular turn.
+    if (!o.deps) import('./nube-archivo.mjs').then((m) => m.shareArchivo()).catch((err) => console.warn('[ward] archive share', err));
   }
 }

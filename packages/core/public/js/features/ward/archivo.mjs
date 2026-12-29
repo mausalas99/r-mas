@@ -2,7 +2,8 @@
  * Archive of patients who left this computer's list (R+ desktop only).
  * kind 'archivo': small summary, kept in memory (loadDocs). kind 'expediente':
  * the full chart, read one at a time (readDocOnce), never with loadDocs.
- * Both use the id `${patientId}:${timestamp}`. Nothing here goes to Nube.
+ * Both use the id `${patientId}:${timestamp}`. nube-archivo.mjs shares them, sealed, and marks
+ * the summary: `nube` = Nube has it, `own: false` = it came from another computer.
  */
 import { loadDocs, docs, putDoc, removeDoc } from './store.mjs';
 
@@ -121,20 +122,40 @@ export async function archivePatients(ids, salida, deps) {
 /** The delete went through (or not): the ids are no longer in flight. */
 export function archiveDone(ids) { ids.forEach(function (id) { pending.delete(String(id)); }); }
 
+/** True while this patient is being saved and deleted. */
+export function isPending(patientId) { return pending.has(String(patientId)); }
+
+var TWO_DAYS = 2 * 864e5;
+
+/** Two people deleted the same patient: one stay, the first one saved. */
+export function onceEach(records) {
+  var kept = new Map();
+  return records.slice().sort(function (a, b) { return a.at - b.at; }).filter(function (r) {
+    var last = kept.get(r.patientId);
+    if (last !== undefined && r.at - last < TWO_DAYS) return false;
+    kept.set(r.patientId, r.at);
+    return true;
+  });
+}
+
 /** Summaries now in memory. Call loadArchivo() first. */
-export function archivo() { return docs('archivo').map(function (r) { return r.body; }); }
+export function archivo() { return onceEach(docs('archivo').map(function (r) { return r.body; })); }
 export function loadArchivo() { return loadDocs('archivo'); }
 
 /**
- * An undone delete brings the patient back: its record must go. Run when the app
- * shows patients and when the Memoria page opens.
+ * An undone delete brings the patient back: its record must go, here and in Nube. Run when the
+ * app shows patients, when the Memoria page opens and before each share. A record from another
+ * computer stays: there the delete is done, and it only has to arrive here.
  * @param {string[]} livePatientIds
  */
 export async function reconcileArchivo(livePatientIds) {
   await loadArchivo();
   var live = new Set(livePatientIds.map(String));
-  var gone = archivo().filter(function (r) { return live.has(r.patientId) && !pending.has(r.patientId); });
+  var gone = docs('archivo').map(function (r) { return r.body; }).filter(function (r) {
+    return r.own !== false && live.has(r.patientId) && !pending.has(r.patientId);
+  });
   for (var i = 0; i < gone.length; i += 1) {
+    if (gone[i].nube) await putDoc('archivo-baja', gone[i].id, { id: gone[i].id });
     await removeDoc('archivo', gone[i].id);
     await removeDoc('expediente', gone[i].id);
   }

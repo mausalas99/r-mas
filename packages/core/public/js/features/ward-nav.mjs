@@ -200,5 +200,6 @@ export function mountWardNav(rt) {
   mo.observe(document.getElementById('app-main-tablist'), { subtree: true, attributes: true, attributeFilter: ['aria-selected'] });
   paint(row);
   void import('./ward/avisame-watch.mjs').then(function (mod) { mod.startAvisame(getActiveId); });
+  void import('./ward/nube-archivo.mjs').then(function (mod) { mod.startNubeArchivo(); });
   void import('./ward/labs-auto.mjs').then(function (mod) { mod.startLabsAuto(); });
 }

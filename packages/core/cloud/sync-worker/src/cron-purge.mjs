@@ -1,9 +1,10 @@
 import { mutationPruneCeiling } from './pull-strategy.js';
 import { QUOTAS } from './quotas.js';
+import { purgeWardArchive } from './ward-archive.js';
 
 /**
  * Daily maintenance — expired sessions, stale D1 tombstones, old mutation tails,
- * admin PIN events over 30 days, rate-limiter failures over a day.
+ * admin PIN events over 30 days, rate-limiter failures over a day, archived stays an admin backed up.
  * @param {{ DB?: import('@cloudflare/workers-types').D1Database }} env
  */
 export async function runScheduledPurge(env) {
@@ -47,8 +48,15 @@ export async function runScheduledPurge(env) {
     mutationsDeleted += Number(pruned.meta?.changes ?? 0);
   }
 
+  // Last, and never fatal: the table may not exist yet (schema 020).
+  const archiveEmptied = await purgeWardArchive(db).catch((err) => {
+    console.error('[archive] purge', String(err?.message || err));
+    return 0;
+  });
+
   return {
     ok: true,
+    archiveEmptied,
     sessionsDeleted: Number(sessionsResult.meta?.changes ?? 0),
     tombstonesDeleted: Number(tombstonesResult.meta?.changes ?? 0),
     mutationsDeleted,

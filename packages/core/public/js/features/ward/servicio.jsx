@@ -6,44 +6,35 @@ import { effectiveClinicalRank, hasProgramAdminPrivileges } from '../../clinical
 import { showToast } from '../../ui-toast.mjs';
 import { PageHead, Btn, Seg, useWardData } from './kit.jsx';
 import { archivo, reconcileArchivo } from './archivo.mjs';
-import { readDocOnce } from './store.mjs';
+import { archivoNube, readExpediente, shareArchivo } from './nube-archivo.mjs';
+import { RespaldoDialog } from './respaldo-dialog.jsx';
 import { RecordView } from './archivo-view.jsx';
 import { KEYS } from './facts.mjs';
-import { abxText, canExport, exportTsv, expedienteTexto, germsOf, monthShort, oldRecords, optionsOf, searchArchive } from './memoria-model.mjs';
+import { abxText, canExport, dateShort, dueBefore, exportTsv, expedienteTexto, germsOf, monthShort, oldRecords, optionsOf, searchArchive } from './memoria-model.mjs';
 import { buildInforme, cambios, informeTsv, monthName, monthsOf } from './informe-model.mjs';
 
-const HONEST = 'Solo pacientes que salieron de esta computadora.';
+/** What the numbers cover, said plainly. */
+function honest() {
+  const n = archivoNube();
+  if (!n.shared && !n.seq) return 'Solo pacientes que salieron de esta computadora.';
+  if (!n.shared) return 'Sin conexión con Nube: pueden faltar los más recientes.';
+  return 'Pacientes que salieron de todo el servicio.' + (n.locked ? ' Faltan los de otra sala: llegan cuando alguien de allá entre a la tuya.' : '');
+}
 const rules = { effectiveClinicalRank, hasProgramAdminPrivileges };
 
 function copyText(text, ok) {
   navigator.clipboard.writeText(text).then(() => showToast(ok, 'success'), () => showToast('No se pudo copiar.', 'error'));
 }
 
-/** Backup file of records older than 2 years, through the normal browser download. */
-async function downloadBackup(old) {
-  try {
-    const items = [];
-    for (const r of old) items.push({ resumen: r, expediente: await readDocOnce('expediente', r.id) });
-    const url = URL.createObjectURL(new Blob([JSON.stringify(items)], { type: 'application/json' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'respaldo-memoria-' + new Date().toISOString().slice(0, 10) + '.json';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast('Respaldo descargado.', 'success');
-  } catch (err) {
-    console.error('[ward] backup', err);
-    showToast('No se pudo preparar el respaldo.', 'error');
-  }
-}
-
 function Chart({ r }) {
   const [text, setText] = useState(null);
+  const [error, setError] = useState('');
   useEffect(() => {
     let live = true;
-    readDocOnce('expediente', r.id).then((e) => live && setText(e ? expedienteTexto(e) : ''), () => live && setText(null));
+    readExpediente(r.id).then((e) => live && setText(e ? expedienteTexto(e) : ''), (err) => { console.warn('[ward] chart', err); if (live) setError(err.message || 'No se pudo abrir el expediente.'); });
     return () => { live = false; };
   }, [r.id]);
+  if (error) return <p class="wp-note" role="alert">{error}</p>;
   if (text == null) return <p class="wp-note">Cargando…</p>;
   return <section class="wp-card wp-paper"><h4>Expediente guardado</h4><div class="wp-body">{text || 'El expediente guardado está vacío.'}</div></section>;
 }
@@ -71,6 +62,9 @@ function Memoria() {
   const hits = useMemo(() => searchArchive(all, f), [all.length, f]);
   const user = clinicalSessionContext.user;
   const old = oldRecords(all);
+  const before = dueBefore();
+  const saved = archivoNube().backup;
+  const [backup, setBackup] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const row = all.find((r) => r.id === open);
   if (row) return <Detail r={row} onBack={() => setOpen(null)} />;
@@ -87,10 +81,11 @@ function Memoria() {
       {hasProgramAdminPrivileges(user) && old.length ? (
         <section class="wp-card wp-purge" role="status">
           <div><b>{old.length} {old.length === 1 ? 'expediente tiene' : 'expedientes tienen'} más de 2 años</b>
-            <p>No se borra nada solo. El respaldo trae nombres de pacientes: guárdalo en un lugar seguro.</p></div>
-          <Btn primary data-backup onClick={() => downloadBackup(old)}>Descargar respaldo</Btn>
+            <p>{saved && saved.before === before ? 'Ya tienes el respaldo. Nube los borra a partir del ' + dateShort(saved.purgeAt) + '.' : 'Descarga el respaldo. Sin respaldo no se borra nada.'}</p></div>
+          <Btn primary data-backup onClick={() => setBackup(true)}>Descargar respaldo</Btn>
         </section>
       ) : null}
+      {backup ? <RespaldoDialog old={old} before={before} onClose={() => setBackup(false)} /> : null}
       <div class="wp-search">
         <input class="wp-input" type="search" value={f.q} onInput={set('q')} placeholder="Nombre, registro, diagnóstico, germen o medicamento" aria-label="Buscar en la memoria" />
         {pick('area', 'Área', opts.areas, 'Todas')}{pick('germ', 'Germen', opts.germs, 'Todos')}{pick('med', 'Medicamento', opts.meds, 'Todos')}
@@ -113,8 +108,8 @@ function Memoria() {
                 </tr>))}</tbody></table>
           ) : <p class="wp-empty">Nadie coincide. Quita un filtro o busca otra palabra.</p>}</div>
         </>
-      ) : <p class="wp-empty">Todavía no hay nadie. {HONEST}</p>}
-      {all.length ? <p class="wp-note">{HONEST}</p> : null}
+      ) : <p class="wp-empty">Todavía no hay nadie. {honest()}</p>}
+      {all.length ? <p class="wp-note">{honest()}</p> : null}
     </>
   );
 }
@@ -136,7 +131,7 @@ function Informe() {
   const all = archivo();
   const months = monthsOf(all);
   const [pickKey, setPick] = useState('');
-  if (!months.length) return <><PageHead title="Informe del servicio" /><p class="wp-empty">Todavía no hay datos. {HONEST}</p></>;
+  if (!months.length) return <><PageHead title="Informe del servicio" /><p class="wp-empty">Todavía no hay datos. {honest()}</p></>;
   const key = months.includes(pickKey) ? pickKey : months[0];
   const inf = buildInforme(all, key);
   const d = cambios(all, key) || {};
@@ -162,17 +157,18 @@ function Informe() {
             <tbody>{inf.areas.map((a) => <tr key={a[0]}>{a.map((v, i) => <td key={i}>{v}</td>)}</tr>)}</tbody></table>
         </section>
       </div>
-      <p class="wp-note">{HONEST} El diagnóstico es texto libre: la cuenta es aproximada. {inf.ingresos != null ? 'Ingresos cuenta solo a quienes ya salieron.' : ''}</p>
+      <p class="wp-note">{honest()} El diagnóstico es texto libre: la cuenta es aproximada. {inf.ingresos != null ? 'Ingresos cuenta solo a quienes ya salieron.' : ''}</p>
     </div>
   );
 }
 
 export default function Page() {
-  useWardData(['archivo']);
+  useWardData(['archivo', 'archivo-nube']);
+  const [, redraw] = useState(0);
   const [tab, setTab] = useState('memoria');
   useEffect(() => {
     const live = getPatients().filter((p) => p && !p.archived).map((p) => p.id);
-    reconcileArchivo(live).catch((err) => console.error('[ward] reconcile', err));
+    reconcileArchivo(live).catch((err) => console.error('[ward] reconcile', err)).then(shareArchivo).then(() => redraw((n) => n + 1));
   }, []);
   return (
     <>

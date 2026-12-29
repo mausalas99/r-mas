@@ -18,7 +18,7 @@ export function SalidaDialog({ title, many, onDone }) {
           {[...SALIDAS, WRONG].map((w) => <Chip key={w} on={why === w} data-why={w} onClick={() => setWhy(w)}>{w}</Chip>)}
         </div>
         <span class="wp-mute">
-          {why === WRONG ? 'No se guarda nada en el archivo.' : 'Sale de tu lista. Su expediente se guarda en el archivo del servicio, en esta computadora.'}
+          {why === WRONG ? 'No se guarda nada en el archivo.' : 'Sale de tu lista. Su expediente se guarda en el archivo. Con Nube, todo el servicio puede verlo.'}
         </span>
       </div>
       <footer>

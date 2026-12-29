@@ -7,6 +7,7 @@ import { handleInternoApiRoute } from './interno/routes.js';
 import { handleRooms } from './rooms.js';
 import { handleSalaRequest } from './sala-requests.js';
 import { stampAppVersionFromRequest } from './session.js';
+import { handleWardArchive } from './ward-archive.js';
 
 export const API_PREFIX = '/api/sync/v1';
 
@@ -72,6 +73,11 @@ export async function handleApiRoute(request, env, ctx) {
     if (subpath === '/sala-request' || subpath.startsWith('/sala-request/')) {
       if (!env.DB) throw new SyncError('error', 'Base de datos no configurada.');
       return await handleSalaRequest(env.DB, request, subpath.slice('/sala-request'.length) || '/');
+    }
+
+    if (subpath === '/archive' || subpath.startsWith('/archive/')) {
+      if (!env.DB) throw new SyncError('error', 'Base de datos no configurada.');
+      return await handleWardArchive(env.DB, request, subpath.slice('/archive'.length) || '/');
     }
 
     if (subpath === '/admin-pin' || subpath.startsWith('/admin-pin/')) {

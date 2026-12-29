@@ -152,7 +152,7 @@ const STEPS = {
   ),
   sala_pedidos: () => <p style={MAIN}>En <strong>Laboratorio</strong>, <strong>Pedidos</strong> es la lista de labs para mañana de toda la sala. Marca, copia y pide en el SOME. <strong>De hoy</strong> muestra qué ya llegó.</p>,
   sala_infecciones: () => <p style={MAIN}><strong>Infecciones</strong> junta el antibiótico, los días y los cultivos de cada paciente de la sala.</p>,
-  sala_servicio: () => <p style={MAIN}><strong>Servicio</strong> guarda a los pacientes que ya salieron y arma el informe del mes. Al eliminar un paciente, R+ pregunta si fue alta, traslado o defunción y deja una copia aquí.</p>,
+  sala_servicio: () => <p style={MAIN}><strong>Servicio</strong> guarda a los pacientes que ya salieron y arma el informe del mes. Al eliminar un paciente, R+ pregunta si fue alta, traslado o defunción y deja una copia aquí. Con Nube, todo el servicio ve la misma lista.</p>,
   sala_resumen_mas: () => (
     <>
       <p style={MAIN}>En <strong>Resumen</strong>, <strong>Historia</strong> muestra el ingreso día por día. <strong>Avísame si…</strong> te avisa cuando un lab pasa tu límite. <strong>Documentos</strong> llena tus formatos de Word y el resumen de egreso.</p>

@@ -15,7 +15,7 @@ const IV_BYTES = 12;
 const SALT_BYTES = 16;
 
 /** @param {ArrayBuffer|Uint8Array} buf @returns {string} */
-function toBase64(buf) {
+export function toBase64(buf) {
   const bytes = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
   let binary = '';
   for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
@@ -23,7 +23,7 @@ function toBase64(buf) {
 }
 
 /** @param {string} b64 @returns {Uint8Array} */
-function fromBase64(b64) {
+export function fromBase64(b64) {
   const binary = atob(b64);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);

@@ -1,6 +1,6 @@
 /**
  * Ward records on this computer (table ward_docs): study orders, alert rules,
- * Word forms, archive. Nube does not carry them yet.
+ * Word forms, archive. Only the archive goes to Nube (nube-archivo.mjs).
  * Read with `await loadDocs(kind)`, then `docs(kind)` is in memory and sync.
  */
 var cache = new Map();
@@ -42,17 +42,22 @@ export function doc(kind, id) {
   return row ? row.body : null;
 }
 
+/** Full charts: too big to keep every one in memory. Read them with readDocOnce. */
+var BIG = 'expediente';
+
 /** Saves first, then shows it: a failed write must not look saved. */
 export async function putDoc(kind, id, body) {
-  await loadDocs(kind);
+  if (kind !== BIG) await loadDocs(kind);
   check(await api().dbWardDocsPut({ kind: kind, id: String(id), body: body }));
+  if (kind === BIG) return;
   cache.get(kind).set(String(id), { id: String(id), updatedAt: Date.now(), body: body });
   changed(kind);
 }
 
 export async function removeDoc(kind, id) {
-  await loadDocs(kind);
+  if (kind !== BIG) await loadDocs(kind);
   check(await api().dbWardDocsRemove({ kind: kind, id: String(id) }));
+  if (kind === BIG) return;
   cache.get(kind).delete(String(id));
   changed(kind);
 }

@@ -39,7 +39,9 @@ test('who may export; old records', () => {
   assert.equal(canExport(null, rules), false);
   assert.equal(canExport({ rank: 'R4' }, rules), true);
   assert.equal(canExport({ rank: 'Admin' }, rules), true);
-  assert.deepEqual(oldRecords(R, NOW).map((r) => r.id), ['4']);
+  assert.deepEqual(oldRecords(R, NOW), [], 'due only from 1 March on');
+  assert.deepEqual(oldRecords(R, new Date(2027, 2, 1).getTime()).map((r) => r.id), ['4']);
+  assert.deepEqual(oldRecords(R, new Date(2027, 1, 28).getTime()), []);
 });
 
 test('informe: counts, mean stay, top lists, change only with a previous month', () => {

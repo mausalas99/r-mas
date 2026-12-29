@@ -3,6 +3,13 @@
 const MES = 'ene feb mar abr may jun jul ago sep oct nov dic'.split(' ');
 const TWO_YEARS = 2 * 365 * 864e5;
 
+/** Stays before this date are due: 2 years old on the last 1 March (owner 2026-12-28). */
+export function dueBefore(now = Date.now()) {
+  const d = new Date(now);
+  const march = new Date(d.getFullYear() - (d.getMonth() < 2 ? 1 : 0), 2, 1);
+  return march.getTime() - TWO_YEARS;
+}
+
 export const plain = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const uniq = (a) => [...new Set(a.filter(Boolean))];
 
@@ -54,15 +61,15 @@ export function exportTsv(rows) {
     .map((line) => line.map(clean).join('\t')).join('\n');
 }
 
-/** Records kept longer than 2 years. */
-export const oldRecords = (records, now = Date.now()) => records.filter((r) => now - r.at > TWO_YEARS);
+/** Records to back up and erase this year. */
+export const oldRecords = (records, now = Date.now()) => records.filter((r) => r.at < dueBefore(now));
 
 /** Rank rule: only R4 and Admin export and see the backup notice (Admin only). */
 export function canExport(user, rules) { return rules.effectiveClinicalRank(user) === 'R4' || rules.hasProgramAdminPrivileges(user); }
 
 /** Text to paste: previous stay, and labs at discharge beside now. `nowOf(key)` gives today's value or undefined. */
 export function resumenTexto(r, nowOf, labNames) {
-  const labs = Object.keys(r.lastLabs || {}).map((k) => `${labNames[k] || k} ${r.lastLabs[k].value} (ahora ${nowOf(k) == null ? 'sin dato' : nowOf(k)})`);
+  const labs = Object.keys(r.lastLabs || {}).map((k) => `${labNames[k] || k} ${r.lastLabs[k].value}${nowOf ? ` (ahora ${nowOf(k) == null ? 'sin dato' : nowOf(k)})` : ''}`);
   return [
     `Internamiento previo: ${r.area}${r.team ? ', ' + r.team : ''}${r.by ? '. A cargo: ' + r.by : ''}.`,
     `${r.salida}, ${dateShort(r.at)}${r.stay ? ', ' + r.stay.days + ' días' : ''}.`,

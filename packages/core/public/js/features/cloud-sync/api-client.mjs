@@ -237,6 +237,15 @@ export function createCloudSyncApi({
       }
     },
 
+    // Archive of patients who left (ward/nube-archivo.mjs): sealed text and wrapped keys only.
+    archiveList: (since) => req(`/archive?since=${Number(since) || 0}`),
+    archiveChart: (id) => req(`/archive/stay/${encodeURIComponent(id)}`),
+    archivePut: (id, body) => req(`/archive/stay/${encodeURIComponent(id)}`, { method: 'PUT', body }),
+    archiveRemove: (id) => req(`/archive/stay/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    archiveKeys: () => req('/archive/keys'),
+    archivePutKey: (body) => req('/archive/keys', { method: 'PUT', body }),
+    adminArchiveBackup: (body) => req('/admin/archive-backup', { method: 'POST', body }),
+
     adminOverview: () => req('/admin/overview'),
     adminRooms: () => req('/admin/rooms'),
     adminNetworkCensus: () => req('/admin/network-census'),
