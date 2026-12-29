@@ -507,10 +507,13 @@ await r.finish('Actualizar labs', async () => {
     { text: portalIndexHtml({ mode: 'NOMBRE' }) },
     { text: portalIndexHtml({ mode: 'REGISTRO', viewstate: 'fixture-after-drop1' }) },
     { text: portalResultsHtml(rows) },
+    { text: micHtml }, // F1 answers with another patient's report once: asked again
     { text: portalEmbeddedReportHtml(embeddedReportText) },
     { text: portalSelectOpensImpresionHtml() },
     { text: portalImpresionHtml(impresionReportText) },
     { base64: pdfBytes.toString('base64'), contentType: 'application/pdf' },
+    { text: micHtml }, // F4 stays foreign in all 3 tries: goes to review
+    { text: micHtml },
     { text: micHtml },
   ]);
   await pickDate2('lab-repo-batch-desde', '2026-01-15');
@@ -532,8 +535,8 @@ await r.finish('Actualizar labs', async () => {
   check('portal: "3 conjuntos guardados"', await toast2(/3 conjuntos guardados/), await run2.page.locator('.toast').allInnerTexts());
 
   const calls2 = await portalCalls2();
-  check('portal: 8 fetch calls (index, Drop1, Buscar, 3 single-call reports, 1 two-call Impresion hop) — out-of-range row never selected',
-    calls2.length === 8, calls2.map((c) => `${c.method} ${new URL(c.url).pathname}`));
+  check('portal: 11 fetch calls (index, Drop1, Buscar, 3 single-call reports, 1 two-call Impresion hop, 3 retries of a foreign report) — out-of-range row never selected',
+    calls2.length === 11, calls2.map((c) => `${c.method} ${new URL(c.url).pathname}`));
   check('portal: registro-mode switch (Drop1=REGISTRO) then Buscar carries the same registro',
     new URLSearchParams(calls2[1].body).get('Drop1') === 'REGISTRO' &&
     new URLSearchParams(calls2[2].body).get('TextBox2') === P.exp,

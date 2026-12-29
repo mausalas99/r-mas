@@ -40,6 +40,43 @@ function buildDefaultDeps(baseUrl) {
   };
 }
 
+/** The portal may answer with another patient's report; ask this many times in total. */
+const REPORT_ATTEMPTS = 3;
+const RETRY_DELAY_MS = 400;
+
+/** Chart number without its "-N" suffix: "9000002" and "9000002-2" are one patient. */
+function registroBase(registro) {
+  return String(registro || '').trim().split('-')[0].trim();
+}
+
+function isForeignReport(text, registro) {
+  const match = String(text || '').match(/Expediente\s*:\s*(\d+)/i);
+  return !!match && match[1] !== registroBase(registro);
+}
+
+async function fetchRowText(runDeps, row) {
+  return runDeps.fetchReportTextForRow
+    ? runDeps.fetchReportTextForRow(row)
+    : runDeps.extractText(await runDeps.downloadPdfForRow(row));
+}
+
+/**
+ * Ask again when the report belongs to another chart number. A report that
+ * stays foreign is returned as it is: the mix guard must show it, not lose it.
+ */
+async function fetchOwnReportText(runDeps, row, registro) {
+  let text = await fetchRowText(runDeps, row);
+  for (let attempt = 1; attempt < REPORT_ATTEMPTS && isForeignReport(text, registro); attempt += 1) {
+    await new Promise((resolve) => setTimeout(resolve, (runDeps.retryDelayMs ?? RETRY_DELAY_MS) * attempt));
+    try {
+      text = await fetchRowText(runDeps, row);
+    } catch {
+      break;
+    }
+  }
+  return text;
+}
+
 /**
  * @param {{ registro: string, desde: Date | string, hasta: Date | string, baseUrl?: string }} opts
  * @param {object} [deps]
@@ -84,11 +121,7 @@ export async function runLabRepoFetch(opts, deps) {
 
     for (const row of filtered) {
       try {
-        const text = runDeps.fetchReportTextForRow
-          ? await runDeps.fetchReportTextForRow(row)
-          : await runDeps.extractText(
-            await runDeps.downloadPdfForRow(row)
-          );
+        const text = await fetchOwnReportText(runDeps, row, opts.registro);
         if (!looksLikeExtractedSome(text)) {
           errors.push({ folio: row.folio, message: 'report-not-some' });
           continue;
