@@ -11,7 +11,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import (BaseDocTemplate, PageTemplate, Frame, Paragraph, Spacer, Image,
                                 Table, TableStyle, KeepTogether, PageBreak, Flowable, CondPageBreak)
 
-FONT_DIR = '/usr/share/fonts/truetype/dejavu'
+FONT_DIR = os.environ.get('FAQ_FONT_DIR', '/usr/share/fonts/truetype/dejavu')
 pdfmetrics.registerFont(TTFont('Sans', os.path.join(FONT_DIR, 'DejaVuSans.ttf')))
 pdfmetrics.registerFont(TTFont('Sans-B', os.path.join(FONT_DIR, 'DejaVuSans-Bold.ttf')))
 pdfmetrics.registerFont(TTFont('Sans-I', os.path.join(FONT_DIR, 'DejaVuSans.ttf')))
