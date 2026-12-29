@@ -387,7 +387,7 @@ Y en `package.json`, dentro de `build.mac`, añade `"notarize": true` (sin eso, 
 
 Firmar y notarizar **no acelera** el build: suele tardar más que un build sin notarizar. Para iterar más rápido en tu Mac Apple Silicon, `npm run build:mac:arm64-only` evita empaquetar la segunda arquitectura.
 
-**Stack:** Electron 41 · electron-builder 26 · electron-updater 6 · Node doc generators (`lib/doc-generators/`) · Cloudflare Workers (Nube)
+**Stack:** Electron 44 · electron-builder 26 · electron-updater 6 · Node doc generators (`lib/doc-generators/`) · Cloudflare Workers (Nube)
 
 ---
 

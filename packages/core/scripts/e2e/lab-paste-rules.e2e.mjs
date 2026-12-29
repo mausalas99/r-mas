@@ -1298,8 +1298,8 @@ await r.finish('SOME paste rules', async () => {
   check('Gram "ABUNDANTES LEUCOCITOS", "ABUNDANTES POLIMORFONUCLEARES, NO BACTERIAS", "MODERADOS LEUCOCITOS" → no infection alert',
     !infect(ft[3]) && !infect(ft[4]) && !infect(ft[5]) && /ABUNDANTES LEUCOCITOS/.test(ft[3]), ft.slice(3, 6));
   check('Gram "NEGATIVO" or empty → no infection alert', !infect(ft[6]) && !infect(ft[7]) && /Liq/.test(ft[7]), ft.slice(6, 8));
-  check('RECUENTO "3,000" → Leu 3000 in the Liq row (PMN predominant → PBE alert); "1,5" → Leu 1.5',
-    /\bLeu 3000\b/.test(ft[8]) && /PMN 3000 ≥250/.test(ft[8]) && /\bLeu 1\.5\b/.test(ft[9]), [ft[8], ft[9]]);
+  check('RECUENTO "3,000" → Leu 3000 in the Liq row (PMN predominant, no number → only "confirmar PMN absoluto"); "1,5" → Leu 1.5',
+    /\bLeu 3000\b/.test(ft[8]) && !/PMN \d+ ≥250/.test(ft[8]) && /Leu 3000 ≥250.*confirmar PMN/.test(ft[8]) && /\bLeu 1\.5\b/.test(ft[9]), [ft[8], ft[9]]);
   check('PMN 50 % of 600 → PMN 300 PBE alert; PMN 101 (no %) → absolute, no PBE claim; PMN 100 of 500 with no % → only "confirmar PMN absoluto"',
     /PMN 300 ≥250/.test(ft[10]) && !/PMN \d+ ≥250/.test(ft[11]) && /Leu 600 ≥250.*confirmar PMN/.test(ft[11]) &&
       !/PMN \d+ ≥250/.test(ft[12]) && /Leu 500 ≥250.*confirmar PMN/.test(ft[12]), ft.slice(10));

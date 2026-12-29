@@ -1,6 +1,6 @@
 # 29 — clinicalOps stale-copy guard (contract)
 
-Status: DEPLOYED 2026-12-10 (times UTC-6): stale guard 13:21, unsealed merge fix 14:12, unsealed no-op 14:20. Desktop retry and renderer fold fix ship with the next desktop release. iOS retry: owner's iOS session. Team-doc key gate («Mixed versions» below): **LIVE since 2026-12-11 12:45:** sync Worker and R+ Móvil deployed by the owner from `7cd2dd8a`; desktops get the client part with the next app release.
+Status: DEPLOYED 2026-12-10 (times UTC-6): stale guard 13:21, unsealed merge fix 14:12, unsealed no-op 14:20. Desktop retry and renderer fold fix are in the desktop code since `28ad6faf` (2026-12-11). iOS retry: owner's iOS session. Team-doc key gate («Mixed versions» below): **LIVE since 2026-12-11 12:45:** sync Worker and R+ Móvil deployed by the owner from `7cd2dd8a`; desktops get the client part with the next app release.
 
 ## Problem
 

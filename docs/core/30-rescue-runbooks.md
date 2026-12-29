@@ -143,25 +143,44 @@ Holds the code, the releases and the pages. GitHub locked this account once
 
 ### 1.5 Nube admin codes and Worker secrets
 
-Four things are called "admin". Do not mix them.
+Five things are called "admin". Do not mix them.
 
 | Name | What it is | Where it lives |
 |---|---|---|
-| «Código de administrador» of a computer | A code to confirm sensitive changes, such as the ward list. Set in Mi perfil. | Hash inside that computer's database (`app_meta`, key `admin_access_code_hash`) |
+| «PIN del servicio» | One PIN for the whole service, for sensitive changes such as the ward list. Used on each computer connected to Nube. Set in Mi perfil. | Hash in the Nube database (D1 `rplus-sync`, table `admin_pin`) |
+| Admin PIN of one computer | The same kind of PIN, only for a computer that has never used the service PIN and has Nube off. | Hash inside that computer's database (`app_meta`, key `admin_access_code_hash`) |
 | Role `admin` of a Nube user | A user account with the admin role | Nube database (D1 `rplus-sync`) |
 | `SYNC_ADMIN_KEY` | Break-glass key for the Nube admin API | Cloudflare secret on `rplus-sync` |
-| `EQUIPOS_ADMIN_KEY` | Admin key of the equipment queue | Cloudflare secret on `rmas-lista-de-espera`; also saved in R+ under ⇄ › R+ Lista de espera |
+| `EQUIPOS_ADMIN_KEY` | Admin key of the equipment queue | Cloudflare secret on `rmas-lista-de-espera`; a copy can be saved inside R+, but today no screen lets you type it (see below) |
 
-**Código de administrador of a computer.**
+**PIN del servicio lost.** It needs the Cloudflare account and one Nube account
+with the admin role. Patient data is not touched.
 
-- How you know it is lost: R+ says «Código de administrador incorrecto.» After
-  five wrong tries it makes you wait 15 minutes.
-- What still works: everything except the changes that ask for it. Nube admin
-  does not ask for this code.
+1. Open Cloudflare › D1 › `rplus-sync` › **Console**.
+2. Run this line. It deletes only the PIN:
+
+   ```sql
+   DELETE FROM admin_pin WHERE id = 1;
+   ```
+
+3. In R+, sign in to Nube with an account that has the admin role. Open
+   Mi perfil and create the new PIN, 6 to 64 characters.
+4. Write it in the service's safe place. All computers use the new PIN on
+   their next check.
+
+- Five wrong tries in 15 minutes block only that user, for 15 minutes.
+- If you still know the PIN: Mi perfil › **Cambiar PIN**.
+- Design and tests: `docs/core/33-server-admin-pin.md`.
+
+**Admin PIN of one computer (Nube off).**
+
+- How you know it is lost: R+ refuses the PIN. After five wrong tries it makes
+  you wait 15 minutes.
+- What still works: everything except the changes that ask for it.
 - Recovery: none from the app. The in-app help says it cannot be recovered or
   erased. There is no supported way to clear it (not confirmed that no
-  developer path exists). Each computer has its own code.
-- If you still know it: Mi perfil › **Cambiar código**.
+  developer path exists). Each computer has its own PIN.
+- If you still know it: Mi perfil › **Cambiar PIN**.
 - Prevention: write it in the service's safe place.
 
 **Lost Nube password of one person.**
@@ -183,12 +202,17 @@ and gives it to Cloudflare. It does not print it:
 Then write the new value down offline. You cannot see it again. Every user
 with the admin role is not affected.
 
-**`EQUIPOS_ADMIN_KEY` lost.** Set a new one, then type the same value in R+ at
-⇄ › R+ Lista de espera:
+**`EQUIPOS_ADMIN_KEY` lost.** Set a new one:
 
 ```bash
 (cd packages/core/cloud/equipos-worker && npx wrangler secret put EQUIPOS_ADMIN_KEY)
 ```
+
+Known gap (2026-12-28): R+ has no screen to type this key. The code that saves
+it exists (`setEquiposCloudConfig` in `public/js/equipos-cloud-config.mjs`), but
+no screen calls it. After a key change, or on a new computer, R+ cannot send the
+ward list to the equipment queue, and says nothing. A developer must add a field
+for the key first. So do not change this key unless it leaked.
 
 **`WORKER_DATA_KEY`.** This key encrypts Nube room data at rest. **Do not
 replace it.** A new value makes everything encrypted with the old one
@@ -390,12 +414,11 @@ not confirmed: ask a developer.
 
 **Equipos Worker**
 
-1. Database. The script `db:migrate:remote` of that folder only runs
-   `001-init.sql` and `002-push.sql`. Newer files are run by hand, one at a
-   time. Today `003-rotaciones.sql` is the newest:
+1. Database. The script `db:migrate:remote` runs all four files, `001-init.sql`
+   to `004-device-keys.sql`. Run it before the Worker deploy:
 
    ```bash
-   (cd packages/core/cloud/equipos-worker && npx wrangler d1 execute rplus-equipos --remote --file=./schema/003-rotaciones.sql)
+   (cd packages/core/cloud/equipos-worker && npm run db:migrate:remote)
    ```
 
 2. Worker. The script first builds the device page
@@ -419,7 +442,7 @@ Change a setting in the file, then deploy. Only these values:
 |---|---|---|---|
 | `NUBE_VERSION_GATE_ENABLED` | `true` | Login and register are refused for apps older than the minimum Nube version | `false` |
 | `PATIENT_SHARD_WRITE` | `"1"` | Each patient is saved in its own row | See the rollback rule below |
-| `CLINICAL_OPS_STALE_GUARD` | `"0"` | Guard against old copies of the team list. On only when `"1"`. Spec: `docs/core/29-clinical-ops-stale-guard.md` | `"0"` |
+| `CLINICAL_OPS_STALE_GUARD` | `"1"` | Guard against old copies of the team list. On only when `"1"`. Spec: `docs/core/29-clinical-ops-stale-guard.md` | `"0"` |
 
 Equipos: `EQUIPOS_VAPID_PUBLIC_KEY` (phone notices, public half). A custom
 domain is only a comment in the file: not active.
@@ -555,8 +578,8 @@ Only the Nube list:
 - Step needed once: run the sync Worker database file (3.2). If it is missing,
   **Guardar cambios** works but shows **No se actualizó** with the Nube error.
 - Equipos Worker, table `equipos_rotaciones` (file `003-rotaciones.sql`).
-  Same rule, for the equipment queue. Needs the equipment admin key saved in
-  ⇄ › R+ Lista de espera, or R+ skips it silently.
+  Same rule, for the equipment queue. Needs the equipment admin key saved in R+,
+  or R+ skips it silently. No screen can save that key today: see 1.5.
 - Sending needs a Nube login with the admin role. A computer with no session
   skips Nube.
 

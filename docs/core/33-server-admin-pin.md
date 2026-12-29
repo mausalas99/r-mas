@@ -1,13 +1,13 @@
 # 33 — Admin PIN on the Nube server (plan)
 
-Status: PLAN 2026-12-11, reviewed (senior-dev: build with changes). Ships in THIS
+Status: BUILT (`828c0a16`) and LIVE since 2026-12-11. Text below is the plan of that day, reviewed (senior-dev: build with changes). Ships in THIS
 release and blocks it. Owner: "pin to the server, modifiable from the app, but you
 need the pin to change it". U1 (Worker) builds against the Contract below. U2/U3
 (`lib/**`, `public/js/**`) build against the same text at the same time.
 
 ## Contract (fixed; any change is announced to U2/U3 first)
 
-Base `/api/sync/v1/admin-pin` (prefix `src/routes.js:10`). Every route needs
+Base `/api/sync/v1/admin-pin` (prefix in `src/routes.js`). Every route needs
 `Authorization: Bearer <Nube session token>`. JSON in, JSON out. Errors use the
 existing shape `{ "error": "<code>", "message": "<texto>" }` (`src/errors.js:36-41`).
 
@@ -169,7 +169,7 @@ app may send `SYNC_ADMIN_KEY` (`public/js/features/cloud-sync/api-client.mjs:150
 |---|---|---|
 | U1 Worker | this session | `schema/018-admin-pin.sql`, `src/admin-pin.js`, `src/admin-pin.test.js`, `src/routes.js`, `src/admin.js` (service-config PIN), `src/cron-purge.mjs` |
 | U2 Main | p3-ui-around | `lib/admin-access-code.mjs`, new `lib/admin-pin-server.mjs`, `lib/db/ipc-handlers-register-*.mjs`, `lib/db/clinical-access-users.mjs`, `lib/db/clinical-ops-sync-merge-users.mjs`, `lib/db/clinical-ops-bundle-merge-users.cjs` |
-| U3 Renderer | p3-ui-around | `features/clinical-teams/shared.mjs`, `teams-roster-profile*.mjs`, `features/settings-service-view.jsx`, `service-config-runtime.mjs` |
+| U3 Renderer | p3-ui-around | `features/clinical-teams/shared.mjs`, `teams-roster-profile*.mjs`, `features/settings-service-view.jsx`, `public/js/service-config-runtime.mjs` |
 | U4 Docs | admin | doc 30 §1.5, doc 25 rows |
 
 Gate A: Worker tests on bare Node 22.18 → owner: migrate 018 + deploy to staging →

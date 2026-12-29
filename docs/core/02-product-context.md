@@ -17,14 +17,14 @@ R+ serves **el hospital sede** guardia and sala workflows. It is a **coadyuvante
 - Manages patients across urgencias and sala
 - High cognitive load, frequent handoffs
 - Needs: fast SOME → note pipeline, shared turn census, minimal tool friction
-- Success = lower **Time-to-Document (TTD)** and trusted **LiveSync** census
+- Success = lower **Time-to-Document (TTD)** and a trusted shared census (Nube)
 
 ## Secondary personas
 
 | Role | Need from R+ |
 |------|----------------|
-| R4 / Admin | Ward census, host election, rotation config, directorio LAN |
-| R3 | Team handoff, entrega phases, optional host escalation |
+| R4 / Admin | Ward census, rotation config, Nube administration |
+| R3 | Team handoff, entrega phases |
 | Interno (mobile) | Vitals/glucometry board → sync to guardia |
 | iPad sharer | Mirror turn via `/mobile/` without full desktop UI |
 

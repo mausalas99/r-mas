@@ -2,7 +2,7 @@ import { isPatientBulkSelectMode } from './patients-bulk-select.mjs';
 import { patientsBridge } from './patients-bridge.mjs';
 import { setPatientSearchFilter } from './patients-scope.mjs';
 import { rt } from './patients-runtime-state.mjs';
-import { nextCensusPatientId } from './patients-census-walk.mjs';
+import { nextCensusPatientId } from './productivity.mjs';
 
 var _lastRondaNavIds = [];
 

@@ -13,7 +13,7 @@ description: "Pointer to Teal workbench UI tokens and conventions for R+."
 ## Principles (summary)
 
 - High information density; borders and type over color.
-- Teal accent (`--color-accent` = `oklch(0.52 0.09 195)` light / `oklch(0.62 0.09 195)` dark); red/amber/green reserved for clinical values and status only.
+- Teal accent (`--color-accent` = see `--color-accent` in `public/tokens.css`: lightness 0.46 light / 0.75 dark); red/amber/green reserved for clinical values and status only.
 - Solid workbench + glass floating layers only (never glass-on-glass).
 - System UI for chrome; IBM Plex Mono for labs/values.
 - Dark is first-class; honor reduced motion/transparency.

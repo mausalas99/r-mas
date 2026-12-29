@@ -1,9 +1,11 @@
 /**
  * Deferred shell initialization (idle callback / setTimeout).
  * Cold features load via dynamic import() inside idle callbacks — keep this
- * module free of static imports of heavy feature panels.
+ * module free of static imports of heavy feature panels. productivity.mjs is static
+ * because app.js already loads it at boot: import() only gave it its own chunk.
  */
 import { isMobileWeb } from './mobile-web.mjs';
+import { initProductivityKeyboardShortcuts } from './features/productivity.mjs';
 
 function importLazyRoutes() {
   return import('./lazy-feature-routes.mjs');
@@ -91,11 +93,7 @@ export function scheduleDeferredShellInits(_showToast) {
 
 /** @param {(msg: string, type?: string) => void} showToast */
 export function scheduleDeferredUiInits(showToast) {
-  _rpcDeferInit(function () {
-    void import('./features/productivity.mjs').then(function (mod) {
-      mod.initProductivityKeyboardShortcuts();
-    });
-  });
+  _rpcDeferInit(initProductivityKeyboardShortcuts);
   // Shell shortcuts: wire as soon as shell boots (no second idle defer — sala/EA forms keep focus in inputs).
   void import('./app-shell-keyboard.mjs').then(function (mod) {
     mod.initShellKeyboardShortcuts(showToast);

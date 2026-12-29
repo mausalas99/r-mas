@@ -12,4 +12,3 @@ Este archivo es un **placeholder** para documentación de manejo de errores y re
 Documentación relevante existente:
 
 - `docs/db-encryption.md` — Recuperación de base de datos cifrada
-- `docs/LAN_SYNC_6.6.1_RISK_ANALYSIS.md` — Modos de falla de LiveSync

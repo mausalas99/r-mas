@@ -10,7 +10,8 @@ import { marcarSegunRango } from './labs-extract.mjs';
 import { computeAnionGap_, computeAlbuminCorrectedAnionGap_, computeAnionGapValue_ } from './labs-anion-gap.mjs';
 import { computeCorrectedCalcium_, computeCorrectedCalciumValue_ } from './labs-calcium-corrected.mjs';
 import { computeEgfrCkdEpi2021Creatinine } from './labs-egfr.mjs';
-import { evaluarPbeAscitis_, evaluarPleuralInfeccion_, evaluarLcrPhSanity_ } from './labs-citoquimico-interpret-rules.mjs';
+import { evaluarPbeAscitis_, evaluarPleuralInfeccion_, evaluarLcrEtiologia_, evaluarLcrPhSanity_ } from './labs-citoquimico-interpret-rules.mjs';
+import { gramIsPositive_ } from './labs-fluid-interpret-values.mjs';
 
 describe('marcarSegunRango: reference limits are inclusive', () => {
   it('a value on either limit is normal; one step outside is flagged', () => {
@@ -125,16 +126,38 @@ describe('ascitic fluid: spontaneous bacterial peritonitis (Runyon, PMN ≥ 250/
     assert.equal(pbe(evaluarPbeAscitis_(400, { pmnNum: 249, pmnPct: null, predominant: false }, '')), false);
   });
 
-  it('no absolute PMN: total leukocytes stand in only when PMN predominate', () => {
-    assert.equal(pbe(evaluarPbeAscitis_(250, { pmnNum: null, pmnPct: 80, predominant: true }, '')), true);
-    assert.equal(pbe(evaluarPbeAscitis_(249, { pmnNum: null, pmnPct: 80, predominant: true }, '')), false);
-    var notPredominant = evaluarPbeAscitis_(300, { pmnNum: null, pmnPct: 20, predominant: false }, '');
-    assert.equal(pbe(notPredominant), false);
-    assert.ok(notPredominant.some((a) => /descartar PBE/.test(a)), 'leukocytes ≥ 250 still ask to rule out SBP');
+  it('no absolute PMN: total leukocytes are never shown as PMN, even when PMN predominate', () => {
+    [true, false].forEach((predominant) => {
+      var alerts = evaluarPbeAscitis_(3000, { pmnNum: null, pmnPct: null, predominant }, '');
+      assert.equal(pbe(alerts), false);
+      assert.ok(!alerts.some((a) => /^PMN \d/.test(a)), 'the leukocyte count is not a PMN count');
+      assert.ok(alerts.some((a) => /Leu 3000 .*descartar PBE \(confirmar PMN absoluto\)/.test(a)), 'still asks to rule out SBP');
+    });
   });
 
   it('low counts raise nothing', () => {
     assert.deepEqual(evaluarPbeAscitis_(100, { pmnNum: 30, pmnPct: 30, predominant: false }, ''), []);
+  });
+});
+
+describe('Gram stain: «gram negativo» names a bacterium, not a negative result', () => {
+  it('organisms seen are positive', () => {
+    ['ESCASOS BACILOS GRAM NEGATIVO', 'BACILOS GRAM NEGATIVOS', 'BACILOS GRAM-NEGATIVOS', 'BACILOS GRAMNEGATIVOS',
+      'COCOBACILOS GRAM NEGATIVOS', 'DIPLOCOCOS GRAM NEGATIVOS', 'COCOS GRAM POSITIVOS',
+      'BACILOS GRAM NEGATIVOS, NO SE OBSERVAN LEVADURAS'].forEach((g) => assert.equal(gramIsPositive_(g), true, g));
+  });
+
+  it('negative results and cell counts are not', () => {
+    ['', 'NEGATIVO', 'GRAM NEGATIVO', 'TINCION DE GRAM NEGATIVA', 'NO SE OBSERVAN BACTERIAS',
+      'NO SE OBSERVAN BACILOS GRAM NEGATIVOS', 'SIN COCOS NI BACILOS', 'NEGATIVO PARA BACILOS GRAM NEGATIVOS',
+      'NO SE OBSERVAN COCOS GRAM POSITIVOS', 'ABUNDANTES LEUCOCITOS, NO SE OBSERVAN BACILOS GRAM NEGATIVOS',
+      'ABUNDANTES LEUCOCITOS'].forEach((g) => assert.equal(gramIsPositive_(g), false, g));
+  });
+
+  it('gram-negative bacilli alert in ascites and CSF even with low cells', () => {
+    assert.deepEqual(evaluarPbeAscitis_(100, { pmnNum: null, pmnPct: null, predominant: false }, 'BACILOS GRAM NEGATIVOS'),
+      ['Gram BACILOS GRAM NEGATIVOS — infección bacteriana en líquido ascítico?']);
+    assert.match(evaluarLcrEtiologia_(80, 65, 70, 'BACILOS GRAM NEGATIVOS', 'NEGATIVO', 100).join(' '), /Meningitis bacteriana\? \(Gram/);
   });
 });
 

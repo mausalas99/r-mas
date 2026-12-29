@@ -19,5 +19,5 @@ Expand incrementally. Short terms also appear in [02-product-context.md](./02-pr
 | Conexión | Nube room join / sync UI (⇄) |
 | @usuario | Clinical handle (distinct from guardia display name) |
 | LWW | Last-write-wins conflict policy on overlapping edits |
-| SQLCipher | Encrypted SQLite clinical store in `userData` |
+| SQLCipher | Driver of the SQLite clinical store in `userData`. The file has no key since 8.4.2, so it is not encrypted by R+; the OS account and disk encryption protect it |
 | Adjunct | R+ complements but does not replace institutional EMR |

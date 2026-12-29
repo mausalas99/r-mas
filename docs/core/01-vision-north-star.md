@@ -62,7 +62,7 @@ To maintain focus, we explicitly say **NO** to:
 ---
 
 ## 🛠️ The Toolkit (Tech Stack)
-- **Frontend:** Electron 41 renderer (ES modules, esbuild chunks); clinical UI in `public/js/features/`; design tokens in `public/tokens.css` (IBM Plex, quiet workbench).
+- **Frontend:** Electron 44 renderer (ES modules, esbuild chunks); clinical UI in `public/js/features/`; design tokens in `public/tokens.css` (IBM Plex, quiet workbench).
 - **Backend/Infrastructure:** **Nube** on Cloudflare Workers (paid) + D1 (`cloud/sync-worker`); mobile at `/mobile/` (R+ Móvil) and `/interno/` (MIP Nube). Equipos queue: separate Worker (`cloud/equipos-worker`).
 - **Core Engine:** SOME lab parsers and trend engine; native `.docx` generation (`lib/doc-generators/`); SQLCipher clinical store (`lib/db/`, Argon2) as local/offline cache; cloud room LWW.
 

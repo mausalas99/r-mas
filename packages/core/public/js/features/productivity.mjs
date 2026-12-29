@@ -7,6 +7,8 @@ import { getPatientsForDisplay } from "../clinical-read-model-demo.mjs";
 import { storage } from "../storage.js";
 import { isPitchPatientIsolationActive } from "../tour-pitch-demo-seed.mjs";
 import { handleCensusWalkKeydown } from "./patients-census-walk.mjs";
+// patients-round.mjs takes it from here: one path to the walk keeps it out of its own start-up chunk.
+export { nextCensusPatientId } from "./patients-census-walk.mjs";
 import { openConfirm } from "./workbench/confirm.mjs";
 import { openKvDb, idbGet, idbPut, idbDelete } from "../idb-kv.mjs";
 

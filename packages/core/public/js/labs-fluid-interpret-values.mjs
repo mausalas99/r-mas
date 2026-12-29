@@ -57,9 +57,11 @@ export function isGramNegative_(raw) {
  * @param {string} raw
  */
 export function gramIsPositive_(raw) {
-  var s = String(raw || '').trim();
-  if (!s || isGramNegative_(s)) return false;
-  return /\b(POSITIV|COCC|BACIL)/i.test(s);
+  // «GRAM NEGATIVO» junto a un organismo es su nombre, no un resultado negativo.
+  var s = String(raw || '').replace(/GRAM[\s-]*NEGATIV\w*/gi, ' ');
+  if (isGramNegative_(s)) return false;
+  // Cuenta el organismo sólo si no lo niega algo antes en la misma frase.
+  return s.split(/[,.;\n]/).some((frase) => /POSITIV|COC[CO]|BACIL/i.test(frase.split(/\b(?:NO|SIN|NI)\b/i)[0]));
 }
 
 /** Proteína LCR con posible sufijo de bandera (p. ej. 120B). */

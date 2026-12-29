@@ -142,10 +142,14 @@ export function buildCompensation_(hco3, metaLow, pCO2, winterCenter) {
 
   if (pCO2 != null) {
     var deltaPCO2 = pCO2 - 40;
-    compensation.expectedHCO3Acute = Math.round((24 + 0.1 * deltaPCO2 + Number.EPSILON) * 10) / 10;
+    // Aguda: 0.1 por mmHg en acidosis respiratoria, 0.2 en alcalosis.
+    var acuteCoef = deltaPCO2 < 0 ? 0.2 : 0.1;
+    compensation.expectedHCO3Acute = Math.round((24 + acuteCoef * deltaPCO2 + Number.EPSILON) * 10) / 10;
     compensation.expectedHCO3Chronic = Math.round((24 + 0.4 * deltaPCO2 + Number.EPSILON) * 10) / 10;
     compParts.push(
-      'Trastorno primario respiratorio (referencia ΔPaCO₂ frente a 40 mmHg): HCO₃⁻ esperada aguda ≈ 24 + 0.1×Δ (= ' +
+      'Trastorno primario respiratorio (referencia ΔPaCO₂ frente a 40 mmHg): HCO₃⁻ esperada aguda ≈ 24 + ' +
+        acuteCoef +
+        '×Δ (= ' +
         compensation.expectedHCO3Acute +
         '), crónica ≈ 24 + 0.4×Δ (= ' +
         compensation.expectedHCO3Chronic +
@@ -153,7 +157,7 @@ export function buildCompensation_(hco3, metaLow, pCO2, winterCenter) {
     );
     if (hco3 != null) {
       if (Math.abs(hco3 - compensation.expectedHCO3Acute) < 2) {
-        compParts.push('El HCO₃⁻ coincide mejor con patrón agudo (~0.1/ΔPaCO₂).');
+        compParts.push('El HCO₃⁻ coincide mejor con patrón agudo (~' + acuteCoef + '/ΔPaCO₂).');
       } else if (Math.abs(hco3 - compensation.expectedHCO3Chronic) < 2) {
         compParts.push('El HCO₃⁻ coincide mejor con patrón crónico/compensatorio (~0.4/ΔPaCO₂).');
       }

@@ -100,7 +100,7 @@ Several were wrong when checked by hand. The checked list and the ranking are in
 
 ## labs
 
-### 2.1 Sample year guessed from today when paste has no year
+### 2.1 Sample year guessed from today when paste has no year — FIXED (checked 2026-12-28)
 - sev: P0
 - kind: bug
 - where: packages/core/public/js/tend-core.mjs:30 and :71 (`var y = mNum[3] ? ... : new Date().getFullYear()`)
@@ -338,7 +338,7 @@ Several were wrong when checked by hand. The checked list and the ranking are in
 - effort: S
 - confidence: medium (reasoned from regex; not run)
 
-### 4.2 Prandial insulin says "PREVIO A COMIDAS" when a meal is missing
+### 4.2 Prandial insulin says "PREVIO A COMIDAS" when a meal is missing — FIXED (checked 2026-12-28)
 - sev: P0
 - kind: doc-output
 - where: public/js/insulin-prandial-display.mjs:84-92 `unitValues.length >= 2 && unitValues.length === slots.length` then `return formatInsulinPrandialUnits(unitValues[0]) + ' PREVIO A COMIDAS';`
@@ -347,7 +347,7 @@ Several were wrong when checked by hand. The checked list and the ranking are in
 - effort: S
 - confidence: high
 
-### 4.3 VPO number parser accepts partial text and has no range guard
+### 4.3 VPO number parser accepts partial text and has no range guard — FIXED (checked 2026-12-28)
 - sev: P0
 - kind: bug
 - where: public/js/vpo-calc.mjs:127-130 `const num = (v) => { var n = parseFloat(String(v == null ? '' : v).replace(',', '.')); ...` ; :266 `age: num(state.edad)`, :267 `hours: num(state.duracionCirugiaHoras)`
@@ -356,7 +356,7 @@ Several were wrong when checked by hand. The checked list and the ranking are in
 - effort: S
 - confidence: medium
 
-### 4.4 VPO creatinine has no unit guard
+### 4.4 VPO creatinine has no unit guard — FIXED (checked 2026-12-28)
 - sev: P0
 - kind: bug
 - where: public/js/vpo-calc.mjs:270 `cr: num(state.creatinina),`; input is plain text in public/js/features/vpo-calc-form.jsx (NumField, ~line 61)
@@ -953,7 +953,7 @@ Several were wrong when checked by hand. The checked list and the ranking are in
 
 ## data-layer
 
-### 10.1 Change log marked synced before cloud outbox flush
+### 10.1 Change log marked synced before cloud outbox flush — FIXED (checked 2026-12-28)
 - sev: P0
 - kind: reliability
 - where: public/js/clinical-repo-sync-drain.mjs:43 `enqueueCloudMutation(item.clientMutationId, item.ops);` ; :51 `const marked = await markClinicalChangesSynced({` ; :65 `await flushCloudSyncOutbox();`
@@ -962,7 +962,7 @@ Several were wrong when checked by hand. The checked list and the ranking are in
 - effort: M
 - confidence: medium (outbox durability in mutate-bridge not verified: public/js/features/cloud-sync/mutate-bridge.mjs:69-82 only shows enqueue in memory via bridgeRuntime.outbox)
 
-### 10.2 Passphrase change rekeys in place with no backup
+### 10.2 Passphrase change rekeys in place with no backup — FIXED (checked 2026-12-28)
 - sev: P0
 - kind: reliability
 - where: lib/db/db-manager-auth-unlock-flows.mjs:407 `db.pragma('journal_mode = DELETE');` ; :408 `db.pragma(\`rekey = "x'${newKeyHex}'"\`);`
@@ -971,7 +971,7 @@ Several were wrong when checked by hand. The checked list and the ranking are in
 - effort: S
 - confidence: high
 
-### 10.3 Writes queued during lock can run against a closed DB
+### 10.3 Writes queued during lock can run against a closed DB — FIXED (checked 2026-12-28)
 - sev: P0
 - kind: reliability
 - where: lib/db/db-manager.mjs:18-22 `assertUnlocked(); const db = getDb(); return queue.enqueue(() => db.transaction(...`; lib/db/db-manager-auth-internals.mjs:86 `db.close();`
@@ -1043,7 +1043,7 @@ Several were wrong when checked by hand. The checked list and the ranking are in
 - effort: S
 - confidence: high
 
-### 10.11 Eventualidad dedupe drops distinct entries with the same first 160 chars
+### 10.11 Eventualidad dedupe drops distinct entries with the same first 160 chars — FIXED (checked 2026-12-28)
 - sev: P0
 - kind: bug
 - where: lib/drive-import/merge-eventualidades.mjs:8-10 (key = day + first 160 chars); :28-30 (`skipped += 1; continue;`)
@@ -1530,7 +1530,7 @@ Several were wrong when checked by hand. The checked list and the ranking are in
 
 ## doc-nota
 
-### 13.1 Sample values replaced globally, so other occurrences are overwritten too
+### 13.1 Sample values replaced globally, so other occurrences are overwritten too — FIXED (checked 2026-12-28)
 - sev: P0
 - kind: doc-output
 - where: packages/core/lib/doc-generators/shared.js:37 — `let out = xml.split(\`<w:t>${eOld}</w:t>\`).join(\`<w:t>${eNew}</w:t>\`);`
@@ -2238,7 +2238,7 @@ Several were wrong when checked by hand. The checked list and the ranking are in
 - effort: M
 - confidence: medium. The merge rule is intentional, but its effect on sample hour is not tested.
 
-### 16.5 Missing year uses current year
+### 16.5 Missing year uses current year — FIXED (checked 2026-12-28)
 - sev: P0
 - kind: bug
 - where: `public/js/tend-core.mjs:30` `var y = mNum[3] ? String(mNum[3]) : String(new Date().getFullYear());` and `public/js/tend-core.mjs:71` `var y = mNum[3] ? parseInt(mNum[3], 10) : new Date().getFullYear();`
@@ -2496,7 +2496,7 @@ Several were wrong when checked by hand. The checked list and the ranking are in
 - effort: M
 - confidence: high
 
-### 18.2 Remote null or missing note/indicaciones treated as empty and applied
+### 18.2 Remote null or missing note/indicaciones treated as empty and applied — FIXED (checked 2026-12-28)
 - sev: P0
 - kind: bug
 - where: `public/js/features/sync-apply/patient-entries.mjs:309` — `var nextNote = mergeIncomingDoc(getNotes()[existing.id], entry.note || {});`
@@ -2506,7 +2506,7 @@ Several were wrong when checked by hand. The checked list and the ranking are in
 - effort: S
 - confidence: high. Test at `public/js/features/sync-apply/patient-entries-nube.test.mjs:142-152` asserts that a clockless local note is replaced by the room copy.
 
-### 18.3 Same-timestamp doc: incoming always wins
+### 18.3 Same-timestamp doc: incoming always wins — FIXED (checked 2026-12-28)
 - sev: P0
 - kind: bug
 - where: `public/js/patient-merge.mjs:135` — `return compareIso(r, l) >= 0;`

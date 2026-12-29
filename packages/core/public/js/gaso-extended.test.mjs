@@ -67,3 +67,16 @@ test('UAG negativo interpreta excreción de NH₄⁺', () => {
   assert.equal(r.steps.urinaryAnionGap.value, -15);
   assert.match(r.steps.urinaryAnionGap.interpretation, /negativo|NH/i);
 });
+
+test('HCO3 esperada aguda: 0.2 por mmHg en alcalosis respiratoria, 0.1 en acidosis respiratoria', () => {
+  const alk = evaluateGasoExtended({ pH: 7.62, pCO2: 20, hco3: 20 }).steps.compensation;
+  assert.equal(alk.expectedHCO3Acute, 20);
+  assert.equal(alk.expectedHCO3Chronic, 16);
+  assert.match(alk.note, /24 \+ 0\.2×Δ/);
+  assert.match(alk.note, /patrón agudo \(~0\.2\/ΔPaCO₂\)/);
+  const acid = evaluateGasoExtended({ pH: 7.24, pCO2: 60, hco3: 26 }).steps.compensation;
+  assert.equal(acid.expectedHCO3Acute, 26);
+  assert.equal(acid.expectedHCO3Chronic, 32);
+  assert.match(acid.note, /24 \+ 0\.1×Δ/);
+  assert.match(acid.note, /patrón agudo \(~0\.1\/ΔPaCO₂\)/);
+});

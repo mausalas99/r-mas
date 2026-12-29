@@ -265,6 +265,18 @@ test('procesarLabs — pleural Light en bloque interpretación citoquímico', ()
   assert.match(interp, /Light EXUDADO/i);
 });
 
+test('Light — el límite de LDH sale del estudio de LDH aparte, nunca del renglón del líquido', () => {
+  const T = 'Estudio\t\tResultado\tUnidades\tValor de Referencia\n';
+  const pleural = (rango, aparte) =>
+    'QUIMICA CLINICA\nCITOQUIMICO DE LIQUIDOS CORPORALES\n' + T +
+    'PROTEINAS\n*\n2000\nmg/dL\nLDH\n*\n150\nIU/L' + rango + '\nCITOQUIMICO DE\n*\nLIQUIDO PLEURAL\n' + aparte;
+  const estudio = 'LDH DESHIDROGENASA LACTICA\n' + T + 'LDH DESHIDROGENASA LACTICA\nA\n150\nUI/L\t91 - 180\n';
+  const light = (txt) => buildPleuralLabAlerts_(txt).join(' ');
+  assert.doesNotMatch(light(pleural('\t0 - 100', '')), /Light/, 'rango impreso en el líquido: no se evalúa');
+  assert.match(light(pleural('', estudio)), /Light EXUDADO \(LDH>2\/3\)/, '150 > 2/3 de 180');
+  assert.match(light(pleural('\t0 - 1000', estudio)), /Light EXUDADO \(LDH>2\/3\)/, 'gana el estudio aparte');
+});
+
 test('evaluarCriteriosLight — exudado por LDH > 2/3 ULN', () => {
   const t = evaluarCriteriosLight_(6, 549, null, null, 180);
   assert.match(t, /EXUDADO/);

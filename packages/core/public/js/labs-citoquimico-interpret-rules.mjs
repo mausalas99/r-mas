@@ -34,9 +34,6 @@ export function evaluarLcrPhSanity_(pH) {
 export function evaluarPbeAscitis_(leu, pmnInfo, gram) {
   var alerts = [];
   var pmn = pmnInfo && pmnInfo.pmnNum;
-  if (pmn == null && leu != null && leu >= PBE_PMN_CUTOFF && pmnInfo && pmnInfo.predominant) {
-    pmn = leu;
-  }
   if (pmn != null && pmn >= PBE_PMN_CUTOFF) {
     alerts.push(
       'PMN ' + pmn + ' ≥250/mm³ — peritonitis bacteriana espontánea? (cultivo + ATB empírico)'

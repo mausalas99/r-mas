@@ -1,6 +1,6 @@
 # Nube edit clock for Manejo, VPO, listado and perfil (claim 18.1)
 
-Date: 2026-12-08. Status: built, not committed. Scan claim 18.1 in
+Date: 2026-12-08. Status: built, committed in `4acc6301`. Scan claim 18.1 in
 `docs/core/23-pain-point-scan-2026-12-07-catalog.md`.
 
 ## The problem

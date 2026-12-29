@@ -390,7 +390,8 @@ function buildLightPleural_(bloque, pleuralProtRaw, pleuralLdhRaw, textoBruto, p
   var suero = extraerSueroParaLight_(textoBruto, bloque);
   var ldhUln = suero.ldhUln;
   if (ldhUln == null && bloque) {
-    var ldhRef = extraerConRango(['LDH DESHIDROGENASA LACTICA', 'LDH '], bloque);
+    // Solo el estudio de LDH aparte trae el límite sérico; el renglón «LDH» del líquido no cuenta.
+    var ldhRef = extraerConRango(['LDH DESHIDROGENASA LACTICA'], bloque);
     if (ldhRef.max != null) ldhUln = ldhRef.max;
   }
 
